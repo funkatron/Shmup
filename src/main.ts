@@ -1,4 +1,6 @@
-import { route } from "./meridian";
+import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
+import { activeObstacles, hitsObstacle, valleyDescent, valleyHitPenalty } from "./valley";
+import { drawValleyObstacles } from "./valley-view";
 import { drawArrival } from "./arrival";
 import { City } from "./city";
 import Phaser from "phaser";
@@ -6,7 +8,7 @@ import Phaser from "phaser";
 import { prepareTraces, beam } from "./beam";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
-import { cannonRestSteps, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, simSlices } from "./rules";
+import { cannonRestSteps, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -25,7 +27,7 @@ const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread"] as const;
 
 const missileTrailSeconds = 0.50;
 
-const newFlightStats = () => ({ fired: 0, hits: 0, kills: 0, wardens: 0, chips: 0, hitsTaken: 0 });
+const newFlightStats = () => ({ fired: 0, hits: 0, kills: 0, wardens: 0, chips: 0, hitsTaken: 0, terrainHits: 0 });
 
 class FlightScene extends Phaser.Scene {
   private ship!: Phaser.GameObjects.Image;
@@ -84,7 +86,10 @@ class FlightScene extends Phaser.Scene {
   private nextFan = 0;
   private aim = 0;
   private warned = false;
-  private untilBoss = route.length * 10;
+  private untilBoss = routeSeconds;
+  private startTime = 0;
+  private valleyInk!: Phaser.GameObjects.Graphics;
+  private struckObstacles = new Set<number>();
   private bossPractice = false;
   private simRemainder = 0;
   private cleared = false;
@@ -141,8 +146,13 @@ class FlightScene extends Phaser.Scene {
     this.target = beam(this, -12, 125, "raider");
     this.boss = beam(this, 180, -30, "warden").setVisible(false);
     this.bossMeter = this.add.graphics().setDepth(1);
-    this.bossPractice = new URLSearchParams(location.search).get("encounter") === "boss";
-    this.untilBoss = this.bossPractice ? 0 : route.length * 10;
+    const encounter = new URLSearchParams(location.search).get("encounter");
+    this.bossPractice = encounter === "boss";
+    this.startTime = this.bossPractice ? routeSeconds : encounter === "valley" ? valleyStart : 0;
+    this.untilBoss = routeSeconds - this.startTime;
+    this.struckObstacles.clear();
+    this.valleyInk = this.add.graphics().setDepth(-1.25);
+    document.getElementById("stage")!.textContent = this.bossPractice ? "SUPER WARDEN" : routeSection(this.startTime).sector;
     this.simRemainder = 0;
     this.cleared = false;
     this.salvo = 0;
@@ -215,7 +225,27 @@ class FlightScene extends Phaser.Scene {
 
     const stepped = simSlices(delta, this.simRemainder);
     this.simRemainder = stepped.remainderMs;
-    for (const slice of stepped.slices) this.advance(slice);
+    const routeTime = cityRouteTime({
+      bossPractice: this.bossPractice,
+      arriving: Boolean(this.arrival),
+      introTime: this.introTime,
+      untilBoss: this.untilBoss,
+      routeSeconds,
+      startTime: this.startTime,
+    });
+    let simulatedMs = 0;
+    for (const slice of stepped.slices) {
+      if (this.cleared) break;
+      this.advance(slice);
+      simulatedMs += slice;
+    }
+    const elapsed = routeSeconds - this.untilBoss;
+    const descent = valleyDescent(elapsed);
+    this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent);
+    this.marks.forEach(mark => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75)));
+    this.ledges.forEach(ledge => ledge.setAlpha(0.55 * (1 - descent)));
+    this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent));
+    drawValleyObstacles(this.valleyInk, elapsed);
   }
 
   private advance(deltaMs: number) {
@@ -230,13 +260,6 @@ class FlightScene extends Phaser.Scene {
         this.flashes.delete(actor);
       }
     }
-    this.city?.draw(seconds, this.ship.x, cityRouteTime({
-      bossPractice: this.bossPractice,
-      arriving: Boolean(this.arrival),
-      introTime: this.introTime,
-      untilBoss: this.untilBoss,
-      routeSeconds: route.length * 10,
-    }));
     this.farScroll = (this.farScroll + 18 * seconds) % 192;
     this.farBanks.forEach((bank, i) => { bank.y = i * 192 - 96 + this.farScroll; });
     this.ledgeScroll = (this.ledgeScroll + 148 * seconds) % 192;
@@ -260,10 +283,10 @@ class FlightScene extends Phaser.Scene {
     if (this.demo) this.updateDemo(seconds);
     const previousTime = this.carrierTime % 5;
     let passTime = previousTime;
+    const previousElapsed = routeSeconds - this.untilBoss;
     this.untilBoss -= seconds;
-    const elapsed = route.length * 10 - this.untilBoss;
-    const measure = Math.min(route.length - 1, Math.floor(elapsed / 10));
-    const section = route[measure];
+    const elapsed = routeSeconds - this.untilBoss;
+    const section = routeSection(elapsed);
     const stageLabel = document.getElementById("stage")!;
     const title = this.untilBoss <= 0 ? "SUPER WARDEN" : section.sector;
     if (stageLabel.textContent !== title) stageLabel.textContent = title;
@@ -272,9 +295,8 @@ class FlightScene extends Phaser.Scene {
       this.updateBoss(seconds);
     } else {
       const lastWaveTime = this.carrierTime;
-      this.carrierTime += seconds;
-      if (this.carrierTime >= 10) {
-        this.carrierTime %= 10;
+      this.carrierTime = elapsed % passSeconds;
+      if (routeSection(previousElapsed) !== section) {
         this.mirrored = !this.mirrored;
         this.carrier.setVisible(true);
         for (const scout of this.scouts) scout.down = false;
@@ -283,7 +305,7 @@ class FlightScene extends Phaser.Scene {
       if (passTime < previousTime) this.target.setVisible(true);
       const fieldX = (x: number) => this.mirrored ? 360 - x : x;
       if (lastWaveTime < 4 && this.carrierTime >= 4) {
-        this.patrolHp = [2,5,8].includes(measure) ? 10 : 0;
+        this.patrolHp = section.patrol ? 10 : 0;
         this.flashes.delete(this.frigate);
         this.frigate.setTexture(this.patrolHp ? "warden" : "frigate").setScale(this.patrolHp ? .2 : 1/3).setVisible(true);
         if (this.patrolHp) this.combatAudio.cue("wardenGrowl");
@@ -294,9 +316,8 @@ class FlightScene extends Phaser.Scene {
       this.target.x = fieldX(-12 + 96 * passTime);
       this.carrier.x = fieldX(370 - 76 * this.carrierTime);
       if (section.gate >= 0 && this.untilBoss > 3) {
-        const beats = measure >= 5 ? [2, 5, 8] : [4];
-        for (const beat of beats) {
-          const gap = (section.gate + beats.indexOf(beat)) % 8;
+        for (const [index, beat] of section.curtainBeats.entries()) {
+          const gap = (section.gate + index) % 8;
           if (this.carrierTime >= beat - 0.85 && this.carrierTime < beat) {
             this.stageInk.lineStyle(1, 0xff8080, 0.8);
             for (let lane = 0; lane < 9; lane++) {
@@ -319,7 +340,7 @@ class FlightScene extends Phaser.Scene {
         const progress = -16 + (fromRight ? 148 : 102) * age;
         sprite.setVisible(!down && age >= 0 && progress <= 376);
         if (!sprite.visible) return;
-        const arc = section.bend * Math.sin((measure >= 5 ? 2 : 1) * Math.PI * progress / 360);
+        const arc = section.bend * Math.sin(section.scoutArcs * Math.PI * progress / 360);
         sprite.setFlipX(fromRight !== this.mirrored);
         sprite.setPosition(fieldX(fromRight ? 360 - progress : progress),
           section.depth + altitude + (fromRight ? 300 - 24 * arc : 211 + 42 * arc));
@@ -438,11 +459,6 @@ class FlightScene extends Phaser.Scene {
         this.beamCooldown = 0.32;
       }
     }
-    if (!this.demo && !pad && !this.pointer && !this.touchButtons.size) {
-      this.drawLocks();
-      return;
-    }
-
     const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
     let x = held(15) - held(14);
     let y = held(13) - held(12);
@@ -470,6 +486,7 @@ class FlightScene extends Phaser.Scene {
         y = ((chasing ? this.chip.y : 350) - this.ship.y) / 24;
       }
     }
+    const previousShip = { x: this.ship.x, y: this.ship.y };
     const length = Math.hypot(x, y);
     if (length) {
       const distance = flightSpeed * seconds * Math.min(1, length);
@@ -477,6 +494,15 @@ class FlightScene extends Phaser.Scene {
       this.ship.y = Phaser.Math.Clamp(this.ship.y + distance * y / length, 10, 470);
     }
 
+    for (const obstacle of activeObstacles(elapsed)) {
+      if (this.struckObstacles.has(obstacle.entry) || !hitsObstacle(obstacle, previousShip, this.ship, previousElapsed, elapsed)) continue;
+      this.struckObstacles.add(obstacle.entry);
+      this.stats.hitsTaken++;
+      this.stats.terrainHits++;
+      this.addScore(-Math.min(this.score, valleyHitPenalty));
+      this.burst(this.ship.x, this.ship.y);
+      this.combatAudio.cue("playerHit");
+    }
     if (length) this.positionPods();
 
     const previousShots = this.shots.length;
@@ -562,16 +588,9 @@ class FlightScene extends Phaser.Scene {
     let nearest: { actor: Phaser.GameObjects.Image; fraction: number } | undefined;
     for (const actor of this.actors) {
       if (!actor.visible) continue;
-      let enter = 0, leave = 1;
-      const clip = (offset: number, delta: number, radius: number) => {
-        if (!delta) return Math.abs(offset) <= radius;
-        const a = (offset - radius) / delta, b = (offset + radius) / delta;
-        enter = Math.max(enter, Math.min(a, b));
-        leave = Math.min(leave, Math.max(a, b));
-        return enter <= leave;
-      };
-      if (clip(actor.x - x, dx, this.halfWidth(actor)) && clip(actor.y - y, dy, actor === this.boss ? 12 * superScale : 12)
-          && (!nearest || enter < nearest.fraction)) nearest = { actor, fraction: enter };
+      const fraction = segmentBoxEntry(actor.x - x, actor.y - y, dx, dy,
+        this.halfWidth(actor), actor === this.boss ? 12 * superScale : 12);
+      if (fraction !== undefined && (!nearest || fraction < nearest.fraction)) nearest = { actor, fraction };
     }
     return nearest;
   }
@@ -885,7 +904,7 @@ class FlightScene extends Phaser.Scene {
     document.getElementById("pause")!.textContent = this.paused ? "Resume" : "Pause";
     panel.hidden = !this.paused;
     if (!this.paused) return;
-    const { fired, hits, kills, wardens, chips, hitsTaken } = this.stats;
+    const { fired, hits, kills, wardens, chips, hitsTaken, terrainHits } = this.stats;
     const accuracy = fired ? Math.round(100 * hits / fired) + "%" : "—";
     panel.textContent = [
       "FLIGHT STATS", "",
@@ -897,6 +916,7 @@ class FlightScene extends Phaser.Scene {
       `Cannon ${this.cannonLevel}/4  Missiles ${this.missileLevel}/4  Drones ${this.drones.length}/4`,
       `Reserve drones  ${this.reserves}`,
       `Hits taken   ${hitsTaken}`,
+      `Terrain hits ${terrainHits}`,
     ].join("\n");
   }
 

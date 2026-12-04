@@ -1,13 +1,66 @@
-// Each ten-second carrier pass is one authored measure of Glass Meridian.
-export const route = [
-  { sector: "Neon Port", bend: 1, depth: 0, gate: -1 },
-  { sector: "Neon Port", bend: 1.4, depth: -28, gate: -1 },
-  { sector: "Switchyard", bend: -1.2, depth: -8, gate: 2 },
-  { sector: "Switchyard", bend: 1.7, depth: -42, gate: 5 },
-  { sector: "Switchyard", bend: -1.7, depth: -28, gate: 3 },
-  { sector: "Arc Reactor", bend: 1.2, depth: -32, gate: 1 },
-  { sector: "Arc Reactor", bend: -1.5, depth: -16, gate: 4 },
-  { sector: "Arc Reactor", bend: 1.8, depth: -44, gate: 6 },
-  { sector: "Crown Gate", bend: -1.9, depth: -30, gate: 3 },
-  { sector: "Crown Gate", bend: 1.6, depth: -46, gate: 5 },
-] as const;
+export const passSeconds = 10;
+
+type Pass = [bend: number, depth: number, gate: number];
+
+type District = {
+  name: string;
+  color: number;
+  passes: Pass[];
+  curtainBeats: readonly number[];
+  scoutArcs: number;
+};
+
+export const districts = {
+  port: {
+    name: "Neon Port", color: 0xd169bf, curtainBeats: [], scoutArcs: 1,
+    passes: [[1, 0, -1], [1.4, -28, -1], [-1.1, -12, -1], [1.2, -22, -1],
+      [-1.3, -6, -1], [1.5, -24, -1], [-1.2, -18, -1], [1.4, -30, -1]],
+  },
+  yard: {
+    name: "Switchyard", color: 0xc89a58, curtainBeats: [4], scoutArcs: 1,
+    passes: [[-1.2, -8, 2], [1.7, -42, 5], [-1.7, -28, 3], [1.3, -22, 0],
+      [-1.4, -36, 6], [1.6, -12, 1], [-1.2, -26, 4], [1.5, -32, 7]],
+  },
+  valley: {
+    name: "Lower Valley", color: 0x9d8fe8, curtainBeats: [], scoutArcs: 1,
+    passes: [[1.2, -44, -1], [-1.1, -60, -1], [1.4, -50, -1], [-1.5, -56, -1],
+      [1.1, -66, -1], [-1.4, -46, -1], [1.5, -54, -1], [-1.2, -42, -1]],
+  },
+  reactor: {
+    name: "Arc Reactor", color: 0x46b8ce, curtainBeats: [2, 5, 8], scoutArcs: 2,
+    passes: [[1.2, -32, 1], [-1.5, -16, 4], [1.8, -44, 6], [-1.3, -29, 2],
+      [1.6, -34, 7], [-1.7, -24, 0], [1.4, -36, 5], [-1.8, -42, 3]],
+  },
+  crown: {
+    name: "Crown Gate", color: 0x77aaf6, curtainBeats: [2, 5, 8], scoutArcs: 2,
+    passes: [[-1.9, -30, 3], [1.6, -46, 5], [-1.8, -40, 0], [1.7, -32, 6],
+      [-1.7, -38, 2], [1.9, -48, 4], [-1.9, -34, 7], [1.6, -46, 5]],
+  },
+} satisfies Record<string, District>;
+
+type DistrictId = keyof typeof districts;
+const districtOrder = Object.keys(districts) as DistrictId[];
+
+export const districtStarts = districtOrder.map((id, index) => ({
+  id,
+  time: districtOrder.slice(0, index).reduce((time, previous) => time + districts[previous].passes.length * passSeconds, 0),
+  color: districts[id].color,
+}));
+
+export const route = districtOrder.flatMap(id => {
+  const district = districts[id];
+  return district.passes.map(([bend, depth, gate], index) => ({
+    sector: district.name, id, bend, depth, gate, curtainBeats: district.curtainBeats,
+    scoutArcs: district.scoutArcs,
+    patrol: (id === "yard" || id === "reactor" || id === "crown") && (index === 0 || index === 4),
+  }));
+});
+
+export const routeSeconds = route.length * passSeconds;
+export const valleyStart = districtStarts.find(district => district.id === "valley")!.time;
+export const valleyEnd = districtStarts.find(district => district.id === "reactor")!.time;
+export const crownStart = districtStarts.find(district => district.id === "crown")!.time;
+
+export function routeSection(time: number) {
+  return route[Math.max(0, Math.min(route.length - 1, Math.floor(time / passSeconds)))];
+}

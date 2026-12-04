@@ -1,0 +1,57 @@
+import { valleyEnd, valleyStart } from "./meridian";
+import { segmentBoxEntry } from "./rules";
+
+type Point = { x: number; y: number };
+type ObstacleKind = "tower" | "hangar" | "pylon";
+type Obstacle = {
+  entry: number;
+  x: number;
+  width: number;
+  depth: number;
+  kind: ObstacleKind;
+};
+
+const scrollSpeed = 104;
+const spawnY = -60;
+const shipRadius = 8;
+export const valleyHitPenalty = 250;
+
+const rows = [
+  "left tower", "right tower", "left pylon", "right hangar", "center pylon",
+  "left hangar", "right tower", "left tower", "right pylon", "center tower",
+  "right hangar", "left tower", "right tower", "left pylon", "right hangar",
+  "left hangar", "center pylon", "right tower", "left tower", "right pylon",
+] as const;
+
+export const valleyObstacles: readonly Obstacle[] = rows.map((row, index) => {
+  const [side, kind] = row.split(" ") as ["left" | "center" | "right", ObstacleKind];
+  return {
+    entry: valleyStart + 10 + index * 2.8,
+    x: side === "left" ? 79 : side === "right" ? 281 : 180,
+    width: side === "center" ? 104 : 188,
+    depth: kind === "hangar" ? 62 : kind === "tower" ? 48 : 32,
+    kind,
+  };
+});
+
+export function valleyDescent(time: number) {
+  const fraction = Math.max(0, Math.min(1, (time - valleyStart) / 10, (valleyEnd - time) / 10));
+  return fraction * fraction * (3 - 2 * fraction);
+}
+
+export function obstacleY(obstacle: Obstacle, time: number) {
+  return spawnY + (time - obstacle.entry) * scrollSpeed;
+}
+
+export function activeObstacles(time: number) {
+  return valleyObstacles.filter(obstacle => time >= obstacle.entry && obstacleY(obstacle, time) < 550);
+}
+
+export function hitsObstacle(obstacle: Obstacle, from: Point, to: Point, start: number, end: number) {
+  const y = obstacleY(obstacle, start);
+  return segmentBoxEntry(
+    obstacle.x - from.x, y - from.y,
+    to.x - from.x, to.y - from.y - (end - start) * scrollSpeed,
+    obstacle.width / 2 + shipRadius, obstacle.depth / 2 + shipRadius,
+  ) !== undefined;
+}
