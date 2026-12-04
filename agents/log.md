@@ -402,3 +402,11 @@ The Pages workflow edit is on `publish-triggering-commit`, opened against `main`
 ## 2026-11-26 · Roadmap
 
 Wrote [the roadmap](roadmap.md) after a staff pass on this uncommitted tree. Phases 0–5 land the diffs, draw the city once per frame, playtest on iPad, authorize `0.1.0`, run tests on push, and tune the city only if the iPad is slow. Phases 6–9 are the later work: split `FlightScene` where a test needs a seam, rewrite the impact synth when a cue is wrong, redesign touch when the deck fails a session, and add a second stage after `0.1.0`. The next move is still phase 0. Version stays `0.0.0`.
+
+## 2026-12-04 · Glass Meridian and Lower Valley
+
+Extended the pre-boss route from 100 to 400 seconds across five districts. The new 80-second Lower Valley district brings the city into the fighter's flight path. Amber roofs mark the collision footprint of towers, hangars, and pylons. The route alternates open lanes and suspends missile curtains while the pilot is among the buildings. Each obstacle can deduct 250 points once, and the pause panel tracks terrain hits. The practice route starts at the valley descent and continues to the boss.
+
+- [x] Vitest, both TypeScript checks, and the production build with the Pages base path.
+- [x] Simulated the full stage in Chromium at 834 × 1112. Verified district order and boss timing, a clear lane and a collision, one penalty per obstacle, pause, parallax off, and boss practice.
+- [ ] Check roof contrast and sweep timing on iPad Safari with the Lite 2 or SN30 Pro.
