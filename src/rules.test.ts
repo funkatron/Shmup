@@ -1,3 +1,5 @@
+import { crownStart, routeSection, routeSeconds, valleyEnd, valleyStart } from "./meridian";
+import { activeObstacles, hitsObstacle, obstacleY, valleyDescent, valleyObstacles } from "./valley";
 import { describe, expect, it } from "vitest";
 import {
   cannonRestSteps,
@@ -89,26 +91,35 @@ describe("hullHalfWidth", () => {
 describe("cityRouteTime", () => {
   it("opens a normal arrival on Neon Port and boss practice on Crown Gate", () => {
     expect(cityRouteTime({
-      bossPractice: false, arriving: true, introTime: 0, untilBoss: 100, routeSeconds: 100,
+      bossPractice: false, arriving: true, introTime: 0, untilBoss: routeSeconds, routeSeconds,
     })).toBeCloseTo(-2.6);
     expect(cityRouteTime({
-      bossPractice: false, arriving: true, introTime: 2.6, untilBoss: 100, routeSeconds: 100,
+      bossPractice: false, arriving: true, introTime: 2.6, untilBoss: routeSeconds, routeSeconds,
     })).toBeCloseTo(0);
     expect(cityRouteTime({
-      bossPractice: true, arriving: true, introTime: 0, untilBoss: 0, routeSeconds: 100,
-    })).toBeCloseTo(77.4);
+      bossPractice: true, arriving: true, introTime: 0, untilBoss: 0, routeSeconds,
+    })).toBeCloseTo(crownStart - 2.6);
     expect(cityRouteTime({
-      bossPractice: true, arriving: true, introTime: 2.6, untilBoss: 0, routeSeconds: 100,
-    })).toBeCloseTo(80);
+      bossPractice: true, arriving: true, introTime: 2.6, untilBoss: 0, routeSeconds,
+    })).toBeCloseTo(crownStart);
+  });
+
+  it("opens valley practice over the descent", () => {
+    const state = {
+      bossPractice: false, arriving: true, introTime: 0,
+      startTime: valleyStart, untilBoss: routeSeconds - valleyStart, routeSeconds,
+    };
+    expect(cityRouteTime(state)).toBeCloseTo(valleyStart - 2.6);
+    expect(cityRouteTime({ ...state, arriving: false })).toBe(valleyStart);
   });
 
   it("follows encounter time after the arrival", () => {
     expect(cityRouteTime({
-      bossPractice: false, arriving: false, introTime: 2.6, untilBoss: 90, routeSeconds: 100,
+      bossPractice: false, arriving: false, introTime: 2.6, untilBoss: routeSeconds - 10, routeSeconds,
     })).toBe(10);
     expect(cityRouteTime({
-      bossPractice: true, arriving: false, introTime: 2.6, untilBoss: 0, routeSeconds: 100,
-    })).toBe(100);
+      bossPractice: true, arriving: false, introTime: 2.6, untilBoss: 0, routeSeconds,
+    })).toBe(routeSeconds);
   });
 });
 
@@ -138,5 +149,34 @@ describe("frameStep", () => {
     expect(step.slices).toHaveLength(3);
     expect(step.cityMs).toBe(150);
     expect(step.remainderMs).toBe(50);
+  });
+});
+
+describe("Glass Meridian", () => {
+  it("runs for 400 seconds before the boss and visits each district in order", () => {
+    expect(routeSeconds).toBe(400);
+    expect([0, 80, 160, 240, 320].map(time => routeSection(time).sector)).toEqual([
+      "Neon Port", "Switchyard", "Lower Valley", "Arc Reactor", "Crown Gate",
+    ]);
+    expect(routeSection(239.99).sector).toBe("Lower Valley");
+  });
+
+  it("descends smoothly, gives each obstacle a clear lane, and clears before climbing", () => {
+    expect([159, 160, 165, 170, 230, 235, 240, 241].map(valleyDescent)).toEqual([0, 0, 0.5, 1, 1, 0.5, 0, 0]);
+    expect(activeObstacles(valleyStart)).toHaveLength(0);
+    expect(activeObstacles(valleyEnd - 10)).toHaveLength(0);
+    for (const obstacle of valleyObstacles) {
+      const safeX = obstacle.x < 180 ? 300 : 60;
+      const time = obstacle.entry + 4;
+      const y = obstacleY(obstacle, time);
+      expect(hitsObstacle(obstacle, { x: safeX, y }, { x: safeX, y }, time, time + 0.05)).toBe(false);
+      expect(hitsObstacle(obstacle, { x: obstacle.x, y }, { x: obstacle.x, y }, time, time + 0.05)).toBe(true);
+    }
+  });
+
+  it("detects a scrolling obstacle sweeping through a stationary fighter", () => {
+    const obstacle = valleyObstacles[0];
+    const ship = { x: obstacle.x, y: 360 };
+    expect(hitsObstacle(obstacle, ship, ship, obstacle.entry + 3.5, obstacle.entry + 4.5)).toBe(true);
   });
 });

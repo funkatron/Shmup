@@ -421,3 +421,11 @@ A push to `dev-preview` now runs `npm test` and `tsc --noEmit` before it asks Pa
 ## 2026-11-26 · dev-preview
 
 The playtest branch is `dev-preview`. Pushes to that name request the Pages build. The older name `controller-flight` remains on the remote until the open pull request is retargeted.
+
+## 2026-12-04 · Glass Meridian and Lower Valley
+
+Extended the pre-boss route from 100 to 400 seconds across five districts. The new 80-second Lower Valley district brings the city into the fighter's flight path. Amber roofs mark the collision footprint of towers, hangars, and pylons. The route alternates open lanes and suspends missile curtains while the pilot is among the buildings. Each obstacle can deduct 250 points once, and the pause panel tracks terrain hits. The practice route starts at the valley descent and continues to the boss.
+
+- [x] Vitest, both TypeScript checks, and the production build with the Pages base path.
+- [x] Simulated the full stage in Chromium at 834 × 1112. Verified district order and boss timing, a clear lane and a collision, one penalty per obstacle, pause, parallax off, and boss practice.
+- [ ] Check roof contrast and sweep timing on iPad Safari with the Lite 2 or SN30 Pro.

@@ -78,20 +78,23 @@ Fly over a procedurally laid-out neon district. Rooftops and service streets pas
 
 ## Stage 1 · Glass Meridian
 
-[Stage storyboard](docs/glass-meridian.svg) · [Play the stage](https://funkatron.github.io/Shmup/) · [Practice the Super Warden](https://funkatron.github.io/Shmup/?encounter=boss)
+[Stage storyboard](docs/glass-meridian.svg) · [Play the stage](https://funkatron.github.io/Shmup/) · [Practice the valley](https://funkatron.github.io/Shmup/?encounter=valley) · [Practice the Super Warden](https://funkatron.github.io/Shmup/?encounter=boss)
 City blocks keep their landmarks as they scroll. At district boundaries, the next district enters from the top while the previous district passes beneath the fighter. [Four terrain frames](docs/meridian-overflight.svg)
 Each district border has an eleven-second approach and exit combined. Twin conduits carry the changing district colors while local landmarks fade along the crossing.
 Dock cranes shuttle and lift containers, rail carts follow the diagonals, and reactor spokes rotate. Fly beneath bridges and Crown Gate trusses. The overhead structures are scenery and deal no damage.
 Watch the outer pavements for walking pairs. Cars and longer delivery trucks travel in opposite directions along the central avenue.
 
+The route lasts **6:40 before the Super Warden**. In the Lower Valley, the camera descends to roof level. Steer through the gaps between the amber roofs and pylons. Each obstacle hit costs 250 points (down to zero), counts once, and appears under **Terrain hits** on the pause panel. Valley practice starts at the descent and continues through the rest of the stage.
+
 | Flight time | District | What to watch |
 |---|---|---|
-| 0–20 s | Neon Port | Magenta dock cranes and moored ferries pass beneath the first two carrier waves. Use the opening to build your cannon and find missiles. |
-| 20–50 s | Switchyard | Crossed rails mark the first missile curtains. Amber-pink chevrons announce occupied lanes 850 ms before launch. Fly through the two unmarked lanes. |
-| 50–80 s | Arc Reactor | Concentric cyan reactor rings pass beneath double-arc scout runs. Three curtains per pass move the opening across the screen. |
-| 80–100 s | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. Ships break away for the final three seconds. |
-| 100 s onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. The last third brings ten-shot fans and faster volleys. |
+| 0:00–1:20 | Neon Port | Magenta dock cranes and moored ferries. Collect carrier chips to build your loadout. |
+| 1:20–2:40 | Switchyard | Crossed rails mark the first missile curtains. Amber-pink chevrons announce occupied lanes 850 ms before launch. |
+| 2:40–4:00 | Lower Valley | Descend for ten seconds, weave between towers, hangars, and service pylons, then climb out. Scouts still cross above the roofline. |
+| 4:00–5:20 | Arc Reactor | Concentric cyan reactor rings pass beneath double-arc scout runs. Three curtains per pass move the opening across the screen. |
+| 5:20–6:40 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. Ships break away for the final three seconds. |
+| 6:40 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. The last third brings ten-shot fans and faster volleys. |
 
 The rotating crown surrounds a 192-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
 
-Patrol Wardens enter around 0:24, 0:54 and 1:24. Each has 10 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.
+Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 10 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.
