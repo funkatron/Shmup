@@ -84,7 +84,7 @@ Each district border has an eleven-second approach and exit combined. Twin condu
 Dock cranes shuttle and lift containers, rail carts follow the diagonals, and reactor spokes rotate. Fly beneath bridges and Crown Gate trusses. The overhead structures are scenery and deal no damage.
 Watch the outer pavements for walking pairs. Cars and longer delivery trucks travel in opposite directions along the central avenue.
 
-The route lasts **6:40 before the Super Warden**. In the Lower Valley, the camera pitches down into the city and banks as you sweep across the skyline. Steer through the gaps between the amber roofs and pylons. The roofs block enemy ships, projectiles, and drone beams. Each obstacle hit costs 250 points (down to zero), counts once, and appears under **Terrain hits** on the pause panel. Valley practice starts at the descent and continues through the rest of the stage.
+The route lasts **6:40 before the Super Warden**. In the Lower Valley, the camera swings close to the banking fighter, looks down the streets, then returns overhead before the first obstacle. Steer through the gaps between the amber roofs and pylons. The roofs block enemy ships, projectiles, and drone beams. Each obstacle hit costs 250 points (down to zero), counts once, and appears under **Terrain hits** on the pause panel. Valley practice starts at the descent and continues through the rest of the stage.
 
 | Flight time | District | What to watch |
 |---|---|---|

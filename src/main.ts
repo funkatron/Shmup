@@ -2,7 +2,7 @@ import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian
 import { hitsObstacle, obstacleField, obstacleShift, valleyDescent, valleyHitPenalty, type Point } from "./valley";
 import { valleyCamera } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
-import { drawArrival } from "./arrival";
+import { drawArrival, drawFighterModel } from "./arrival";
 import { City } from "./city";
 import Phaser from "phaser";
 
@@ -92,6 +92,7 @@ class FlightScene extends Phaser.Scene {
   private untilBoss = routeSeconds;
   private startTime = 0;
   private valleyShift = 0;
+  private diveInk!: Phaser.GameObjects.Graphics;
   private valleyInk!: Phaser.GameObjects.Graphics;
   private struckObstacles = new Set<number>();
   private bossPractice = false;
@@ -156,6 +157,7 @@ class FlightScene extends Phaser.Scene {
     this.untilBoss = routeSeconds - this.startTime;
     this.struckObstacles.clear();
     this.valleyShift = 0;
+    this.diveInk = this.add.graphics().setDepth(0.35);
     this.valleyInk = this.add.graphics().setDepth(-1.25);
     document.getElementById("stage")!.textContent = this.bossPractice ? "SUPER WARDEN" : routeSection(this.startTime).sector;
     this.simRemainder = 0;
@@ -246,10 +248,21 @@ class FlightScene extends Phaser.Scene {
     const descent = valleyDescent(elapsed);
     const camera = valleyCamera(elapsed, descent, this.ship.x);
     this.city?.draw(stepped.cityMs / 1000, this.ship.x, routeTime, descent, camera);
-    this.marks.forEach(mark => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75)));
-    this.ledges.forEach(ledge => ledge.setAlpha(0.55 * (1 - descent)));
-    this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent));
+    const flatTerrain = 1 - camera.dive * 0.86;
+    this.marks.forEach(mark => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75) * flatTerrain));
+    this.ledges.forEach(ledge => ledge.setAlpha(0.55 * (1 - descent) * flatTerrain));
+    this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent) * flatTerrain);
     drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera);
+    this.diveInk.clear();
+    const modelBlend = Math.min(1, camera.dive * 2);
+    this.ship.setAlpha(1 - modelBlend);
+    if (modelBlend && this.ship.visible) {
+      drawFighterModel(this.diveInk, {
+        x: this.ship.x, y: this.ship.y, yaw: -0.68 * camera.dive,
+        pitch: Math.PI / 2 - 1.16 * camera.dive, roll: camera.roll,
+        scale: 0.96 + 0.84 * camera.dive, opacity: modelBlend,
+      });
+    }
   }
 
   private advance(deltaMs: number) {
