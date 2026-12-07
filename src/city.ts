@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 
-const facades = [0xd169bf, 0xc89a58, 0x46b8ce, 0x77aaf6];
-const crossings = [2, 5, 8];
+import { districtStarts } from "./meridian";
+import { valleyCamera } from "./valley-camera";
+
+const crossings = districtStarts.slice(1);
 
 function mixColor(from: number, to: number, amount: number) {
   const channel = (shift: number) => {
@@ -23,16 +25,21 @@ export class City {
     this.ink = scene.add.graphics().setDepth(-4).setBlendMode(Phaser.BlendModes.ADD);
   }
 
-  draw(seconds: number, shipX: number, routeTime: number) {
+  draw(seconds: number, shipX: number, routeTime: number, descent: number, camera: ReturnType<typeof valleyCamera>) {
     this.originTime ??= routeTime;
     this.distance += seconds * 62;
     const block = Math.floor(this.distance / 96);
     const scroll = this.distance % 96;
-    this.spans.clear();
+    this.spans.clear().setAlpha(1 - descent);
     const g = this.ink.clear();
     const project = (x: number, y: number, height: number) => {
       const scale = 345 / (430 - height - y * 0.30);
-      return [180 + (x - (shipX - 180) * 0.12) * scale, 210 + (y - height * 0.32) * scale];
+      const highX = 180 + (x - (shipX - 180) * 0.12) * scale;
+      const highY = 210 + (y - height * 0.32) * scale;
+      if (!descent) return [highX, highY];
+      const low = camera.project(x, y, height);
+      const blend = Math.min(1, descent * 2);
+      return [highX + (low.x - highX) * blend, highY + (low.y - highY) * blend];
     };
     const path = (points: number[][], pen = g) => {
       pen.beginPath();
@@ -44,13 +51,14 @@ export class City {
       const y = row * 96 + scroll;
       const id = block - row;
       // A block keeps its architecture from first sight to the bottom edge.
-      const district = (this.originTime + id * 96 / 62) / 10;
-      const border = crossings.findIndex(at => Math.abs(district - at) < 0.55);
-      let facade = facades[crossings.filter(at => district >= at).length];
+      const time = this.originTime + id * 96 / 62;
+      const district = districtStarts[crossings.filter(crossing => time >= crossing.time).length];
+      const border = crossings.findIndex(crossing => Math.abs(time - crossing.time) < 5.5);
+      let facade = district.color;
       let passage = 0;
       if (border >= 0) {
-        const fraction = (district - crossings[border] + 0.55) / 1.1;
-        facade = mixColor(facades[border], facades[border+1], fraction);
+        const fraction = (time - crossings[border].time + 5.5) / 11;
+        facade = mixColor(districtStarts[border].color, crossings[border].color, fraction);
         passage = Math.sin(Math.PI * fraction) ** 2;
       }
       const avenue = 28 * Math.sin(id * 0.42);
@@ -85,7 +93,7 @@ export class City {
       }
       const phase = this.distance / 62 + id * 1.7;
       const side = (id & 2) ? -1 : 1;
-      if (id % 2 === 0 && district < 2) {
+      if (id % 2 === 0 && district.id === "port") {
         // Quayside gantry, suspended container and a pointed ferry hull.
         const crane = (points: number[][]) => points.map(([x,v,h]) => [x*side,v,h]);
         stroke(0xf078e1, crane([[108,18,0],[108,18,70],[44,18,70],[108,18,51]]), true);
@@ -94,7 +102,7 @@ export class City {
         stroke(0xf078e1, crane([[trolley,18,70],[trolley,18,hook+6],[trolley-12,18,hook],[trolley+12,18,hook],[trolley+12,18,hook-10],[trolley-12,18,hook-10],[trolley-12,18,hook]]));
         stroke(0xa075bc, crane([[-93,30,8],[-80,30,8],[-80,58,8],[-93,58,8],[-93,30,8]]));
         stroke(0x48c7d5, crane([[-87,4,2],[-74,24,2],[-74,75,2],[-95,75,2],[-99,24,2],[-87,4,2]]), true);
-      } else if (district >= 2 && district < 5) {
+      } else if (district.id === "yard") {
         const travel = .5 + .39 * Math.sin(phase * .8);
         const cart = (t: number, offset: number) => [side*96*(1-2*t)+offset,96*t,9];
         stroke(0xebbd81, [cart(travel-.05,-4),cart(travel+.05,-4),cart(travel+.05,4),cart(travel-.05,4),cart(travel-.05,-4)]);
@@ -105,7 +113,7 @@ export class City {
             stroke(0x95816d, [[x-8,t*96-2,4],[x+8,t*96+2,4]]);
           }
         }
-      } else if (id % 2 === 0 && district >= 5 && district < 8) {
+      } else if (id % 2 === 0 && district.id === "reactor") {
         for (const radius of [41,55,76]) {
           const ring = Array.from({length: 25}, (_, k) => {
             const a = k*Math.PI/12;
@@ -118,7 +126,7 @@ export class City {
           stroke(0x4286ac, [55,76].map(r => [avenue+r*Math.cos(angle),48+r*.78*Math.sin(angle),12]));
         }
         for (const x of [-74,74]) stroke(0xb56ae4, [[x,0,0],[x,27,12],[x*.7,41,12]]);
-      } else if (id % 2 === 0 && district >= 8) {
+      } else if (id % 2 === 0 && district.id === "crown") {
         for (const x of [-104,104]) {
           stroke(0x62bbf3, [[x,16,0],[x,16,65]], true);
           stroke(0x62bbf3, [[x,16,65],[x*.73,16,86],[0,16,86]], true, true);
@@ -151,10 +159,10 @@ export class City {
         path([project(avenue + side * 31, y, 0), project(side * 320, y, 0)]);
         for (let lot = 1; lot < 3; lot++) {
           const seed = Math.imul(id + 1009, 2654435761) ^ Math.imul(lot + 4 * side, 1597334677);
-          const x = avenue + side * (49 + lot * 72);
+          const x = avenue + side * ((district.id === "valley" ? 82 : 49) + lot * 72);
           const w = side * (38 + (seed >>> 12) % 24);
           const d = 43 + (seed >>> 6) % 27;
-          const h = 12 + (seed >>> 16) % 47;
+          const h = (district.id === "valley" ? 28 : 12) + (seed >>> 16) % 47;
           const roof = (u: number, v: number) => project(x + u*w, y + 11 + v*d, h);
           g.lineStyle(1, facade, lot === 1 ? 0.52 : 0.29);
           path([roof(0,0), roof(0.8,0), roof(1,0.18), roof(1,1), roof(0,1), roof(0,0)]);
