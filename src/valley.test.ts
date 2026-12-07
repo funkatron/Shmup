@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { valleyStart } from "./meridian";
 import { obstacleField, obstacleShift, valleyObstacles } from "./valley";
-import { valleyCamera } from "./valley-camera";
+import { valleyCamera, valleyDive } from "./valley-camera";
 
 describe("valley camera", () => {
   it("moves rooflines farther than the street as the pilot sweeps across", () => {
@@ -17,11 +17,19 @@ describe("valley camera", () => {
 
   it("shows more facade as the camera pitches into the descent", () => {
     const distance = (pitchProgress: number) => {
-      const base = valleyCamera(valleyStart + 5, pitchProgress, 180).streetBelow(180, 210, 86);
+      const base = valleyCamera(valleyStart + 14, pitchProgress, 180).streetBelow(180, 210, 86);
       return Math.hypot(base.x - 180, base.y - 210);
     };
     expect(distance(0.5)).toBeGreaterThan(distance(0));
     expect(distance(0.5)).toBeGreaterThan(distance(1));
+  });
+
+  it("peaks during entry and settles before the first solid roof", () => {
+    expect(valleyDive(valleyStart - 1)).toBe(0);
+    expect(valleyDive(valleyStart + 3.5)).toBe(1);
+    expect(valleyDive(valleyStart + 6)).toBeGreaterThan(0);
+    expect(valleyDive(valleyStart + 8.5)).toBe(0);
+    expect(valleyDive(valleyObstacles[0].entry)).toBe(0);
   });
 });
 

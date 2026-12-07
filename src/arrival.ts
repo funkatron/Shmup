@@ -13,15 +13,26 @@ export function drawArrival(g: Phaser.GameObjects.Graphics, fraction: number) {
   const t = fraction * fraction * (3 - 2 * fraction);
   const yaw = (1 - t) * Math.PI / 2, pitch = 0.08 + t * (Math.PI / 2 - 0.08);
   const scale = 1.3 + 12 * (1 - t) ** 2;
-  const points = vertices.map(([x, y, z]) => {
-    const across = x * Math.cos(yaw) + y * Math.sin(yaw);
-    const along = y * Math.cos(yaw) - x * Math.sin(yaw);
-    return [180 + across * scale, 150 + 210 * t - (along * Math.sin(pitch) + z * Math.cos(pitch)) * scale];
-  });
   g.clear();
   g.fillStyle(0x020812, 1 - t).fillRect(0, 0, 360, 480);
-  for (const [width, opacity] of [[4, 0.16], [1.2, 1]]) {
-    g.lineStyle(width, 0x62fff4, opacity);
+  drawFighterModel(g, { x: 180, y: 150 + 210 * t, yaw, pitch, scale, roll: 0, opacity: 1 });
+}
+
+export function drawFighterModel(g: Phaser.GameObjects.Graphics, pose: {
+  x: number; y: number; yaw: number; pitch: number; roll: number; scale: number; opacity: number;
+}) {
+  const { x, y, yaw, pitch, roll, scale, opacity } = pose;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const points = vertices.map(([wing, body, height]) => {
+    const across = wing * cy + body * sy;
+    const along = body * cy - wing * sy;
+    const vertical = -(along * sp + height * cp);
+    return [x + (across * cr - vertical * sr) * scale, y + (across * sr + vertical * cr) * scale];
+  });
+  for (const [width, alpha] of [[4, 0.16], [1.2, 1]]) {
+    g.lineStyle(width, 0x62fff4, alpha * opacity);
     for (const path of outlines) {
       g.beginPath();
       path.forEach((v, i) => i ? g.lineTo(points[v][0], points[v][1]) : g.moveTo(points[v][0], points[v][1]));

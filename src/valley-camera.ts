@@ -1,14 +1,25 @@
 import { valleyStart } from "./meridian";
 
 const centerX = 180;
-const centerY = 210;
-const focalLength = 345;
+function smoothstep(fraction: number) {
+  const t = Math.max(0, Math.min(1, fraction));
+  return t * t * (3 - 2 * t);
+}
+
+export function valleyDive(time: number) {
+  const entry = time - valleyStart;
+  return smoothstep((entry - 0.35) / 2.45) * (1 - smoothstep((entry - 4.1) / 4.4));
+}
 
 export function valleyCamera(time: number, descent: number, shipX: number) {
   const transition = Math.sin(Math.PI * descent);
-  const pitch = 0.07 + 0.28 * transition;
-  const roll = descent * (0.065 * Math.sin((time - valleyStart) * 0.55) + (shipX - centerX) * 0.00025);
-  const distance = 445 - 128 * descent;
+  const dive = valleyDive(time);
+  const overheadPitch = 0.07 + 0.28 * transition;
+  const pitch = overheadPitch + (0.98 - overheadPitch) * dive;
+  const centerY = 210 + 80 * dive;
+  const focalLength = 345 + 170 * dive;
+  const roll = descent * (0.065 * Math.sin((time - valleyStart) * 0.55) + (shipX - centerX) * 0.00025) - 0.21 * dive;
+  const distance = 445 - 128 * descent + 240 * dive;
   const lateral = (shipX - centerX) * (0.09 + 0.02 * descent);
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const cr = Math.cos(roll), sr = Math.sin(roll);
@@ -30,5 +41,5 @@ export function valleyCamera(time: number, descent: number, shipX: number) {
     return project(worldX, worldY, 0);
   }
 
-  return { project, streetBelow };
+  return { dive, roll, project, streetBelow };
 }
