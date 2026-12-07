@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { valleyStart } from "./meridian";
 import { obstacleField, obstacleShift, valleyObstacles } from "./valley";
-import { valleyCamera, valleyDive } from "./valley-camera";
+import { isValleyFlyIn, valleyCamera, valleyDive, valleySteeringReturn } from "./valley-camera";
 
 describe("valley camera", () => {
   it("moves rooflines farther than the street as the pilot sweeps across", () => {
@@ -28,7 +28,11 @@ describe("valley camera", () => {
     expect(valleyDive(valleyStart - 1)).toBe(0);
     expect(valleyDive(valleyStart + 3.5)).toBe(1);
     expect(valleyDive(valleyStart + 6)).toBeGreaterThan(0);
-    expect(valleyDive(valleyStart + 8.5)).toBe(0);
+    expect(valleyDive(valleySteeringReturn)).toBe(0);
+    expect(isValleyFlyIn(valleyStart - 0.01)).toBe(false);
+    expect(isValleyFlyIn(valleyStart)).toBe(true);
+    expect(isValleyFlyIn(valleySteeringReturn)).toBe(true);
+    expect(isValleyFlyIn(valleyObstacles[0].entry)).toBe(false);
     expect(valleyDive(valleyObstacles[0].entry)).toBe(0);
   });
 });

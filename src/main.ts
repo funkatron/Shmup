@@ -5,7 +5,7 @@ import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import { activeObstacles, obstacleY, hitsObstacle, obstacleField, obstacleShift, valleyDescent, valleyHitPenalty, type Point } from "./valley";
-import { valleyCamera } from "./valley-camera";
+import { isValleyFlyIn, valleyCamera, valleySteeringReturn } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
 import { drawArrival, drawFighterModel } from "./arrival";
 import { City } from "./city";
@@ -148,6 +148,7 @@ class FlightScene extends Phaser.Scene {
   private untilBoss = routeSeconds;
   private startTime = 0;
   private valleyShift = 0;
+  private valleyFlyIn = false;
   private diveInk!: Phaser.GameObjects.Graphics;
   private valleyInk!: Phaser.GameObjects.Graphics;
   private struckObstacles = new Set<number>();
@@ -221,6 +222,7 @@ class FlightScene extends Phaser.Scene {
     this.untilBoss = routeSeconds - this.startTime;
     this.struckObstacles.clear();
     this.valleyShift = 0;
+    this.valleyFlyIn = false;
     this.diveInk = this.add.graphics().setDepth(0.35);
     this.valleyInk = this.add.graphics().setDepth(-1.25);
     document.getElementById("stage")!.textContent = this.bossPractice ? "SUPER WARDEN" : routeSection(this.startTime).sector;
@@ -313,7 +315,11 @@ class FlightScene extends Phaser.Scene {
     const xHeld = !!pad?.buttons[3]?.pressed;
     if (xHeld && !this.formationHeld && !this.paused) this.cycleFormation();
     this.formationHeld = xHeld;
-    const message = this.paused ? "Paused" : pad ? "Controller detected" : "Hold to fire · Drag to steer";
+    const elapsedBeforeFrame = routeSeconds - this.untilBoss;
+    const message = this.paused ? "Paused"
+      : !this.arrival && isValleyFlyIn(elapsedBeforeFrame)
+        ? elapsedBeforeFrame < valleySteeringReturn ? "Lower Valley fly-in" : "Brace for rooftops · Steer"
+        : pad ? "Controller detected" : "Hold to fire · Drag to steer";
     if (message !== this.status.textContent) this.status.textContent = message;
     if (this.paused) return;
 
@@ -347,9 +353,11 @@ class FlightScene extends Phaser.Scene {
     this.ship.setAlpha(1 - modelBlend);
     if (modelBlend && this.ship.visible) {
       drawFighterModel(this.diveInk, {
-        x: this.ship.x, y: this.ship.y, yaw: -0.68 * camera.dive,
+        x: this.ship.x + (180 - this.ship.x) * camera.dive,
+        y: this.ship.y + (278 - this.ship.y) * camera.dive,
+        yaw: -1.12 * camera.dive,
         pitch: Math.PI / 2 - 1.16 * camera.dive, roll: camera.roll,
-        scale: 0.96 + 0.84 * camera.dive, opacity: modelBlend,
+        scale: 0.96 + 9.25 * camera.dive ** 1.6, opacity: modelBlend,
       });
     }
   }
@@ -386,7 +394,6 @@ class FlightScene extends Phaser.Scene {
       }
       return;
     }
-    if (this.demo) this.updateDemo(seconds);
     const previousElapsed = routeSeconds - this.untilBoss;
     this.untilBoss -= seconds;
     const elapsed = routeSeconds - this.untilBoss;
@@ -399,6 +406,18 @@ class FlightScene extends Phaser.Scene {
     const title = this.untilBoss <= 0 ? "SUPER WARDEN" : section.sector;
     if (stageLabel.textContent !== title) stageLabel.textContent = title;
     this.stageInk.clear();
+    if (isValleyFlyIn(elapsed)) {
+      if (!this.valleyFlyIn) this.beginValleyFlyIn(previousElapsed < valleyStart);
+      this.carrierTime = elapsed % passSeconds;
+      if (elapsed >= valleySteeringReturn) this.steerShip(pad, seconds);
+      return;
+    }
+    if (this.valleyFlyIn) {
+      this.valleyFlyIn = false;
+      this.positionPods();
+      for (const drone of this.drones) drone.setPosition(this.ship.x, this.ship.y).setVisible(true);
+    }
+    if (this.demo) this.updateDemo(seconds);
     if (this.untilBoss <= 0) {
       this.updateBoss(seconds);
     } else if (this.untilBoss > 3) {
@@ -658,40 +677,8 @@ class FlightScene extends Phaser.Scene {
       this.stats.beams.fired += fired;
       this.combatAudio.projectile("beam");
     }
-    const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
-    let x = held(15) - held(14);
-    let y = held(13) - held(12);
-    if (!x && !y) {
-      const stickX = pad?.axes[0] ?? 0;
-      const stickY = pad?.axes[1] ?? 0;
-      if (Math.hypot(stickX, stickY) >= 0.30) {
-        const eighthTurn = Math.PI / 4;
-        const angle = Math.round(Math.atan2(stickY, stickX) / eighthTurn) * eighthTurn;
-        x = Math.round(Math.cos(angle));
-        y = Math.round(Math.sin(angle));
-      }
-    }
-    if (this.touchX || this.touchY) { x = this.touchX; y = this.touchY; }
-    if (this.pointer) {
-      x = this.pointer.x;
-      y = this.pointer.y;
-    }
-    if (this.demo) {
-      x = (180 + 105 * Math.sin(this.demoTime * 0.9) - this.ship.x) / 70;
-      y = (345 + 36 * Math.cos(this.demoTime) - this.ship.y) / 70;
-      if (this.pickupGuide) {
-        const chasing = this.chip.visible;
-        x = ((chasing ? this.chip.x : 180) - this.ship.x) / 24;
-        y = ((chasing ? this.chip.y : 350) - this.ship.y) / 24;
-      }
-    }
     const previousShip = { x: this.ship.x, y: this.ship.y };
-    const length = Math.hypot(x, y);
-    if (length) {
-      const distance = flightSpeed * seconds * Math.min(1, length);
-      this.ship.x = Phaser.Math.Clamp(this.ship.x + distance * x / length, 10, 350);
-      this.ship.y = Phaser.Math.Clamp(this.ship.y + distance * y / length, 10, 470);
-    }
+    this.steerShip(pad, seconds);
 
     for (const obstacle of terrain.obstacles) {
       if (this.struckObstacles.has(obstacle.entry) || !hitsObstacle(obstacle, previousShip, this.ship, previousElapsed, elapsed, previousShift, shift)) continue;
@@ -702,7 +689,6 @@ class FlightScene extends Phaser.Scene {
       this.burst(this.ship.x, this.ship.y);
       this.combatAudio.cue("playerHit");
     }
-    if (length) this.positionPods();
 
     const previousShots = this.shots.length;
     if (cannonHeld && this.fireCooldown <= 0.000001) {
@@ -735,6 +721,77 @@ class FlightScene extends Phaser.Scene {
     }
     this.stats.fired += this.shots.length - previousShots;
     this.drawLocks();
+  }
+
+  private beginValleyFlyIn(crossedBoundary: boolean) {
+    this.valleyFlyIn = true;
+    if (crossedBoundary) this.mirrored = !this.mirrored;
+    for (const actor of this.actors) actor.setVisible(false);
+    for (const pod of this.pods) pod.setVisible(false);
+    for (const drone of this.drones) drone.setVisible(false);
+    for (const shot of this.shots) shot.destroy();
+    for (const shot of this.enemyShots) shot.sprite.destroy();
+    for (const missile of this.missiles.values()) { missile.trail.destroy(); missile.exhaust.destroy(); }
+    for (const ink of this.cannonInk.values()) ink.destroy();
+    for (const shot of this.droneBeams) shot.ink.destroy();
+    for (const stalker of this.stalkers) stalker.sprite.setVisible(false);
+    this.shots = [];
+    this.enemyShots = [];
+    this.missiles.clear();
+    this.cannonInk.clear();
+    this.droneBeams = [];
+    this.beamCooldown.clear();
+    this.missileLock = undefined;
+    this.enemyArtInk.clear();
+    this.droneLocks.clear();
+    this.lockColors.clear();
+    this.lockOverlay.clear();
+    this.chip.setVisible(false);
+    this.fireCooldown = this.missileCooldown = 0;
+    if (this.demo) {
+      this.pickupGuide?.clear();
+      document.getElementById("lesson")!.hidden = true;
+      this.lesson = -1;
+    }
+  }
+
+  private steerShip(pad: Gamepad | null | undefined, seconds: number) {
+    const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
+    let x = held(15) - held(14);
+    let y = held(13) - held(12);
+    if (!x && !y) {
+      const stickX = pad?.axes[0] ?? 0;
+      const stickY = pad?.axes[1] ?? 0;
+      if (Math.hypot(stickX, stickY) >= 0.30) {
+        const eighthTurn = Math.PI / 4;
+        const angle = Math.round(Math.atan2(stickY, stickX) / eighthTurn) * eighthTurn;
+        x = Math.round(Math.cos(angle));
+        y = Math.round(Math.sin(angle));
+      }
+    }
+    if (this.touchX || this.touchY) { x = this.touchX; y = this.touchY; }
+    if (this.pointer) {
+      x = this.pointer.x;
+      y = this.pointer.y;
+    }
+    if (this.demo) {
+      x = (180 + 105 * Math.sin(this.demoTime * 0.9) - this.ship.x) / 70;
+      y = (345 + 36 * Math.cos(this.demoTime) - this.ship.y) / 70;
+      if (this.pickupGuide) {
+        const chasing = this.chip.visible;
+        x = ((chasing ? this.chip.x : 180) - this.ship.x) / 24;
+        y = ((chasing ? this.chip.y : 350) - this.ship.y) / 24;
+      }
+    }
+    const length = Math.hypot(x, y);
+    if (length) {
+      const distance = flightSpeed * seconds * Math.min(1, length);
+      this.ship.x = Phaser.Math.Clamp(this.ship.x + distance * x / length, 10, 350);
+      this.ship.y = Phaser.Math.Clamp(this.ship.y + distance * y / length, 10, 470);
+    }
+
+    // Keep the wing pods out of the cinematic composition until combat resumes.
+    if (length && !this.valleyFlyIn) this.positionPods();
   }
 
   private addScore(points: number) {

@@ -427,6 +427,8 @@ Reused the opening fighter model for a close, banked view during the valley desc
 - [x] Chromium at 834 × 1112 showed the street-level perspective and confirmed steering during the dive and the return to the overhead sprite before obstacles enter.
 - [ ] Check projectile readability and camera comfort on iPad Safari with the Lite 2 or SN30 Pro.
 
+The fly-in now clears incoming fire, suppresses enemy waves and player weapons, and brings the fighter close enough to span roughly half the playfield. Steering returns for the final 1.5 seconds of the approach. Combat resumes as the rooftop run begins. Chromium verified the quiet window and handoff in both valley practice and the normal route, with active projectiles and a drone carried into the transition.
+
 ## 2026-12-12 · Traveling drone lasers
 
 Life Force-inspired prototype: owner selected 1 shot/s per drone and 70% of the 480px playfield (336px). Travel speed 960px/s and layered blue/cyan/white rendering are prototype choices, not measured original-game values. Existing lock acquisition and launch heading retained; beams track lateral drone motion, penetrate enemies once per shot, intercept projectiles, and terminate at terrain. Damage remains one per enemy per shot.
