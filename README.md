@@ -84,13 +84,13 @@ Each district border has an eleven-second approach and exit combined. Twin condu
 Dock cranes shuttle and lift containers, rail carts follow the diagonals, and reactor spokes rotate. Fly beneath bridges and Crown Gate trusses. The overhead structures are scenery and deal no damage.
 Watch the outer pavements for walking pairs. Cars and longer delivery trucks travel in opposite directions along the central avenue.
 
-The route lasts **6:40 before the Super Warden**. In the Lower Valley, the camera descends to roof level. Steer through the gaps between the amber roofs and pylons. Each obstacle hit costs 250 points (down to zero), counts once, and appears under **Terrain hits** on the pause panel. Valley practice starts at the descent and continues through the rest of the stage.
+The route lasts **6:40 before the Super Warden**. In the Lower Valley, the camera pitches down into the city and banks as you sweep across the skyline. Steer through the gaps between the amber roofs and pylons. The roofs block enemy ships, projectiles, and drone beams. Each obstacle hit costs 250 points (down to zero), counts once, and appears under **Terrain hits** on the pause panel. Valley practice starts at the descent and continues through the rest of the stage.
 
 | Flight time | District | What to watch |
 |---|---|---|
 | 0:00–1:20 | Neon Port | Magenta dock cranes and moored ferries. Collect carrier chips to build your loadout. |
 | 1:20–2:40 | Switchyard | Crossed rails mark the first missile curtains. Amber-pink chevrons announce occupied lanes 850 ms before launch. |
-| 2:40–4:00 | Lower Valley | Descend for ten seconds, weave between towers, hangars, and service pylons, then climb out. Scouts still cross above the roofline. |
+| 2:40–4:00 | Lower Valley | Descend for ten seconds, weave between towers, hangars, and service pylons, then climb out. Enemy flights break up if they strike a roof. |
 | 4:00–5:20 | Arc Reactor | Concentric cyan reactor rings pass beneath double-arc scout runs. Three curtains per pass move the opening across the screen. |
 | 5:20–6:40 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. Ships break away for the final three seconds. |
 | 6:40 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. The last third brings ten-shot fans and faster volleys. |

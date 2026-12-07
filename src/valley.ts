@@ -1,7 +1,7 @@
 import { valleyEnd, valleyStart } from "./meridian";
 import { segmentBoxEntry } from "./rules";
 
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 type ObstacleKind = "tower" | "hangar" | "pylon";
 type Obstacle = {
   entry: number;
@@ -47,11 +47,34 @@ export function activeObstacles(time: number) {
   return valleyObstacles.filter(obstacle => time >= obstacle.entry && obstacleY(obstacle, time) < 550);
 }
 
-export function hitsObstacle(obstacle: Obstacle, from: Point, to: Point, start: number, end: number) {
-  const y = obstacleY(obstacle, start);
+export function obstacleEntry(obstacle: Obstacle, from: Point, to: Point, start: number, end: number,
+    halfWidth = 0, halfHeight = halfWidth, startShift = 0, endShift = startShift) {
   return segmentBoxEntry(
-    obstacle.x - from.x, y - from.y,
-    to.x - from.x, to.y - from.y - (end - start) * scrollSpeed,
-    obstacle.width / 2 + shipRadius, obstacle.depth / 2 + shipRadius,
-  ) !== undefined;
+    obstacle.x + startShift - from.x, obstacleY(obstacle, start) - from.y,
+    to.x - from.x - (endShift - startShift), to.y - from.y - (end - start) * scrollSpeed,
+    obstacle.width / 2 + halfWidth, obstacle.depth / 2 + halfHeight,
+  );
+}
+
+export function hitsObstacle(obstacle: Obstacle, from: Point, to: Point, start: number, end: number,
+    startShift = 0, endShift = startShift) {
+  return obstacleEntry(obstacle, from, to, start, end, shipRadius, shipRadius, startShift, endShift) !== undefined;
+}
+
+export function obstacleShift(shipX: number) {
+  return (180 - shipX) * 0.18;
+}
+
+export function obstacleField(start: number, end: number, startShift = 0, endShift = startShift) {
+  const obstacles = activeObstacles(end);
+  const firstContact = (from: Point, to: Point, halfWidth = 0, halfHeight = halfWidth, instant = false) => {
+    let nearest: number | undefined;
+    for (const obstacle of obstacles) {
+      const entry = obstacleEntry(obstacle, from, to, instant ? end : start, end, halfWidth, halfHeight,
+        instant ? endShift : startShift, endShift);
+      if (entry !== undefined && (nearest === undefined || entry < nearest)) nearest = entry;
+    }
+    return nearest;
+  };
+  return { obstacles, firstContact };
 }

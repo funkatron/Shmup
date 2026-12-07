@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 
 import { districtStarts } from "./meridian";
+import { valleyCamera } from "./valley-camera";
 
 const crossings = districtStarts.slice(1);
 
@@ -24,7 +25,7 @@ export class City {
     this.ink = scene.add.graphics().setDepth(-4).setBlendMode(Phaser.BlendModes.ADD);
   }
 
-  draw(seconds: number, shipX: number, routeTime: number, descent: number) {
+  draw(seconds: number, shipX: number, routeTime: number, descent: number, camera: ReturnType<typeof valleyCamera>) {
     this.originTime ??= routeTime;
     this.distance += seconds * 62;
     const block = Math.floor(this.distance / 96);
@@ -32,8 +33,13 @@ export class City {
     this.spans.clear().setAlpha(1 - descent);
     const g = this.ink.clear();
     const project = (x: number, y: number, height: number) => {
-      const scale = 345 / (430 - descent * 115 - height - y * 0.30);
-      return [180 + (x - (shipX - 180) * 0.12) * scale, 210 + (y - height * 0.32) * scale];
+      const scale = 345 / (430 - height - y * 0.30);
+      const highX = 180 + (x - (shipX - 180) * 0.12) * scale;
+      const highY = 210 + (y - height * 0.32) * scale;
+      if (!descent) return [highX, highY];
+      const low = camera.project(x, y, height);
+      const blend = Math.min(1, descent * 2);
+      return [highX + (low.x - highX) * blend, highY + (low.y - highY) * blend];
     };
     const path = (points: number[][], pen = g) => {
       pen.beginPath();
@@ -156,7 +162,7 @@ export class City {
           const x = avenue + side * ((district.id === "valley" ? 82 : 49) + lot * 72);
           const w = side * (38 + (seed >>> 12) % 24);
           const d = 43 + (seed >>> 6) % 27;
-          const h = 12 + (seed >>> 16) % 47;
+          const h = (district.id === "valley" ? 28 : 12) + (seed >>> 16) % 47;
           const roof = (u: number, v: number) => project(x + u*w, y + 11 + v*d, h);
           g.lineStyle(1, facade, lot === 1 ? 0.52 : 0.29);
           path([roof(0,0), roof(0.8,0), roof(1,0.18), roof(1,1), roof(0,1), roof(0,0)]);

@@ -410,3 +410,11 @@ Extended the pre-boss route from 100 to 400 seconds across five districts. The n
 - [x] Vitest, both TypeScript checks, and the production build with the Pages base path.
 - [x] Simulated the full stage in Chromium at 834 × 1112. Verified district order and boss timing, a clear lane and a collision, one penalty per obstacle, pause, parallax off, and boss practice.
 - [ ] Check roof contrast and sweep timing on iPad Safari with the Lite 2 or SN30 Pro.
+
+## 2026-12-07 · Lower Valley camera and cover · PR #3
+
+The overhead city in [Thunder Blade’s arcade opening](https://www.youtube.com/watch?v=vKnU_68CApI) and the [M2 developer interview](https://game.watch.impress.co.jp/docs/interview/662043.html) informed the use of height-separated motion. Lower Valley now pitches during descent and climb. Its city projection banks with the fighter, and terrain translates opposite a lateral sweep. Near rooflines move farther than streets. Hazard walls project from the amber roof outlines, which remain the collision boundary as the camera banks.
+
+- [x] Vitest, both TypeScript checks, and the Pages production build.
+- [x] Chromium showed the camera response on both banks and confirmed terrain stops a cannon bolt, an incoming shot, a drone beam, and an enemy hull.
+- [ ] Check depth, readability, and lateral dodge timing on physical iPad Safari with a controller.
