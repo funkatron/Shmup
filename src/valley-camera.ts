@@ -1,6 +1,11 @@
-import { valleyStart } from "./meridian";
+import { passSeconds, valleyStart } from "./meridian";
 
 const centerX = 180;
+export const valleySteeringReturn = valleyStart + 8.5;
+
+export function isValleyFlyIn(time: number) {
+  return time >= valleyStart && time < valleyStart + passSeconds;
+}
 function smoothstep(fraction: number) {
   const t = Math.max(0, Math.min(1, fraction));
   return t * t * (3 - 2 * t);
@@ -8,7 +13,7 @@ function smoothstep(fraction: number) {
 
 export function valleyDive(time: number) {
   const entry = time - valleyStart;
-  return smoothstep((entry - 0.35) / 2.45) * (1 - smoothstep((entry - 4.1) / 4.4));
+  return smoothstep((entry - 0.35) / 2.45) * (1 - smoothstep((time - (valleyStart + 4.1)) / (valleySteeringReturn - valleyStart - 4.1)));
 }
 
 export function valleyCamera(time: number, descent: number, shipX: number) {

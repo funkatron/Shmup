@@ -426,3 +426,5 @@ Reused the opening fighter model for a close, banked view during the valley desc
 - [x] Vitest, both TypeScript checks, and the Pages production build.
 - [x] Chromium at 834 × 1112 showed the street-level perspective and confirmed steering during the dive and the return to the overhead sprite before obstacles enter.
 - [ ] Check projectile readability and camera comfort on iPad Safari with the Lite 2 or SN30 Pro.
+
+The fly-in now clears incoming fire, suppresses enemy waves and player weapons, and brings the fighter close enough to span roughly half the playfield. Steering returns for the final 1.5 seconds of the approach. Combat resumes as the rooftop run begins. Chromium verified the quiet window and handoff in both valley practice and the normal route, with active projectiles and a drone carried into the transition.
