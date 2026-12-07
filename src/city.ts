@@ -36,9 +36,9 @@ export class City {
       const scale = 345 / (430 - height - y * 0.30);
       const highX = 180 + (x - (shipX - 180) * 0.12) * scale;
       const highY = 210 + (y - height * 0.32) * scale;
-      if (!descent) return [highX, highY];
+      if (!descent && !camera.dive) return [highX, highY];
       const low = camera.project(x, y, height);
-      const blend = Math.min(1, descent * 2);
+      const blend = Math.min(1, descent * 2 + camera.dive);
       return [highX + (low.x - highX) * blend, highY + (low.y - highY) * blend];
     };
     const path = (points: number[][], pen = g) => {
@@ -47,7 +47,7 @@ export class City {
       for (const [x, y] of points.slice(1)) pen.lineTo(x, y);
       pen.strokePath();
     };
-    for (let row = -5; row <= 3; row++) {
+    for (let row = camera.dive > 0 ? -10 : -5; row <= 3; row++) {
       const y = row * 96 + scroll;
       const id = block - row;
       // A block keeps its architecture from first sight to the bottom edge.
@@ -166,8 +166,17 @@ export class City {
           const roof = (u: number, v: number) => project(x + u*w, y + 11 + v*d, h);
           g.lineStyle(1, facade, lot === 1 ? 0.52 : 0.29);
           path([roof(0,0), roof(0.8,0), roof(1,0.18), roof(1,1), roof(0,1), roof(0,0)]);
-          for (const u of [0,1]) path([roof(u,1), project(x+u*w,y+11+d,0)]);
-          path([project(x,y+11+d,0),project(x+w,y+11+d,0)]);
+          const nearBase = [project(x,y+11+d,0), project(x+w,y+11+d,0)];
+          if (camera.dive > 0) {
+            const sideBase = project(x, y + 11, 0);
+            g.fillStyle(facade, 0.14 * camera.dive).fillPoints(
+              [roof(0,0), roof(0,1), nearBase[0], sideBase].map(([x, y]) => ({x, y})), true);
+            g.fillStyle(facade, 0.08 * camera.dive).fillPoints(
+              [roof(0,1), roof(1,1), nearBase[1], nearBase[0]].map(([x, y]) => ({x, y})), true);
+            path([roof(0,0), sideBase, nearBase[0]]);
+          }
+          for (const u of [0,1]) path([roof(u,1), nearBase[u]]);
+          path(nearBase);
           g.lineStyle(1, seed & 2 ? 0xb16c9e : 0x558f9e, 0.55);
           if (seed & 1) {
             path([roof(.18,.24),roof(.69,.24),roof(.69,.65),roof(.18,.65),roof(.18,.24)]);

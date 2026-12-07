@@ -418,3 +418,11 @@ The overhead city in [Thunder Blade’s arcade opening](https://www.youtube.com/
 - [x] Vitest, both TypeScript checks, and the Pages production build.
 - [x] Chromium showed the camera response on both banks and confirmed terrain stops a cannon bolt, an incoming shot, a drone beam, and an enemy hull.
 - [ ] Check depth, readability, and lateral dodge timing on physical iPad Safari with a controller.
+
+## 2026-12-07 · Lower Valley fly-in
+
+Reused the opening fighter model for a close, banked view during the valley descent. The city camera briefly looks down the avenue, with nearer walls and roofs sweeping around the fighter before returning to the overhead view. The model follows the player's position and the handoff finishes 1.5 seconds before the first solid roof enters.
+
+- [x] Vitest, both TypeScript checks, and the Pages production build.
+- [x] Chromium at 834 × 1112 showed the street-level perspective and confirmed steering during the dive and the return to the overhead sprite before obstacles enter.
+- [ ] Check projectile readability and camera comfort on iPad Safari with the Lite 2 or SN30 Pro.
