@@ -436,3 +436,11 @@ The close-up now sweeps from a broadside view toward the fighter's tail as the n
 - [x] Vitest, TypeScript checks and Pages build.
 - [x] Captured Chromium frames at five intervals during the practice fly-in. Verified the close-up, visible exhaust and combat-free transition, overhead handoff and resumed enemy waves.
 - [ ] Physical iPad controller and camera motion comfort.
+
+## 2026-12-12 · Weapon and pickup tuning
+
+Added a Trailing drone formation following the fighter's path. Ahead, Roll, Spread and Trailing fire forward; Free pursues opponents at 65 logical pixels per second and Defensive pursues hostile shots. The drone volley interval is one second. The reticle sits 160 pixels ahead and announces new locks using browser speech. A missile volley assigns one rocket to each locked target, with additional rockets flying straight after a 750 ms visible ignition. Power chips now use P, M and D traces at fighter-like scale, with a continuing pulse and an appropriate pickup radius.
+
+- [x] Vitest, TypeScript and production build.
+- [x] Chromium verified a single lock announcement, one guided rocket in a four-rocket volley, attached ignition and release, fixed formation aiming, trailing movement and pickup scale.
+- [ ] iPad speech, control feel and visual readability.

@@ -301,6 +301,17 @@ export class CombatAudio {
     };
   }
 
+  announceLock() {
+    if (!this.enabled) return;
+    if (typeof speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance !== "undefined") {
+      if (speechSynthesis.speaking || speechSynthesis.pending) return;
+      const voice = new SpeechSynthesisUtterance("Lock");
+      voice.pitch = 0.65;
+      voice.rate = 1.15;
+      speechSynthesis.speak(voice);
+    } else this.cue("lock");
+  }
+
   projectile(kind: Projectile) {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;

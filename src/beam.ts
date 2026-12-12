@@ -78,12 +78,13 @@ export function prepareTraces(scene: Phaser.Scene) {
     [3,12,9,5,30,5,37,12,30,19,9,19,3,12],
     [10,8,10,16], [30,8,30,16], [16,8,24,8,24,16,16,16,16,8],
   ]);
-  traceTexture(scene, "chip-cannon", 20, 20, "#92ff60", 1, [
-    [5,4,15,4,15,16,5,16,5,4], [2,7,5,7], [15,7,18,7],
-    [2,13,5,13], [15,13,18,13],
-  ]);
-  traceTexture(scene, "chip-missile", 20, 20, "#62dfff", 1, [[10,2,17,16,10,12,3,16,10,2]]);
-  traceTexture(scene, "chip-double", 20, 20, "#c499ff", 1, [[3,10,8,4,13,10,8,16,3,10],[10,10,14,5,18,10,14,15,10,10]]);
+  const chipFrame = [2, 5, 5, 2, 15, 2, 18, 5, 18, 15, 15, 18, 5, 18, 2, 15, 2, 5];
+  traceTexture(scene, "chip-cannon", 20, 20, "#92ff60", 1,
+    [chipFrame, [6,15,6,5,12,5,14,7,14,9,12,11,6,11]]);
+  traceTexture(scene, "chip-missile", 20, 20, "#62dfff", 1,
+    [chipFrame, [5,15,5,5,10,11,15,5,15,15]]);
+  traceTexture(scene, "chip-double", 20, 20, "#c499ff", 1,
+    [chipFrame, [6,5,11,5,14,8,14,12,11,15,6,15,6,5]]);
   traceTexture(scene, "double", 18, 18, "#c499ff", 0.85, [[9,2,15,14,9,11,3,14,9,2]]);
   traceTexture(scene, "wing-pod", 10, 16, "#62fff4", 0.9, [
     [5,2,8,7,7,13,3,13,2,7,5,2],
