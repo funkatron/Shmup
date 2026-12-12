@@ -16,16 +16,42 @@ export function valleyDive(time: number) {
   return smoothstep((entry - 0.35) / 2.45) * (1 - smoothstep((time - (valleyStart + 4.1)) / (valleySteeringReturn - valleyStart - 4.1)));
 }
 
+export function valleyFlightPose(time: number) {
+  const entry = time - valleyStart;
+  const dive = valleyDive(time);
+  const orbit = smoothstep((entry - 2.7) / 3.1);
+  const thrust = smoothstep((entry - 1.4) / 3.0) * dive;
+  const noseDown = 0.82 * smoothstep((entry - 1.75) / 1.85) * dive;
+  return {
+    yaw: (-1.28 + 1.03 * orbit) * dive,
+    pitch: Math.PI / 2 - 1.26 * dive + 0.24 * orbit * dive,
+    noseDown,
+    thrust,
+    roll: (-0.20 + 0.43 * orbit) * dive,
+    scale: 0.96 + 9.25 * dive ** 1.6,
+    x: 180 + (28 - 56 * orbit) * dive,
+    y: 250 + 42 * orbit * dive,
+  };
+}
+
+// The camera surges forward on ignition, then eases back to the route's scroll.
+export function valleyCameraTravel(time: number) {
+  const entry = time - valleyStart;
+  return 142 * smoothstep((entry - 2.15) / 2.25)
+    * (1 - smoothstep((time - valleyStart - 4.4) / 4.1));
+}
+
 export function valleyCamera(time: number, descent: number, shipX: number) {
   const transition = Math.sin(Math.PI * descent);
   const dive = valleyDive(time);
   const overheadPitch = 0.07 + 0.28 * transition;
   const pitch = overheadPitch + (0.98 - overheadPitch) * dive;
-  const centerY = 210 + 80 * dive;
+  const orbit = smoothstep((time - valleyStart - 2.7) / 3.1);
+  const centerY = 210 + (80 - 42 * orbit) * dive;
   const focalLength = 345 + 170 * dive;
-  const roll = descent * (0.065 * Math.sin((time - valleyStart) * 0.55) + (shipX - centerX) * 0.00025) - 0.21 * dive;
+  const roll = descent * (0.065 * Math.sin((time - valleyStart) * 0.55) + (shipX - centerX) * 0.00025) + valleyFlightPose(time).roll;
   const distance = 445 - 128 * descent + 240 * dive;
-  const lateral = (shipX - centerX) * (0.09 + 0.02 * descent);
+  const lateral = (shipX - centerX) * (0.09 + 0.02 * descent) + (38 - 76 * orbit) * dive;
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const cr = Math.cos(roll), sr = Math.sin(roll);
 
@@ -46,5 +72,5 @@ export function valleyCamera(time: number, descent: number, shipX: number) {
     return project(worldX, worldY, 0);
   }
 
-  return { dive, roll, project, streetBelow };
+  return { dive, roll, travel: valleyCameraTravel(time), project, streetBelow };
 }
