@@ -5,7 +5,7 @@ import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import { activeObstacles, obstacleY, hitsObstacle, obstacleField, obstacleShift, valleyDescent, valleyHitPenalty, type Point } from "./valley";
-import { isValleyFlyIn, valleyCamera, valleySteeringReturn } from "./valley-camera";
+import { isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
 import { drawArrival, drawFighterModel } from "./arrival";
 import { City } from "./city";
@@ -352,12 +352,12 @@ class FlightScene extends Phaser.Scene {
     const modelBlend = Math.min(1, camera.dive * 2);
     this.ship.setAlpha(1 - modelBlend);
     if (modelBlend && this.ship.visible) {
+      const pose = valleyFlightPose(elapsed);
       drawFighterModel(this.diveInk, {
-        x: this.ship.x + (180 - this.ship.x) * camera.dive,
-        y: this.ship.y + (278 - this.ship.y) * camera.dive,
-        yaw: -1.12 * camera.dive,
-        pitch: Math.PI / 2 - 1.16 * camera.dive, roll: camera.roll,
-        scale: 0.96 + 9.25 * camera.dive ** 1.6, opacity: modelBlend,
+        ...pose,
+        x: this.ship.x + (pose.x - this.ship.x) * camera.dive,
+        y: this.ship.y + (pose.y - this.ship.y) * camera.dive,
+        opacity: modelBlend, time: elapsed,
       });
     }
   }

@@ -429,6 +429,14 @@ Reused the opening fighter model for a close, banked view during the valley desc
 
 The fly-in now clears incoming fire, suppresses enemy waves and player weapons, and brings the fighter close enough to span roughly half the playfield. Steering returns for the final 1.5 seconds of the approach. Combat resumes as the rooftop run begins. Chromium verified the quiet window and handoff in both valley practice and the normal route, with active projectiles and a drone carried into the transition.
 
+## 2026-12-12 · Lower Valley powered dive · PR #4
+
+The close-up now sweeps from a broadside view toward the fighter's tail as the nose pitches down. Twin vector exhaust plumes grow and brighten with thrust, and a forward camera surge quickens the scenery before the overhead handoff. The scenery returns to the existing route distance without changing encounter timing.
+
+- [x] Vitest, TypeScript checks and Pages build.
+- [x] Captured Chromium frames at five intervals during the practice fly-in. Verified the close-up, visible exhaust and combat-free transition, overhead handoff and resumed enemy waves.
+- [ ] Physical iPad controller and camera motion comfort.
+
 ## 2026-12-12 · Traveling drone lasers
 
 Life Force-inspired prototype: owner selected 1 shot/s per drone and 70% of the 480px playfield (336px). Travel speed 960px/s and layered blue/cyan/white rendering are prototype choices, not measured original-game values. Existing lock acquisition and launch heading retained; beams track lateral drone motion, penetrate enemies once per shot, intercept projectiles, and terminate at terrain. Damage remains one per enemy per shot.
