@@ -28,8 +28,9 @@ export class City {
   draw(seconds: number, shipX: number, routeTime: number, descent: number, camera: ReturnType<typeof valleyCamera>) {
     this.originTime ??= routeTime;
     this.distance += seconds * 62;
-    const block = Math.floor(this.distance / 96);
-    const scroll = this.distance % 96;
+    const cameraDistance = this.distance + camera.travel;
+    const block = Math.floor(cameraDistance / 96);
+    const scroll = cameraDistance % 96;
     this.spans.clear().setAlpha(1 - descent);
     const g = this.ink.clear();
     const project = (x: number, y: number, height: number) => {
@@ -189,11 +190,11 @@ export class City {
     }
     // Separate world distances let cars travel across block boundaries.
     for (const direction of [-1, 1]) {
-      const distance = this.distance * (1 + direction * .58) + direction * 69;
+      const distance = this.distance * (1 + direction * .58) + direction * 69 + camera.travel;
       const trafficBlock = Math.floor(distance / 240);
       for (let row = -3; row <= 2; row++) {
         const y = row * 240 + distance - trafficBlock * 240;
-        const road = (this.distance - y) / 96;
+        const road = (cameraDistance - y) / 96;
         const cell = Math.ceil(road);
         const along = cell - road;
         const start = 28 * Math.sin(cell * .42);
