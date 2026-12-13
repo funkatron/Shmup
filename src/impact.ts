@@ -1,3 +1,5 @@
+import { VoicePlayer, type VoiceLine } from "./voice";
+
 // Generate one impact per hull and cache it for successive hits.
 export type Hull = "scout" | "raider" | "carrier";
 const profiles = {
@@ -237,6 +239,7 @@ export class CombatAudio {
   private buffers = new Map<Hull, AudioBuffer>();
   private enabled = true;
   private output?: GainNode;
+  private voices?: VoicePlayer;
 
   attach(button: HTMLButtonElement) {
     try {
@@ -263,6 +266,8 @@ export class CombatAudio {
           this.output.connect(this.context.destination);
         }
         const context = this.context;
+        this.voices ??= new VoicePlayer(context, this.output!);
+        void this.voices.preload();
         context.onstatechange = stateChanged;
         if (context.state !== "running") void context.resume().then(sync, sync);
         if (fromGesture && (!primed || context.state !== "running")) {
@@ -321,6 +326,11 @@ export class CombatAudio {
       this.cues.set(kind, buffer);
     }
     this.playBuffer(context, buffer, 1);
+  }
+
+  voice(line: VoiceLine) {
+    if (!this.enabled || this.context?.state !== "running") return;
+    this.voices?.say(line);
   }
 
   explosion(hull: Hull) {

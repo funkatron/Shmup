@@ -32,9 +32,11 @@ Use **Hide controls** to hide the deck without shifting the flight area. Connect
 
 Every other carrier pass mirrors the raider and both scout flights too. Sound starts enabled. If Safari waits for interaction, tap the playfield or **Enable sound** once. The sound button remembers your mute choice on this browser. Scouts crack quickly and the carrier breaks up with a longer, lower thud. A red-orange and blue fringe briefly splits around each wreck. Tap **Sound on** to mute.
 
-To try the dodge, let the target fire first. Move across the diamond’s path, then hold fire and sweep back into position. A hit on your ship flashes and makes a short, crunchy low strike. Play continues. A rising four-note chime marks chip collection, held fire gives a rapid cannon report, each missile volley launches with a rising exhaust roar, and the Warden winds up audibly as its aim traces appear.
+To try the dodge, let the target fire first. Move across the diamond’s path, then hold fire and sweep back into position. A hit on your ship flashes and makes a short, crunchy low strike. Play continues. A cockpit voice says “Lock” when the crosshair acquires a new target and names the drone formation when you change it. A rising four-note chime marks chip collection, held fire gives a rapid cannon report, each missile volley launches with a rising exhaust roar, and the Warden winds up audibly as its aim traces appear.
 
 Each weapon caps at level 4. With level-four cannon and missiles and four active drones, every additional chip banks one reserve drone. When a drone is destroyed, a reserve launches at full health. Pause to see the reserve count. The pause panel shows all three levels and counts individual bolts and missiles that hit out of all projectiles fired. Destroyed includes Wardens. The Wardens count includes each patrol Warden and the Super Warden. Chips and incoming projectile hits count each contact. A new page load starts a fresh flight.
+
+The voice clips in `src/voice/` are generated, not recorded. To change or add a line, edit `scripts/generate-voice.sh` and run it with the public-domain LJSpeech Piper voice; the script's header lists what it needs.
 
 ### Compare the parallax
 
