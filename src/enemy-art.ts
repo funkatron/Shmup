@@ -18,7 +18,7 @@ export function drawAirframe(ink: Phaser.GameObjects.Graphics, kind: Airframe,
     ink.fillStyle(flash?0xffffff:fill,opacity*alpha).fillPoints(p,true);
     ink.lineStyle(Math.max(.65,scale*1.4),flash?0xffffff:edge,alpha).strokePoints(p,true);
   };
-  const line=(a:Point,b:Point,color=edge,w=1.5,opacity=1)=>{
+  const line=(a:Point,b:Point,color:number=edge,w=1.5,opacity=1)=>{
     const p=point(a),q=point(b);
     ink.lineStyle(Math.max(.65,w*scale),color,opacity*alpha).lineBetween(p.x,p.y,q.x,q.y);
   };
