@@ -418,3 +418,12 @@ The overhead city in [Thunder Blade’s arcade opening](https://www.youtube.com/
 - [x] Vitest, both TypeScript checks, and the Pages production build.
 - [x] Chromium showed the camera response on both banks and confirmed terrain stops a cannon bolt, an incoming shot, a drone beam, and an enemy hull.
 - [ ] Check depth, readability, and lateral dodge timing on physical iPad Safari with a controller.
+
+
+## 2026-12-12 · Traveling drone lasers
+
+Life Force-inspired prototype: owner selected 1 shot/s per drone and 70% of the 480px playfield (336px). Travel speed 960px/s and layered blue/cyan/white rendering are prototype choices, not measured original-game values. Existing lock acquisition and launch heading retained; beams track lateral drone motion, penetrate enemies once per shot, intercept projectiles, and terminate at terrain. Damage remains one per enemy per shot.
+
+- [x] Source changes committed on feature branch.
+- [ ] Production build, TypeScript check, automated tests and Copilot review.
+- [ ] iPad Safari/controller playtest: beam visibility, cadence, terrain and balance.
