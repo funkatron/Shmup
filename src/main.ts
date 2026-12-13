@@ -86,6 +86,13 @@ class FlightScene extends Phaser.Scene {
   private boss!: Phaser.GameObjects.Image;
   private bossMeter!: Phaser.GameObjects.Graphics;
   private patrolHp = 0;
+  private frigateHp = 10;
+  private frigateAge = 0;
+  private frigateCooldown = 1.2;
+  private frigateIgnition = 0;
+  private frigateAim = 0;
+  private frigateMirror = false;
+  private frigateEncounter = false;
   private raiderHp = 6;
   private raiderAge = 0;
   private raiderCooldown = 0.8;
@@ -187,6 +194,11 @@ class FlightScene extends Phaser.Scene {
     this.lockColors.clear();
     this.flashes.clear();
     this.patrolHp = 0;
+    this.frigateHp = 10;
+    this.frigateAge = 0;
+    this.frigateCooldown = 1.2;
+    this.frigateIgnition = 0;
+    this.frigateEncounter = false;
     this.lockOverlay = this.add.graphics().setDepth(0.5);
     this.missileCooldown = 0;
     this.cannonLevel = 1;
@@ -332,16 +344,40 @@ class FlightScene extends Phaser.Scene {
         this.target.setTexture("raider").setVisible(true);
       }
       const fieldX = (x: number) => this.mirrored ? 360 - x : x;
-      const newFrigate = lastWaveTime < 4 && this.carrierTime >= 4;
+      if (this.frigateEncounter) {
+        this.frigateAge += seconds;
+        if (this.frigateAge >= 12) {
+          this.frigateEncounter = false;
+          this.frigateIgnition = 0;
+          this.frigate.setVisible(false);
+        }
+      }
+      const newFrigate = !this.frigateEncounter && lastWaveTime < 4 && this.carrierTime >= 4;
       if (newFrigate) {
         this.patrolHp = section.patrol ? 10 : 0;
+        this.frigateHp = 10;
+        this.frigateAge = 0;
+        this.frigateCooldown = 1.2;
+        this.frigateIgnition = 0;
+        this.frigateMirror = this.mirrored;
+        this.frigateEncounter = !section.patrol;
         this.flashes.delete(this.frigate);
         this.frigate.setTexture(this.patrolHp ? "warden" : "frigate").setScale(this.patrolHp ? .2 : 1/3).setVisible(true);
         if (this.patrolHp) this.combatAudio.cue("wardenGrowl");
       }
-      if (this.carrierTime >= 8.6) this.frigate.setVisible(false);
-      this.moveEnemy(this.frigate, { x: fieldX(-20 + (this.carrierTime - 4) * 88), y: this.frigate.y }, newFrigate, terrain.firstContact);
-      if (this.frigate.visible && lastWaveTime < 6 && this.carrierTime >= 6) this.fireFrigateMissiles();
+      if (this.frigateEncounter) {
+        const patrolX = 180 + 120 * Math.sin(this.frigateAge * 70 / 120);
+        this.moveEnemy(this.frigate, {
+          x: this.frigateMirror ? 360 - patrolX : patrolX,
+          y: 95 - 150 * (1 - Math.min(1, this.frigateAge / 1.2)),
+        }, newFrigate, terrain.firstContact);
+        if (this.frigate.visible) this.updateFrigateSalvo(seconds);
+        else this.frigateIgnition = 0;
+      } else if (this.patrolHp > 0) {
+        if (this.carrierTime >= 8.6 || newWave) this.frigate.setVisible(false);
+        this.moveEnemy(this.frigate, { x: fieldX(-20 + (this.carrierTime - 4) * 88), y: 94 }, newFrigate, terrain.firstContact);
+        if (this.frigate.visible && lastWaveTime < 6 && this.carrierTime >= 6) this.fireFrigateMissiles();
+      }
       const raiderPhase = this.raiderAge * 1.5;
       this.moveEnemy(this.target, {
         x: fieldX(180 + 90 * Math.sin(raiderPhase * 0.75)),
@@ -745,6 +781,14 @@ class FlightScene extends Phaser.Scene {
         }
         this.stats.wardens++;
       }
+      if (this.frigateEncounter) {
+        this.frigateHp = Math.max(0, this.frigateHp - damage);
+        if (this.frigateHp > 0) {
+          this.flashHull(actor, "frigate");
+          return;
+        }
+        this.frigateIgnition = 0;
+      }
       this.addScore(400);
       this.frigate.setVisible(false);
       this.explode(this.frigate.x, this.frigate.y, "raider");
@@ -918,6 +962,38 @@ class FlightScene extends Phaser.Scene {
         drone.contacts.add(actor);
         this.damageDrone(i);
         if (drone.hp === 0) break;
+      }
+    }
+  }
+
+  private updateFrigateSalvo(seconds: number) {
+    this.frigateCooldown -= seconds;
+    if (this.frigateIgnition > 0) {
+      this.frigateIgnition -= seconds;
+      if (this.frigateIgnition <= 0) {
+        this.combatAudio.projectile("incoming");
+        for (let i = 0; i < 4; i++) {
+          const heading = this.frigateAim + (i / 3 - 0.5) * Math.PI / 3;
+          const x = this.frigate.x + (i - 1.5) * 10;
+          const y = this.frigate.y + 13;
+          const sprite = beam(this, x, y, "enemy-missile").setRotation(heading + Math.PI / 2);
+          this.enemyShots.push({ sprite, vx: 240 * Math.cos(heading), vy: 240 * Math.sin(heading) });
+        }
+      }
+    }
+    if (this.frigateCooldown <= 0 && this.frigateAge >= 1.2) {
+      this.frigateCooldown += 2;
+      this.frigateIgnition = 0.4;
+      this.frigateAim = Math.atan2(this.ship.y - this.frigate.y, this.ship.x - this.frigate.x);
+    }
+    if (this.frigateIgnition > 0) {
+      for (let i = 0; i < 4; i++) {
+        const x = this.frigate.x + (i - 1.5) * 10;
+        const y = this.frigate.y + 13;
+        this.stageInk.fillStyle(0xffa43a, 0.8);
+        this.stageInk.fillTriangle(x - 3, y, x + 3, y, x, y - 12);
+        this.stageInk.fillStyle(0xfff4bf, 1);
+        this.stageInk.fillCircle(x, y, 2);
       }
     }
   }
