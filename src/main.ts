@@ -17,9 +17,11 @@ import { CombatAudio, fragments, type Hull } from "./impact";
 import { bastionGunHp, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
 import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
+import { enemyWidths, fullRoster, hitHalfWidth, passRoster, reaperTime, scoutFlights, type Roster, type ScoutSet } from "./encounters";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
+const carrierEntryX = 360 + enemyWidths.carrier / 2 + 2;
 const wardenStages = [
   { texture: "warden", cue: null },
   { texture: "warden-cracked", cue: "wingCrack" },
@@ -110,7 +112,7 @@ class FlightScene extends Phaser.Scene {
   private strikers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number }[] = [];
   private strikerAge = 0;
   private strikerMirror = 1;
-  private scouts: { entry: number; fromRight: boolean; leader: boolean; altitude: number; sprite: Phaser.GameObjects.Image; down: boolean }[] = [];
+  private scouts: { set: ScoutSet; entry: number; fromRight: boolean; leader: boolean; altitude: number; sprite: Phaser.GameObjects.Image; down: boolean }[] = [];
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
   private target!: Phaser.GameObjects.Image;
@@ -181,15 +183,13 @@ class FlightScene extends Phaser.Scene {
     this.farScroll = 0;
     this.farBanks = parallax ? Array.from({ length: 4 }, (_, i) =>
       beam(this, 180, i * 192 - 96, "folds").setAlpha(0.40).setDepth(-3)) : [];
-    const flight = (count: number, fromRight: boolean, start: number, spacing: number, altitude = 0) =>
-      Array.from({ length: count }, (_, i) => ({
-        entry: start + spacing * i, fromRight, altitude, leader: i === 0, down: false,
-        sprite: beam(this, 0, 0, "scout").setFlipX(fromRight).setVisible(false),
-      }));
-    this.scouts = [
-      ...flight(5, false, 0.60, 0.30), ...flight(4, true, 2.05, 0.24),
-      ...flight(6, false, 5.10, 0.20, -58), ...flight(5, true, 6.45, 0.22, -52),
-    ];
+    // Every scout set gets its own sprites; each pass's roster decides which set flies.
+    this.scouts = (Object.keys(scoutFlights) as ScoutSet[]).flatMap(set =>
+      scoutFlights[set].flatMap(({ count, fromRight, start, spacing, altitude }) =>
+        Array.from({ length: count }, (_, i) => ({
+          set, entry: start + spacing * i, fromRight, altitude, leader: i === 0, down: false,
+          sprite: beam(this, 0, 0, "scout").setFlipX(fromRight).setVisible(false),
+        }))));
     this.marks = Array.from({ length: 5 }, (_, i) =>
       beam(this, 180, i * 128 - 64, "canyon").setAlpha(parallax ? 0.28 : 1).setDepth(-2));
     this.bridge = beam(this, 180, this.marks[1].y, "bridge").setAlpha(parallax ? 0.6 : 1).setDepth(0.25);
@@ -207,9 +207,11 @@ class FlightScene extends Phaser.Scene {
     this.startWasHeld = false;
     this.showStats();
     this.frigate = beam(this, -20, 94, "frigate").setVisible(false);
+    this.frigate.setScale(enemyWidths.frigate / this.frigate.width);
     this.patrol = beam(this, 180, -40, "warden").setVisible(false);
     this.patrol.setScale(120 / this.patrol.width);
     this.target = beam(this, 180, -75, "raider");
+    this.target.setScale(enemyWidths.raider / this.target.width);
     this.raiderHp = 6;
     this.raiderAge = 0;
     this.raiderMirror = false;
@@ -221,6 +223,7 @@ class FlightScene extends Phaser.Scene {
     this.bossPractice = encounter === "boss";
     this.startTime = this.bossPractice ? routeSeconds : encounter === "valley" ? valleyStart : 0;
     this.untilBoss = routeSeconds - this.startTime;
+    this.target.setVisible(this.roster().raider);
     this.struckObstacles.clear();
     this.valleyShift = 0;
     this.valleyFlyIn = false;
@@ -233,7 +236,9 @@ class FlightScene extends Phaser.Scene {
     this.stageInk = this.add.graphics().setDepth(-0.5);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
-    this.carrier = beam(this, 370, 180, "carrier");
+    this.carrier = beam(this, carrierEntryX, 180, "carrier");
+    this.carrier.setScale(enemyWidths.carrier / this.carrier.width);
+    this.carrier.setVisible(this.roster().carrier);
     this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
     this.chip.setAlpha(0);
     this.pickupInk = this.add.graphics().setDepth(1);
@@ -428,11 +433,12 @@ class FlightScene extends Phaser.Scene {
       const lastWaveTime = this.carrierTime;
       this.carrierTime = elapsed % passSeconds;
       const newWave = routeSection(previousElapsed) !== section || this.carrierTime < lastWaveTime;
+      const roster = this.roster();
       if (newWave) {
         this.invalidateTarget(this.carrier);
         for (const scout of this.scouts) this.invalidateTarget(scout.sprite);
         this.mirrored = !this.mirrored;
-        this.carrier.setVisible(true);
+        this.carrier.setVisible(roster.carrier);
         for (const scout of this.scouts) scout.down = false;
       }
       this.raiderAge += seconds;
@@ -444,7 +450,7 @@ class FlightScene extends Phaser.Scene {
         this.raiderHp = 6;
         this.raiderCooldown = 0.8;
         this.flashes.delete(this.target);
-        this.target.setTexture("raider").setVisible(true);
+        this.target.setTexture("raider").setVisible(roster.raider);
       }
       const fieldX = (x: number) => this.mirrored ? 360 - x : x;
       if (this.frigateEncounter) {
@@ -465,7 +471,7 @@ class FlightScene extends Phaser.Scene {
         this.patrol.setTexture("warden").setPosition(180, -40).setVisible(true);
         this.combatAudio.cue("wardenGrowl");
       }
-      const newFrigate = !section.patrol && !this.frigateEncounter && encounterBeat;
+      const newFrigate = roster.frigate && !section.patrol && !this.frigateEncounter && encounterBeat;
       if (newFrigate) {
         this.invalidateTarget(this.frigate);
         this.frigateHp = 10;
@@ -475,7 +481,7 @@ class FlightScene extends Phaser.Scene {
         this.frigateMirror = this.mirrored;
         this.frigateEncounter = true;
         this.flashes.delete(this.frigate);
-        this.frigate.setTexture("frigate").setScale(1/3).setVisible(true);
+        this.frigate.setTexture("frigate").setVisible(true);
       }
       if (this.frigateEncounter) {
         this.moveEnemy(this.frigate, frigatePosition(this.frigateAge, this.frigateMirror), newFrigate, terrain.firstContact);
@@ -483,7 +489,7 @@ class FlightScene extends Phaser.Scene {
         else this.frigateIgnition = 0;
       }
       this.moveEnemy(this.target, raiderPosition(this.raiderAge, this.raiderMirror), newRaider, terrain.firstContact);
-      this.moveEnemy(this.carrier, { x: fieldX(370 - 76 * this.carrierTime), y: this.carrier.y }, newWave, terrain.firstContact);
+      this.moveEnemy(this.carrier, { x: fieldX(carrierEntryX - 76 * this.carrierTime), y: this.carrier.y }, newWave, terrain.firstContact);
       if (section.gate >= 0 && this.untilBoss > 3) {
         for (const [index, beat] of section.curtainBeats.entries()) {
           const gap = (section.gate + index) % 8;
@@ -505,11 +511,11 @@ class FlightScene extends Phaser.Scene {
         }
       }
       this.scouts.forEach(scout => {
-        const { sprite, down, entry, fromRight, altitude, leader } = scout;
+        const { set, sprite, down, entry, fromRight, altitude, leader } = scout;
         const entering = newWave || !sprite.visible;
         const age = this.carrierTime - entry;
         const progress = -16 + (fromRight ? 148 : 102) * age;
-        sprite.setVisible(!down && age >= 0 && progress <= 376);
+        sprite.setVisible(set === roster.scouts && !down && age >= 0 && progress <= 376);
         if (!sprite.visible) return;
         const arc = section.bend * Math.sin(section.scoutArcs * Math.PI * progress / 360);
         sprite.setFlipX(fromRight !== this.mirrored);
@@ -838,14 +844,20 @@ class FlightScene extends Phaser.Scene {
     this.combatAudio.voice(formationVoice[formations[this.formation]]);
   }
 
+  /** Which enemies the current pass may show. The demo keeps the full script for its lessons. */
+  private roster(): Roster {
+    return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds));
+  }
+
   private halfWidth(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return 150;
     if (actor === this.patrol) return 60;
     if (actor === this.reaper) return 40;
-    if (this.strikers.some(s => s.sprite === actor)) return 12;
-    if (this.stalkers.some(s => s.sprite === actor)) return 18;
-    if (actor === this.carrier || actor === this.frigate) return 16;
-    return actor === this.target ? 12.5 : 9;
+    if (this.strikers.some(s => s.sprite === actor)) return hitHalfWidth("striker");
+    if (this.stalkers.some(s => s.sprite === actor)) return hitHalfWidth("stalker");
+    if (actor === this.carrier) return hitHalfWidth("carrier");
+    if (actor === this.frigate) return hitHalfWidth("frigate");
+    return actor === this.target ? hitHalfWidth("raider") : hitHalfWidth("scout");
   }
 
   private terrainImpact(from: Point, to: Point, fraction: number) {
@@ -1231,14 +1243,14 @@ class FlightScene extends Phaser.Scene {
     ink.clear();
     for(const s of this.strikers){
       s.sprite.setAlpha(0);
-      if(s.sprite.visible) drawAirframe(ink,"striker",s.sprite.x,s.sprite.y,24,s.sprite.rotation,1,s.hp/2,time,this.flashes.has(s.sprite));
+      if(s.sprite.visible) drawAirframe(ink,"striker",s.sprite.x,s.sprite.y,enemyWidths.striker,s.sprite.rotation,1,s.hp/2,time,this.flashes.has(s.sprite));
     }
     for(const s of this.stalkers){
-      const alpha=.45+.55*Math.max(0,Math.min(1,(s.sprite.displayWidth/36-.16)/.84));
+      const alpha=.45+.55*Math.max(0,Math.min(1,(s.sprite.displayWidth/enemyWidths.stalker-.16)/.84));
       // Preserve the simulation's ascent scale and use it to unfold the airframe.
       const width=s.sprite.displayWidth;
       s.sprite.setAlpha(0);
-      if(s.sprite.visible) drawAirframe(ink,"stalker",s.sprite.x,s.sprite.y,width,0,Math.max(0,Math.min(1,(width/36-.16)/.84)),s.hp/8,time,this.flashes.has(s.sprite),alpha);
+      if(s.sprite.visible) drawAirframe(ink,"stalker",s.sprite.x,s.sprite.y,width,0,Math.max(0,Math.min(1,(width/enemyWidths.stalker-.16)/.84)),s.hp/8,time,this.flashes.has(s.sprite),alpha);
     }
     const r=this.reaper;
     r.setAlpha(0);
@@ -1251,7 +1263,7 @@ class FlightScene extends Phaser.Scene {
 
   private updateReaper(seconds: number) {
     const elapsed = routeSeconds-this.untilBoss;
-    if (!this.reaperSpawned && elapsed >= valleyStart+20 && this.untilBoss>3) {
+    if (!this.reaperSpawned && elapsed >= reaperTime && this.untilBoss>3) {
       this.reaperSpawned=true;
       this.reaperHp=50;
       this.reaperAge=this.reaperPhase=this.reaperAttack=this.reaperAttackAge=this.reaperVolley=0;
@@ -1327,6 +1339,7 @@ class FlightScene extends Phaser.Scene {
     }
     for (const roof of roofs) {
       let b = this.bastions.get(roof.entry);
+      if (!b && !this.roster().bastions) continue;
       if (!b) {
         b = {guns: Array.from({length:2}, (_,i) => {
           const sprite = beam(this,0,-100,"raider").setAlpha(0);
@@ -1388,8 +1401,10 @@ class FlightScene extends Phaser.Scene {
       this.stalkerAge = seconds;
       this.stalkerWave++;
       this.actors = this.actors.filter(a => !this.stalkers.some(s => s.sprite === a));
+      // A wave the roster leaves out stays hidden: a stalker with no HP is skipped below.
+      const wave = this.roster().stalkers;
       this.stalkers.forEach((s,i) => {
-        s.hp = 8;
+        s.hp = wave ? 8 : 0;
         s.cooldown = .4 + i*.35;
         s.ready = false;
         this.invalidateTarget(s.sprite);
@@ -1409,8 +1424,8 @@ class FlightScene extends Phaser.Scene {
       const exit = Math.max(0,(age-7.35)/.65);
       const x = 180+side*(15+85*z)+25*Math.sin(p*2)+side*exit*200;
       const y = 70+i*25+55*z+12*Math.sin(p*3);
-      s.sprite.setVisible(true).setPosition(x,y).setScale(36/s.sprite.width*(.16+.84*z)).setAlpha(.45+.55*z);
-      this.stageInk.fillStyle(0x000000,.25).fillEllipse(x+side*(1-z)*25,y+25+z*30,36*(.16+.84*z),12*(.16+.84*z));
+      s.sprite.setVisible(true).setPosition(x,y).setScale(enemyWidths.stalker/s.sprite.width*(.16+.84*z)).setAlpha(.45+.55*z);
+      this.stageInk.fillStyle(0x000000,.25).fillEllipse(x+side*(1-z)*25,y+25+z*30,enemyWidths.stalker*(.16+.84*z),12*(.16+.84*z));
       if (age < 1.5) continue;
       if (!s.ready) {
         s.ready = true;
@@ -1439,13 +1454,14 @@ class FlightScene extends Phaser.Scene {
     if (previous < 2 && this.strikerAge >= 2 || this.strikerAge >= 14) {
       this.strikerAge = 2;
       this.strikerMirror *= -1;
+      const squadron = this.roster().strikers;
       this.strikers.forEach((s,i) => {
         s.hp = 2;
         s.cooldown = 1.2 + i * .16;
         this.invalidateTarget(s.sprite);
         this.flashes.delete(s.sprite);
-        s.sprite.setTexture("raider").setPosition(180, -100).setVisible(true);
-        s.sprite.setScale(24 / s.sprite.width);
+        s.sprite.setTexture("raider").setPosition(180, -100).setVisible(squadron);
+        s.sprite.setScale(enemyWidths.striker / s.sprite.width);
       });
     }
     const age = this.strikerAge - 2;
@@ -1870,11 +1886,11 @@ class FlightScene extends Phaser.Scene {
         this.lockColors.delete(target);
         continue;
       }
-      const radius = target === this.boss ? 150 : target === this.patrol ? 60 : target === this.carrier || target === this.frigate ? 20 : 14;
+      const radius = target === this.boss ? 150 : target === this.patrol ? 60 : this.halfWidth(target) + 4;
       this.lockOverlay.lineStyle(1, color, 0.9);
       for (const side of [-1, 1]) {
         for (const end of [-1, 1]) {
-          const x = target.x + side * radius, y = target.y + end * (target === this.boss ? this.boss.displayHeight / 2 : 11);
+          const x = target.x + side * radius, y = target.y + end * (target === this.boss ? this.boss.displayHeight / 2 : Math.max(11, target.displayHeight / 2 + 2));
           this.lockOverlay.lineBetween(x, y, x - side * 4, y);
           this.lockOverlay.lineBetween(x, y, x, y - end * 4);
         }
