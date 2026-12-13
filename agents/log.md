@@ -427,3 +427,11 @@ Life Force-inspired prototype: owner selected 1 shot/s per drone and 70% of the 
 - [x] Source changes committed on feature branch.
 - [ ] Production build, TypeScript check, automated tests and Copilot review.
 - [ ] iPad Safari/controller playtest: beam visibility, cadence, terrain and balance.
+
+
+## 2026-12-12 · Missile salvo prototype
+
+Owner-selected tuning: 90° total spread, 200ms attached ignition, +150% peak exhaust, 400px/s maximum speed, 180°/s turn cap, 1.2s trail. Four upgrade levels retained with salvo counts 2/3/4/6 (previously 2/4/6/8). Guidance uses existing front-target acquisition at launch; no target means unguided spread without reacquisition. Guidance begins 160ms after release; acceleration takes 180ms. Enemy missile speed and player missile damage unchanged. Exhaust is layered vector strokes rather than prototype particles; trails disappear on impact/removal.
+
+- [x] Source committed.
+- [ ] Build, TypeScript, automated tests, Copilot review and hardware playtest.
