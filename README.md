@@ -70,6 +70,12 @@ If Safari cannot connect, check `curl http://127.0.0.1:4173/` on Raiden. If that
 
 Before opening a PR, run `npm run lint`, `npm run format:check` and `npm test`; CI runs the same checks. `npm run format` applies Prettier. To skip the one-time reformat in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 
+## Tune enemies and read the route
+
+Open the flight with `?tune` (for example `https://funkatron.github.io/Shmup/?tune`) to get a **Tune** button in the header. Its sliders set each enemy's size, its speed (a multiple of its designed speed) and the pass on which each type joins, in the opening and after the valley fly-in. Values are saved on that device and apply when you choose **Restart with these values**. **Copy values** copies a short text block listing what changed and the build, ready to paste in chat; **Reset to defaults** clears it. Without `?tune` the game always flies the defaults.
+
+The [route timeline](https://funkatron.github.io/Shmup/timeline.html) (`timeline.html`) lists who flies in each 10-second pass, using the join passes saved on that device. `npm run timeline` prints the default timeline as a markdown table.
+
 ## Movement reference
 
 The [Musha Aleste flight study](docs/musha-aleste.md) breaks down Edward’s Stage 1 reference clip and explains how scroll landmarks, forward fire and drone formations affect the feel of a sweep.
