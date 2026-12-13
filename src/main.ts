@@ -86,6 +86,9 @@ class FlightScene extends Phaser.Scene {
   private boss!: Phaser.GameObjects.Image;
   private bossMeter!: Phaser.GameObjects.Graphics;
   private patrolHp = 0;
+  private raiderHp = 6;
+  private raiderAge = 0;
+  private raiderCooldown = 0.8;
   private flashes = new Map<Phaser.GameObjects.Image, number>();
   private bossHp = 0;
   private bossAge = 0;
@@ -150,7 +153,10 @@ class FlightScene extends Phaser.Scene {
     this.startWasHeld = false;
     this.showStats();
     this.frigate = beam(this, -20, 94, "frigate").setVisible(false);
-    this.target = beam(this, -12, 125, "raider");
+    this.target = beam(this, 180, -75, "raider");
+    this.raiderHp = 6;
+    this.raiderAge = 0;
+    this.raiderCooldown = 0.8;
     this.boss = beam(this, 180, -30, "warden").setVisible(false);
     this.bossMeter = this.add.graphics().setDepth(1);
     const encounter = new URLSearchParams(location.search).get("encounter");
@@ -293,8 +299,6 @@ class FlightScene extends Phaser.Scene {
       return;
     }
     if (this.demo) this.updateDemo(seconds);
-    const previousTime = this.carrierTime % 5;
-    let passTime = previousTime;
     const previousElapsed = routeSeconds - this.untilBoss;
     this.untilBoss -= seconds;
     const elapsed = routeSeconds - this.untilBoss;
@@ -318,9 +322,15 @@ class FlightScene extends Phaser.Scene {
         this.carrier.setVisible(true);
         for (const scout of this.scouts) scout.down = false;
       }
-      passTime = this.carrierTime % 5;
-      const newRaider = passTime < previousTime;
-      if (newRaider) this.target.setVisible(true);
+      this.raiderAge += seconds;
+      const newRaider = this.raiderAge >= 7;
+      if (newRaider) {
+        this.raiderAge -= 7;
+        this.raiderHp = 6;
+        this.raiderCooldown = 0.8;
+        this.flashes.delete(this.target);
+        this.target.setTexture("raider").setVisible(true);
+      }
       const fieldX = (x: number) => this.mirrored ? 360 - x : x;
       const newFrigate = lastWaveTime < 4 && this.carrierTime >= 4;
       if (newFrigate) {
@@ -332,7 +342,11 @@ class FlightScene extends Phaser.Scene {
       if (this.carrierTime >= 8.6) this.frigate.setVisible(false);
       this.moveEnemy(this.frigate, { x: fieldX(-20 + (this.carrierTime - 4) * 88), y: this.frigate.y }, newFrigate, terrain.firstContact);
       if (this.frigate.visible && lastWaveTime < 6 && this.carrierTime >= 6) this.fireFrigateMissiles();
-      this.moveEnemy(this.target, { x: fieldX(-12 + 96 * passTime), y: this.target.y }, newRaider, terrain.firstContact);
+      const raiderPhase = this.raiderAge * 1.5;
+      this.moveEnemy(this.target, {
+        x: fieldX(180 + 90 * Math.sin(raiderPhase * 0.75)),
+        y: 65 + 210 * (0.5 - 0.5 * Math.cos(raiderPhase * 0.9)) - 140 * (1 - Math.min(1, this.raiderAge / 0.65)),
+      }, newRaider, terrain.firstContact);
       this.moveEnemy(this.carrier, { x: fieldX(370 - 76 * this.carrierTime), y: this.carrier.y }, newWave, terrain.firstContact);
       if (section.gate >= 0 && this.untilBoss > 3) {
         for (const [index, beat] of section.curtainBeats.entries()) {
@@ -478,12 +492,14 @@ class FlightScene extends Phaser.Scene {
     }
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
-    if (this.target.visible && previousTime < 1.0 && passTime >= 1.0) {
+    this.raiderCooldown -= seconds;
+    if (this.target.visible && this.raiderAge >= 0.65 && this.raiderCooldown <= 0) {
+      this.raiderCooldown += 1 / 0.75;
       const angle = Math.atan2(this.ship.y - this.target.y, this.ship.x - this.target.x);
       this.combatAudio.projectile("incoming");
       this.enemyShots.push({
         sprite: beam(this, this.target.x, this.target.y, "incoming"),
-        vx: 105 * Math.cos(angle), vy: 105 * Math.sin(angle),
+        vx: 350 * Math.cos(angle), vy: 350 * Math.sin(angle),
       });
     }
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
@@ -733,6 +749,11 @@ class FlightScene extends Phaser.Scene {
       this.frigate.setVisible(false);
       this.explode(this.frigate.x, this.frigate.y, "raider");
     } else if (actor === this.target) {
+      this.raiderHp = Math.max(0, this.raiderHp - damage);
+      if (this.raiderHp > 0) {
+        this.flashHull(actor, "raider");
+        return;
+      }
       this.addScore(200);
       this.target.setVisible(false);
       this.explode(this.target.x, this.target.y, "raider");
