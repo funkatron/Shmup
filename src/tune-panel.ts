@@ -3,7 +3,6 @@
 import type { EnemyKind, Joins } from "./encounters";
 import { passSeconds, valleyStart } from "./meridian";
 import {
-  defaultTuning,
   enemyKinds,
   joinKeys,
   joinLimits,
