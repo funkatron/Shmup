@@ -77,3 +77,10 @@ Exit: the log names the reach or conflict that prompted the change, and the same
 Glass Meridian remains the only stage until `0.1.0` is authorized and phase 2 kept its feel. A second stage is a new route beside `src/meridian.ts`, with its own city landmarks and its own boss clock, using the chip, cannon, and Warden rules already in `src/rules.ts`. It does not add another chain of encounter conditions inside `FlightScene`.
 
 Exit: the new route has a playtest entry in the log, the first stage still boots unchanged, and the shared weapon rules still pass their tests.
+
+## Gameplay redesigns
+
+These come from Edward's playtests and do not wait on the phases above. Each is tracked as an issue and is designed before it is built.
+
+- Missile lock ([#22](https://github.com/funkatron/Shmup/issues/22)): the small crosshair rarely locks a target before the cannon destroys it. Settle how locks are acquired before multi-lock ([#16](https://github.com/funkatron/Shmup/issues/16)).
+- Strikers ([#23](https://github.com/funkatron/Shmup/issues/23)): small, fast interceptor craft, possibly with new art.
