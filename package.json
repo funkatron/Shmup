@@ -8,8 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "format": "prettier --write src vite.config.ts eslint.config.js",
-    "format:check": "prettier --check src vite.config.ts eslint.config.js"
+    "format": "prettier --write src vite.config.ts eslint.config.js package.json tsconfig.json .prettierrc.json",
+    "format:check": "prettier --check src vite.config.ts eslint.config.js package.json tsconfig.json .prettierrc.json"
   },
   "keywords": [],
   "author": "",
