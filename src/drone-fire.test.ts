@@ -31,22 +31,31 @@ describe("drone volleys", () => {
   });
 
   it("cannot be fired faster by tapping the cannon", () => {
-    const tapping = run(3, t => t % 0.2 < 0.1);
+    const tapping = run(3, (t) => t % 0.2 < 0.1);
     expect(tapping.length).toBeLessThanOrEqual(3);
   });
 
   it("fire as soon as a drone has a target when none did at first", () => {
-    const volleys = run(1, () => true, t => t >= 0.5 ? 1 : 0);
+    const volleys = run(
+      1,
+      () => true,
+      (t) => (t >= 0.5 ? 1 : 0),
+    );
     expect(volleys[0]).toBeCloseTo(0.5, 1);
   });
 });
 
 describe("beam heading", () => {
   it("follows the drone's facing in every direction, including backward", () => {
-    const up = beamHeading(0), right = beamHeading(Math.PI / 2), rearRight = beamHeading(3 * Math.PI / 4);
-    expect(up.dx).toBeCloseTo(0); expect(up.dy).toBeCloseTo(-1);
-    expect(right.dx).toBeCloseTo(1); expect(right.dy).toBeCloseTo(0);
-    expect(rearRight.dx).toBeGreaterThan(0); expect(rearRight.dy).toBeGreaterThan(0);
+    const up = beamHeading(0),
+      right = beamHeading(Math.PI / 2),
+      rearRight = beamHeading((3 * Math.PI) / 4);
+    expect(up.dx).toBeCloseTo(0);
+    expect(up.dy).toBeCloseTo(-1);
+    expect(right.dx).toBeCloseTo(1);
+    expect(right.dy).toBeCloseTo(0);
+    expect(rearRight.dx).toBeGreaterThan(0);
+    expect(rearRight.dy).toBeGreaterThan(0);
     expect(Math.hypot(rearRight.dx, rearRight.dy)).toBeCloseTo(1);
   });
 });

@@ -42,10 +42,18 @@ describe("nextChip", () => {
       apply(loadout, chip.kind);
     }
     expect(kinds).toEqual([
-      "cannon", "missile", "double",
-      "cannon", "missile", "double",
-      "cannon", "missile", "double",
-      "missile", "double", "cannon",
+      "cannon",
+      "missile",
+      "double",
+      "cannon",
+      "missile",
+      "double",
+      "cannon",
+      "missile",
+      "double",
+      "missile",
+      "double",
+      "cannon",
     ]);
     expect(loadout).toEqual({ cannonLevel: 4, missileLevel: 4, drones: 4 });
     expect(loadoutComplete(loadout)).toBe(true);
@@ -77,36 +85,76 @@ describe("hullHalfWidth", () => {
 
 describe("cityRouteTime", () => {
   it("opens a normal arrival on Neon Port and boss practice on Crown Gate", () => {
-    expect(cityRouteTime({
-      bossPractice: false, arriving: true, introTime: 0, untilBoss: routeSeconds, routeSeconds,
-    })).toBeCloseTo(-2.6);
-    expect(cityRouteTime({
-      bossPractice: false, arriving: true, introTime: 2.6, untilBoss: routeSeconds, routeSeconds,
-    })).toBeCloseTo(0);
-    expect(cityRouteTime({
-      bossPractice: true, arriving: true, introTime: 0, untilBoss: 0, routeSeconds,
-    })).toBeCloseTo(crownStart - 2.6);
-    expect(cityRouteTime({
-      bossPractice: true, arriving: true, introTime: 2.6, untilBoss: 0, routeSeconds,
-    })).toBeCloseTo(crownStart);
+    expect(
+      cityRouteTime({
+        bossPractice: false,
+        arriving: true,
+        introTime: 0,
+        untilBoss: routeSeconds,
+        routeSeconds,
+      }),
+    ).toBeCloseTo(-2.6);
+    expect(
+      cityRouteTime({
+        bossPractice: false,
+        arriving: true,
+        introTime: 2.6,
+        untilBoss: routeSeconds,
+        routeSeconds,
+      }),
+    ).toBeCloseTo(0);
+    expect(
+      cityRouteTime({
+        bossPractice: true,
+        arriving: true,
+        introTime: 0,
+        untilBoss: 0,
+        routeSeconds,
+      }),
+    ).toBeCloseTo(crownStart - 2.6);
+    expect(
+      cityRouteTime({
+        bossPractice: true,
+        arriving: true,
+        introTime: 2.6,
+        untilBoss: 0,
+        routeSeconds,
+      }),
+    ).toBeCloseTo(crownStart);
   });
 
   it("opens valley practice over the descent", () => {
     const state = {
-      bossPractice: false, arriving: true, introTime: 0,
-      startTime: valleyStart, untilBoss: routeSeconds - valleyStart, routeSeconds,
+      bossPractice: false,
+      arriving: true,
+      introTime: 0,
+      startTime: valleyStart,
+      untilBoss: routeSeconds - valleyStart,
+      routeSeconds,
     };
     expect(cityRouteTime(state)).toBeCloseTo(valleyStart - 2.6);
     expect(cityRouteTime({ ...state, arriving: false })).toBe(valleyStart);
   });
 
   it("follows encounter time after the arrival", () => {
-    expect(cityRouteTime({
-      bossPractice: false, arriving: false, introTime: 2.6, untilBoss: routeSeconds - 10, routeSeconds,
-    })).toBe(10);
-    expect(cityRouteTime({
-      bossPractice: true, arriving: false, introTime: 2.6, untilBoss: 0, routeSeconds,
-    })).toBe(routeSeconds);
+    expect(
+      cityRouteTime({
+        bossPractice: false,
+        arriving: false,
+        introTime: 2.6,
+        untilBoss: routeSeconds - 10,
+        routeSeconds,
+      }),
+    ).toBe(10);
+    expect(
+      cityRouteTime({
+        bossPractice: true,
+        arriving: false,
+        introTime: 2.6,
+        untilBoss: 0,
+        routeSeconds,
+      }),
+    ).toBe(routeSeconds);
   });
 });
 
@@ -126,8 +174,12 @@ describe("simSlices", () => {
 describe("Glass Meridian", () => {
   it("runs for 400 seconds before the boss and visits each district in order", () => {
     expect(routeSeconds).toBe(400);
-    expect([0, 80, 160, 240, 320].map(time => routeSection(time).sector)).toEqual([
-      "Neon Port", "Switchyard", "Lower Valley", "Arc Reactor", "Crown Gate",
+    expect([0, 80, 160, 240, 320].map((time) => routeSection(time).sector)).toEqual([
+      "Neon Port",
+      "Switchyard",
+      "Lower Valley",
+      "Arc Reactor",
+      "Crown Gate",
     ]);
     expect(routeSection(239.99).sector).toBe("Lower Valley");
   });

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { valleyStart } from "./meridian";
 import { obstacleField, obstacleShift, valleyObstacles } from "./valley";
-import { isValleyFlyIn, valleyCamera, valleyCameraTravel, valleyDive, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
+import {
+  isValleyFlyIn,
+  valleyCamera,
+  valleyCameraTravel,
+  valleyDive,
+  valleyFlightPose,
+  valleySteeringReturn,
+} from "./valley-camera";
 
 describe("valley camera", () => {
   it("moves rooflines farther than the street as the pilot sweeps across", () => {

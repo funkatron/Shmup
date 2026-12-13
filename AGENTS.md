@@ -15,7 +15,8 @@ Each section is written from the point of view of a senior practitioner in that 
   - Test: `npm test`
   - Type check: `npm exec -- tsc --noEmit --skipLibCheck --target es2022 --module esnext --moduleResolution bundler src/main.ts`
   - Build: `npm run build`
-  - Lint: none is configured yet. A minimal ESLint + Prettier setup is planned as its own PR; until then, report lint and format as not checked. *(found: package.json, README.md, previous AGENTS.md; plan from Edward, intake 2026-12-13)*
+  - Lint: `npm run lint` (ESLint with the recommended JavaScript and typescript-eslint rules)
+  - Format: `npm run format` to apply Prettier, `npm run format:check` to check. CI runs lint and the format check before the tests. *(found: package.json, eslint.config.js, .prettierrc.json, .github/workflows/integration-check.yml)*
 - **Supported locales:** English now, with more expected later. There is no localization mechanism yet. Keep each module's strings together per section 9, and propose a mechanism before the second locale is added. *(Edward, intake 2026-12-13)*
 - **Accessibility target:** WCAG 2.2 AA for the page UI: the header buttons, touch deck, and pause and debrief panels. Fast gameplay is exempt, but the HUD keeps readable contrast and honors reduced motion. *(Edward, intake 2026-12-13)*
 - **Branch and merge policy:**

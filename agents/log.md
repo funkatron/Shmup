@@ -552,3 +552,13 @@ Edward found too many enemies at the start and after the valley descent, and the
 - [x] Simulated census (headless Chromium, 834 × 1112, virtual Lite 2, no input), sampled each second. Opening, after: 0–5 enemies on screen for the first 50 s (scouts from 3 s, raider from 21 s, carrier from 30 s, frigate from 46 s), then 13–16 when the full script starts at 52 s. Valley, after: 0 during the fly-in, 0–3 scouts from 171 s (several break up on the roofs), stalkers from 182 s, full density with strikers from 194 s. Measured sizes matched the table.
 - [ ] iPad Safari with the Lite 2: whether the build-up feels right, whether the full script still arrives too abruptly at 50 s, and whether the larger hulls read well.
 - Next question: should the jump at pass 6 be softened, for example with the strikers arriving a pass later?
+
+## 2026-12-13 · Lint and formatting
+
+On Edward's choices, the planned ESLint and Prettier setup is in place and enforced in CI. ESLint runs the recommended JavaScript and typescript-eslint rules; `eslint-config-prettier` turns off style rules so Prettier owns formatting. It found two problems, both fixed: an unused `hullHalfWidth` import in `src/main.ts` and an empty `catch` in `src/impact.ts`.
+
+- Implementation choices: Prettier uses a 120-character line. Measured reformat sizes: 3,390 inserted lines at 80, 2,436 at 100, 2,022 at 120, so 120 fits the code's existing long-line style with the least churn. Markdown is not formatted. The reformat is a single commit listed in `.git-blame-ignore-revs`; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once so `git blame` skips it.
+- CI's verify job runs `npm run lint` and `npm run format:check` after `npm ci`, so a lint or format failure blocks the Pages deploy like a failing test.
+- [x] `npm run lint`, `npm run format:check`, explicit TypeScript check, project `tsc`, 51 Vitest tests, production build.
+- [x] Measured: the minified game bundle is byte-identical before and after the reformat, once the embedded commit and build time are stripped, so the reformat changed no behavior.
+- Next question: should a pre-commit hook run the formatter, or is the CI check enough?

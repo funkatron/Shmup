@@ -9,15 +9,15 @@ export type ScoutFlight = { count: number; fromRight: boolean; start: number; sp
 export const scoutFlights = {
   // The full pass: four flights, 20 scouts.
   full: [
-    { count: 5, fromRight: false, start: 0.60, spacing: 0.30, altitude: 0 },
+    { count: 5, fromRight: false, start: 0.6, spacing: 0.3, altitude: 0 },
     { count: 4, fromRight: true, start: 2.05, spacing: 0.24, altitude: 0 },
-    { count: 6, fromRight: false, start: 5.10, spacing: 0.20, altitude: -58 },
+    { count: 6, fromRight: false, start: 5.1, spacing: 0.2, altitude: -58 },
     { count: 5, fromRight: true, start: 6.45, spacing: 0.22, altitude: -52 },
   ],
   // A light pass for the build-up: two flights of three.
   light: [
-    { count: 3, fromRight: false, start: 0.60, spacing: 0.30, altitude: 0 },
-    { count: 3, fromRight: true, start: 5.10, spacing: 0.24, altitude: -52 },
+    { count: 3, fromRight: false, start: 0.6, spacing: 0.3, altitude: 0 },
+    { count: 3, fromRight: true, start: 5.1, spacing: 0.24, altitude: -52 },
   ],
 } satisfies Record<string, ScoutFlight[]>;
 
@@ -37,9 +37,25 @@ export type Roster = {
   bastions: boolean;
 };
 
-const quiet: Roster = { scouts: "none", carrier: false, raider: false, frigate: false, strikers: false, stalkers: false, bastions: false };
+const quiet: Roster = {
+  scouts: "none",
+  carrier: false,
+  raider: false,
+  frigate: false,
+  strikers: false,
+  stalkers: false,
+  bastions: false,
+};
 const scoutsOnly: Roster = { ...quiet, scouts: "light" };
-export const fullRoster: Roster = { scouts: "full", carrier: true, raider: true, frigate: true, strikers: true, stalkers: true, bastions: true };
+export const fullRoster: Roster = {
+  scouts: "full",
+  carrier: true,
+  raider: true,
+  frigate: true,
+  strikers: true,
+  stalkers: true,
+  bastions: true,
+};
 
 // Neon Port opens with two light scout passes, then adds one enemy type per pass.
 // The full script starts with the sixth pass, 50 seconds in.
@@ -53,11 +69,7 @@ const opening: Roster[] = [
 
 // The Lower Valley's first pass is the combat-free fly-in. Combat then returns with light
 // scouts, adds the stalkers and roof guns, and the full script follows.
-const valleyReturn: Roster[] = [
-  quiet,
-  scoutsOnly,
-  { ...scoutsOnly, stalkers: true, bastions: true },
-];
+const valleyReturn: Roster[] = [quiet, scoutsOnly, { ...scoutsOnly, stalkers: true, bastions: true }];
 const valleyPass = valleyStart / passSeconds;
 
 /** The roster for a pass, counted from 0 at the start of the route. */

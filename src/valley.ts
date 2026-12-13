@@ -17,10 +17,26 @@ const shipRadius = 8;
 export const valleyHitPenalty = 250;
 
 const rows = [
-  "left tower", "right tower", "left pylon", "right hangar", "center pylon",
-  "left hangar", "right tower", "left tower", "right pylon", "center tower",
-  "right hangar", "left tower", "right tower", "left pylon", "right hangar",
-  "left hangar", "center pylon", "right tower", "left tower", "right pylon",
+  "left tower",
+  "right tower",
+  "left pylon",
+  "right hangar",
+  "center pylon",
+  "left hangar",
+  "right tower",
+  "left tower",
+  "right pylon",
+  "center tower",
+  "right hangar",
+  "left tower",
+  "right tower",
+  "left pylon",
+  "right hangar",
+  "left hangar",
+  "center pylon",
+  "right tower",
+  "left tower",
+  "right pylon",
 ] as const;
 
 export const valleyObstacles: readonly Obstacle[] = rows.map((row, index) => {
@@ -44,20 +60,39 @@ export function obstacleY(obstacle: Obstacle, time: number) {
 }
 
 export function activeObstacles(time: number) {
-  return valleyObstacles.filter(obstacle => time >= obstacle.entry && obstacleY(obstacle, time) < 550);
+  return valleyObstacles.filter((obstacle) => time >= obstacle.entry && obstacleY(obstacle, time) < 550);
 }
 
-export function obstacleEntry(obstacle: Obstacle, from: Point, to: Point, start: number, end: number,
-    halfWidth = 0, halfHeight = halfWidth, startShift = 0, endShift = startShift) {
+export function obstacleEntry(
+  obstacle: Obstacle,
+  from: Point,
+  to: Point,
+  start: number,
+  end: number,
+  halfWidth = 0,
+  halfHeight = halfWidth,
+  startShift = 0,
+  endShift = startShift,
+) {
   return segmentBoxEntry(
-    obstacle.x + startShift - from.x, obstacleY(obstacle, start) - from.y,
-    to.x - from.x - (endShift - startShift), to.y - from.y - (end - start) * scrollSpeed,
-    obstacle.width / 2 + halfWidth, obstacle.depth / 2 + halfHeight,
+    obstacle.x + startShift - from.x,
+    obstacleY(obstacle, start) - from.y,
+    to.x - from.x - (endShift - startShift),
+    to.y - from.y - (end - start) * scrollSpeed,
+    obstacle.width / 2 + halfWidth,
+    obstacle.depth / 2 + halfHeight,
   );
 }
 
-export function hitsObstacle(obstacle: Obstacle, from: Point, to: Point, start: number, end: number,
-    startShift = 0, endShift = startShift) {
+export function hitsObstacle(
+  obstacle: Obstacle,
+  from: Point,
+  to: Point,
+  start: number,
+  end: number,
+  startShift = 0,
+  endShift = startShift,
+) {
   return obstacleEntry(obstacle, from, to, start, end, shipRadius, shipRadius, startShift, endShift) !== undefined;
 }
 
@@ -70,8 +105,17 @@ export function obstacleField(start: number, end: number, startShift = 0, endShi
   const firstContact = (from: Point, to: Point, halfWidth = 0, halfHeight = halfWidth, instant = false) => {
     let nearest: number | undefined;
     for (const obstacle of obstacles) {
-      const entry = obstacleEntry(obstacle, from, to, instant ? end : start, end, halfWidth, halfHeight,
-        instant ? endShift : startShift, endShift);
+      const entry = obstacleEntry(
+        obstacle,
+        from,
+        to,
+        instant ? end : start,
+        end,
+        halfWidth,
+        halfHeight,
+        instant ? endShift : startShift,
+        endShift,
+      );
       if (entry !== undefined && (nearest === undefined || entry < nearest)) nearest = entry;
     }
     return nearest;
