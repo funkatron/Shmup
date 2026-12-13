@@ -3,7 +3,7 @@ import { segmentBoxEntry } from "./rules";
 
 export type Point = { x: number; y: number };
 type ObstacleKind = "tower" | "hangar" | "pylon";
-type Obstacle = {
+export type Obstacle = {
   entry: number;
   x: number;
   width: number;
@@ -103,10 +103,70 @@ export function obstacleShift(shipX: number) {
   return (180 - shipX) * 0.18;
 }
 
-export function obstacleField(start: number, end: number, startShift = 0, endShift = startShift) {
-  const obstacles = activeObstacles(end);
-  const firstContact = (from: Point, to: Point, halfWidth = 0, halfHeight = halfWidth, instant = false) => {
-    let nearest: number | undefined;
+/** Hit points of a tower or hangar. Pylons cannot be destroyed. */
+export const buildingHp = 50;
+/** Seconds from the killing hit until only rubble is left. */
+export const collapseSeconds = 0.8;
+export const buildingPoints: Partial<Record<ObstacleKind, number>> = { tower: 500, hangar: 300 };
+const flashSeconds = 0.2;
+
+export function isDestructible(obstacle: Obstacle) {
+  return buildingPoints[obstacle.kind] !== undefined;
+}
+
+/** Damage to the valley's buildings during one flight, keyed by each obstacle's entry time. */
+export class ValleyBuildings {
+  private hitPoints = new Map<number, number>();
+  private fallenAt = new Map<number, number>();
+
+  /** Applies damage at a route time. Returns true only for the hit that brings the building down. */
+  damage(obstacle: Obstacle, amount: number, time: number) {
+    if (!isDestructible(obstacle) || !this.standing(obstacle)) return false;
+    const left = (this.hitPoints.get(obstacle.entry) ?? buildingHp) - amount;
+    this.hitPoints.set(obstacle.entry, left);
+    if (left > 0) return false;
+    this.fallenAt.set(obstacle.entry, time);
+    return true;
+  }
+
+  standing(obstacle: Obstacle) {
+    return !this.fallenAt.has(obstacle.entry);
+  }
+
+  /** Seconds since the building fell, or undefined while it stands. */
+  fallenFor(obstacle: Obstacle, time: number) {
+    const at = this.fallenAt.get(obstacle.entry);
+    return at === undefined ? undefined : time - at;
+  }
+
+  reset() {
+    this.hitPoints.clear();
+    this.fallenAt.clear();
+  }
+}
+
+/** The collapse at an age in seconds: the hit flash, how far it has sunk, and whether only rubble is left. */
+export function collapse(age: number) {
+  const progress = Math.min(1, Math.max(0, age / collapseSeconds));
+  return {
+    flash: Math.max(0, 1 - age / flashSeconds),
+    // Slow at first, then dropping: the structure gives way.
+    sink: progress * progress,
+    done: progress >= 1,
+  };
+}
+
+export function obstacleField(
+  start: number,
+  end: number,
+  startShift = 0,
+  endShift = startShift,
+  buildings?: ValleyBuildings,
+) {
+  // A fallen building is rubble the fighter flies over, so it blocks nothing.
+  const obstacles = activeObstacles(end).filter((obstacle) => buildings?.standing(obstacle) ?? true);
+  const firstObstacle = (from: Point, to: Point, halfWidth = 0, halfHeight = halfWidth, instant = false) => {
+    let nearest: { fraction: number; obstacle: Obstacle } | undefined;
     for (const obstacle of obstacles) {
       const entry = obstacleEntry(
         obstacle,
@@ -119,9 +179,12 @@ export function obstacleField(start: number, end: number, startShift = 0, endShi
         instant ? endShift : startShift,
         endShift,
       );
-      if (entry !== undefined && (nearest === undefined || entry < nearest)) nearest = entry;
+      if (entry !== undefined && (nearest === undefined || entry < nearest.fraction))
+        nearest = { fraction: entry, obstacle };
     }
     return nearest;
   };
-  return { obstacles, firstContact };
+  const firstContact = (from: Point, to: Point, halfWidth = 0, halfHeight = halfWidth, instant = false) =>
+    firstObstacle(from, to, halfWidth, halfHeight, instant)?.fraction;
+  return { obstacles, firstContact, firstObstacle };
 }
