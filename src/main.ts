@@ -844,15 +844,18 @@ class FlightScene extends Phaser.Scene {
         this.burst(this.boss.x + 31, this.boss.y);
         for (const shot of this.enemyShots) shot.sprite.destroy();
         this.enemyShots = [];
-        if (this.demo) {
-          location.reload();
-        } else {
-          this.cleared = true;
-          document.getElementById("stage")!.textContent = "MERIDIAN CLEAR";
-          const result = document.getElementById("result")!;
-          result.hidden = false;
-          result.querySelector("output")!.textContent = String(this.score).padStart(6, "0");
-        }
+        this.cleared = true;
+        this.enemyArtInk.clear();
+        // Let the final phosphor detonation finish before displaying results.
+        this.time.delayedCall(5220, () => {
+          if (this.demo) location.reload();
+          else {
+            document.getElementById("stage")!.textContent = "MERIDIAN CLEAR";
+            const result = document.getElementById("result")!;
+            result.hidden = false;
+            result.querySelector("output")!.textContent = String(this.score).padStart(6, "0");
+          }
+        });
       }
     } else if (actor === this.carrier) {
       this.addScore(500);
