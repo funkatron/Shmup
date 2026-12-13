@@ -443,16 +443,23 @@ export function textureFrame(design: HullDesign) {
   return { centerX, centerY, halfWidth, halfHeight };
 }
 
+// Hit tests and the boss's per-frame scaling ask for fits constantly; the designs never change.
+const fits = new Map<HullKind, Readonly<{ widthShare: number; aspect: number }>>();
+
 /**
  * How a hull fits its sprite. `widthShare` is the hull's share of the texture width, so a sprite
  * scaled by it draws the hull at the requested width. `aspect` is hull height over hull width.
  */
 export function hullFit(kind: HullKind) {
+  const cached = fits.get(kind);
+  if (cached) return cached;
   const design = hullDesign(kind);
   const hull = hullBox(design);
   const frame = textureFrame(design);
   const width = hull.right - hull.left;
-  return { widthShare: width / (frame.halfWidth * 2), aspect: (hull.bottom - hull.top) / width };
+  const fit = { widthShare: width / (frame.halfWidth * 2), aspect: (hull.bottom - hull.top) / width };
+  fits.set(kind, fit);
+  return fit;
 }
 
 /** Half-size of the hit area for a hull drawn `width` playfield pixels wide. */
