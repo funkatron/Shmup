@@ -605,3 +605,29 @@ Towers and hangars now take damage from cannon bolts (1), missiles (3) and drone
 - [x] Simulated (headless Chromium, 834 × 1112, ×1): with the cannon at max level, holding fire under the first valley building brought it down in about 3 s of fire. It scored +500, then the fighter flew over the rubble with no terrain hit. Screenshots at 0.1, 0.4 and 1.0 s showed the sag, the dust and the rubble. Collapsing a tower carrying two live roof guns zeroed the guns and added +900 (500 + 400). No page errors.
 - **Measured:** with the base cannon, holding fire on a tower dealt about 22 of its 50 HP before it scrolled past. Base weapons can't fell a building in one pass; upgraded weapons can. Whether that is the right balance needs a playtest.
 - [ ] iPad Safari with the Lite 2: does the collapse read clearly at speed, does it cost frames in the valley (check the `?tune` frame meter), and is 50 HP right?
+
+## 2026-12-13 · Tuned enemy defaults and the first iPad frame-meter run
+
+Edward flew build `0d24b09` on iPad Safari with the Lite 2 using `?tune`, at render ×4, and pasted **Copy values**.
+
+**Adopted defaults (Edward's choice).** The raider is now 60 wide (was 48), the stalker 56 (was 48) and the frigate 72 (was 60). Strikers fly their path 1.35 times faster (new `defaultSpeeds` in `src/encounters.ts`). Hit areas grow with each hull as before. The tune panel's sliders and **Reset to defaults** now use these values.
+
+**Measured slow moments (iPad, one run).**
+
+| Moment | Lowest fps | Slowest frame |
+| --- | --- | --- |
+| opening fly-in | 27 | 193 ms |
+| 0:03 Neon Port | 59 | 38 ms |
+| 1:20 Switchyard | 55 | 77 ms |
+| 4:18–4:20 Arc Reactor | 35 | 98 ms |
+| 5:00 Arc Reactor | 57 | 55 ms |
+| 5:20 Crown Gate | 42 | 105 ms |
+| 5:32 Crown Gate | 47 | 71 ms |
+| 6:20 Crown Gate | 53 | 73 ms |
+| 6:40 Crown Gate | 61 | 34 ms |
+
+The Lower Valley no longer appears in the list. The worst dips now come in the dense late passes, each with the full script plus stalkers and a missile curtain. Edward chose to leave frame rate alone for now. The next unresolved question is whether to profile those passes or to try render ×3.
+
+- [x] `npm test` (98 tests; the size tests now assert the new widths, and new tests pin the adopted sizes and the striker speed that play, Reset and Copy values use), lint, format check, TypeScript check, build.
+- [x] Simulated (headless Chromium, 834 × 1112, ×1): the 70-second opening and 40 seconds of the valley drew the raider at 60 and the frigate at 72; `?tune` sliders showed 60, 56, 72 and ×1.35; no page or console errors.
+- [ ] iPad: do the larger hulls and faster strikers feel right without the tune panel?

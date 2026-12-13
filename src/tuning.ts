@@ -1,7 +1,7 @@
 // Playtest tuning: enemy sizes, speeds and join passes that Edward can change on the iPad with
 // ?tune, save on the device, and copy as text to paste in chat. Without ?tune the game uses the
 // defaults, so the tuned values never leak into normal play.
-import { defaultJoins, enemyWidths, type EnemyKind, type Joins } from "./encounters";
+import { defaultJoins, defaultSpeeds, enemyWidths, type EnemyKind, type Joins } from "./encounters";
 
 export type Tuning = {
   /** Drawn width of each enemy, in playfield pixels. */
@@ -17,7 +17,7 @@ export const valleyJoinKeys: (keyof Joins)[] = ["valleyStalkers", "valleyFull"];
 
 export const defaultTuning: Tuning = {
   widths: { ...enemyWidths },
-  speeds: Object.fromEntries(enemyKinds.map((kind) => [kind, 1])) as Record<EnemyKind, number>,
+  speeds: { ...defaultSpeeds },
   joins: { ...defaultJoins },
 };
 
