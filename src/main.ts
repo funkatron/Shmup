@@ -1,3 +1,4 @@
+import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import { activeObstacles, obstacleY, hitsObstacle, obstacleField, obstacleShift, valleyDescent, valleyHitPenalty, type Point } from "./valley";
@@ -777,7 +778,7 @@ class FlightScene extends Phaser.Scene {
       else {
         actor.setVisible(false);
         this.addScore(750);
-        this.explode(actor.x,actor.y,"warden");
+        this.explode(actor.x,actor.y,"carrier","reaper");
       }
       return;
     }
@@ -787,7 +788,7 @@ class FlightScene extends Phaser.Scene {
       gun.hp = Math.max(0, gun.hp - damage);
       if (gun.hp === 0) {
         gun.sprite.setVisible(false);
-        this.burst(actor.x, actor.y);
+        phosphorBlast(this,actor.x,actor.y,"bastion");
         if (installation.guns.every(g => g.hp === 0)) this.addScore(400);
       }
       return;
@@ -800,7 +801,7 @@ class FlightScene extends Phaser.Scene {
       else {
         actor.setVisible(false);
         this.addScore(250);
-        this.explode(actor.x, actor.y, "raider");
+        this.explode(actor.x, actor.y, "raider","stalker");
       }
       return;
     }
@@ -811,7 +812,7 @@ class FlightScene extends Phaser.Scene {
       else {
         actor.setVisible(false);
         this.addScore(100);
-        this.explode(actor.x, actor.y, "raider");
+        this.explode(actor.x, actor.y, "raider","striker");
       }
       return;
     }
@@ -838,7 +839,7 @@ class FlightScene extends Phaser.Scene {
         this.stats.wardens++;
         this.boss.setVisible(false);
         this.bossMeter.clear();
-        this.explode(this.boss.x, this.boss.y, "carrier");
+        this.explode(this.boss.x, this.boss.y, "carrier","boss");
         this.burst(this.boss.x - 31, this.boss.y);
         this.burst(this.boss.x + 31, this.boss.y);
         for (const shot of this.enemyShots) shot.sprite.destroy();
@@ -875,7 +876,7 @@ class FlightScene extends Phaser.Scene {
       this.stats.wardens++;
       this.addScore(400);
       actor.setVisible(false);
-      this.explode(actor.x, actor.y, "raider");
+      this.explode(actor.x, actor.y, "raider","patrol");
     } else if (actor === this.frigate) {
       if (this.frigateEncounter) {
         this.frigateHp = Math.max(0, this.frigateHp - damage);
@@ -887,7 +888,7 @@ class FlightScene extends Phaser.Scene {
       }
       this.addScore(400);
       this.frigate.setVisible(false);
-      this.explode(this.frigate.x, this.frigate.y, "raider");
+      this.explode(this.frigate.x, this.frigate.y, "raider","frigate");
     } else if (actor === this.target) {
       this.raiderHp = Math.max(0, this.raiderHp - damage);
       if (this.raiderHp > 0) {
@@ -1675,7 +1676,8 @@ class FlightScene extends Phaser.Scene {
     });
   }
 
-  private explode(x: number, y: number, hull: Hull) {
+  private explode(x: number, y: number, hull: Hull, kind: BlastClass = hull) {
+    phosphorBlast(this,x,y,kind);
     this.stats.kills++;
     this.combatAudio.explosion(hull);
     this.burst(x, y);
