@@ -61,6 +61,7 @@ class FlightScene extends Phaser.Scene {
   private missileLevel = 0;
   private actors: Phaser.GameObjects.Image[] = [];
   private scanDrones = false;
+  private pickupInk!: Phaser.GameObjects.Graphics;
   private missileLock?: Phaser.GameObjects.Image;
   private droneScanTime = 0;
   private shipHistory: {x:number;y:number}[] = [];
@@ -216,11 +217,8 @@ class FlightScene extends Phaser.Scene {
     this.carrierTime = 0;
     this.carrier = beam(this, 370, 180, "carrier");
     this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
-    this.chip.setAlpha(0.76);
-    this.tweens.add({
-      targets: this.chip, scale: this.chip.scaleX * 1.25, alpha: 1,
-      duration: 450, ease: "Sine.easeInOut", yoyo: true, repeat: -1,
-    });
+    this.chip.setAlpha(0);
+    this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerAge = 0;
     this.strikerMirror = 1;
     this.strikers = Array.from({length: 7}, () => ({sprite: beam(this, 180, -100, 'raider').setVisible(false), hp: 0, cooldown: 0}));
@@ -487,10 +485,11 @@ class FlightScene extends Phaser.Scene {
     if (this.untilBoss > 0 && this.untilBoss < 3) {
       for (const actor of this.actors) actor.setVisible(false);
     }
+    this.pickupInk.clear();
     if (this.chip.visible) {
       this.chip.x += this.chipDrift * seconds;
       this.chip.y += 68 * seconds;
-      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= 13) {
+      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= 22) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
         this.addScore(50);
@@ -514,6 +513,7 @@ class FlightScene extends Phaser.Scene {
       }
     }
 
+    if(this.chip.visible) this.drawPickup();
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const shot = this.shots[i];
       const previousY = shot.y;
@@ -1620,6 +1620,17 @@ class FlightScene extends Phaser.Scene {
       this.nextFan=this.bossAge+Math.max(1,1/(.75*boost));
       this.warned=false;
     }
+  }
+
+  private drawPickup() {
+    const g=this.pickupInk,x=this.chip.x,y=this.chip.y,r=15+3*Math.sin(this.time.now*.009);
+    const key=this.chip.texture.key,color=key==="chip-missile"?0xffae57:key==="chip-double"?0x67d8ff:0xa5ee78;
+    const points=Array.from({length:6},(_,i)=>({x:x+r*Math.sin(i*Math.PI/3),y:y-r*Math.cos(i*Math.PI/3)}));
+    g.fillStyle(color,.15);g.fillPoints(points,true);g.lineStyle(2,color,1);g.strokePoints(points,true);
+    g.lineStyle(1,color,.35);g.strokeCircle(x,y,r+4);
+    const paths=key==="chip-missile"?[[[-5,6],[-5,-6],[0,1],[5,-6],[5,6]]]:key==="chip-double"?[[[-5,6],[-5,-6],[2,-6],[5,-3],[5,3],[2,6],[-5,6]]]:[[[-5,6],[-5,-6],[5,-6],[5,0],[-5,0]]];
+    g.lineStyle(2,0xffffff,1);
+    for(const p of paths)g.strokePoints(p.map(([a,b])=>({x:x+a,y:y+b})),false);
   }
 
   private updateMissileLock() {
