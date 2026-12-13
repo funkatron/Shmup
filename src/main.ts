@@ -415,6 +415,9 @@ class FlightScene extends Phaser.Scene {
     if (this.valleyFlyIn) {
       this.valleyFlyIn = false;
       this.positionPods();
+      // Trailing drones follow the path flown after the handoff, not the pre-cutscene one.
+      this.shipHistory = [];
+      this.historyTime = 0;
       for (const drone of this.drones) drone.setPosition(this.ship.x, this.ship.y).setVisible(true);
     }
     if (this.demo) this.updateDemo(seconds);
@@ -746,6 +749,10 @@ class FlightScene extends Phaser.Scene {
     this.droneLocks.clear();
     this.lockColors.clear();
     this.lockOverlay.clear();
+    // End any frigate pass so its paused timer cannot block the first valley frigate.
+    this.invalidateTarget(this.frigate);
+    this.frigateEncounter = false;
+    this.frigateIgnition = 0;
     this.chip.setVisible(false);
     this.fireCooldown = this.missileCooldown = 0;
     if (this.demo) {
