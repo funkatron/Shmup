@@ -10,6 +10,7 @@ import {
   scoutFlights,
   defaultJoins,
 } from "./encounters";
+import { hullFit } from "./hull-art";
 import { passSeconds, valleyStart } from "./meridian";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
@@ -78,18 +79,19 @@ describe("enemy sizes", () => {
     expect(enemyWidths.frigate).toBeGreaterThanOrEqual(60);
   });
 
-  it("grows each hit area in proportion to its hull", () => {
-    expect(hitHalfWidth("scout")).toBeCloseTo(9);
-    expect(hitHalfWidth("raider")).toBeCloseTo((12.5 * 60) / 34);
-    expect(hitHalfWidth("frigate")).toBeCloseTo((24 * 72) / 60);
-    expect(hitHalfWidth("striker")).toBeCloseTo(12);
+  it("fits each redrawn hull's hit area to 85% of the hull, wingtip to wingtip and nose to tail", () => {
+    for (const kind of ["scout", "raider", "carrier", "frigate"] as const) {
+      const { aspect } = hullFit(kind);
+      expect(hitHalfWidth(kind)).toBeCloseTo((enemyWidths[kind] * 0.85) / 2);
+      expect(hitHalfHeight(kind)).toBeCloseTo((enemyWidths[kind] * aspect * 0.85) / 2);
+    }
   });
 
-  it("grows each hit area's height by the same factor as its width", () => {
-    expect(hitHalfHeight("scout")).toBeCloseTo(12);
+  it("keeps the striker and stalker hit areas from the resize", () => {
+    expect(hitHalfWidth("striker")).toBeCloseTo(12);
     expect(hitHalfHeight("striker")).toBeCloseTo(12);
-    expect(hitHalfHeight("raider")).toBeCloseTo((12 * 60) / 34);
-    expect(hitHalfHeight("frigate")).toBeCloseTo((18 * 72) / 60);
+    expect(hitHalfWidth("stalker")).toBeCloseTo((18 * 56) / 36);
+    expect(hitHalfHeight("stalker")).toBeCloseTo((12 * 56) / 36);
   });
 });
 
@@ -131,7 +133,8 @@ describe("tuned join passes", () => {
 
 describe("tuned widths", () => {
   it("grows the hit area with a tuned width", () => {
-    expect(hitHalfWidth("frigate", 80)).toBeCloseTo(32);
-    expect(hitHalfHeight("frigate", 80)).toBeCloseTo(24);
+    expect(hitHalfWidth("frigate", 80) / hitHalfWidth("frigate", 40)).toBeCloseTo(2);
+    expect(hitHalfHeight("frigate", 80) / hitHalfHeight("frigate", 40)).toBeCloseTo(2);
+    expect(hitHalfWidth("stalker", 72)).toBeCloseTo(36);
   });
 });

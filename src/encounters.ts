@@ -1,6 +1,7 @@
 // Who appears in each 10-second pass of the route, and how big each enemy is drawn.
 // main.ts plays the pass script; this table decides which parts of it run, so pacing
 // can be read and changed here without touching the scene code.
+import { hullHit, type HullKind } from "./hull-art";
 import { passSeconds, valleyStart } from "./meridian";
 
 /** One scout flight: ships enter one after another from one side, then arc across. */
@@ -151,25 +152,25 @@ export const defaultSpeeds: Record<EnemyKind, number> = {
   frigate: 1,
 };
 
-// Sizes before the 2026-12-13 resize. Hit areas grow by the same factor as the drawn width,
-// so each hull keeps its approved proportions. Every enemy's hit area was 24 pixels tall.
-const approved: Record<EnemyKind, { width: number; hitHalfWidth: number }> = {
-  scout: { width: 24, hitHalfWidth: 9 },
-  raider: { width: 34, hitHalfWidth: 12.5 },
+// Strikers and stalkers keep the hit areas set at the 2026-12-13 resize, grown with their drawn
+// width. The other enemies were redrawn as filled hulls, and their hit areas fit the hull.
+const approved = {
   striker: { width: 24, hitHalfWidth: 12 },
   stalker: { width: 36, hitHalfWidth: 18 },
-  carrier: { width: 40, hitHalfWidth: 16 },
-  frigate: { width: 40, hitHalfWidth: 16 },
 };
 const approvedHitHalfHeight = 12;
-const growth = (kind: EnemyKind, width: number) => width / approved[kind].width;
+const isHull = (kind: EnemyKind): kind is EnemyKind & HullKind => !(kind in approved);
+const growth = (kind: keyof typeof approved, width: number) => width / approved[kind].width;
+
+/** A roof gun's hit area: the scout's before the redesign, about the turret's size. */
+export const bastionGunHit = { halfWidth: 9, halfHeight: 12 };
 
 /** Half-width of an enemy's hit area, in playfield pixels, for its drawn width. */
 export function hitHalfWidth(kind: EnemyKind, width: number = enemyWidths[kind]) {
-  return approved[kind].hitHalfWidth * growth(kind, width);
+  return isHull(kind) ? hullHit(kind, width).halfWidth : approved[kind].hitHalfWidth * growth(kind, width);
 }
 
 /** Half-height of an enemy's hit area, in playfield pixels, for its drawn width. */
 export function hitHalfHeight(kind: EnemyKind, width: number = enemyWidths[kind]) {
-  return approvedHitHalfHeight * growth(kind, width);
+  return isHull(kind) ? hullHit(kind, width).halfHeight : approvedHitHalfHeight * growth(kind, width);
 }

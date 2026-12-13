@@ -24,6 +24,7 @@ import { City } from "./city";
 import Phaser from "phaser";
 
 import { prepareTraces, beam } from "./beam";
+import { hullFit, hullHit, type HullKind } from "./hull-art";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
 import {
@@ -39,6 +40,7 @@ import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
 import {
   fullRoster,
+  bastionGunHit,
   hitHalfHeight,
   hitHalfWidth,
   passRoster,
@@ -63,6 +65,17 @@ const carrierEntryX = 360 + enemyWidths.carrier / 2 + 2;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
 const raiderLifetime = raiderDuration / enemySpeeds.raider;
 const frigateLifetime = frigateDuration / enemySpeeds.frigate;
+// Drawn hull widths of the Warden patrol and the Super Warden, in playfield pixels.
+const patrolWidth = 120;
+const superWardenWidth = 300;
+// The Reaper's hit area, unchanged by the hull redesign: an 80-pixel box at the former Warden's
+// proportions (58 high for every 104 wide).
+const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
+
+/** Scale for a hull sprite whose texture is `textureWidth` wide, so its hull, not its engine flames, spans `width`. */
+function hullScale(textureWidth: number, kind: HullKind, width: number) {
+  return width / (textureWidth * hullFit(kind).widthShare);
+}
 const wardenStages = [
   { texture: "warden", cue: null },
   { texture: "warden-cracked", cue: "wingCrack" },
@@ -275,7 +288,7 @@ class FlightScene extends Phaser.Scene {
         )
       : [];
     // Every scout set gets its own sprites; each pass's roster decides which set flies.
-    const scoutScale = enemyWidths.scout / this.textures.get("scout").getSourceImage().width;
+    const scoutScale = hullScale(this.textures.get("scout").getSourceImage().width, "scout", enemyWidths.scout);
     this.scouts = (Object.keys(scoutFlights) as ScoutSet[]).flatMap((set) =>
       scoutFlights[set].flatMap(({ count, fromRight, start, spacing, altitude }) =>
         Array.from({ length: count }, (_, i) => ({
@@ -316,11 +329,11 @@ class FlightScene extends Phaser.Scene {
     this.startWasHeld = false;
     this.showStats();
     this.frigate = beam(this, -20, 94, "frigate").setVisible(false);
-    this.frigate.setScale(enemyWidths.frigate / this.frigate.width);
+    this.frigate.setScale(hullScale(this.frigate.width, "frigate", enemyWidths.frigate));
     this.patrol = beam(this, 180, -40, "warden").setVisible(false);
-    this.patrol.setScale(120 / this.patrol.width);
+    this.patrol.setScale(hullScale(this.patrol.width, "warden", patrolWidth));
     this.target = beam(this, 180, -75, "raider");
-    this.target.setScale(enemyWidths.raider / this.target.width);
+    this.target.setScale(hullScale(this.target.width, "raider", enemyWidths.raider));
     this.raiderHp = 6;
     this.raiderAge = 0;
     this.raiderMirror = false;
@@ -349,7 +362,7 @@ class FlightScene extends Phaser.Scene {
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
     this.carrier = beam(this, carrierEntryX, 180, "carrier");
-    this.carrier.setScale(enemyWidths.carrier / this.carrier.width);
+    this.carrier.setScale(hullScale(this.carrier.width, "carrier", enemyWidths.carrier));
     this.carrier.setVisible(this.roster().carrier);
     this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
     this.chip.setAlpha(0);
@@ -1098,23 +1111,26 @@ class FlightScene extends Phaser.Scene {
   }
 
   private halfWidth(actor: Phaser.GameObjects.Image) {
-    if (actor === this.boss) return 150;
-    if (actor === this.patrol) return 60;
-    if (actor === this.reaper) return 40;
+    if (actor === this.boss) return hullHit("warden", superWardenWidth).halfWidth;
+    if (actor === this.patrol) return hullHit("warden", patrolWidth).halfWidth;
+    if (actor === this.reaper) return reaperHit.halfWidth;
+    if (this.isBastionGun(actor)) return bastionGunHit.halfWidth;
     const kind = this.enemyKind(actor);
-    return hitHalfWidth(kind, this.drawnWidth(actor, kind));
+    return hitHalfWidth(kind, enemyWidths[kind]);
   }
 
   private halfHeight(actor: Phaser.GameObjects.Image) {
-    if (actor === this.boss || actor === this.patrol || actor === this.reaper) return actor.displayHeight / 2;
+    if (actor === this.boss) return hullHit("warden", superWardenWidth).halfHeight;
+    if (actor === this.patrol) return hullHit("warden", patrolWidth).halfHeight;
+    if (actor === this.reaper) return reaperHit.halfHeight;
+    if (this.isBastionGun(actor)) return bastionGunHit.halfHeight;
     const kind = this.enemyKind(actor);
-    return hitHalfHeight(kind, this.drawnWidth(actor, kind));
+    return hitHalfHeight(kind, enemyWidths[kind]);
   }
 
-  /** Tuned width of an enemy. Bastion guns borrow the scout's hit area but are never resized. */
-  private drawnWidth(actor: Phaser.GameObjects.Image, kind: EnemyKind) {
-    const bastionGun = kind === "scout" && !this.scouts.some((scout) => scout.sprite === actor);
-    return bastionGun ? defaultTuning.widths.scout : enemyWidths[kind];
+  /** Roof guns are the only enemies counted as scouts that do not fly in a scout flight. */
+  private isBastionGun(actor: Phaser.GameObjects.Image) {
+    return this.enemyKind(actor) === "scout" && !this.scouts.some((scout) => scout.sprite === actor);
   }
 
   private terrainImpact(from: Point, to: Point, fraction: number) {
@@ -2238,7 +2254,7 @@ class FlightScene extends Phaser.Scene {
       }
       this.retreatOrigins.clear();
     }
-    this.boss.setScale(300 / this.boss.width);
+    this.boss.setScale(hullScale(this.boss.width, "warden", superWardenWidth));
     this.bossAge += seconds;
     const fraction = Math.max(0, this.bossHp / superWardenMaxHp);
     const boost = 2 - fraction;

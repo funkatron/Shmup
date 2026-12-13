@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { hullBox, hullDesign, paintHull, textureFrame, wardenStages, type HullKind } from "./hull-art";
 
 type Trace = number[];
 
@@ -40,40 +41,61 @@ function traceTexture(
     ctx.stroke();
   }
   texture.refresh();
-  if ((key.startsWith("warden") || key === "frigate" || key === "raider") && !key.endsWith("-flash")) {
-    traceTexture(scene, key + "-flash", w, h, "#fff9dc", 1, traces.concat(accent?.paths ?? []));
+}
+
+// Each hull is painted with this many texture pixels across its width: four times its widest
+// default drawn size, so it stays sharp at the largest render scale. The line weight is set for
+// the default drawn width, in playfield pixels.
+const hullTextures: { kind: HullKind; pixels: number; drawnWidth: number; flash: boolean }[] = [
+  { kind: "scout", pixels: 160, drawnWidth: 24, flash: false },
+  { kind: "raider", pixels: 320, drawnWidth: 60, flash: true },
+  { kind: "carrier", pixels: 256, drawnWidth: 48, flash: false },
+  { kind: "frigate", pixels: 320, drawnWidth: 72, flash: true },
+  { kind: "warden", pixels: 768, drawnWidth: 120, flash: true },
+];
+/** Thinnest edge, in playfield pixels, matching the newer airframes. */
+const minimumEdge = 0.65;
+
+/** Texture keys of the filled hulls; they draw normally, not as additive light. */
+export const hullKeys = new Set<string>();
+
+function hullTexture(
+  scene: Phaser.Scene,
+  key: string,
+  kind: HullKind,
+  stage: number,
+  flash: boolean,
+  size: (typeof hullTextures)[number],
+) {
+  if (scene.textures.exists(key)) return;
+  const design = hullDesign(kind, stage);
+  const hull = hullBox(design);
+  const frame = textureFrame(design);
+  const unitsWide = hull.right - hull.left;
+  const unit = size.pixels / unitsWide;
+  const texture = scene.textures.createCanvas(
+    key,
+    Math.ceil(frame.halfWidth * 2 * unit),
+    Math.ceil(frame.halfHeight * 2 * unit),
+  );
+  if (!texture) return;
+  paintHull(texture.context, design, unit, flash, (minimumEdge * unitsWide) / size.drawnWidth);
+  texture.refresh();
+  hullKeys.add(key);
+}
+
+function prepareHulls(scene: Phaser.Scene) {
+  for (const size of hullTextures) {
+    const keys = size.kind === "warden" ? wardenStages : [size.kind];
+    keys.forEach((key, stage) => {
+      hullTexture(scene, key, size.kind, stage, false, size);
+      if (size.flash) hullTexture(scene, key + "-flash", size.kind, stage, true, size);
+    });
   }
 }
 
 export function prepareTraces(scene: Phaser.Scene) {
-  const wardenHull = [
-    [
-      3, 8, 23, 13, 33, 22, 41, 13, 46, 16, 52, 4, 58, 16, 63, 13, 71, 22, 81, 13, 101, 8, 91, 22, 98, 33, 79, 40, 68,
-      34, 60, 39, 52, 53, 44, 39, 36, 34, 25, 40, 6, 33, 13, 22, 3, 8,
-    ],
-    [4, 9, 25, 19, 33, 27, 25, 37, 14, 29, 24, 27, 13, 22, 4, 9],
-    [100, 9, 79, 19, 71, 27, 79, 37, 90, 29, 80, 27, 91, 22, 100, 9],
-    [33, 22, 42, 17, 46, 23, 43, 35, 36, 31, 33, 22],
-    [71, 22, 62, 17, 58, 23, 61, 35, 68, 31, 71, 22],
-    [45, 23, 52, 10, 59, 23, 57, 38, 52, 47, 47, 38, 45, 23],
-  ];
-  const core = {
-    color: "#ff5aaf",
-    paths: [
-      [49, 24, 55, 24],
-      [49, 28, 55, 28],
-      [50, 32, 54, 32],
-      [51, 36, 53, 36],
-    ],
-  };
-  traceTexture(scene, "warden", 104, 58, "#c79bff", 1, wardenHull, core);
-  const damaged = [...wardenHull];
-  damaged[1] = [4, 9, 25, 19, 20, 23, 26, 22, 19, 29, 25, 37];
-  traceTexture(scene, "warden-cracked", 104, 58, "#d29aff", 1, damaged, core);
-  damaged[2] = [100, 9, 79, 19, 85, 23, 78, 22, 85, 29, 79, 37];
-  traceTexture(scene, "warden-breached", 104, 58, "#f08dc7", 1, damaged, core);
-  damaged[5] = [45, 23, 52, 10, 59, 23, 54, 29, 59, 30, 52, 39];
-  traceTexture(scene, "warden-critical", 104, 58, "#ff887a", 1, damaged, core);
+  prepareHulls(scene);
   traceTexture(scene, "fighter", 32, 32, "#62fff4", 1, [
     [16, 5, 20, 15, 26, 23, 20, 21, 17, 18, 15, 18, 12, 21, 6, 23, 12, 15, 16, 5],
     [12, 15, 11, 20],
@@ -81,30 +103,9 @@ export function prepareTraces(scene: Phaser.Scene) {
     [16, 10, 18, 16, 14, 16, 16, 10],
     [13, 21, 16, 26, 19, 21],
   ]);
-  traceTexture(scene, "raider", 34, 24, "#ff4b78", 1, [
-    [6, 6, 12, 9, 17, 6, 22, 9, 28, 6, 25, 15, 20, 13, 17, 19, 14, 13, 9, 15, 6, 6],
-    [12, 9, 17, 14, 22, 9],
-    [15, 10, 19, 10],
-  ]);
-  traceTexture(scene, "scout", 24, 18, "#ff9961", 0.85, [
-    [3, 3, 20, 9, 3, 15, 8, 9, 3, 3],
-    [8, 9, 15, 9],
-  ]);
-  traceTexture(scene, "frigate", 40, 30, "#ff7562", 1, [
-    [4, 5, 11, 5, 12, 10, 20, 6, 28, 10, 29, 5, 36, 5, 34, 22, 28, 22, 26, 15, 20, 23, 14, 15, 12, 22, 6, 22, 4, 5],
-    [8, 10, 9, 18],
-    [32, 10, 31, 18],
-    [17, 12, 20, 15, 23, 12],
-  ]);
   traceTexture(scene, "enemy-missile", 12, 24, "#ff648a", 1, [
     [6, 2, 9, 11, 8, 16, 4, 16, 3, 11, 6, 2],
     [6, 17, 6, 22],
-  ]);
-  traceTexture(scene, "carrier", 40, 24, "#92ff60", 1, [
-    [3, 12, 9, 5, 30, 5, 37, 12, 30, 19, 9, 19, 3, 12],
-    [10, 8, 10, 16],
-    [30, 8, 30, 16],
-    [16, 8, 24, 8, 24, 16, 16, 16, 16, 8],
   ]);
   traceTexture(scene, "chip-cannon", 20, 20, "#92ff60", 1, [
     [5, 4, 15, 4, 15, 16, 5, 16, 5, 4],
@@ -188,5 +189,5 @@ export function beam(scene: Phaser.Scene, x: number, y: number, key: string) {
   return scene.add
     .image(x, y, key)
     .setScale(1 / 3)
-    .setBlendMode(Phaser.BlendModes.ADD);
+    .setBlendMode(hullKeys.has(key) ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
 }
