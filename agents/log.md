@@ -418,3 +418,28 @@ The overhead city in [Thunder Blade’s arcade opening](https://www.youtube.com/
 - [x] Vitest, both TypeScript checks, and the Pages production build.
 - [x] Chromium showed the camera response on both banks and confirmed terrain stops a cannon bolt, an incoming shot, a drone beam, and an enemy hull.
 - [ ] Check depth, readability, and lateral dodge timing on physical iPad Safari with a controller.
+
+
+## 2026-12-12 · Traveling drone lasers
+
+Life Force-inspired prototype: owner selected 1 shot/s per drone and 70% of the 480px playfield (336px). Travel speed 960px/s and layered blue/cyan/white rendering are prototype choices, not measured original-game values. Existing lock acquisition and launch heading retained; beams track lateral drone motion, penetrate enemies once per shot, intercept projectiles, and terminate at terrain. Damage remains one per enemy per shot.
+
+- [x] Source changes committed on feature branch.
+- [ ] Production build, TypeScript check, automated tests and Copilot review.
+- [ ] iPad Safari/controller playtest: beam visibility, cadence, terrain and balance.
+
+
+## 2026-12-12 · Missile salvo prototype
+
+Owner-selected tuning: 90° total spread, 200ms attached ignition, +150% peak exhaust, 400px/s maximum speed, 180°/s turn cap, 1.2s trail. Four upgrade levels retained with salvo counts 2/3/4/6 (previously 2/4/6/8). Guidance uses existing front-target acquisition at launch; no target means unguided spread without reacquisition. Guidance begins 160ms after release; acceleration takes 180ms. Enemy missile speed and player missile damage unchanged. Exhaust is layered vector strokes rather than prototype particles; trails disappear on impact/removal.
+
+- [x] Source committed.
+- [ ] Build, TypeScript, automated tests, Copilot review and hardware playtest.
+
+
+## 2026-12-12 · Main cannon prototype
+
+Owner-selected continuous 6 volleys/s, 1200px/s, 5° total spread, 36px visual pulse, 170% muzzle flash. Existing four-level barrel/pod progression and one damage per hit retained. Single barrel fires straight. Multi-barrel spread is symmetric across sorted muzzle positions. Collision uses swept projectile head as before; visual tail does not independently damage enemies. Flash fades over 65ms. No release version change.
+
+- [x] Source committed.
+- [ ] Build, TypeScript, automated tests, Copilot review and iPad playtest.

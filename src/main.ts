@@ -9,7 +9,7 @@ import Phaser from "phaser";
 import { prepareTraces, beam } from "./beam";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
-import { cannonRestSteps, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
+import { cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -23,12 +23,13 @@ const wardenStages = [
 ] as const;
 const flightSpeed = 210; // Logical pixels per second.
 
-const lessons = ["Steer · left stick or drag", "Hold B · four cannon volleys", "Hold Y · homing missiles", "Tap X · cycle drone formations"];
+const lessons = ["Steer · left stick or drag", "Hold B · continuous cannon fire", "Hold Y · homing missiles", "Tap X · cycle drone formations"];
 const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread"] as const;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 
-const missileTrailSeconds = 0.50;
+const missileTrailSeconds = 1.2;
+const missileIgnitionSeconds = 0.2;
 
 const newFlightStats = () => ({ fired: 0, hits: 0, kills: 0, wardens: 0, chips: 0, hitsTaken: 0, terrainHits: 0 });
 
@@ -49,6 +50,7 @@ class FlightScene extends Phaser.Scene {
   private missileCooldown = 0;
   private missiles = new Map<Phaser.GameObjects.Image, {
     age: number; target?: Phaser.GameObjects.Image; trail: Phaser.GameObjects.Graphics;
+    offset: number; heading: number; exhaust: Phaser.GameObjects.Graphics;
     points: { x: number; y: number; time: number }[];
   }>();
   private lockOverlay!: Phaser.GameObjects.Graphics;
@@ -65,7 +67,8 @@ class FlightScene extends Phaser.Scene {
   private formation = 0;
   private orbit = 0;
   private formationHeld = false;
-  private beamCooldown = 0;
+  private beamCooldown = new Map<Phaser.GameObjects.Image, number>();
+  private droneBeams: { drone: Phaser.GameObjects.Image; ink: Phaser.GameObjects.Graphics; x: number; y: number; dx: number; dy: number; distance: number; hits: Set<Phaser.GameObjects.Image> }[] = [];
   private dropIndex = 0;
   private status = document.getElementById("controller")!;
 
@@ -111,7 +114,7 @@ class FlightScene extends Phaser.Scene {
   private combatAudio = new CombatAudio();
   private enemyShots: { sprite: Phaser.GameObjects.Image; vx: number; vy: number }[] = [];
   private fireCooldown = 0;
-  private cannonVolley = 0;
+  private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
 
   create() {
     this.bindPointer();
@@ -174,6 +177,7 @@ class FlightScene extends Phaser.Scene {
     this.ship = beam(this, 180, 360, "fighter");
     this.ship.setScale(this.ship.scaleX * 1.3);
     this.missiles.clear();
+    this.cannonInk.clear();
     this.lockColors.clear();
     this.flashes.clear();
     this.patrolHp = 0;
@@ -188,7 +192,9 @@ class FlightScene extends Phaser.Scene {
     this.formation = this.orbit = 0;
     this.formationHeld = false;
     this.dropIndex = 0;
-    this.beamCooldown = this.fireCooldown = this.cannonVolley = 0;
+    this.beamCooldown.clear();
+    this.droneBeams = [];
+    this.fireCooldown = 0;
 
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
     this.positionPods();
@@ -416,29 +422,43 @@ class FlightScene extends Phaser.Scene {
       const missile = this.missiles.get(shot);
       if (missile) {
         missile.age += seconds;
-        if (missile.age >= 0.28) {
-          if (!missile.target?.visible || missile.target.y >= shot.y || missile.target.x < 0 || missile.target.x > 360) {
-            const next = this.frontTarget(shot.x, shot.y);
-            if (next && next !== missile.target) this.signalLock();
-            missile.target = next;
-          }
-          const target = missile.target;
-          const heading = target ? Math.atan2(target.x - shot.x, shot.y - target.y) : 0;
-          shot.rotation += Phaser.Math.Clamp(heading - shot.rotation, -4.5 * seconds, 4.5 * seconds);
+        if (missile.age < missileIgnitionSeconds) {
+          shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(0);
+          this.drawMissileExhaust(shot, missile.exhaust, 1 + 1.5 * missile.age / missileIgnitionSeconds);
+          continue;
         }
+        const flightAge = missile.age - missileIgnitionSeconds;
+        if (flightAge <= seconds) {
+          shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(missile.heading);
+        }
+        if (flightAge >= 0.16 && missile.target?.visible) {
+          const heading = Math.atan2(missile.target.x - shot.x, shot.y - missile.target.y);
+          const difference = Phaser.Math.Angle.Wrap(heading - shot.rotation);
+          shot.rotation += Phaser.Math.Clamp(difference, -Math.PI * seconds, Math.PI * seconds);
+        }
+        
       }
-      const speed = missile ? missileSpeedScale * Math.min(480, 145 + 440 * missile.age) : 420;
+      const speed = missile ? 400 * (0.25 + 0.75 * Math.min(1, (missile.age - missileIgnitionSeconds) / 0.18)) : 1200;
       const travel = speed * seconds;
       shot.x += Math.sin(shot.rotation) * travel;
       shot.y -= Math.cos(shot.rotation) * travel;
       if (missile) {
+        this.drawMissileExhaust(shot, missile.exhaust, 1 + 1.5 * Math.max(0, 1 - (missile.age - missileIgnitionSeconds) / 0.35));
         missile.points.push({ x: shot.x, y: shot.y, time: missile.age });
         while (missile.points.length && missile.points[0].time < missile.age - missileTrailSeconds) missile.points.shift();
         missile.trail.clear();
         for (let j = 1; j < missile.points.length; j++) {
           const a = missile.points[j - 1], b = missile.points[j];
-          missile.trail.lineStyle(1, this.lockColor(missile.target), 0.65 * (1 - (missile.age - a.time) / missileTrailSeconds));
+          missile.trail.lineStyle(3, 0xff9b46, 0.65 * (1 - (missile.age - a.time) / missileTrailSeconds));
           missile.trail.lineBetween(a.x, a.y, b.x, b.y);
+        }
+      }
+      const ink = this.cannonInk.get(shot);
+      if (ink) {
+        ink.clear();
+        for (const [width, color, alpha] of [[8, 0x5cff91, 0.13], [4, 0x38d978, 1], [1.5, 0xe5ffdf, 1]]) {
+          ink.lineStyle(width, color, alpha);
+          ink.lineBetween(shot.x, shot.y, shot.x - Math.sin(shot.rotation) * 36, shot.y + Math.cos(shot.rotation) * 36);
         }
       }
       const hit = this.firstHit(previousX, previousY, shot.x - previousX, shot.y - previousY);
@@ -448,6 +468,9 @@ class FlightScene extends Phaser.Scene {
       else if (hit) this.damageEnemy(hit.actor, missile ? 3 : 1);
       if (blocked || hit || shot.y < -5 || shot.x < -12 || shot.x > 372 || (missile && missile.age > 2 / missileSpeedScale)) {
         missile?.trail.destroy();
+        missile?.exhaust.destroy();
+        ink?.destroy();
+        this.cannonInk.delete(shot);
         this.missiles.delete(shot);
         shot.destroy();
         this.shots.splice(i, 1);
@@ -466,22 +489,24 @@ class FlightScene extends Phaser.Scene {
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
     const cannonHeld = Boolean(this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.chip.visible)) || this.pointer || this.touchFiring("cannon-trigger") || pad?.buttons[0]?.pressed);
     if (cannonHeld) {
-      if (this.cannonVolley || this.fireCooldown > 0) this.fireCooldown -= seconds;
+      if (this.fireCooldown > 0) this.fireCooldown -= seconds;
     } else {
-      this.fireCooldown = this.cannonVolley = 0;
+      this.fireCooldown = 0;
     }
-    this.beamCooldown = Math.max(0, this.beamCooldown - seconds);
-    if (this.drones.length && this.beamCooldown <= 0) {
-      let fired = 0;
-      for (const drone of this.drones) {
-        const target = this.droneLocks.get(drone);
-        if (target?.visible && this.fireBeam(drone, target, terrain.firstContact)) fired++;
+    this.updateDroneBeams(seconds, terrain.firstContact);
+    let fired = 0;
+    for (const drone of this.drones) {
+      const cooldown = Math.max(0, (this.beamCooldown.get(drone) ?? 0) - seconds);
+      this.beamCooldown.set(drone, cooldown);
+      const target = this.droneLocks.get(drone);
+      if (cooldown <= 0.000001 && target?.visible && this.fireBeam(drone, target)) {
+        this.beamCooldown.set(drone, 1);
+        fired++;
       }
-      if (fired) {
-        this.stats.fired += fired;
-        this.combatAudio.projectile("beam");
-        this.beamCooldown = 0.32;
-      }
+    }
+    if (fired) {
+      this.stats.fired += fired;
+      this.combatAudio.projectile("beam");
     }
     const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
     let x = held(15) - held(14);
@@ -531,17 +556,26 @@ class FlightScene extends Phaser.Scene {
 
     const previousShots = this.shots.length;
     if (cannonHeld && this.fireCooldown <= 0.000001) {
-      const barrels = this.cannonLevel === maxWeaponLevel ? [-4, 4] : [0];
-      for (const offset of barrels) {
-        this.shots.push(beam(this, this.ship.x + offset, this.ship.y - 15, "bolt").setDepth(-1));
-      }
-      this.combatAudio.projectile("bolt");
+      const barrels = (this.cannonLevel === maxWeaponLevel ? [-4, 4] : [0])
+        .map(offset => ({ x: this.ship.x + offset, y: this.ship.y - 15 }));
       for (const pod of this.pods) {
-        if (pod.visible) this.shots.push(beam(this, pod.x, pod.y - 9, "bolt").setDepth(-1));
+        if (pod.visible) barrels.push({ x: pod.x, y: pod.y - 9 });
       }
-      const step = this.cannonLevel === maxWeaponLevel ? 0.09 : 0.12;
-      this.cannonVolley = (this.cannonVolley + 1) % 4;
-      this.fireCooldown += step * cannonRestSteps(this.cannonVolley);
+      barrels.sort((a, b) => a.x - b.x);
+      barrels.forEach(({ x, y }, i) => {
+        const angle = barrels.length === 1 ? 0 : (i / (barrels.length - 1) - 0.5) * 5 * Math.PI / 180;
+        const shot = beam(this, x, y, "bolt").setRotation(angle).setVisible(false);
+        this.shots.push(shot);
+        this.cannonInk.set(shot, this.add.graphics().setDepth(-1));
+        const flash = this.add.graphics().setDepth(1);
+        flash.fillStyle(0x9bffb4, 0.65);
+        flash.fillCircle(x, y, 8 * 1.7);
+        flash.fillStyle(0xe5ffdf, 1);
+        flash.fillCircle(x, y, 3 * 1.7);
+        this.tweens.add({ targets: flash, alpha: 0, duration: 65, onComplete: () => flash.destroy() });
+      });
+      this.combatAudio.projectile("bolt");
+      this.fireCooldown += 1 / 6;
     }
     if ((this.demo && this.lesson === 2 || this.pointer || this.touchFiring("missile-trigger") || pad?.buttons[2]?.pressed) && this.missileLevel && this.missileCooldown <= 0) {
       this.launchMissiles(this.missileLevel);
@@ -710,28 +744,72 @@ class FlightScene extends Phaser.Scene {
     this.flashes.set(actor, .085);
   }
 
-  private fireBeam(drone: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image, contact: TerrainContact) {
+  private fireBeam(drone: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image) {
     const dx = target.x - drone.x, dy = target.y - drone.y;
-    const defensive = formations[this.formation] === "Defensive";
-    const incoming = defensive ? this.enemyShots.findIndex(shot => shot.sprite === target) : -1;
-    if (defensive && incoming < 0) return false;
-    const hit = defensive ? undefined : this.firstHit(drone.x, drone.y, dx, dy);
-    const wall = contact(drone, target, 0, 0, true);
-    const blocked = wall !== undefined && wall <= (hit?.fraction ?? 1);
-    const end = blocked ? wall : hit?.fraction ?? 1;
-    const trace = this.add.graphics();
-    for (const [width, color, alpha] of [[3, 0xbd75ff, 0.25], [1, 0xefceff, 1]]) {
-      trace.lineStyle(width, color, alpha);
-      trace.lineBetween(drone.x, drone.y, drone.x + dx * end, drone.y + dy * end);
-    }
-    this.tweens.add({ targets: trace, alpha: 0, duration: 110, onComplete: () => trace.destroy() });
-    if (blocked) this.terrainImpact(drone, target, wall);
-    else if (incoming >= 0) {
-      this.enemyShots.splice(incoming, 1);
-      target.destroy();
-      this.stats.hits++;
-    } else if (hit) this.damageEnemy(hit.actor, 1);
+    const length = Math.hypot(dx, dy);
+    if (!length) return false;
+    this.droneBeams.push({
+      drone, ink: this.add.graphics().setDepth(0.4),
+      x: drone.x, y: drone.y, dx: dx / length, dy: dy / length,
+      distance: 0, hits: new Set(),
+    });
     return true;
+  }
+
+  private updateDroneBeams(seconds: number, contact: TerrainContact) {
+    const length = 480 * 0.7, speed = 480 * 2;
+    for (let i = this.droneBeams.length - 1; i >= 0; i--) {
+      const shot = this.droneBeams[i];
+      // Track lateral drone motion, but retain the launch heading and forward travel.
+      if (shot.drone.active) {
+        const lateral = (shot.drone.x - shot.x) * -shot.dy + (shot.drone.y - shot.y) * shot.dx;
+        shot.x -= shot.dy * lateral;
+        shot.y += shot.dx * lateral;
+      }
+      const previous = shot.distance;
+      shot.distance += speed * seconds;
+      const point = (d: number) => ({ x: shot.x + shot.dx * d, y: shot.y + shot.dy * d });
+      const tail = point(Math.max(0, shot.distance - length));
+      const head = point(shot.distance);
+      const sweptTail = point(Math.max(0, previous - length));
+      const wall = contact(sweptTail, head, 0, 0, true);
+      const end = wall === undefined ? head : {
+        x: sweptTail.x + (head.x - sweptTail.x) * wall,
+        y: sweptTail.y + (head.y - sweptTail.y) * wall,
+      };
+      const dx = end.x - sweptTail.x, dy = end.y - sweptTail.y;
+      for (const actor of this.actors) {
+        if (!actor.visible || shot.hits.has(actor)) continue;
+        if (segmentBoxEntry(actor.x - sweptTail.x, actor.y - sweptTail.y, dx, dy,
+          this.halfWidth(actor) + 2, (actor === this.boss ? 12 * superScale : 12) + 2) !== undefined) {
+          shot.hits.add(actor);
+          this.damageEnemy(actor, 1);
+        }
+      }
+      for (let j = this.enemyShots.length - 1; j >= 0; j--) {
+        const sprite = this.enemyShots[j].sprite;
+        if (segmentBoxEntry(sprite.x - sweptTail.x, sprite.y - sweptTail.y, dx, dy, 5, 5) !== undefined) {
+          this.enemyShots.splice(j, 1);
+          sprite.destroy();
+          this.stats.hits++;
+        }
+      }
+      shot.ink.clear();
+      if (wall !== undefined) {
+        this.terrainImpact(sweptTail, head, wall);
+      } else {
+        for (const [width, color, alpha] of [[12, 0x197bff, 0.18], [7, 0x197bff, 0.65], [4, 0x5bdcff, 1], [1.5, 0xefffff, 1]]) {
+          shot.ink.lineStyle(width, color, alpha);
+          shot.ink.lineBetween(tail.x, tail.y, head.x, head.y);
+        }
+      }
+      if (wall !== undefined || shot.distance > length + 1200 ||
+          (tail.x < -20 && head.x < -20 || tail.x > 380 && head.x > 380 ||
+           tail.y < -20 && head.y < -20 || tail.y > 500 && head.y > 500)) {
+        shot.ink.destroy();
+        this.droneBeams.splice(i, 1);
+      }
+    }
   }
 
   private deployDrone() {
@@ -748,6 +826,7 @@ class FlightScene extends Phaser.Scene {
     }
     this.drones.splice(index, 1);
     this.droneLocks.delete(drone);
+    this.beamCooldown.delete(drone);
     drone.destroy();
     if (this.reserves > 0) {
       this.reserves--;
@@ -833,23 +912,31 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
-  private launchMissiles(pairs: number) {
-    const outerDegrees = Math.min(75, 45 + 7 * (pairs - 1));
-    const laneSpacing = (outerDegrees - 45) / Math.max(1, pairs - 1);
-    this.pods.forEach((pod, index) => {
-      const side = index === 0 ? 1 : -1;
-      for (let lane = 1; lane <= pairs; lane++) {
-        const angle = side * (45 + laneSpacing * (lane - 1)) * Math.PI / 180;
-        const shot = beam(this, pod.x, pod.y - 6, "missile").setRotation(angle);
-        this.shots.push(shot);
-        const target = this.frontTarget(shot.x, shot.y);
-        if (target) this.signalLock();
-        this.missiles.set(shot, {
-          age: 0, target, trail: this.add.graphics().setDepth(-1),
-          points: [{ x: shot.x, y: shot.y, time: 0 }],
-        });
-      }
-    });
+  private drawMissileExhaust(shot: Phaser.GameObjects.Image, ink: Phaser.GameObjects.Graphics, power: number) {
+    ink.clear();
+    const dx = -Math.sin(shot.rotation), dy = Math.cos(shot.rotation);
+    const x = shot.x + dx * 5, y = shot.y + dy * 5;
+    const length = (14 + 3 * Math.sin(this.time.now * 0.09)) * power;
+    for (const [width, color, alpha, scale] of [[7, 0xff521b, 0.3, 1], [4, 0xffa43a, 0.85, 0.8], [2, 0xfff4bf, 1, 0.48]]) {
+      ink.lineStyle(width * Math.sqrt(power), color, alpha);
+      ink.lineBetween(x, y, x + dx * length * scale, y + dy * length * scale);
+    }
+  }
+
+  private launchMissiles(level: number) {
+    const count = [0, 2, 3, 4, 6][level] ?? 6;
+    const target = this.frontTarget(this.ship.x, this.ship.y);
+    if (target) this.signalLock();
+    for (let i = 0; i < count; i++) {
+      const heading = (i / (count - 1) - 0.5) * Math.PI / 2;
+      const offset = (i - (count - 1) / 2) * 7;
+      const shot = beam(this, this.ship.x + offset, this.ship.y - 6, "missile");
+      this.shots.push(shot);
+      this.missiles.set(shot, {
+        age: 0, target, offset, heading, trail: this.add.graphics().setDepth(-1),
+        exhaust: this.add.graphics().setDepth(-0.5), points: [],
+      });
+    }
   }
 
   private touchFiring(id: string) {
