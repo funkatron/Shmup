@@ -1,5 +1,5 @@
 import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
-import { hitsObstacle, obstacleField, obstacleShift, valleyDescent, valleyHitPenalty, type Point } from "./valley";
+import { activeObstacles, obstacleY, hitsObstacle, obstacleField, obstacleShift, valleyDescent, valleyHitPenalty, type Point } from "./valley";
 import { valleyCamera } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
 import { drawArrival } from "./arrival";
@@ -75,6 +75,7 @@ class FlightScene extends Phaser.Scene {
   private farBanks: Phaser.GameObjects.Image[] = [];
   private city?: City;
   private farScroll = 0;
+  private bastions = new Map<number, { guns: { sprite: Phaser.GameObjects.Image; hp: number; angle: number; cooldown: number; charge: number }[] }>();
   private stalkers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number; ready: boolean }[] = [];
   private stalkerAge = 0;
   private stalkerWave = 0;
@@ -204,6 +205,7 @@ class FlightScene extends Phaser.Scene {
     this.strikerAge = 0;
     this.strikerMirror = 1;
     this.strikers = Array.from({length: 7}, () => ({sprite: beam(this, 180, -100, 'raider').setVisible(false), hp: 0, cooldown: 0}));
+    this.bastions.clear();
     this.stalkerAge = this.stalkerWave = 0;
     this.stalkers = Array.from({length: 3}, () => ({sprite: beam(this,180,-100,'raider').setVisible(false),hp:0,cooldown:0,ready:false}));
     this.actors = [...this.strikers.map(s => s.sprite), this.boss, this.carrier, this.frigate, this.patrol, this.target, ...this.scouts.map(s => s.sprite)];
@@ -551,6 +553,7 @@ class FlightScene extends Phaser.Scene {
     }
     this.updateStrikers(seconds);
     this.updateStalkers(seconds);
+    this.updateBastions(seconds);
     this.updatePatrol(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
@@ -569,7 +572,7 @@ class FlightScene extends Phaser.Scene {
     if (cannonHeld) {
       if (this.fireCooldown > 0) this.fireCooldown -= seconds;
     } else {
-      this.fireCooldown = this.cannonVolley = 0;
+      this.fireCooldown = 0;
     }
     this.updateDroneBeams(seconds, terrain.firstContact);
     let fired = 0;
@@ -749,6 +752,17 @@ class FlightScene extends Phaser.Scene {
 
   private damageEnemy(actor: Phaser.GameObjects.Image, damage: number) {
     this.stats.hits++;
+    for (const installation of this.bastions.values()) {
+      const gun = installation.guns.find(g => g.sprite === actor);
+      if (!gun) continue;
+      gun.hp = Math.max(0, gun.hp - damage);
+      if (gun.hp === 0) {
+        gun.sprite.setVisible(false);
+        this.burst(actor.x, actor.y);
+        if (installation.guns.every(g => g.hp === 0)) this.addScore(400);
+      }
+      return;
+    }
     const stalker = this.stalkers.find(s => s.sprite === actor);
     if (stalker) {
       if (!stalker.ready) return;
@@ -1016,6 +1030,65 @@ class FlightScene extends Phaser.Scene {
         this.damageDrone(i);
         if (drone.hp === 0) break;
       }
+    }
+  }
+
+  private updateBastions(seconds: number) {
+    const elapsed = routeSeconds - this.untilBoss;
+    // Mount on the lower edge of alternating side roofs, outside their collision footprint.
+    const roofs = this.untilBoss > 3 ? activeObstacles(elapsed).filter(o => o.x !== 180 && o.kind === "tower") : [];
+    for (const [entry,b] of this.bastions) {
+      if (roofs.some(o => o.entry === entry)) continue;
+      this.actors = this.actors.filter(a => !b.guns.some(g => g.sprite === a));
+      for (const g of b.guns) g.sprite.destroy();
+      this.bastions.delete(entry);
+    }
+    for (const roof of roofs) {
+      let b = this.bastions.get(roof.entry);
+      if (!b) {
+        b = {guns: Array.from({length:2}, (_,i) => {
+          const sprite = beam(this,0,-100,"raider").setAlpha(0);
+          this.actors.push(sprite);
+          return {sprite,hp:7,angle:Math.PI/2,cooldown:.8+i*.35,charge:-1};
+        })};
+        this.bastions.set(roof.entry,b);
+      }
+      const x = roof.x + this.valleyShift, y = obstacleY(roof,elapsed)+roof.depth/2+15;
+      const ink = this.stageInk;
+      const alive = b.guns.some(g => g.hp > 0);
+      ink.fillStyle(alive?0x536367:0x292e30,1).fillRect(x-38,y-14,76,28);
+      ink.lineStyle(1,0x9aa7a4,1).strokeRect(x-38,y-14,76,28);
+      for (const [i,g] of b.guns.entries()) {
+        const gx=x+(i===0?-23.56:23.56);
+        g.sprite.setPosition(gx,y).setVisible(g.hp>0);
+        ink.fillStyle(g.hp>0?0x83908e:0x303538,1).fillCircle(gx,y,10);
+        if (g.hp<=0) continue;
+        if (y>15 && y<this.ship.y-25) {
+          const aim=Math.atan2(this.ship.y-y,this.ship.x-gx);
+          if (g.charge<0) {
+            const delta=Math.atan2(Math.sin(aim-g.angle),Math.cos(aim-g.angle));
+            g.angle+=Phaser.Math.Clamp(delta,-Math.PI/3*seconds,Math.PI/3*seconds);
+            g.cooldown-=seconds;
+            if (g.cooldown<=0) g.charge=.5;
+          }
+          if (g.charge>=0) {
+            g.charge-=seconds;
+            ink.lineStyle(1,0xff9850,.45).lineBetween(gx,y,gx+500*Math.cos(g.angle),y+500*Math.sin(g.angle));
+            if (g.charge<=0) {
+              for(let j=-1;j<=1;j++){
+                const a=g.angle+j*25*Math.PI/360;
+                this.enemyShots.push({sprite:beam(this,gx+22*Math.cos(g.angle),y+22*Math.sin(g.angle),"incoming"),vx:200*Math.cos(a),vy:200*Math.sin(a)});
+              }
+              this.combatAudio.projectile("incoming");
+              g.charge=-1;g.cooldown=1.5;
+            }
+          }
+        }
+        ink.lineStyle(6,0xa7b6b2,1).lineBetween(gx,y,gx+22*Math.cos(g.angle),y+22*Math.sin(g.angle));
+        if(g.charge>=0) ink.fillStyle(0xff9850,1).fillCircle(gx+22*Math.cos(g.angle),y+22*Math.sin(g.angle),4);
+      }
+      ink.fillStyle(0x382d30,1).fillRect(x-38,y-19,76,3);
+      ink.fillStyle(0xe5a269,1).fillRect(x-38,y-19,76*b.guns.reduce((sum,g)=>sum+g.hp,0)/14,3);
     }
   }
 
