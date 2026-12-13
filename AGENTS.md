@@ -6,17 +6,18 @@ Each section is written from the point of view of a senior practitioner in that 
 
 ## Project specifics (fill in per project)
 
-- **Purpose and users:** Surrender, an original vertical arcade shooter. Edward plays and tunes it himself; the priority is smooth, sweeping controller movement, with one-finger touch play kept for when no controller is connected. *(found: README.md, previous AGENTS.md)* The public preview is a playtest build, not a release for other players. *(assumed)*
+- **Purpose and users:** Surrender, an original vertical arcade shooter. Edward is the only player for now: the public preview is his playtest build, not a release for other players. *(Edward, intake 2026-12-13)* The priority is smooth, sweeping controller movement, with one-finger touch play kept for when no controller is connected. *(found: README.md, previous AGENTS.md)*
 - **Stack and runtime targets:** TypeScript, Phaser 3, Vite 7, Vitest. Node 24 in CI and on Raiden. The primary runtime is iPad Safari, followed by desktop browsers. *(found: package.json, .github/workflows/integration-check.yml, README.md)*
-- **Test environments:** iPad Safari with an 8BitDo Lite 2 over Bluetooth, which is the primary test. The README's lessons also name the SN30 Pro. The build runs on Raiden and the iPad connects through a Termius port forward. Simulated checks run in headless Chromium at 834 × 1112 and are always reported separately from hardware playtests. *(found: README.md, previous AGENTS.md, agents/log.md)*
+- **Test environments:** iPad Safari with an 8BitDo Lite 2 over Bluetooth is the only hardware test. The README's lessons name the SN30 Pro, but it is not a test controller. *(Edward, intake 2026-12-13)* The build runs on Raiden and the iPad connects through a Termius port forward. Simulated checks run in headless Chromium at 834 × 1112 and are always reported separately from hardware playtests. *(found: README.md, previous AGENTS.md, agents/log.md)*
 - **Commands:**
   - Install: `npm ci`
   - Run: `npm run dev`, or `npm run build` and then `npm exec -- vite preview --host 127.0.0.1 --port 4173 --strictPort`
   - Test: `npm test`
   - Type check: `npm exec -- tsc --noEmit --skipLibCheck --target es2022 --module esnext --moduleResolution bundler src/main.ts`
   - Build: `npm run build`
-  - Lint: none is configured yet. *(found: package.json, README.md, previous AGENTS.md; no linter or formatter config in the repository)*
-- **Supported locales:** English only for now. There is no localization mechanism; keep each module's strings together per section 9. *(assumed: no locale files in the repository)*
+  - Lint: none is configured yet. A minimal ESLint + Prettier setup is planned as its own PR; until then, report lint and format as not checked. *(found: package.json, README.md, previous AGENTS.md; plan from Edward, intake 2026-12-13)*
+- **Supported locales:** English now, with more expected later. There is no localization mechanism yet. Keep each module's strings together per section 9, and propose a mechanism before the second locale is added. *(Edward, intake 2026-12-13)*
+- **Accessibility target:** WCAG 2.2 AA for the page UI: the header buttons, touch deck, and pause and debrief panels. Fast gameplay is exempt, but the HUD keeps readable contrast and honors reduced motion. *(Edward, intake 2026-12-13)*
 - **Branch and merge policy:**
   - Work on a branch and open a PR with a verification checklist, then check its Copilot review.
   - Successful builds on `main` deploy to GitHub Pages automatically, so merge, tag, and deploy only on Edward's explicit OK. Confirm the deployed commit independently after each merge.
