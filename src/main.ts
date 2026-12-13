@@ -35,7 +35,6 @@ import {
 import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
 import {
-  enemyWidths,
   fullRoster,
   hitHalfHeight,
   hitHalfWidth,
@@ -46,10 +45,18 @@ import {
   type Roster,
   type ScoutSet,
 } from "./encounters";
+import { defaultTuning, readTuning } from "./tuning";
+import { mountTunePanel, savedTuning } from "./tune-panel";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
+const tuneMode = new URLSearchParams(location.search).has("tune");
+const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
+const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
 const carrierEntryX = 360 + enemyWidths.carrier / 2 + 2;
+// A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
+const raiderLifetime = raiderDuration / enemySpeeds.raider;
+const frigateLifetime = frigateDuration / enemySpeeds.frigate;
 const wardenStages = [
   { texture: "warden", cue: null },
   { texture: "warden-cracked", cue: "wingCrack" },
@@ -257,6 +264,7 @@ class FlightScene extends Phaser.Scene {
         )
       : [];
     // Every scout set gets its own sprites; each pass's roster decides which set flies.
+    const scoutScale = enemyWidths.scout / this.textures.get("scout").getSourceImage().width;
     this.scouts = (Object.keys(scoutFlights) as ScoutSet[]).flatMap((set) =>
       scoutFlights[set].flatMap(({ count, fromRight, start, spacing, altitude }) =>
         Array.from({ length: count }, (_, i) => ({
@@ -266,7 +274,7 @@ class FlightScene extends Phaser.Scene {
           altitude,
           leader: i === 0,
           down: false,
-          sprite: beam(this, 0, 0, "scout").setFlipX(fromRight).setVisible(false),
+          sprite: beam(this, 0, 0, "scout").setFlipX(fromRight).setVisible(false).setScale(scoutScale),
         })),
       ),
     );
@@ -561,10 +569,10 @@ class FlightScene extends Phaser.Scene {
         for (const scout of this.scouts) scout.down = false;
       }
       this.raiderAge += seconds;
-      const newRaider = this.raiderAge >= raiderDuration;
+      const newRaider = this.raiderAge >= raiderLifetime;
       if (newRaider) {
         this.invalidateTarget(this.target);
-        this.raiderAge -= raiderDuration;
+        this.raiderAge -= raiderLifetime;
         this.raiderMirror = this.mirrored;
         this.raiderHp = 6;
         this.raiderCooldown = 0.8;
@@ -574,7 +582,7 @@ class FlightScene extends Phaser.Scene {
       const fieldX = (x: number) => (this.mirrored ? 360 - x : x);
       if (this.frigateEncounter) {
         this.frigateAge += seconds;
-        if (this.frigateAge >= frigateDuration) {
+        if (this.frigateAge >= frigateLifetime) {
           this.invalidateTarget(this.frigate);
           this.frigateEncounter = false;
           this.frigateIgnition = 0;
@@ -605,17 +613,22 @@ class FlightScene extends Phaser.Scene {
       if (this.frigateEncounter) {
         this.moveEnemy(
           this.frigate,
-          frigatePosition(this.frigateAge, this.frigateMirror),
+          frigatePosition(this.frigateAge * enemySpeeds.frigate, this.frigateMirror),
           newFrigate,
           terrain.firstContact,
         );
         if (this.frigate.visible) this.updateFrigateSalvo(seconds);
         else this.frigateIgnition = 0;
       }
-      this.moveEnemy(this.target, raiderPosition(this.raiderAge, this.raiderMirror), newRaider, terrain.firstContact);
+      this.moveEnemy(
+        this.target,
+        raiderPosition(this.raiderAge * enemySpeeds.raider, this.raiderMirror),
+        newRaider,
+        terrain.firstContact,
+      );
       this.moveEnemy(
         this.carrier,
-        { x: fieldX(carrierEntryX - 76 * this.carrierTime), y: this.carrier.y },
+        { x: fieldX(carrierEntryX - 76 * enemySpeeds.carrier * this.carrierTime), y: this.carrier.y },
         newWave,
         terrain.firstContact,
       );
@@ -647,7 +660,7 @@ class FlightScene extends Phaser.Scene {
         const { set, sprite, down, entry, fromRight, altitude, leader } = scout;
         const entering = newWave || !sprite.visible;
         const age = this.carrierTime - entry;
-        const progress = -16 + (fromRight ? 148 : 102) * age;
+        const progress = -16 + (fromRight ? 148 : 102) * enemySpeeds.scout * age;
         sprite.setVisible(set === roster.scouts && !down && age >= 0 && progress <= 376);
         if (!sprite.visible) return;
         const arc = section.bend * Math.sin((section.scoutArcs * Math.PI * progress) / 360);
@@ -1046,7 +1059,7 @@ class FlightScene extends Phaser.Scene {
 
   /** Which enemies the current pass may show. The demo keeps the full script for its lessons. */
   private roster(): Roster {
-    return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds));
+    return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds), tuning.joins);
   }
 
   /** The size class of an ordinary enemy. Bastion guns use the scout's hit area. */
@@ -1062,12 +1075,20 @@ class FlightScene extends Phaser.Scene {
     if (actor === this.boss) return 150;
     if (actor === this.patrol) return 60;
     if (actor === this.reaper) return 40;
-    return hitHalfWidth(this.enemyKind(actor));
+    const kind = this.enemyKind(actor);
+    return hitHalfWidth(kind, this.drawnWidth(actor, kind));
   }
 
   private halfHeight(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss || actor === this.patrol || actor === this.reaper) return actor.displayHeight / 2;
-    return hitHalfHeight(this.enemyKind(actor));
+    const kind = this.enemyKind(actor);
+    return hitHalfHeight(kind, this.drawnWidth(actor, kind));
+  }
+
+  /** Tuned width of an enemy. Bastion guns borrow the scout's hit area but are never resized. */
+  private drawnWidth(actor: Phaser.GameObjects.Image, kind: EnemyKind) {
+    const bastionGun = kind === "scout" && !this.scouts.some((scout) => scout.sprite === actor);
+    return bastionGun ? defaultTuning.widths.scout : enemyWidths[kind];
   }
 
   private terrainImpact(from: Point, to: Point, fraction: number) {
@@ -1590,7 +1611,7 @@ class FlightScene extends Phaser.Scene {
 
   private updateReaper(seconds: number) {
     const elapsed = routeSeconds - this.untilBoss;
-    if (!this.reaperSpawned && elapsed >= reaperTime && this.untilBoss > 3) {
+    if (!this.reaperSpawned && elapsed >= reaperTime(tuning.joins) && this.untilBoss > 3) {
       this.reaperSpawned = true;
       this.reaperHp = 50;
       this.reaperAge = this.reaperPhase = this.reaperAttack = this.reaperAttackAge = this.reaperVolley = 0;
@@ -1801,7 +1822,7 @@ class FlightScene extends Phaser.Scene {
       });
     }
     for (const [i, s] of this.stalkers.entries()) {
-      const age = this.stalkerAge - i * 0.5;
+      const age = (this.stalkerAge - i * 0.5) * enemySpeeds.stalker;
       if (age < 0 || age >= 8 || s.hp <= 0) {
         s.sprite.setVisible(false);
         continue;
@@ -1867,7 +1888,7 @@ class FlightScene extends Phaser.Scene {
         s.sprite.setScale(enemyWidths.striker / s.sprite.width);
       });
     }
-    const age = this.strikerAge - 2;
+    const age = (this.strikerAge - 2) * enemySpeeds.striker;
     if (age < 0) return;
     for (const [i, s] of this.strikers.entries()) {
       if (!s.sprite.visible) continue;
@@ -2533,6 +2554,7 @@ class FlightScene extends Phaser.Scene {
   }
 }
 
+if (tuneMode) mountTunePanel(__FLIGHT_BUILD__.commit);
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: "flight",

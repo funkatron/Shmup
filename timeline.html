@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Surrender route timeline</title>
+  <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
+  <style>
+    body { margin: 0; padding: 12px max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left)); background: black; color: #c4e8ec; font: 14px/1.45 monospace; }
+    h1 { margin: 0 0 4px; font-size: 18px; color: #93fff2; letter-spacing: .08em; }
+    a { color: #c4afff; display: inline-block; min-height: 44px; line-height: 44px; }
+    a:focus-visible { outline: 2px solid #ffe27a; outline-offset: 2px; }
+    table { border-collapse: collapse; width: 100%; }
+    caption { text-align: start; padding: 4px 0 8px; color: #a9c6cc; }
+    th, td { text-align: start; vertical-align: top; padding: 4px 8px; border-bottom: 1px solid #23393f; }
+    th { color: #93fff2; position: sticky; top: 0; background: black; }
+    tr.district-start td { border-top: 2px solid #65a99d; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Route timeline</h1>
+    <a id="back" href="./?tune">Back to the flight</a>
+    <table>
+      <caption></caption>
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table>
+  </main>
+  <script type="module" src="/src/timeline-page.ts"></script>
+</body>
+</html>

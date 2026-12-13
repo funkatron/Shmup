@@ -7,6 +7,7 @@ import {
   passRoster,
   reaperTime,
   scoutFlights,
+  defaultJoins,
 } from "./encounters";
 import { passSeconds, valleyStart } from "./meridian";
 
@@ -50,7 +51,7 @@ describe("valley return", () => {
   it("adds the stalkers and roof guns next, then the full script and the Reaper", () => {
     expect(others(passRoster(valleyPass + 2))).toEqual(["stalkers", "bastions"]);
     expect(passRoster(valleyPass + 3)).toEqual(fullRoster);
-    expect(reaperTime).toBe(valleyStart + 3 * passSeconds);
+    expect(reaperTime()).toBe(valleyStart + 3 * passSeconds);
   });
 
   it("leaves the passes between the opening and the valley at full strength", () => {
@@ -82,5 +83,48 @@ describe("enemy sizes", () => {
     expect(hitHalfHeight("striker")).toBeCloseTo(12);
     expect(hitHalfHeight("raider")).toBeCloseTo((12 * 48) / 34);
     expect(hitHalfHeight("frigate")).toBeCloseTo(18);
+  });
+});
+
+describe("tuned join passes", () => {
+  const valleyPass = valleyStart / passSeconds;
+
+  it("brings a type in on the pass its join names", () => {
+    const joins = { ...defaultJoins, frigate: 1 };
+    expect(passRoster(0, joins).frigate).toBe(false);
+    expect(passRoster(1, joins).frigate).toBe(true);
+    expect(passRoster(1, joins).raider).toBe(false);
+  });
+
+  it("stretches the opening until the last type has joined", () => {
+    const joins = { ...defaultJoins, strikers: 8 };
+    expect(passRoster(7, joins).strikers).toBe(false);
+    expect(passRoster(7, joins).scouts).toBe("full");
+    expect(passRoster(8, joins)).toEqual(fullRoster);
+  });
+
+  it("can start the full scout flights before the other types", () => {
+    const joins = { ...defaultJoins, fullScouts: 0 };
+    expect(passRoster(0, joins).scouts).toBe("full");
+    expect(others(passRoster(0, joins))).toEqual([]);
+  });
+
+  it("keeps the valley fly-in empty and moves the Reaper with the valley's full script", () => {
+    const joins = { ...defaultJoins, valleyStalkers: 1, valleyFull: 2 };
+    expect(others(passRoster(valleyPass, joins))).toEqual([]);
+    expect(others(passRoster(valleyPass + 1, joins))).toEqual(["stalkers", "bastions"]);
+    expect(passRoster(valleyPass + 2, joins)).toEqual(fullRoster);
+    expect(reaperTime(joins)).toBe(valleyStart + 2 * passSeconds);
+  });
+
+  it("brings the Reaper with the full script even when the stalkers join later", () => {
+    expect(reaperTime({ ...defaultJoins, valleyStalkers: 4, valleyFull: 2 })).toBe(valleyStart + 2 * passSeconds);
+  });
+});
+
+describe("tuned widths", () => {
+  it("grows the hit area with a tuned width", () => {
+    expect(hitHalfWidth("frigate", 80)).toBeCloseTo(32);
+    expect(hitHalfHeight("frigate", 80)).toBeCloseTo(24);
   });
 });

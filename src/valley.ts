@@ -59,8 +59,11 @@ export function obstacleY(obstacle: Obstacle, time: number) {
   return spawnY + (time - obstacle.entry) * scrollSpeed;
 }
 
+/** An obstacle leaves the screen once its top passes this playfield y. */
+export const obstacleExitY = 550;
+
 export function activeObstacles(time: number) {
-  return valleyObstacles.filter((obstacle) => time >= obstacle.entry && obstacleY(obstacle, time) < 550);
+  return valleyObstacles.filter((obstacle) => time >= obstacle.entry && obstacleY(obstacle, time) < obstacleExitY);
 }
 
 export function obstacleEntry(
