@@ -1,0 +1,79 @@
+// A readable timeline of the route: who flies in each 10-second pass. The ?tune page and
+// `npm run timeline` both print it from the same encounter table the game plays.
+import { passRoster, reaperTime, scoutFlights } from "./encounters";
+import { passSeconds, route, valleyStart } from "./meridian";
+import type { Tuning } from "./tuning";
+import { valleyObstacles } from "./valley";
+
+const strings = {
+  scouts: (set: "light" | "full", count: number) => `${set} scouts (${count})`,
+  raider: "raider",
+  carrier: "carrier",
+  frigate: "frigate",
+  patrol: "Warden patrol",
+  strikers: "striker squadron",
+  stalkers: "stalkers",
+  roofGuns: (towers: number) => `roof guns (${towers} ${towers === 1 ? "tower" : "towers"})`,
+  curtain: "missile curtain",
+  flyIn: "fly-in, no combat",
+  reaper: "Reaper arrives",
+  none: "none",
+  header: ["Pass", "Time", "District", "Enemies", "Notes"],
+};
+
+export type TimelineRow = { pass: number; start: number; district: string; enemies: string[]; notes: string[] };
+
+const scoutCount = (set: "light" | "full") => scoutFlights[set].reduce((sum, flight) => sum + flight.count, 0);
+const valleyPass = valleyStart / passSeconds;
+
+/** Who flies in each pass of the route, for the given tuning's join passes. */
+export function timelineRows(tuning: Tuning): TimelineRow[] {
+  const reaper = reaperTime(tuning.joins);
+  return route.map((section, pass) => {
+    const start = pass * passSeconds;
+    const roster = passRoster(pass, tuning.joins);
+    const enemies: string[] = [];
+    const notes: string[] = [];
+    if (roster.scouts !== "none") enemies.push(strings.scouts(roster.scouts, scoutCount(roster.scouts)));
+    if (roster.raider) enemies.push(strings.raider);
+    if (roster.carrier) enemies.push(strings.carrier);
+    if (section.patrol) enemies.push(strings.patrol);
+    else if (roster.frigate) enemies.push(strings.frigate);
+    if (roster.strikers) enemies.push(strings.strikers);
+    if (roster.stalkers && pass >= valleyPass) enemies.push(strings.stalkers);
+    // Roof guns mount on side towers, like the scene's updateBastions.
+    const towers = valleyObstacles.filter(
+      ({ kind, x, entry }) => kind === "tower" && x !== 180 && entry >= start && entry < start + passSeconds,
+    ).length;
+    if (roster.bastions && towers > 0) enemies.push(strings.roofGuns(towers));
+    if (pass === valleyPass) notes.push(strings.flyIn);
+    if (section.gate >= 0) notes.push(strings.curtain);
+    if (reaper >= start && reaper < start + passSeconds) notes.push(strings.reaper);
+    return { pass, start, district: section.sector, enemies, notes };
+  });
+}
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+export const timelineHeader = strings.header;
+
+/** The table cells for one pass, in the order of timelineHeader. */
+export function timelineCells(row: TimelineRow) {
+  return [
+    String(row.pass),
+    clock(row.start),
+    row.district,
+    row.enemies.join(", ") || strings.none,
+    row.notes.join(", "),
+  ];
+}
+
+/** The timeline as a markdown table, ready to paste in chat. */
+export function timelineMarkdown(rows: TimelineRow[]) {
+  const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
+  return [
+    line(timelineHeader),
+    line(timelineHeader.map(() => "---")),
+    ...rows.map((row) => line(timelineCells(row))),
+  ].join("\n");
+}

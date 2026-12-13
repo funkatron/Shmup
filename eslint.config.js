@@ -9,4 +9,6 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,
+  // Command-line scripts run in Node and print to the terminal.
+  { files: ["scripts/**/*.mjs"], languageOptions: { globals: { console: "readonly" } } },
 );
