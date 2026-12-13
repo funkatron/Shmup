@@ -556,7 +556,7 @@ class FlightScene extends Phaser.Scene {
     if (cannonHeld) {
       if (this.fireCooldown > 0) this.fireCooldown -= seconds;
     } else {
-      this.fireCooldown = this.cannonVolley = 0;
+      this.fireCooldown = 0;
     }
     this.updateDroneBeams(seconds, terrain.firstContact);
     let fired = 0;
