@@ -250,6 +250,7 @@ export class CombatAudio {
       const playing = this.enabled && this.context?.state === "running";
       button.textContent = !this.enabled ? "Sound off" : playing ? "Sound on" : "Enable sound";
       button.setAttribute("aria-pressed", String(playing));
+      if (!playing) this.voices?.cancelWaiting();
       if (this.output) this.output.gain.value = Number(this.enabled);
     };
     let primed = false;

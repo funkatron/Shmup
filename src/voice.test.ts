@@ -7,6 +7,7 @@ function fakeAudio() {
   const started: { clip: string; stopped: boolean }[] = [];
   const node = () => ({ connect: (next: unknown) => next, disconnect() {} });
   const context = {
+    currentTime: 0,
     decodeAudioData: async (data: ArrayBuffer) => ({ name: new TextDecoder().decode(data) }),
     createGain: () => ({ ...node(), gain: { value: 1 } }),
     createBufferSource() {
@@ -20,7 +21,7 @@ function fakeAudio() {
       };
     },
   };
-  return { context: context as unknown as BaseAudioContext, output: node() as unknown as AudioNode, started };
+  return { context: context as unknown as BaseAudioContext, clock: context, output: node() as unknown as AudioNode, started };
 }
 
 // Serves each clip's own file name as its bytes, so a played clip can be identified.
@@ -35,10 +36,33 @@ describe("cockpit voice", () => {
   it("plays the requested clip once the clips have loaded", async () => {
     const audio = fakeAudio();
     const voice = new VoicePlayer(audio.context, audio.output, loadByName);
-    expect(voice.say("lock")).toBe(false);
     await voice.preload();
     expect(voice.say("lock")).toBe(true);
     expect(audio.started.map(entry => entry.clip)).toEqual(["lock.mp3"]);
+  });
+
+  it("plays the newest line asked for before its clip loaded once the clip arrives", async () => {
+    const audio = fakeAudio();
+    const voice = new VoicePlayer(audio.context, audio.output, loadByName);
+    expect(voice.say("lock")).toBe(false);
+    expect(voice.say("spread")).toBe(false);
+    await voice.preload();
+    expect(audio.started.map(entry => entry.clip)).toEqual(["spread.mp3"]);
+  });
+
+  it("drops a waiting line whose clip arrives too late or after it was cancelled", async () => {
+    const late = fakeAudio();
+    const slow = new VoicePlayer(late.context, late.output, loadByName);
+    slow.say("lock");
+    late.clock.currentTime = 2;
+    await slow.preload();
+    const muted = fakeAudio();
+    const cancelled = new VoicePlayer(muted.context, muted.output, loadByName);
+    cancelled.say("lock");
+    cancelled.cancelWaiting();
+    await cancelled.preload();
+    expect(late.started).toEqual([]);
+    expect(muted.started).toEqual([]);
   });
 
   it("cuts off a line still playing when the next one starts", async () => {

@@ -26,6 +26,9 @@ const clipUrls: Record<VoiceLine, string> = {
 
 // The clips are loudness-matched near -16 LUFS; this sets them just under the effects.
 const voiceGain = 0.8;
+// A line asked for before its clip decoded still plays if the clip arrives within this many
+// seconds; later, it would describe something that is no longer happening.
+const lateLineLimit = 0.5;
 
 export type ClipLoader = (url: string) => Promise<ArrayBuffer>;
 
@@ -39,6 +42,7 @@ export class VoicePlayer {
   private clips = new Map<VoiceLine, AudioBuffer>();
   private loading = new Map<VoiceLine, Promise<void>>();
   private speaking?: AudioBufferSourceNode;
+  private waiting?: { line: VoiceLine; askedAt: number };
 
   constructor(
     private context: BaseAudioContext,
@@ -51,10 +55,17 @@ export class VoicePlayer {
     return Promise.all(voiceLines.map(line => this.loadClip(line))).then(() => undefined);
   }
 
-  /** Speaks a line, cutting off any line still playing. Returns false if its clip is not loaded. */
+  /**
+   * Speaks a line, cutting off any line still playing. If its clip has not loaded, returns false
+   * and keeps the line, replacing any line already waiting, to play when the clip arrives.
+   */
   say(line: VoiceLine) {
     const clip = this.clips.get(line);
-    if (!clip) return false;
+    if (!clip) {
+      this.waiting = { line, askedAt: this.context.currentTime };
+      return false;
+    }
+    this.waiting = undefined;
     this.speaking?.stop();
     const source = this.context.createBufferSource();
     const level = this.context.createGain();
@@ -71,13 +82,27 @@ export class VoicePlayer {
     return true;
   }
 
+  /** Drops the line waiting for its clip, for example when sound is muted. */
+  cancelWaiting() {
+    this.waiting = undefined;
+  }
+
+  private playWaiting(line: VoiceLine) {
+    if (this.waiting?.line !== line) return;
+    if (this.context.currentTime - this.waiting.askedAt <= lateLineLimit) this.say(line);
+    else this.waiting = undefined;
+  }
+
   private loadClip(line: VoiceLine) {
     if (this.clips.has(line)) return Promise.resolve();
     let pending = this.loading.get(line);
     if (!pending) {
       pending = this.load(clipUrls[line])
         .then(data => this.context.decodeAudioData(data))
-        .then(clip => { this.clips.set(line, clip); })
+        .then(clip => {
+          this.clips.set(line, clip);
+          this.playWaiting(line);
+        })
         .catch(error => console.warn(`Voice clip "${line}" did not load; it is tried again when sound is next enabled.`, error))
         .finally(() => this.loading.delete(line));
       this.loading.set(line, pending);
