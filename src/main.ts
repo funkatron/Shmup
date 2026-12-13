@@ -75,6 +75,9 @@ class FlightScene extends Phaser.Scene {
   private farBanks: Phaser.GameObjects.Image[] = [];
   private city?: City;
   private farScroll = 0;
+  private strikers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number }[] = [];
+  private strikerAge = 0;
+  private strikerMirror = 1;
   private scouts: { entry: number; fromRight: boolean; leader: boolean; altitude: number; sprite: Phaser.GameObjects.Image; down: boolean }[] = [];
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
@@ -195,7 +198,10 @@ class FlightScene extends Phaser.Scene {
       targets: this.chip, scale: this.chip.scaleX * 1.25, alpha: 1,
       duration: 450, ease: "Sine.easeInOut", yoyo: true, repeat: -1,
     });
-    this.actors = [this.boss, this.carrier, this.frigate, this.patrol, this.target, ...this.scouts.map(s => s.sprite)];
+    this.strikerAge = 0;
+    this.strikerMirror = 1;
+    this.strikers = Array.from({length: 7}, () => ({sprite: beam(this, 180, -100, 'raider').setVisible(false), hp: 0, cooldown: 0}));
+    this.actors = [...this.strikers.map(s => s.sprite), this.boss, this.carrier, this.frigate, this.patrol, this.target, ...this.scouts.map(s => s.sprite)];
     this.ship = beam(this, 180, 360, "fighter");
     this.ship.setScale(this.ship.scaleX * 1.3);
     this.missiles.clear();
@@ -538,6 +544,7 @@ class FlightScene extends Phaser.Scene {
         this.shots.splice(i, 1);
       }
     }
+    this.updateStrikers(seconds);
     this.updatePatrol(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
@@ -703,6 +710,7 @@ class FlightScene extends Phaser.Scene {
   private halfWidth(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return 150;
     if (actor === this.patrol) return 60;
+    if (this.strikers.some(s => s.sprite === actor)) return 12;
     if (actor === this.carrier || actor === this.frigate) return 16;
     return actor === this.target ? 12.5 : 9;
   }
@@ -734,6 +742,17 @@ class FlightScene extends Phaser.Scene {
 
   private damageEnemy(actor: Phaser.GameObjects.Image, damage: number) {
     this.stats.hits++;
+    const striker = this.strikers.find(s => s.sprite === actor);
+    if (striker) {
+      striker.hp = Math.max(0, striker.hp - damage);
+      if (striker.hp > 0) this.flashHull(actor, "raider");
+      else {
+        actor.setVisible(false);
+        this.addScore(100);
+        this.explode(actor.x, actor.y, "raider");
+      }
+      return;
+    }
     const scout = this.scouts.find(s => s.sprite === actor);
     if (scout) {
       this.addScore(100);
@@ -977,6 +996,45 @@ class FlightScene extends Phaser.Scene {
         drone.contacts.add(actor);
         this.damageDrone(i);
         if (drone.hp === 0) break;
+      }
+    }
+  }
+
+  private updateStrikers(seconds: number) {
+    if (this.untilBoss <= 0) {
+      for (const s of this.strikers) s.sprite.setVisible(false);
+      return;
+    }
+    const previous = this.strikerAge;
+    this.strikerAge += seconds;
+    if (previous < 2 && this.strikerAge >= 2 || this.strikerAge >= 14) {
+      this.strikerAge = 2;
+      this.strikerMirror *= -1;
+      this.strikers.forEach((s,i) => {
+        s.hp = 2;
+        s.cooldown = 1.2 + i * .16;
+        this.flashes.delete(s.sprite);
+        s.sprite.setTexture("raider").setPosition(180, -100).setVisible(true);
+        s.sprite.setScale(24 / s.sprite.width);
+      });
+    }
+    const age = this.strikerAge - 2;
+    if (age < 0) return;
+    for (const [i,s] of this.strikers.entries()) {
+      if (!s.sprite.visible) continue;
+      if (age >= 6) { s.sprite.setVisible(false); continue; }
+      const k = i - 3, progress = age * 1.7;
+      const entry = Math.min(1, progress / 1.1), p = Math.max(0, progress - 1.1);
+      const exit = Math.max(0,(age-5.3)/.7);
+      const x = 180 + k*40 + 45*Math.sin(p*2.5+k*.8) + this.strikerMirror*exit*210;
+      const y = 95-Math.abs(k)*22-190*(1-entry)+p*30;
+      s.sprite.setRotation(Phaser.Math.Clamp((x-s.sprite.x)*.055,-.55,.55)).setPosition(x,y);
+      s.cooldown -= seconds;
+      if (s.cooldown <= 0 && entry >= 1 && x > 0 && x < 360 && y > 0 && y < 380 && exit === 0) {
+        const a = Math.atan2(this.ship.y-y,this.ship.x-x);
+        this.enemyShots.push({sprite:beam(this,x,y+12,"incoming"),vx:240*Math.cos(a),vy:240*Math.sin(a)});
+        this.combatAudio.projectile("incoming");
+        s.cooldown = 4;
       }
     }
   }
