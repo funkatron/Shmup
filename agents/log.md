@@ -499,3 +499,11 @@ Rebased the three fly-in commits onto `main` at `5a69cc6` (PR #11). PR #5 was no
 - [ ] Physical iPad Safari with the Lite 2: camera comfort, steering handoff at +8.5 s, and density when combat resumes.
 - Copilot review (2 findings, both fixed): the handoff now clears `shipHistory`, so Trailing drones no longer head back to the pre-cutscene position. The fly-in now ends any frigate pass, so its paused timer cannot block the first valley frigate. Copilot's claim that the hidden frigate could fire was wrong, because the salvo requires a visible frigate. Re-run in headless Chromium in Trailing formation with a frigate mid-pass on entry: no drone separation after the handoff, and a fresh frigate at about +14 s.
 - Next question: should the first rooftop beat start lighter after the fly-in?
+
+## 2026-12-13 · Project template applied
+
+Merged `funkatron/project-template` (`390b47f`) into this repository's agent instructions. `AGENTS.md` now carries the template's standing practices word for word (planning, implementation, style, testing, QA, UI, usability, accessibility, localization, reviews, efficiency, coordination, definition of done), so later template changes can be brought across with a diff. The project specifics block is filled from the repository, and each line is marked *found* or *assumed*. The previous Shmup rules sit in their own section and take precedence where they are more specific. `.claude/settings.json` turns off Claude Code attribution in commits and PR descriptions, as the template requires.
+
+- [x] Every rule in the previous `AGENTS.md` is kept, either in the specifics block or under "Shmup project rules".
+- Intake answers from Edward: he is the only player (playtest build); the Lite 2 is the only test controller; WCAG 2.2 AA applies to the page UI with gameplay exempt; English now with more locales expected later; ESLint + Prettier to come in a separate PR.
+- Edward's standing preference, multiple-choice questions with the recommended option first, is in the Coordination section. It is also proposed for the template in funkatron/project-template#2, so the shared sections stay identical.
