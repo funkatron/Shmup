@@ -487,3 +487,14 @@ Edward reported intermittent invisible frigates and abrupt disappearance. Source
 - Boss approach uses the existing three-second clearance interval to move surviving airframes offscreen; no new regular encounters or attacks during that interval.
 - Invalidate target references for terrain impacts, Bastion gun destruction/removal and recycled expansion airframes. Stalker procedural opacity now derives from ascent scale, independent of its intentionally transparent simulation sprite.
 - [x] TypeScript, 26 Vitest tests, production build. The new tests check Raider and Striker exits and boss-approach retreat. Pending integrated visual verification.
+
+## 2026-12-13 · Fly-in rebased onto main · PR #4
+
+Rebased the three fly-in commits onto `main` at `5a69cc6` (PR #11). PR #5 was not carried over; its locks, Trailing formation and power chips already landed in PR #10.
+
+- Implementation choices: `steerShip` is still split from the combat step so steering can return at +8.5 s while combat stays off. It now uses `main`'s firing code (6 volleys/s with spread, per-drone beam cooldowns and per-weapon stats). `beginValleyFlyIn` now also clears drone beams, cannon trails, missile exhaust, the missile lock, Stalkers and the procedural enemy airframes, which did not exist when the PR was written.
+- [x] npm ci, explicit TypeScript check, project `tsc`, 29 Vitest tests, production build.
+- [x] Headless Chromium at 834 × 1112 with a virtual Lite 2 (stubbed `navigator.getGamepads`; B and Y held). Two runs: the full route, entered 5 s before the valley with the fighter fully armed and two drones, and valley practice. Measured: incoming fire, player shots, missiles, beams and enemies dropped to zero on entry. Fire stayed at zero with B and Y held throughout the cutscene. D-pad right held from +4 s did not move the ship until +8.5 s. Weapons, drones, pods and enemy waves resumed at +10 s. No page errors. Frames show the banked close-up with twin exhaust and the model crossfading back into the sprite.
+- Observation: in both runs, about 2 s after handoff there were 12–19 enemies and up to 12 enemy shots on screen. This may feel abrupt after a 10-second quiet window. It is untuned and needs a hardware judgement.
+- [ ] Physical iPad Safari with the Lite 2: camera comfort, steering handoff at +8.5 s, and density when combat resumes.
+- Next question: should the first rooftop beat start lighter after the fly-in?
