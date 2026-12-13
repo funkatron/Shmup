@@ -506,4 +506,4 @@ Merged `funkatron/project-template` (`390b47f`) into this repository's agent ins
 
 - [x] Every rule in the previous `AGENTS.md` is kept, either in the specifics block or under "Shmup project rules".
 - Intake answers from Edward: he is the only player (playtest build); the Lite 2 is the only test controller; WCAG 2.2 AA applies to the page UI with gameplay exempt; English now with more locales expected later; ESLint + Prettier to come in a separate PR.
-- Edward's standing preference is recorded under "Asking Edward": put questions to him as multiple choice, with the recommended option first.
+- Edward's standing preference, multiple-choice questions with the recommended option first, is in the Coordination section. It is also proposed for the template in funkatron/project-template#2, so the shared sections stay identical.

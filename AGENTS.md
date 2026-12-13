@@ -46,10 +46,6 @@ Outside the intake, when a fact is missing and you need it, look in the reposito
 
 These rules carry over from this repository's previous agent instructions. They add to the practices below and take precedence where the two are more specific.
 
-### Asking Edward
-
-Put questions to Edward as multiple choice, with the recommended option first and a short description of each. Use the agent's question tool where one exists; otherwise number the options so he can answer with a letter or number.
-
 ### Start here
 
 Read the [README](README.md) for controls and the Raiden preview workflow. Read the latest [agent log entry](agents/log.md) before tuning movement or visuals. `src/main.ts` owns the encounter and controller input, `src/beam.ts` owns the traced shapes and glow, and `vite.config.ts` supplies the build identity. Put additional agent documentation in `agents/`.
@@ -200,6 +196,7 @@ Review your own diff before presenting it, as if someone else wrote it.
 ## 12. Coordination
 
 - Make reasonable decisions and keep moving. Ask a question only when the answer changes what you build and cannot be found in the code or this document. State the assumptions you made so they can be corrected.
+- Put questions to Edward as multiple choice, with the recommended option first and a short description of each. Use the agent's question tool where one exists; otherwise number the options so he can answer with a letter or number. This includes the intake questions.
 - Stop and ask before anything destructive or hard to reverse: deleting data, force-pushing, rewriting history, changing shared infrastructure, publishing, or spending money.
 - Version control:
   - Work on a branch, never directly on the default branch. Merge only on Edward's explicit OK.
