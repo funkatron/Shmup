@@ -1,6 +1,7 @@
 // The ?tune panel: sliders for enemy sizes, speeds and join passes, saved on this device.
 // Values apply when the flight restarts, so a change never resizes an enemy mid-flight.
 import type { EnemyKind, Joins } from "./encounters";
+import { frameReadout, slowMomentLines, type FrameMeter, type SecondSample } from "./frame-meter";
 import { passSeconds, valleyStart } from "./meridian";
 import {
   enemyKinds,
@@ -17,7 +18,7 @@ import {
 const strings = {
   open: "Tune",
   title: "Tune enemies",
-  intro: "Saved on this device. Changes apply when you restart the flight.",
+  intro: "Saved on this device. Changes apply when you restart the flight. Copy values also lists slow moments.",
   sizes: "Enemy size (pixels wide)",
   speeds: "Enemy speed (× designed speed)",
   opening: "Opening: pass each type joins",
@@ -90,7 +91,7 @@ function saveTuning(tuning: Tuning) {
 type Slider = { group: "widths" | "speeds" | "joins"; key: string; input: HTMLInputElement; value: HTMLSpanElement };
 
 /** Adds the Tune button and its dialog. Call only when the page was opened with ?tune. */
-export function mountTunePanel(commit: string) {
+export function mountTunePanel(commit: string, frameMeter: FrameMeter) {
   let tuning = readTuning(savedTuning());
   const sliders: Slider[] = [];
   const dialog = document.createElement("dialog");
@@ -175,7 +176,7 @@ export function mountTunePanel(commit: string) {
   actions.append(
     button(strings.restart, () => location.reload()),
     button(strings.copy, async () => {
-      const text = tuningSummary(tuning, commit);
+      const text = [tuningSummary(tuning, commit), ...slowMomentLines(frameMeter.slowMoments())].join("\n");
       try {
         await navigator.clipboard.writeText(text);
         fallback.hidden = true;
@@ -207,4 +208,13 @@ export function mountTunePanel(commit: string) {
   open.id = "tune-open";
   // After the existing buttons, so they keep their places.
   document.querySelector("#controls-toggle")?.after(open);
+
+  // In the score row, which has room to spare, so the header keeps its height.
+  const frames = Object.assign(document.createElement("span"), { id: "frames" });
+  document.querySelector("#score")?.after(frames);
+  return {
+    showFrames(sample: SecondSample) {
+      frames.textContent = frameReadout(sample);
+    },
+  };
 }

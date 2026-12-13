@@ -586,3 +586,13 @@ Edward chose #19 next. The game drew a 360 × 480 canvas that CSS stretched abou
 - Measured, not representative: SwiftShader software rendering fell from 61 to 7 frames per second at ×4, because its cost grows with every pixel. The iPad draws on its GPU, so the real cost is unknown until it is measured there.
 - [ ] iPad Safari with the Lite 2: smoothness at the default ×4 compared with `?res=3` and `?res=2`, especially in Neon Port and the valley.
 - Next question: if ×4 drops frames on the iPad, should the cap be 3, or should the game lower the multiple itself when frames run long?
+
+## 2026-12-13 · Frame meter for playtests
+
+Edward played the ×4 render build (5b856d3) on iPad Safari: "X4 seem to work pretty well. There were a couple points of slowdown, but it worked well on this iPad." He placed the slowdowns in the valley. On his choice, ×4 stays the default and a frame meter shows where frames drop before anything changes.
+
+- Implementation choices: `src/frame-meter.ts` counts frames per second and the slowest frame from Phaser's unsmoothed `game.loop.rawDelta`. It ignores gaps of a second or more, such as returning to a hidden tab. A second is slow when its slowest frame reaches 34 ms, two 60 Hz frames. The meter keeps the 24 slowest seconds. With `?tune` only, the score row shows `N fps · M ms`; that row has spare room, so the header and playfield keep their positions (measured top 80.75 px). **Copy values** adds the slow moments, joining back-to-back seconds into spans with route time and district. The opening fly-in is labelled as such, because the route clock has not started.
+- [x] `npm run lint`, `npm run format:check`, explicit TypeScript check, 85 Vitest tests (10 new: per-second counts, slow threshold, keeping the worst, ignoring long gaps, spans, district crossings, the fly-in label), production build with `--base=./`.
+- [x] Headless Chromium, SwiftShader at ×2, entering 2 s before the valley: the readout showed `21 fps · 67 ms`, and Copy values listed `opening fly-in: as low as 15 fps` and a span from 2:38 to 2:45. Without `?tune` there is no readout. No page errors.
+- [ ] iPad Safari with the Lite 2 at ×4: play through the valley with `?tune`, then paste Copy values in chat.
+- Next question: once the slow spots are known, is it the valley's 3D buildings, the stalker shadows, or the number of glowing sprites?
