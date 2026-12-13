@@ -48,11 +48,13 @@ import {
 import { defaultTuning, readTuning } from "./tuning";
 import { mountTunePanel, savedTuning } from "./tune-panel";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
+import { arrivalSecond, FrameMeter } from "./frame-meter";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
 const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
+const frameMeter = tuneMode ? new FrameMeter() : undefined;
 const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
 const carrierEntryX = 360 + enemyWidths.carrier / 2 + 2;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
@@ -428,6 +430,7 @@ class FlightScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     if (this.cleared) return;
+    this.measureFrame();
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
     const connected = Boolean(pad);
@@ -1059,6 +1062,14 @@ class FlightScene extends Phaser.Scene {
     this.formation = (this.formation + 1) % formations.length;
     document.getElementById("formation-name")!.textContent = formations[this.formation];
     this.combatAudio.voice(formationVoice[formations[this.formation]]);
+  }
+
+  /** Feeds the ?tune frame meter with the unsmoothed frame time. */
+  private measureFrame() {
+    if (!frameMeter) return;
+    const before = frameMeter.lastSecond;
+    frameMeter.record(this.game.loop.rawDelta, this.arrival ? arrivalSecond : routeSeconds - this.untilBoss);
+    if (frameMeter.lastSecond && frameMeter.lastSecond !== before) tunePanel?.showFrames(frameMeter.lastSecond);
   }
 
   /** Which enemies the current pass may show. The demo keeps the full script for its lessons. */
@@ -2558,7 +2569,7 @@ class FlightScene extends Phaser.Scene {
   }
 }
 
-if (tuneMode) mountTunePanel(__FLIGHT_BUILD__.commit);
+const tunePanel = frameMeter ? mountTunePanel(__FLIGHT_BUILD__.commit, frameMeter) : undefined;
 const flightBox = document.querySelector("#flight")!.getBoundingClientRect();
 // Chosen once at load; rotating the iPad rescales the canvas with CSS like before.
 const canvasScale = renderScale({
