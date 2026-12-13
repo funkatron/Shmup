@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { enemyWidths, fullRoster, hitHalfHeight, hitHalfWidth, passRoster, reaperTime, scoutFlights } from "./encounters";
+import {
+  enemyWidths,
+  fullRoster,
+  hitHalfHeight,
+  hitHalfWidth,
+  passRoster,
+  reaperTime,
+  scoutFlights,
+} from "./encounters";
 import { passSeconds, valleyStart } from "./meridian";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
-  Object.entries(roster).filter(([key, on]) => key !== "scouts" && on).map(([key]) => key);
+  Object.entries(roster)
+    .filter(([key, on]) => key !== "scouts" && on)
+    .map(([key]) => key);
 const scoutCount = (set: keyof typeof scoutFlights) => scoutFlights[set].reduce((sum, flight) => sum + flight.count, 0);
 
 describe("opening build-up", () => {
@@ -62,7 +72,7 @@ describe("enemy sizes", () => {
 
   it("grows each hit area in proportion to its hull", () => {
     expect(hitHalfWidth("scout")).toBeCloseTo(9);
-    expect(hitHalfWidth("raider")).toBeCloseTo(12.5 * 48 / 34);
+    expect(hitHalfWidth("raider")).toBeCloseTo((12.5 * 48) / 34);
     expect(hitHalfWidth("frigate")).toBeCloseTo(24);
     expect(hitHalfWidth("striker")).toBeCloseTo(12);
   });
@@ -70,7 +80,7 @@ describe("enemy sizes", () => {
   it("grows each hit area's height by the same factor as its width", () => {
     expect(hitHalfHeight("scout")).toBeCloseTo(12);
     expect(hitHalfHeight("striker")).toBeCloseTo(12);
-    expect(hitHalfHeight("raider")).toBeCloseTo(12 * 48 / 34);
+    expect(hitHalfHeight("raider")).toBeCloseTo((12 * 48) / 34);
     expect(hitHalfHeight("frigate")).toBeCloseTo(18);
   });
 });

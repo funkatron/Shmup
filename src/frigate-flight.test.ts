@@ -6,14 +6,14 @@ describe("frigate encounter path", () => {
     expect(frigatePosition(0, false).y).toBeLessThan(-15);
     expect(frigatePosition(frigateTransition, false).y).toBe(95);
     expect(frigatePosition(frigateDuration - frigateTransition, false).y).toBe(95);
-    expect(frigatePosition(frigateDuration - .05, false).y).toBeLessThan(-15);
+    expect(frigatePosition(frigateDuration - 0.05, false).y).toBeLessThan(-15);
     expect(frigatePosition(frigateDuration, false).y).toBeLessThan(-15);
   });
 
   it("moves continuously during retreat, including mirrored encounters", () => {
     let previous = frigatePosition(frigateDuration - frigateTransition, false);
     for (let i = 1; i <= 120; i++) {
-      const t = frigateDuration - frigateTransition + i * .01;
+      const t = frigateDuration - frigateTransition + i * 0.01;
       const pos = frigatePosition(t, false);
       const mirror = frigatePosition(t, true);
       expect(pos.y).toBeLessThanOrEqual(previous.y);

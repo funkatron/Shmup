@@ -16,12 +16,22 @@ function fakeAudio() {
         ...node(),
         buffer: undefined as { name: string } | undefined,
         onended: null,
-        start() { record.clip = this.buffer!.name; started.push(record); },
-        stop() { record.stopped = true; },
+        start() {
+          record.clip = this.buffer!.name;
+          started.push(record);
+        },
+        stop() {
+          record.stopped = true;
+        },
       };
     },
   };
-  return { context: context as unknown as BaseAudioContext, clock: context, output: node() as unknown as AudioNode, started };
+  return {
+    context: context as unknown as BaseAudioContext,
+    clock: context,
+    output: node() as unknown as AudioNode,
+    started,
+  };
 }
 
 // Serves each clip's own file name as its bytes, so a played clip can be identified.
@@ -38,7 +48,7 @@ describe("cockpit voice", () => {
     const voice = new VoicePlayer(audio.context, audio.output, loadByName);
     await voice.preload();
     expect(voice.say("lock")).toBe(true);
-    expect(audio.started.map(entry => entry.clip)).toEqual(["lock.mp3"]);
+    expect(audio.started.map((entry) => entry.clip)).toEqual(["lock.mp3"]);
   });
 
   it("plays the newest line asked for before its clip loaded once the clip arrives", async () => {
@@ -47,7 +57,7 @@ describe("cockpit voice", () => {
     expect(voice.say("lock")).toBe(false);
     expect(voice.say("spread")).toBe(false);
     await voice.preload();
-    expect(audio.started.map(entry => entry.clip)).toEqual(["spread.mp3"]);
+    expect(audio.started.map((entry) => entry.clip)).toEqual(["spread.mp3"]);
   });
 
   it("drops a waiting line whose clip arrives too late or after it was cancelled", async () => {
@@ -71,14 +81,19 @@ describe("cockpit voice", () => {
     await voice.preload();
     voice.say("ahead");
     voice.say("spread");
-    expect(audio.started.map(entry => [entry.clip, entry.stopped])).toEqual([["ahead.mp3", true], ["spread.mp3", false]]);
+    expect(audio.started.map((entry) => [entry.clip, entry.stopped])).toEqual([
+      ["ahead.mp3", true],
+      ["spread.mp3", false],
+    ]);
   });
 
   it("skips a clip that failed to load and loads it on the next preload", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const audio = fakeAudio();
     let offline = true;
-    const voice = new VoicePlayer(audio.context, audio.output, url => offline ? Promise.reject(new Error("offline")) : loadByName(url));
+    const voice = new VoicePlayer(audio.context, audio.output, (url) =>
+      offline ? Promise.reject(new Error("offline")) : loadByName(url),
+    );
     await voice.preload();
     expect(voice.say("lock")).toBe(false);
     expect(warn).toHaveBeenCalled();

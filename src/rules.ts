@@ -57,7 +57,7 @@ const wardenWidths = {
 } as const;
 
 export function hullHalfWidth(kind: keyof typeof wardenWidths, scale: number): number {
-  return wardenWidths[kind] * scale / 2;
+  return (wardenWidths[kind] * scale) / 2;
 }
 
 export function cityRouteTime(state: {
@@ -70,7 +70,7 @@ export function cityRouteTime(state: {
 }): number {
   const introOffset = state.introTime - arrivalSeconds;
   if (state.arriving) {
-    const backdrop = state.bossPractice ? crownStart : state.startTime ?? 0;
+    const backdrop = state.bossPractice ? crownStart : (state.startTime ?? 0);
     return backdrop + introOffset;
   }
   return state.routeSeconds - state.untilBoss;

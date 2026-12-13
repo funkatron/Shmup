@@ -2,7 +2,7 @@
 // through the game's Web Audio graph, which the sound button unlocks. Safari's
 // speech engine stays silent when asked to speak outside a user gesture.
 export const voiceLines = ["lock", "ahead", "free", "defensive", "roll", "spread", "trailing"] as const;
-export type VoiceLine = typeof voiceLines[number];
+export type VoiceLine = (typeof voiceLines)[number];
 
 export const formationVoice = {
   Ahead: "ahead",
@@ -52,7 +52,7 @@ export class VoicePlayer {
 
   /** Loads every clip not already loaded or loading. A clip that failed is tried again. */
   preload() {
-    return Promise.all(voiceLines.map(line => this.loadClip(line))).then(() => undefined);
+    return Promise.all(voiceLines.map((line) => this.loadClip(line))).then(() => undefined);
   }
 
   /**
@@ -98,12 +98,14 @@ export class VoicePlayer {
     let pending = this.loading.get(line);
     if (!pending) {
       pending = this.load(clipUrls[line])
-        .then(data => this.context.decodeAudioData(data))
-        .then(clip => {
+        .then((data) => this.context.decodeAudioData(data))
+        .then((clip) => {
           this.clips.set(line, clip);
           this.playWaiting(line);
         })
-        .catch(error => console.warn(`Voice clip "${line}" did not load; it is tried again when sound is next enabled.`, error))
+        .catch((error) =>
+          console.warn(`Voice clip "${line}" did not load; it is tried again when sound is next enabled.`, error),
+        )
         .finally(() => this.loading.delete(line));
       this.loading.set(line, pending);
     }
