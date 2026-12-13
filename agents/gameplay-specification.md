@@ -1,0 +1,26 @@
+# Gameplay specification
+
+Approved requirements recovered from design discussions; implementation status must be verified against main and browser playtests.
+
+## Restoration checklist
+- [ ] Missile crosshair 160 logical pixels ahead; spoken LOCK on acquisition; guided only against locked target, otherwise unguided.
+- [ ] Free and Defensive drones auto-target; other formations fire straight without requiring a target. Free moves substantially slower; acquisition and turning gradual (50% reduction from prior baseline); Trailing follows ship history. One shot per second per drone.
+- [ ] Fighter-sized pulsing vector power-ups: M missiles, D drones, P cannon/pods; collision matches visible size.
+- [ ] Controller detection hides touch controls; manual visibility toggle.
+- [ ] Per-class kills and full animated mission debrief.
+
+## Preserve integrated combat
+Cannon 6 volleys/s, 1200 px/s, 5 degree spread, 36px bolts, 170% muzzle flash. Missiles 2/3/4/6 by level, 90 degree spread, 200ms ignition, 400px/s, 180 degrees/s turn, 1.2s trails, +150% ignition exhaust. Drone lasers 70% playfield length, one shot/s. Raider 6 HP, frigate 10, patrol 50, boss 400; Striker 2, Stalker 8, Bastion 14, Reaper 50. Preserve approved enemy art and attacks, 30% phosphor intensity, 800ms burn, 380ms persistence, 400s route and valley terrain.
+
+## Verification
+- [ ] Automated regression tests for targeting, timing, pickups and counters.
+- [ ] CI and Copilot review check before merge.
+- [ ] Confirm Pages deployment and public build SHA.
+- [ ] Browser playtest; iPad Safari and controller checks separately.
+
+## 2026-12-13 implementation notes (PR #10)
+
+- Implemented pre-launch lock marking, on-field target eligibility and explicit lock invalidation on enemy defeat and encounter reuse.
+- Manual deck visibility and controller auto-hide reserve the same layout space; manual override lasts until connection state changes.
+- Mission debrief tracks ten enemy classes, successful shots by weapon (penetrating beams count once), pickups and received hits; opens after boss phosphor persistence.
+- Automated geometry and visibility tests are not a substitute for actual branch playtesting. Baseline public build 27a00bc was played; local branch browser launch was blocked. See agent log.

@@ -1,3 +1,4 @@
+import { crosshairOffset, pickupRadius, inPlayfield, crosshairIntersects, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
@@ -25,14 +26,18 @@ const wardenStages = [
 const flightSpeed = 210; // Logical pixels per second.
 
 const lessons = ["Steer · left stick or drag", "Hold B · continuous cannon fire", "Hold Y · homing missiles", "Tap X · cycle drone formations"];
-const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread"] as const;
+const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread", "Trailing"] as const;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 
 const missileTrailSeconds = 1.2;
 const missileIgnitionSeconds = 0.2;
 
-const newFlightStats = () => ({ fired: 0, hits: 0, kills: 0, wardens: 0, chips: 0, hitsTaken: 0, terrainHits: 0 });
+const newFlightStats = () => ({
+  fired: 0, hits: 0, kills: 0, wardens: 0, chips: 0, hitsTaken: 0, terrainHits: 0,
+  killsByClass: {} as Record<string, number>,
+  cannon: { fired: 0, hits: 0 }, missiles: { fired: 0, hits: 0 }, beams: { fired: 0, hits: 0 },
+});
 
 class FlightScene extends Phaser.Scene {
   private ship!: Phaser.GameObjects.Image;
@@ -61,6 +66,13 @@ class FlightScene extends Phaser.Scene {
   private missileLevel = 0;
   private actors: Phaser.GameObjects.Image[] = [];
   private scanDrones = false;
+  private pickupInk!: Phaser.GameObjects.Graphics;
+  private missileLock?: Phaser.GameObjects.Image;
+  private controlsOverride?: boolean;
+  private lastPadConnected?: boolean;
+  private droneScanTime = 0;
+  private shipHistory: {x:number;y:number}[] = [];
+  private historyTime = 0;
   private lockCuePlayed = false;
   private droneLocks = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Image>();
   private drones: (Phaser.GameObjects.Image & { hp: number; contacts: Set<Phaser.GameObjects.Image> })[] = [];
@@ -212,11 +224,8 @@ class FlightScene extends Phaser.Scene {
     this.carrierTime = 0;
     this.carrier = beam(this, 370, 180, "carrier");
     this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
-    this.chip.setAlpha(0.76);
-    this.tweens.add({
-      targets: this.chip, scale: this.chip.scaleX * 1.25, alpha: 1,
-      duration: 450, ease: "Sine.easeInOut", yoyo: true, repeat: -1,
-    });
+    this.chip.setAlpha(0);
+    this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerAge = 0;
     this.strikerMirror = 1;
     this.strikers = Array.from({length: 7}, () => ({sprite: beam(this, 180, -100, 'raider').setVisible(false), hp: 0, cooldown: 0}));
@@ -250,6 +259,9 @@ class FlightScene extends Phaser.Scene {
     this.formationHeld = false;
     this.dropIndex = 0;
     this.beamCooldown.clear();
+    this.missileLock = undefined;
+    this.shipHistory = [];
+    this.historyTime = this.droneScanTime = 0;
     this.droneBeams = [];
     this.fireCooldown = 0;
 
@@ -281,6 +293,12 @@ class FlightScene extends Phaser.Scene {
     if (this.cleared) return;
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find(controller => controller?.connected);
+    const connected = Boolean(pad);
+    if (this.lastPadConnected !== connected) {
+      this.lastPadConnected = connected;
+      this.controlsOverride = undefined;
+      this.syncControls();
+    }
     const startHeld = pad?.buttons[9]?.pressed ?? false;
     if (startHeld && !this.startWasHeld) this.togglePause();
     this.startWasHeld = startHeld;
@@ -367,8 +385,10 @@ class FlightScene extends Phaser.Scene {
     } else {
       const lastWaveTime = this.carrierTime;
       this.carrierTime = elapsed % passSeconds;
-      const newWave = routeSection(previousElapsed) !== section;
+      const newWave = routeSection(previousElapsed) !== section || this.carrierTime < lastWaveTime;
       if (newWave) {
+        this.invalidateTarget(this.carrier);
+        for (const scout of this.scouts) this.invalidateTarget(scout.sprite);
         this.mirrored = !this.mirrored;
         this.carrier.setVisible(true);
         for (const scout of this.scouts) scout.down = false;
@@ -376,6 +396,7 @@ class FlightScene extends Phaser.Scene {
       this.raiderAge += seconds;
       const newRaider = this.raiderAge >= 7;
       if (newRaider) {
+        this.invalidateTarget(this.target);
         this.raiderAge -= 7;
         this.raiderHp = 6;
         this.raiderCooldown = 0.8;
@@ -402,6 +423,7 @@ class FlightScene extends Phaser.Scene {
       }
       const newFrigate = !section.patrol && !this.frigateEncounter && encounterBeat;
       if (newFrigate) {
+        this.invalidateTarget(this.frigate);
         this.frigateHp = 10;
         this.frigateAge = 0;
         this.frigateCooldown = 1.2;
@@ -480,10 +502,11 @@ class FlightScene extends Phaser.Scene {
     if (this.untilBoss > 0 && this.untilBoss < 3) {
       for (const actor of this.actors) actor.setVisible(false);
     }
+    this.pickupInk.clear();
     if (this.chip.visible) {
       this.chip.x += this.chipDrift * seconds;
       this.chip.y += 68 * seconds;
-      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= 13) {
+      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= pickupRadius) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
         this.addScore(50);
@@ -507,6 +530,7 @@ class FlightScene extends Phaser.Scene {
       }
     }
 
+    if(this.chip.visible) this.drawPickup();
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const shot = this.shots[i];
       const previousY = shot.y;
@@ -523,7 +547,8 @@ class FlightScene extends Phaser.Scene {
         if (flightAge <= seconds) {
           shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(missile.heading);
         }
-        if (flightAge >= 0.16 && missile.target?.visible) {
+        if (missile.target && !this.isLockable(missile.target)) missile.target = undefined;
+        if (flightAge >= 0.16 && missile.target) {
           const heading = Math.atan2(missile.target.x - shot.x, shot.y - missile.target.y);
           const difference = Phaser.Math.Angle.Wrap(heading - shot.rotation);
           shot.rotation += Phaser.Math.Clamp(difference, -Math.PI * seconds, Math.PI * seconds);
@@ -557,7 +582,7 @@ class FlightScene extends Phaser.Scene {
       const wall = terrain.firstContact({ x: previousX, y: previousY }, shot, 2);
       const blocked = wall !== undefined && wall <= (hit?.fraction ?? 1);
       if (blocked) this.terrainImpact({ x: previousX, y: previousY }, shot, wall);
-      else if (hit) this.damageEnemy(hit.actor, missile ? 3 : 1);
+      else if (hit) { this.stats[missile ? "missiles" : "cannon"].hits++; this.damageEnemy(hit.actor, missile ? 3 : 1); }
       if (blocked || hit || shot.y < -5 || shot.x < -12 || shot.x > 372 || (missile && missile.age > 2 / missileSpeedScale)) {
         missile?.trail.destroy();
         missile?.exhaust.destroy();
@@ -574,6 +599,7 @@ class FlightScene extends Phaser.Scene {
     this.updateReaper(seconds);
     this.drawExpansionAirframes();
     this.updatePatrol(seconds);
+    this.updateMissileLock();
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.raiderCooldown -= seconds;
@@ -599,13 +625,14 @@ class FlightScene extends Phaser.Scene {
       const cooldown = Math.max(0, (this.beamCooldown.get(drone) ?? 0) - seconds);
       this.beamCooldown.set(drone, cooldown);
       const target = this.droneLocks.get(drone);
-      if (cooldown <= 0.000001 && target?.visible && this.fireBeam(drone, target)) {
+      if (cooldown <= 0.000001 && ((formations[this.formation] !== "Free" && formations[this.formation] !== "Defensive") || target?.visible) && this.fireBeam(drone)) {
         this.beamCooldown.set(drone, 1);
         fired++;
       }
     }
     if (fired) {
       this.stats.fired += fired;
+      this.stats.beams.fired += fired;
       this.combatAudio.projectile("beam");
     }
     const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
@@ -662,6 +689,7 @@ class FlightScene extends Phaser.Scene {
         if (pod.visible) barrels.push({ x: pod.x, y: pod.y - 9 });
       }
       barrels.sort((a, b) => a.x - b.x);
+      this.stats.cannon.fired += barrels.length;
       barrels.forEach(({ x, y }, i) => {
         const angle = barrels.length === 1 ? 0 : (i / (barrels.length - 1) - 0.5) * 5 * Math.PI / 180;
         const shot = beam(this, x, y, "bolt").setRotation(angle).setVisible(false);
@@ -778,6 +806,7 @@ class FlightScene extends Phaser.Scene {
       else {
         actor.setVisible(false);
         this.addScore(750);
+        this.invalidateTarget(actor);
         this.explode(actor.x,actor.y,"carrier","reaper");
       }
       return;
@@ -789,7 +818,7 @@ class FlightScene extends Phaser.Scene {
       if (gun.hp === 0) {
         gun.sprite.setVisible(false);
         phosphorBlast(this,actor.x,actor.y,"bastion");
-        if (installation.guns.every(g => g.hp === 0)) this.addScore(400);
+        if (installation.guns.every(g => g.hp === 0)) { this.addScore(400); this.recordKill("bastion"); }
       }
       return;
     }
@@ -801,6 +830,7 @@ class FlightScene extends Phaser.Scene {
       else {
         actor.setVisible(false);
         this.addScore(250);
+        this.invalidateTarget(actor);
         this.explode(actor.x, actor.y, "raider","stalker");
       }
       return;
@@ -812,6 +842,7 @@ class FlightScene extends Phaser.Scene {
       else {
         actor.setVisible(false);
         this.addScore(100);
+        this.invalidateTarget(actor);
         this.explode(actor.x, actor.y, "raider","striker");
       }
       return;
@@ -821,6 +852,7 @@ class FlightScene extends Phaser.Scene {
       this.addScore(100);
       scout.down = true;
       scout.sprite.setVisible(false);
+      this.invalidateTarget(actor);
       this.explode(scout.sprite.x, scout.sprite.y, "scout");
     } else if (actor === this.boss) {
       this.bossHp -= damage;
@@ -854,12 +886,32 @@ class FlightScene extends Phaser.Scene {
             const result = document.getElementById("result")!;
             result.hidden = false;
             result.querySelector("output")!.textContent = String(this.score).padStart(6, "0");
+            const report = result.querySelector("pre")!;
+            const lines = [
+              "ENEMIES DESTROYED",
+              ...["scout","raider","frigate","carrier","patrol","striker","stalker","bastion","reaper","boss"].map(k => k.padEnd(12) + (this.stats.killsByClass[k] ?? 0)),
+              "", "WEAPON HITS / FIRED",
+              ...(["cannon", "missiles", "beams"] as const).map(k => {
+                const w = this.stats[k];
+                return k.padEnd(12) + w.hits + "/" + w.fired + (w.fired ? " (" + Math.round(100*w.hits/w.fired) + "%)" : "");
+              }),
+              "", "Power-ups   " + this.stats.chips,
+              "Hits taken  " + this.stats.hitsTaken,
+              "Terrain hits " + this.stats.terrainHits,
+            ].join("\n");
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) report.textContent = lines;
+            else {
+              let i = 0;
+              const type = () => { report.textContent = lines.slice(0, i += 6); if (i < lines.length) this.time.delayedCall(20, type); };
+              type();
+            }
           }
         });
       }
     } else if (actor === this.carrier) {
       this.addScore(500);
       this.carrier.setVisible(false);
+      this.invalidateTarget(actor);
       this.explode(this.carrier.x, this.carrier.y, "carrier");
       const drop = nextChip(this.dropIndex, {
         cannonLevel: this.cannonLevel,
@@ -879,6 +931,7 @@ class FlightScene extends Phaser.Scene {
       this.stats.wardens++;
       this.addScore(400);
       actor.setVisible(false);
+      this.invalidateTarget(actor);
       this.explode(actor.x, actor.y, "raider","patrol");
     } else if (actor === this.frigate) {
       if (this.frigateEncounter) {
@@ -891,6 +944,7 @@ class FlightScene extends Phaser.Scene {
       }
       this.addScore(400);
       this.frigate.setVisible(false);
+      this.invalidateTarget(actor);
       this.explode(this.frigate.x, this.frigate.y, "raider","frigate");
     } else if (actor === this.target) {
       this.raiderHp = Math.max(0, this.raiderHp - damage);
@@ -900,6 +954,7 @@ class FlightScene extends Phaser.Scene {
       }
       this.addScore(200);
       this.target.setVisible(false);
+      this.invalidateTarget(actor);
       this.explode(this.target.x, this.target.y, "raider");
     }
   }
@@ -909,8 +964,9 @@ class FlightScene extends Phaser.Scene {
     this.flashes.set(actor, .085);
   }
 
-  private fireBeam(drone: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image) {
-    const dx = target.x - drone.x, dy = target.y - drone.y;
+  private fireBeam(drone: Phaser.GameObjects.Image) {
+    const auto = formations[this.formation] === "Free" || formations[this.formation] === "Defensive";
+    const dx = auto ? Math.sin(drone.rotation) : 0, dy = auto ? -Math.cos(drone.rotation) : -1;
     const length = Math.hypot(dx, dy);
     if (!length) return false;
     this.droneBeams.push({
@@ -947,6 +1003,7 @@ class FlightScene extends Phaser.Scene {
         if (!actor.visible || shot.hits.has(actor)) continue;
         if (segmentBoxEntry(actor.x - sweptTail.x, actor.y - sweptTail.y, dx, dy,
           this.halfWidth(actor) + 2, (actor === this.boss ? this.boss.displayHeight / 2 : actor === this.patrol ? this.patrol.displayHeight / 2 : actor === this.reaper ? this.reaper.displayHeight / 2 : 12) + 2) !== undefined) {
+          if (shot.hits.size === 0) this.stats.beams.hits++;
           shot.hits.add(actor);
           this.damageEnemy(actor, 1);
         }
@@ -954,6 +1011,8 @@ class FlightScene extends Phaser.Scene {
       for (let j = this.enemyShots.length - 1; j >= 0; j--) {
         const sprite = this.enemyShots[j].sprite;
         if (segmentBoxEntry(sprite.x - sweptTail.x, sprite.y - sweptTail.y, dx, dy, 5, 5) !== undefined) {
+          if (shot.hits.size === 0) this.stats.beams.hits++;
+          shot.hits.add(sprite);
           this.enemyShots.splice(j, 1);
           sprite.destroy();
           this.stats.hits++;
@@ -1000,6 +1059,8 @@ class FlightScene extends Phaser.Scene {
   }
 
   private updateDrones(seconds: number) {
+    this.historyTime += seconds;
+    while (this.historyTime >= .04) { this.historyTime -= .04; this.shipHistory.unshift({x:this.ship.x,y:this.ship.y}); if(this.shipHistory.length>64)this.shipHistory.pop(); }
     if (!this.drones.length) return;
     this.orbit += seconds * 2.25;
     const enemies = this.actors.filter(a => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480);
@@ -1008,7 +1069,11 @@ class FlightScene extends Phaser.Scene {
       ? this.enemyShots.map(shot => shot.sprite).filter(a => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480)
       : enemies);
     const shared = mode !== "Defensive" && enemies.length === 1;
-    this.scanDrones = !this.scanDrones;
+    const auto = mode === "Free" || mode === "Defensive";
+    if (!auto) { this.droneLocks.clear(); available.clear(); }
+    this.droneScanTime += seconds;
+    this.scanDrones = this.droneScanTime >= .25;
+    if (this.scanDrones) this.droneScanTime %= .25;
     for (const [drone, target] of this.droneLocks) {
       if (!(shared ? available.has(target) : available.delete(target))) this.droneLocks.delete(drone);
     }
@@ -1039,6 +1104,9 @@ class FlightScene extends Phaser.Scene {
       } else if (mode === "Defensive") {
         x = this.ship.x + lane * 20;
         y = this.ship.y - 17;
+      } else if (mode === "Trailing") {
+        const p = this.shipHistory[Math.min(this.shipHistory.length-1,(i+1)*8)];
+        x = p?.x ?? this.ship.x; y = p?.y ?? this.ship.y + (i+1)*12;
       } else if (mode === "Roll") {
         angle = this.orbit + i * 2 * Math.PI / count;
         x = this.ship.x + Math.sin(angle) * 32;
@@ -1049,9 +1117,11 @@ class FlightScene extends Phaser.Scene {
         y = this.ship.y - 27 * Math.cos(angle);
       }
       const dx = Phaser.Math.Clamp(x, 5, 355) - drone.x, dy = Phaser.Math.Clamp(y, 5, 475) - drone.y;
-      const step = Math.min(1, seconds * 232.5 / (Math.hypot(dx, dy) || 1));
-      drone.setPosition(drone.x + dx * step, drone.y + dy * step).setRotation(angle);
-      if (target) drone.setRotation(Math.atan2(target.x - drone.x, drone.y - target.y));
+      const step = Math.min(1, seconds * (mode === "Free" ? 90 : 232.5) / (Math.hypot(dx, dy) || 1));
+      drone.setPosition(drone.x + dx * step, drone.y + dy * step);
+      if (target) angle = Math.atan2(target.x - drone.x, drone.y - target.y);
+      const turn = Phaser.Math.Angle.Wrap(angle - drone.rotation);
+      drone.setRotation(drone.rotation + Phaser.Math.Clamp(turn,-Math.PI*seconds,Math.PI*seconds));
       for (const actor of drone.contacts) {
         if (!enemies.includes(actor) || Math.abs(drone.x - actor.x) > this.halfWidth(actor) + 3
             || Math.abs(drone.y - actor.y) > 13) drone.contacts.delete(actor);
@@ -1390,8 +1460,8 @@ class FlightScene extends Phaser.Scene {
 
   private launchMissiles(level: number) {
     const count = [0, 2, 3, 4, 6][level] ?? 6;
-    const target = this.frontTarget(this.ship.x, this.ship.y);
-    if (target) this.signalLock();
+    this.stats.missiles.fired += count;
+    const target = this.missileLock && this.isLockable(this.missileLock) ? this.missileLock : undefined;
     for (let i = 0; i < count; i++) {
       const heading = (i / (count - 1) - 0.5) * Math.PI / 2;
       const offset = (i - (count - 1) / 2) * 7;
@@ -1415,11 +1485,24 @@ class FlightScene extends Phaser.Scene {
     this.touchX = this.touchY = 0;
   }
 
+  private syncControls() {
+    const visible = controlsVisible(Boolean(this.lastPadConnected), this.controlsOverride);
+    document.getElementById("deck")!.classList.toggle("controls-hidden", !visible);
+    const button = document.getElementById("controls-toggle")!;
+    button.textContent = visible ? "Hide controls" : "Show controls";
+    button.setAttribute("aria-pressed", String(visible));
+    if (!visible) this.clearTouchControls();
+  }
+
   private bindPointer() {
     const canvas = this.game.canvas;
     const pause = document.getElementById("pause")!;
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
+    document.getElementById("controls-toggle")!.addEventListener("click", () => {
+      this.controlsOverride = !(controlsVisible(Boolean(this.lastPadConnected), this.controlsOverride));
+      this.syncControls();
+    }, options);
     for (const id of ["steer", "cannon-trigger", "missile-trigger"]) {
       const button = document.getElementById(id)!;
       const steer = (event: PointerEvent) => {
@@ -1603,6 +1686,38 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
+  private drawPickup() {
+    const g=this.pickupInk,x=this.chip.x,y=this.chip.y,r=15+3*Math.sin(this.time.now*.009);
+    const key=this.chip.texture.key,color=key==="chip-missile"?0xffae57:key==="chip-double"?0x67d8ff:0xa5ee78;
+    const points=Array.from({length:6},(_,i)=>({x:x+r*Math.sin(i*Math.PI/3),y:y-r*Math.cos(i*Math.PI/3)}));
+    g.fillStyle(color,.15);g.fillPoints(points,true);g.lineStyle(2,color,1);g.strokePoints(points,true);
+    g.lineStyle(1,color,.35);g.strokeCircle(x,y,r+4);
+    const paths=key==="chip-missile"?[[[-5,6],[-5,-6],[0,1],[5,-6],[5,6]]]:key==="chip-double"?[[[-5,6],[-5,-6],[2,-6],[5,-3],[5,3],[2,6],[-5,6]]]:[[[-5,6],[-5,-6],[5,-6],[5,0],[-5,0]]];
+    g.lineStyle(2,0xffffff,1);
+    for(const p of paths)g.strokePoints(p.map(([a,b])=>({x:x+a,y:y+b})),false);
+  }
+
+  private updateMissileLock() {
+    if (this.missileLock && !this.isLockable(this.missileLock)) this.missileLock = undefined;
+    const candidate = this.actors.find(a => this.isLockable(a) && crosshairIntersects(this.ship, a, this.halfWidth(a), a.displayHeight / 2));
+    if(candidate && candidate!==this.missileLock){
+      this.missileLock=candidate; this.signalLock();
+      if(document.getElementById("sound")?.getAttribute("aria-pressed")==="true" && typeof speechSynthesis!=="undefined" && typeof SpeechSynthesisUtterance!=="undefined"){ const voice=new SpeechSynthesisUtterance("Lock"); voice.rate=1.3; speechSynthesis.cancel(); speechSynthesis.speak(voice); }
+    }
+    if(!this.missileLock?.visible || !this.missileLock.active) this.missileLock=undefined;
+  }
+
+  private isLockable(actor: Phaser.GameObjects.Image) {
+    return this.actors.includes(actor) && inPlayfield(actor);
+  }
+
+  private invalidateTarget(actor: Phaser.GameObjects.Image) {
+    if (this.missileLock === actor) this.missileLock = undefined;
+    for (const missile of this.missiles.values()) if (missile.target === actor) missile.target = undefined;
+    for (const [drone, target] of this.droneLocks) if (target === actor) this.droneLocks.delete(drone);
+    this.lockColors.delete(actor);
+  }
+
   private signalLock() {
     if (!this.lockCuePlayed) this.combatAudio.cue("lock");
     this.lockCuePlayed = true;
@@ -1643,6 +1758,11 @@ class FlightScene extends Phaser.Scene {
 
   private drawLocks() {
     this.lockOverlay.clear();
+    const cx=this.ship.x,cy=Math.max(13,this.ship.y-crosshairOffset);
+    this.lockOverlay.lineStyle(1.5,this.missileLock?0xffae57:0x9affdf,.9);
+    this.lockOverlay.strokeCircle(cx,cy,8);
+    this.lockOverlay.lineBetween(cx-13,cy,cx-4,cy); this.lockOverlay.lineBetween(cx+4,cy,cx+13,cy);
+    this.lockOverlay.lineBetween(cx,cy-13,cx,cy-4); this.lockOverlay.lineBetween(cx,cy+4,cx,cy+13);
     this.lockOverlay.lineStyle(1, 0xdf9eff, 0.95);
     for (const target of this.droneLocks.values()) {
       if (!target.visible || target.active === false) continue;
@@ -1650,9 +1770,10 @@ class FlightScene extends Phaser.Scene {
       this.lockOverlay.strokeEllipse(target.x, target.y, radius * 2, Math.min(28, radius * 2));
     }
     const active = new Set<Phaser.GameObjects.Image>();
+    if (this.missileLock && this.isLockable(this.missileLock)) { active.add(this.missileLock); this.lockColor(this.missileLock); }
     for (const [shot, { target }] of this.missiles) {
       shot.setTint(this.lockColor(target));
-      if (target?.visible) active.add(target);
+      if (target && this.isLockable(target)) active.add(target);
     }
     for (const [target, color] of this.lockColors) {
       if (!active.has(target)) {
@@ -1679,9 +1800,14 @@ class FlightScene extends Phaser.Scene {
     });
   }
 
+  private recordKill(kind: string) {
+    this.stats.kills++;
+    this.stats.killsByClass[kind] = (this.stats.killsByClass[kind] ?? 0) + 1;
+  }
+
   private explode(x: number, y: number, hull: Hull, kind: BlastClass = hull) {
     phosphorBlast(this,x,y,kind);
-    this.stats.kills++;
+    this.recordKill(kind);
     this.combatAudio.explosion(hull);
     this.burst(x, y);
     const count = fragments(hull);

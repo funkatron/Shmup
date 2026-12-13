@@ -2,7 +2,7 @@
 
 An original vertical arcade shooter built with Phaser, TypeScript, and Vite. The first playable encounter tests how it feels to sweep across the screen, dodge, and return to a firing lane on an iPad with an 8BitDo Lite 2.
 
-Pushes to `controller-flight` automatically rebuild the [public iPad preview](https://funkatron.github.io/Shmup/). Refresh after the Pages workflow succeeds and check the commit shown above the playfield.
+Successful builds on `main` automatically rebuild the [public iPad preview](https://funkatron.github.io/Shmup/). Refresh after the Pages workflow succeeds and check the commit shown above the playfield.
 
 ## Flight demo and scoring
 
@@ -18,15 +18,17 @@ Each collected chip earns 50 points. Scout, raider, frigate and carrier kills ea
 | Touch and hold the playfield | Fires continuously. Drag away from the initial touch to steer. A shorter drag moves more slowly. Lift to stop, then touch anywhere to recenter. Tap Pause for flight stats. |
 | D-pad or left stick | Steer in eight directions at 210 logical pixels per second. Release to stop. |
 | Start (+) | Press once to pause and see flight stats. Press again to resume. |
-| B · bottom face button | Hold for four volleys followed by two silent steps. Release and press to start a fresh burst. Start with one bolt. The first green chip adds a parallel bolt, the second adds a third parallel lane, and the third adds a fourth lane and increases the firing rate. |
-| Y · left face button | Fire homing missiles. Each cyan arrow chip adds a pair per volley, up to eight missiles. This is gamepad button 2, the same Y control shown on the deck and in the lesson diagram. |
-| Violet drone chip | Each live drone automatically fires a short violet beam that strikes the first enemy in its path. Each violet twin-diamond pickup adds one drone up to four, including replacements after losses. |
-| SN30 Pro X · top face button | Cycle Ahead → Free → Defensive → Roll → Spread. The formation button does the same on touch. Ahead forms a forward line. Free pursues enemies and aims at them. Defensive covers the ship with a wider interception radius. Roll orbits the fighter. Spread places drones on diagonals. In offensive formations, each drone aims at a distinct enemy marked by a violet ring. Extra drones wait for an available target. In Defensive formation drones lock onto hostile projectiles and shoot them down, acquiring those nearest the fighter first. A drone survives two hits. The third destroys it. Continuous contact with one hull counts once until separation. |
+| B · bottom face button | Hold for six continuous volleys per second. Start with one bolt. The first green chip adds a parallel bolt, the second adds a third parallel lane, and the third adds a fourth lane and increases the firing rate. |
+| Y · left face button | Fire homing missiles. Each M pickup increases the salvo to 2, 3, 4 or 6 missiles. Crosshair locks guide missiles; otherwise they fly unguided. This is gamepad button 2, the same Y control shown on the deck and in the lesson diagram. |
+| Violet drone chip | Each drone automatically fires a penetrating cyan-white laser once per second. Each violet twin-diamond pickup adds one drone up to four, including replacements after losses. |
+| SN30 Pro X · top face button | Cycle Ahead → Free → Defensive → Roll → Spread → Trailing. The formation button does the same on touch. Ahead forms a forward line. Free pursues enemies and aims at them. Defensive covers the ship with a wider interception radius. Roll orbits the fighter. Spread places drones on diagonals. Free and Defensive acquire targets; other formations shoot ahead. Trailing follows the fighter’s movement history. Free drones can share a lone enemy. In Defensive formation drones lock onto hostile projectiles and shoot them down, acquiring those nearest the fighter first. A drone survives two hits. The third destroys it. Continuous contact with one hull counts once until separation. |
 | Red wireframe ship | Crosses every five seconds. A direct hit produces a gold burst. |
 | Orange scouts | Four formations cross each carrier pass. Each leader can fire a three-shot fan when it is at least 90 logical pixels from the fighter. A closer pass holds the fan so there is room to escape. Destroy the leader early to cancel its volley. Two higher formations arrive alongside the frigate in the second half. |
-| Green cargo carrier | Enters from the right at the start and switches banks every ten seconds. Each new flight starts with the base cannon. Destroyed carriers drop the next cannon, missile, or drone chip that can still level up, skipping a track that is already full. Touch-and-hold fires all equipped weapons. Missiles independently seek the least-targeted enemy ahead and favor the nearest when tied. A lone boss draws the whole volley. |
+| Green cargo carrier | Enters from the right at the start and switches banks every ten seconds. Each new flight starts with the base cannon. Destroyed carriers drop the next cannon, missile, or drone chip that can still level up, skipping a track that is already full. Touch-and-hold fires all equipped weapons. Missiles guide toward the crosshair-locked enemy; without a lock they fly unguided. |
 | Coral twin-tube frigate | Crosses above the raider and launches two pink missiles aimed at your position. Sidestep after launch to dodge. |
 | Magenta diamond | A surviving target fires one second into its pass. The shot travels straight toward your position at launch. |
+
+Use **Hide controls** to hide the deck without shifting the flight area. Connecting a controller hides the deck automatically; disconnecting restores it.
 
 Every other carrier pass mirrors the raider and both scout flights too. Sound starts enabled. If Safari waits for interaction, tap the playfield or **Enable sound** once. The sound button remembers your mute choice on this browser. Scouts crack quickly and the carrier breaks up with a longer, lower thud. A red-orange and blue fringe briefly splits around each wreck. Tap **Sound on** to mute.
 
@@ -95,6 +97,6 @@ The route lasts **6:40 before the Super Warden**. In the Lower Valley, the camer
 | 5:20–6:40 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. Ships break away for the final three seconds. |
 | 6:40 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. The last third brings ten-shot fans and faster volleys. |
 
-The rotating crown surrounds a 192-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
+The rotating crown surrounds a 400-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
 
-Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 10 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.
+Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 50 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.
