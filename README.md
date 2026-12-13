@@ -78,6 +78,8 @@ The playfield keeps 360 × 480 game coordinates, but the canvas is drawn at a wh
 
 Open the flight with `?tune` (for example `https://funkatron.github.io/Shmup/?tune`) to get a **Tune** button in the header. Its sliders set each enemy's size, its speed (a multiple of its designed speed) and the pass on which each type joins, in the opening and after the valley fly-in. Values are saved on that device and apply when you choose **Restart with these values**. **Copy values** copies a short text block listing what changed and the build, ready to paste in chat; **Reset to defaults** clears it. Without `?tune` the game always flies the defaults.
 
+With `?tune`, the score row also shows a frame meter, for example `58 fps · 41 ms`: frames drawn in the last second and the slowest of them. **Copy values** adds the flight's slow moments, each second with a frame of 34 ms or more, joined into spans with their route time and district.
+
 The [route timeline](https://funkatron.github.io/Shmup/timeline.html) (`timeline.html`) lists who flies in each 10-second pass, using the join passes saved on that device. `npm run timeline` prints the default timeline as a markdown table.
 
 ## Movement reference
