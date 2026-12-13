@@ -443,3 +443,15 @@ Owner-selected continuous 6 volleys/s, 1200px/s, 5° total spread, 36px visual p
 
 - [x] Source committed.
 - [ ] Build, TypeScript, automated tests, Copilot review and iPad playtest.
+
+## 2026-12-13 · Restoration validation · PR #10
+
+Baseline browser play on public build `27a00bc` (Neon Port): pointer steering, held fire, pause, sound activation UI; score 1600, 12 kills, 18/97 hits, 13 received. No pickups collected. Audio quality and physical gamepad not verified.
+
+- Restored persistent target brackets before firing, rejected off-field locks, and cleared references on death and reused encounter sprites. Speech respects the audio toggle. The crosshair is clipped to the top as an indicator; no acquisition occurs above the playfield.
+- Added manual/automatic deck visibility with reserved deck space to preserve the playfield position.
+- Added per-class destruction counts and weapon-specific successful-shot ratios, including one successful beam per shot regardless of penetration. Bastion counts once per installation. Mission report types after the existing 5.22-second boss detonation wait.
+- Added focused regression checks for crosshair geometry, target visibility, control visibility and pickup radius.
+- [x] npm ci, explicit TypeScript, Vitest, production build.
+- [ ] Branch browser play: local Chromium executable missing, cloud browser cannot reach local preview. No branch interactive claims.
+- [ ] Physical iPad/SN30 Pro, spoken LOCK, pickup sizing, mission debrief and dense combat performance.

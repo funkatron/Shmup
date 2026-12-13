@@ -17,3 +17,10 @@ Cannon 6 volleys/s, 1200 px/s, 5 degree spread, 36px bolts, 170% muzzle flash. M
 - [ ] CI and Copilot review check before merge.
 - [ ] Confirm Pages deployment and public build SHA.
 - [ ] Browser playtest; iPad Safari and controller checks separately.
+
+## 2026-12-13 implementation notes (PR #10)
+
+- Implemented pre-launch lock marking, on-field target eligibility and explicit lock invalidation on enemy defeat and encounter reuse.
+- Manual deck visibility and controller auto-hide reserve the same layout space; manual override lasts until connection state changes.
+- Mission debrief tracks ten enemy classes, successful shots by weapon (penetrating beams count once), pickups and received hits; opens after boss phosphor persistence.
+- Automated geometry and visibility tests are not a substitute for actual branch playtesting. Baseline public build 27a00bc was played; local branch browser launch was blocked. See agent log.
