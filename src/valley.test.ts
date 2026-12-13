@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { valleyStart } from "./meridian";
 import { obstacleField, obstacleShift, valleyObstacles } from "./valley";
-import { valleyCamera } from "./valley-camera";
+import { isValleyFlyIn, valleyCamera, valleyCameraTravel, valleyDive, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
 
 describe("valley camera", () => {
   it("moves rooflines farther than the street as the pilot sweeps across", () => {
@@ -17,11 +17,45 @@ describe("valley camera", () => {
 
   it("shows more facade as the camera pitches into the descent", () => {
     const distance = (pitchProgress: number) => {
-      const base = valleyCamera(valleyStart + 5, pitchProgress, 180).streetBelow(180, 210, 86);
+      const base = valleyCamera(valleyStart + 14, pitchProgress, 180).streetBelow(180, 210, 86);
       return Math.hypot(base.x - 180, base.y - 210);
     };
     expect(distance(0.5)).toBeGreaterThan(distance(0));
     expect(distance(0.5)).toBeGreaterThan(distance(1));
+  });
+
+  it("peaks during entry and settles before the first solid roof", () => {
+    expect(valleyDive(valleyStart - 1)).toBe(0);
+    expect(valleyDive(valleyStart + 3.5)).toBe(1);
+    expect(valleyDive(valleyStart + 6)).toBeGreaterThan(0);
+    expect(valleyDive(valleySteeringReturn)).toBe(0);
+    expect(isValleyFlyIn(valleyStart - 0.01)).toBe(false);
+    expect(isValleyFlyIn(valleyStart)).toBe(true);
+    expect(isValleyFlyIn(valleySteeringReturn)).toBe(true);
+    expect(isValleyFlyIn(valleyObstacles[0].entry)).toBe(false);
+    expect(valleyDive(valleyObstacles[0].entry)).toBe(0);
+  });
+
+  it("orbits the fighter, pitches its nose down and increases thrust before handing back steering", () => {
+    const broadside = valleyFlightPose(valleyStart + 2.8);
+    const powered = valleyFlightPose(valleyStart + 4.1);
+    const pullback = valleyFlightPose(valleyStart + 6.0);
+    expect(powered.thrust).toBeGreaterThan(broadside.thrust);
+    expect(powered.noseDown).toBeGreaterThan(broadside.noseDown);
+    expect(pullback.yaw).toBeGreaterThan(powered.yaw);
+    const settled = valleyFlightPose(valleySteeringReturn);
+    expect(settled.thrust).toBe(0);
+    expect(settled.noseDown).toBe(0);
+    expect(settled.pitch).toBe(Math.PI / 2);
+  });
+
+  it("surges the city camera forward without reversing the flight or shifting the route", () => {
+    expect(valleyCameraTravel(valleyStart + 4.4)).toBeGreaterThan(130);
+    expect(valleyCameraTravel(valleySteeringReturn)).toBe(0);
+    for (let t = 0; t < 10; t += 0.05) {
+      const travel = (valleyCameraTravel(valleyStart + t + 0.05) - valleyCameraTravel(valleyStart + t)) / 0.05;
+      expect(62 + travel).toBeGreaterThan(0);
+    }
   });
 });
 

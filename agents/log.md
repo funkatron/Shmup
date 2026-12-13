@@ -419,6 +419,23 @@ The overhead city in [Thunder Blade’s arcade opening](https://www.youtube.com/
 - [x] Chromium showed the camera response on both banks and confirmed terrain stops a cannon bolt, an incoming shot, a drone beam, and an enemy hull.
 - [ ] Check depth, readability, and lateral dodge timing on physical iPad Safari with a controller.
 
+## 2026-12-07 · Lower Valley fly-in
+
+Reused the opening fighter model for a close, banked view during the valley descent. The city camera briefly looks down the avenue, with nearer walls and roofs sweeping around the fighter before returning to the overhead view. The model follows the player's position and the handoff finishes 1.5 seconds before the first solid roof enters.
+
+- [x] Vitest, both TypeScript checks, and the Pages production build.
+- [x] Chromium at 834 × 1112 showed the street-level perspective and confirmed steering during the dive and the return to the overhead sprite before obstacles enter.
+- [ ] Check projectile readability and camera comfort on iPad Safari with the Lite 2 or SN30 Pro.
+
+The fly-in now clears incoming fire, suppresses enemy waves and player weapons, and brings the fighter close enough to span roughly half the playfield. Steering returns for the final 1.5 seconds of the approach. Combat resumes as the rooftop run begins. Chromium verified the quiet window and handoff in both valley practice and the normal route, with active projectiles and a drone carried into the transition.
+
+## 2026-12-12 · Lower Valley powered dive · PR #4
+
+The close-up now sweeps from a broadside view toward the fighter's tail as the nose pitches down. Twin vector exhaust plumes grow and brighten with thrust, and a forward camera surge quickens the scenery before the overhead handoff. The scenery returns to the existing route distance without changing encounter timing.
+
+- [x] Vitest, TypeScript checks and Pages build.
+- [x] Captured Chromium frames at five intervals during the practice fly-in. Verified the close-up, visible exhaust and combat-free transition, overhead handoff and resumed enemy waves.
+- [ ] Physical iPad controller and camera motion comfort.
 
 ## 2026-12-12 · Traveling drone lasers
 
@@ -470,3 +487,15 @@ Edward reported intermittent invisible frigates and abrupt disappearance. Source
 - Boss approach uses the existing three-second clearance interval to move surviving airframes offscreen; no new regular encounters or attacks during that interval.
 - Invalidate target references for terrain impacts, Bastion gun destruction/removal and recycled expansion airframes. Stalker procedural opacity now derives from ascent scale, independent of its intentionally transparent simulation sprite.
 - [x] TypeScript, 26 Vitest tests, production build. The new tests check Raider and Striker exits and boss-approach retreat. Pending integrated visual verification.
+
+## 2026-12-13 · Fly-in rebased onto main · PR #4
+
+Rebased the three fly-in commits onto `main` at `5a69cc6` (PR #11). PR #5 was not carried over; its locks, Trailing formation and power chips already landed in PR #10.
+
+- Implementation choices: `steerShip` is still split from the combat step so steering can return at +8.5 s while combat stays off. It now uses `main`'s firing code (6 volleys/s with spread, per-drone beam cooldowns and per-weapon stats). `beginValleyFlyIn` now also clears drone beams, cannon trails, missile exhaust, the missile lock, Stalkers and the procedural enemy airframes, which did not exist when the PR was written.
+- [x] npm ci, explicit TypeScript check, project `tsc`, 29 Vitest tests, production build.
+- [x] Headless Chromium at 834 × 1112 with a virtual Lite 2 (stubbed `navigator.getGamepads`; B and Y held). Two runs: the full route, entered 5 s before the valley with the fighter fully armed and two drones, and valley practice. Measured: incoming fire, player shots, missiles, beams and enemies dropped to zero on entry. Fire stayed at zero with B and Y held throughout the cutscene. D-pad right held from +4 s did not move the ship until +8.5 s. Weapons, drones, pods and enemy waves resumed at +10 s. No page errors. Frames show the banked close-up with twin exhaust and the model crossfading back into the sprite.
+- Observation: in both runs, about 2 s after handoff there were 12–19 enemies and up to 12 enemy shots on screen. This may feel abrupt after a 10-second quiet window. It is untuned and needs a hardware judgement.
+- [ ] Physical iPad Safari with the Lite 2: camera comfort, steering handoff at +8.5 s, and density when combat resumes.
+- Copilot review (2 findings, both fixed): the handoff now clears `shipHistory`, so Trailing drones no longer head back to the pre-cutscene position. The fly-in now ends any frigate pass, so its paused timer cannot block the first valley frigate. Copilot's claim that the hidden frigate could fire was wrong, because the salvo requires a visible frigate. Re-run in headless Chromium in Trailing formation with a frigate mid-pass on entry: no drone separation after the handoff, and a fresh frigate at about +14 s.
+- Next question: should the first rooftop beat start lighter after the fly-in?
