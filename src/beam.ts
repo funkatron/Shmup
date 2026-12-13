@@ -32,7 +32,7 @@ function traceTexture(scene: Phaser.Scene, key: string, w: number, h: number,
     ctx.stroke();
   }
   texture.refresh();
-  if (key.startsWith("warden") && !key.endsWith("-flash")) {
+  if ((key.startsWith("warden") || key === "frigate" || key === "raider") && !key.endsWith("-flash")) {
     traceTexture(scene, key + "-flash", w, h, "#fff9dc", 1, traces.concat(accent?.paths ?? []));
   }
 }

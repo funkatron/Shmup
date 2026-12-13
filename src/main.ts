@@ -1,3 +1,5 @@
+import { raiderDuration, raiderPosition, strikerPosition, retreatY } from "./enemy-flight";
+import { frigateDuration, frigatePosition } from "./frigate-flight";
 import { crosshairOffset, pickupRadius, inPlayfield, crosshairIntersects, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
@@ -130,6 +132,8 @@ class FlightScene extends Phaser.Scene {
   private frigateEncounter = false;
   private raiderHp = 6;
   private raiderAge = 0;
+  private raiderMirror = false;
+  private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
   private raiderCooldown = 0.8;
   private flashes = new Map<Phaser.GameObjects.Image, number>();
   private bossHp = 0;
@@ -205,6 +209,8 @@ class FlightScene extends Phaser.Scene {
     this.target = beam(this, 180, -75, "raider");
     this.raiderHp = 6;
     this.raiderAge = 0;
+    this.raiderMirror = false;
+    this.retreatOrigins.clear();
     this.raiderCooldown = 0.8;
     this.boss = beam(this, 180, -30, "warden").setVisible(false);
     this.bossMeter = this.add.graphics().setDepth(1);
@@ -382,7 +388,7 @@ class FlightScene extends Phaser.Scene {
     this.stageInk.clear();
     if (this.untilBoss <= 0) {
       this.updateBoss(seconds);
-    } else {
+    } else if (this.untilBoss > 3) {
       const lastWaveTime = this.carrierTime;
       this.carrierTime = elapsed % passSeconds;
       const newWave = routeSection(previousElapsed) !== section || this.carrierTime < lastWaveTime;
@@ -394,10 +400,11 @@ class FlightScene extends Phaser.Scene {
         for (const scout of this.scouts) scout.down = false;
       }
       this.raiderAge += seconds;
-      const newRaider = this.raiderAge >= 7;
+      const newRaider = this.raiderAge >= raiderDuration;
       if (newRaider) {
         this.invalidateTarget(this.target);
-        this.raiderAge -= 7;
+        this.raiderAge -= raiderDuration;
+        this.raiderMirror = this.mirrored;
         this.raiderHp = 6;
         this.raiderCooldown = 0.8;
         this.flashes.delete(this.target);
@@ -406,7 +413,8 @@ class FlightScene extends Phaser.Scene {
       const fieldX = (x: number) => this.mirrored ? 360 - x : x;
       if (this.frigateEncounter) {
         this.frigateAge += seconds;
-        if (this.frigateAge >= 12) {
+        if (this.frigateAge >= frigateDuration) {
+          this.invalidateTarget(this.frigate);
           this.frigateEncounter = false;
           this.frigateIgnition = 0;
           this.frigate.setVisible(false);
@@ -434,19 +442,11 @@ class FlightScene extends Phaser.Scene {
         this.frigate.setTexture("frigate").setScale(1/3).setVisible(true);
       }
       if (this.frigateEncounter) {
-        const patrolX = 180 + 120 * Math.sin(this.frigateAge * 70 / 120);
-        this.moveEnemy(this.frigate, {
-          x: this.frigateMirror ? 360 - patrolX : patrolX,
-          y: 95 - 150 * (1 - Math.min(1, this.frigateAge / 1.2)),
-        }, newFrigate, terrain.firstContact);
+        this.moveEnemy(this.frigate, frigatePosition(this.frigateAge, this.frigateMirror), newFrigate, terrain.firstContact);
         if (this.frigate.visible) this.updateFrigateSalvo(seconds);
         else this.frigateIgnition = 0;
       }
-      const raiderPhase = this.raiderAge * 1.5;
-      this.moveEnemy(this.target, {
-        x: fieldX(180 + 90 * Math.sin(raiderPhase * 0.75)),
-        y: 65 + 210 * (0.5 - 0.5 * Math.cos(raiderPhase * 0.9)) - 140 * (1 - Math.min(1, this.raiderAge / 0.65)),
-      }, newRaider, terrain.firstContact);
+      this.moveEnemy(this.target, raiderPosition(this.raiderAge, this.raiderMirror), newRaider, terrain.firstContact);
       this.moveEnemy(this.carrier, { x: fieldX(370 - 76 * this.carrierTime), y: this.carrier.y }, newWave, terrain.firstContact);
       if (section.gate >= 0 && this.untilBoss > 3) {
         for (const [index, beat] of section.curtainBeats.entries()) {
@@ -500,7 +500,15 @@ class FlightScene extends Phaser.Scene {
       });
     }
     if (this.untilBoss > 0 && this.untilBoss < 3) {
-      for (const actor of this.actors) actor.setVisible(false);
+      for (const actor of new Set([...this.actors, ...this.stalkers.map(s => s.sprite)])) {
+        if (!actor.visible) continue;
+        if (!this.retreatOrigins.has(actor)) this.retreatOrigins.set(actor, actor.y);
+        actor.y = retreatY(this.retreatOrigins.get(actor)!, this.untilBoss, actor.displayHeight / 2);
+        if (actor.y + actor.displayHeight / 2 < 0) {
+          actor.setVisible(false);
+          this.invalidateTarget(actor);
+        }
+      }
     }
     this.pickupInk.clear();
     if (this.chip.visible) {
@@ -593,17 +601,19 @@ class FlightScene extends Phaser.Scene {
         this.shots.splice(i, 1);
       }
     }
-    this.updateStrikers(seconds);
-    this.updateStalkers(seconds);
+    if (this.untilBoss > 3) {
+      this.updateStrikers(seconds);
+      this.updateStalkers(seconds);
+      this.updateReaper(seconds);
+      this.updatePatrol(seconds);
+    }
     this.updateBastions(seconds);
-    this.updateReaper(seconds);
     this.drawExpansionAirframes();
-    this.updatePatrol(seconds);
     this.updateMissileLock();
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.raiderCooldown -= seconds;
-    if (this.target.visible && this.raiderAge >= 0.65 && this.raiderCooldown <= 0) {
+    if (this.untilBoss > 3 && this.target.visible && this.raiderAge >= 0.65 && this.raiderCooldown <= 0) {
       this.raiderCooldown += 1 / 0.75;
       const angle = Math.atan2(this.ship.y - this.target.y, this.ship.x - this.target.x);
       this.combatAudio.projectile("incoming");
@@ -783,6 +793,7 @@ class FlightScene extends Phaser.Scene {
     if (impact !== undefined) {
       this.terrainImpact(from, to, impact);
       actor.setVisible(false);
+      this.invalidateTarget(actor);
     }
     actor.setPosition(to.x, to.y);
   }
@@ -817,6 +828,7 @@ class FlightScene extends Phaser.Scene {
       gun.hp = Math.max(0, gun.hp - damage);
       if (gun.hp === 0) {
         gun.sprite.setVisible(false);
+        this.invalidateTarget(gun.sprite);
         phosphorBlast(this,actor.x,actor.y,"bastion");
         if (installation.guns.every(g => g.hp === 0)) { this.addScore(400); this.recordKill("bastion"); }
       }
@@ -960,7 +972,8 @@ class FlightScene extends Phaser.Scene {
   }
 
   private flashHull(actor: Phaser.GameObjects.Image, hull: string) {
-    actor.setTexture(hull + "-flash");
+    const flash = hull + "-flash";
+    actor.setTexture(this.textures.exists(flash) ? flash : hull);
     this.flashes.set(actor, .085);
   }
 
@@ -1144,7 +1157,7 @@ class FlightScene extends Phaser.Scene {
       if(s.sprite.visible) drawAirframe(ink,"striker",s.sprite.x,s.sprite.y,24,s.sprite.rotation,1,s.hp/2,time,this.flashes.has(s.sprite));
     }
     for(const s of this.stalkers){
-      const alpha=s.sprite.alpha;
+      const alpha=.45+.55*Math.max(0,Math.min(1,(s.sprite.displayWidth/36-.16)/.84));
       // Preserve the simulation's ascent scale and use it to unfold the airframe.
       const width=s.sprite.displayWidth;
       s.sprite.setAlpha(0);
@@ -1232,7 +1245,7 @@ class FlightScene extends Phaser.Scene {
     for (const [entry,b] of this.bastions) {
       if (roofs.some(o => o.entry === entry)) continue;
       this.actors = this.actors.filter(a => !b.guns.some(g => g.sprite === a));
-      for (const g of b.guns) g.sprite.destroy();
+      for (const g of b.guns) { this.invalidateTarget(g.sprite); g.sprite.destroy(); }
       this.bastions.delete(entry);
     }
     for (const roof of roofs) {
@@ -1302,6 +1315,7 @@ class FlightScene extends Phaser.Scene {
         s.hp = 8;
         s.cooldown = .4 + i*.35;
         s.ready = false;
+        this.invalidateTarget(s.sprite);
         this.flashes.delete(s.sprite);
         s.sprite.setTexture("raider").setVisible(false);
       });
@@ -1351,6 +1365,7 @@ class FlightScene extends Phaser.Scene {
       this.strikers.forEach((s,i) => {
         s.hp = 2;
         s.cooldown = 1.2 + i * .16;
+        this.invalidateTarget(s.sprite);
         this.flashes.delete(s.sprite);
         s.sprite.setTexture("raider").setPosition(180, -100).setVisible(true);
         s.sprite.setScale(24 / s.sprite.width);
@@ -1360,12 +1375,8 @@ class FlightScene extends Phaser.Scene {
     if (age < 0) return;
     for (const [i,s] of this.strikers.entries()) {
       if (!s.sprite.visible) continue;
-      if (age >= 6) { s.sprite.setVisible(false); continue; }
-      const k = i - 3, progress = age * 1.7;
-      const entry = Math.min(1, progress / 1.1), p = Math.max(0, progress - 1.1);
-      const exit = Math.max(0,(age-5.3)/.7);
-      const x = 180 + k*40 + 45*Math.sin(p*2.5+k*.8) + this.strikerMirror*exit*210;
-      const y = 95-Math.abs(k)*22-190*(1-entry)+p*30;
+      if (age >= 6) { s.sprite.setVisible(false); this.invalidateTarget(s.sprite); continue; }
+      const {x,y,entry,exit} = strikerPosition(age, i - 3, this.strikerMirror);
       s.sprite.setRotation(Phaser.Math.Clamp((x-s.sprite.x)*.055,-.55,.55)).setPosition(x,y);
       s.cooldown -= seconds;
       if (s.cooldown <= 0 && entry >= 1 && x > 0 && x < 360 && y > 0 && y < 380 && exit === 0) {
@@ -1607,10 +1618,12 @@ class FlightScene extends Phaser.Scene {
       this.beamStarted = -1;
       this.beamHit = false;
       this.salvo = 0;
-      this.frigate.setVisible(false);
-      this.carrier.setVisible(false);
-      this.target.setVisible(false);
-      for (const scout of this.scouts) scout.sprite.setVisible(false);
+      for (const actor of new Set([...this.actors, ...this.stalkers.map(s => s.sprite)])) {
+        if (actor === this.boss) continue;
+        actor.setVisible(false);
+        this.invalidateTarget(actor);
+      }
+      this.retreatOrigins.clear();
     }
     this.boss.setScale(300 / this.boss.width);
     this.bossAge += seconds;
