@@ -507,3 +507,13 @@ Merged `funkatron/project-template` (`390b47f`) into this repository's agent ins
 - [x] Every rule in the previous `AGENTS.md` is kept, either in the specifics block or under "Shmup project rules".
 - Intake answers from Edward: he is the only player (playtest build); the Lite 2 is the only test controller; WCAG 2.2 AA applies to the page UI with gameplay exempt; English now with more locales expected later; ESLint + Prettier to come in a separate PR.
 - Edward's standing preference, multiple-choice questions with the recommended option first, is in the Coordination section. It is also proposed for the template in funkatron/project-template#2, so the shared sections stay identical.
+
+## 2026-12-13 · Boss and Bastion durability
+
+A full-route headless run on `aa2180b` showed two balance problems. The Super Warden's 400 HP fell in about 20.5 s with cannon level 2 and missiles level 3, so each attack phase lasted about 7 s. No Bastion installation was destroyed. A targeted pass with the starting cannon destroyed 6 of 16 guns, but never both guns on one roof before it scrolled away. On Edward's instruction, the Super Warden now has 600 HP and each Bastion gun 4 HP (8 per installation, previously 14). Both values are named in `src/rules.ts`. The crack stages, phase thresholds, attack speed-up, boss meter and Bastion health bar already derive from them.
+
+- Implementation choice: the Bastion health bar now divides by the installation's total gun HP instead of a hardcoded 14.
+- [x] Explicit TypeScript check, project `tsc`, 30 Vitest tests (the new durability test fails at 400/7 and passes at 600/4), production build.
+- [x] Headless Chromium at 834 × 1112 with a virtual Lite 2. Boss practice with cannon 2 and missiles 3: defeated in 31.3 s. The middle phase began at 10.4 s and the final third at 21.2 s; cracks appeared at 450, 300 and 150 HP. No page errors. The Bastion pass with the starting cannon destroyed 5 installations and 13 of 16 guns.
+- [ ] iPad Safari with the Lite 2: whether the longer boss fight feels earned rather than spongy, and whether Bastion roofs now feel worth targeting.
+- Next question: does the final third need its own pacing change, now that it lasts about 10 s?
