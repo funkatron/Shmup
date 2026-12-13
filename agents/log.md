@@ -435,3 +435,11 @@ Owner-selected tuning: 90° total spread, 200ms attached ignition, +150% peak ex
 
 - [x] Source committed.
 - [ ] Build, TypeScript, automated tests, Copilot review and hardware playtest.
+
+
+## 2026-12-12 · Main cannon prototype
+
+Owner-selected continuous 6 volleys/s, 1200px/s, 5° total spread, 36px visual pulse, 170% muzzle flash. Existing four-level barrel/pod progression and one damage per hit retained. Single barrel fires straight. Multi-barrel spread is symmetric across sorted muzzle positions. Collision uses swept projectile head as before; visual tail does not independently damage enemies. Flash fades over 65ms. No release version change.
+
+- [x] Source committed.
+- [ ] Build, TypeScript, automated tests, Copilot review and iPad playtest.
