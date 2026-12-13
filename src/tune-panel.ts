@@ -1,0 +1,202 @@
+// The ?tune panel: sliders for enemy sizes, speeds and join passes, saved on this device.
+// Values apply when the flight restarts, so a change never resizes an enemy mid-flight.
+import type { EnemyKind, Joins } from "./encounters";
+import { passSeconds, valleyStart } from "./meridian";
+import {
+  defaultTuning,
+  enemyKinds,
+  joinKeys,
+  joinLimits,
+  readTuning,
+  tuningLimits,
+  tuningStorageKey,
+  tuningSummary,
+  valleyJoinKeys,
+  type Tuning,
+} from "./tuning";
+
+const strings = {
+  open: "Tune",
+  title: "Tune enemies",
+  intro: "Saved on this device. Changes apply when you restart the flight.",
+  sizes: "Enemy size (pixels wide)",
+  speeds: "Enemy speed (× designed speed)",
+  opening: "Opening: pass each type joins",
+  openingNote: "Passes are 10 seconds long and count from 0.",
+  valley: "Lower Valley: passes after the fly-in",
+  restart: "Restart with these values",
+  copy: "Copy values",
+  reset: "Reset to defaults",
+  close: "Close",
+  timeline: "Read the route timeline",
+  copied: "Copied. Paste it in chat.",
+  copyBlocked: "Copying was blocked. Select the text below and copy it.",
+  resetDone: "Defaults restored. Restart to fly them.",
+  storageBlocked: "This browser would not save the values. They last until you leave the page.",
+  kinds: {
+    scout: "Scout",
+    raider: "Raider",
+    striker: "Striker",
+    stalker: "Stalker",
+    carrier: "Carrier",
+    frigate: "Frigate",
+  } satisfies Record<EnemyKind, string>,
+  joins: {
+    raider: "Raider",
+    carrier: "Carrier",
+    frigate: "Frigate",
+    strikers: "Strikers",
+    fullScouts: "Full scout flights",
+    valleyStalkers: "Stalkers and roof guns",
+    valleyFull: "Full script and the Reaper",
+  } satisfies Record<keyof Joins, string>,
+};
+
+const passTime = new Intl.NumberFormat("en", { minimumIntegerDigits: 2 });
+const speedFormat = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Valley passes count from the fly-in, but the label shows route time so it matches the timeline.
+const passLabel = (pass: number, valley: boolean) => {
+  const seconds = (valley ? valleyStart : 0) + pass * passSeconds;
+  return `pass ${pass} (${Math.floor(seconds / 60)}:${passTime.format(seconds % 60)})`;
+};
+
+/** The saved tuning text, or null where storage is missing or refused. */
+export function savedTuning(): string | null {
+  try {
+    return localStorage.getItem(tuningStorageKey);
+  } catch {
+    // Storage is optional: private browsing and embedded views can refuse it.
+    return null;
+  }
+}
+
+function saveTuning(tuning: Tuning) {
+  try {
+    localStorage.setItem(tuningStorageKey, JSON.stringify(tuning));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type Slider = { group: "widths" | "speeds" | "joins"; key: string; input: HTMLInputElement; value: HTMLSpanElement };
+
+/** Adds the Tune button and its dialog. Call only when the page was opened with ?tune. */
+export function mountTunePanel(commit: string) {
+  let tuning = readTuning(savedTuning());
+  const sliders: Slider[] = [];
+  const dialog = document.createElement("dialog");
+  dialog.id = "tune";
+  dialog.setAttribute("aria-labelledby", "tune-title");
+  const heading = Object.assign(document.createElement("h2"), { id: "tune-title", textContent: strings.title });
+  const intro = Object.assign(document.createElement("p"), { textContent: strings.intro });
+  const status = Object.assign(document.createElement("p"), { className: "tune-status" });
+  status.setAttribute("role", "status");
+  const fallback = Object.assign(document.createElement("textarea"), { readOnly: true, rows: 6, hidden: true });
+  fallback.setAttribute("aria-label", strings.copy);
+
+  const describe = (slider: Slider, value: number) => {
+    if (slider.group === "widths") return String(value);
+    if (slider.group === "speeds") return `×${speedFormat.format(value)}`;
+    return passLabel(value, valleyJoinKeys.includes(slider.key as keyof Joins));
+  };
+  const show = (slider: Slider) => {
+    const value = tuning[slider.group][slider.key as never] as number;
+    slider.input.value = String(value);
+    // The slider announces its value text; the visible copy stays out of the accessibility tree
+    // so twenty values do not each become a live region.
+    slider.value.textContent = describe(slider, value);
+    slider.input.setAttribute("aria-valuetext", slider.value.textContent);
+  };
+  const fieldset = (legend: string, note?: string) => {
+    const set = document.createElement("fieldset");
+    set.append(Object.assign(document.createElement("legend"), { textContent: legend }));
+    if (note) set.append(Object.assign(document.createElement("p"), { textContent: note }));
+    return set;
+  };
+  const addSlider = (
+    set: HTMLFieldSetElement,
+    group: Slider["group"],
+    key: string,
+    label: string,
+    limits: { min: number; max: number; step: number },
+  ) => {
+    const id = `tune-${group}-${key}`;
+    const row = Object.assign(document.createElement("div"), { className: "tune-row" });
+    const name = Object.assign(document.createElement("label"), { htmlFor: id, textContent: label });
+    const input = Object.assign(document.createElement("input"), {
+      id,
+      type: "range",
+      min: String(limits.min),
+      max: String(limits.max),
+      step: String(limits.step),
+    });
+    const value = Object.assign(document.createElement("span"), { className: "tune-value" });
+    value.setAttribute("aria-hidden", "true");
+    const slider = { group, key, input, value };
+    input.addEventListener("input", () => {
+      tuning = readTuning(JSON.stringify({ ...tuning, [group]: { ...tuning[group], [key]: Number(input.value) } }));
+      show(slider);
+      fallback.hidden = true;
+      status.textContent = saveTuning(tuning) ? "" : strings.storageBlocked;
+    });
+    row.append(name, input, value);
+    set.append(row);
+    sliders.push(slider);
+    show(slider);
+  };
+
+  const sizes = fieldset(strings.sizes);
+  const speeds = fieldset(strings.speeds);
+  for (const kind of enemyKinds) {
+    addSlider(sizes, "widths", kind, strings.kinds[kind], tuningLimits.width);
+    addSlider(speeds, "speeds", kind, strings.kinds[kind], tuningLimits.speed);
+  }
+  const opening = fieldset(strings.opening, strings.openingNote);
+  const valley = fieldset(strings.valley);
+  for (const key of joinKeys) {
+    addSlider(valleyJoinKeys.includes(key) ? valley : opening, "joins", key, strings.joins[key], joinLimits(key));
+  }
+
+  const button = (text: string, onClick: () => void) => {
+    const element = Object.assign(document.createElement("button"), { type: "button", textContent: text });
+    element.addEventListener("click", onClick);
+    return element;
+  };
+  const actions = Object.assign(document.createElement("div"), { className: "tune-actions" });
+  actions.append(
+    button(strings.restart, () => location.reload()),
+    button(strings.copy, async () => {
+      const text = tuningSummary(tuning, commit);
+      try {
+        await navigator.clipboard.writeText(text);
+        fallback.hidden = true;
+        status.textContent = strings.copied;
+      } catch {
+        fallback.value = text;
+        fallback.hidden = false;
+        fallback.select();
+        status.textContent = strings.copyBlocked;
+      }
+    }),
+    button(strings.reset, () => {
+      tuning = readTuning(null);
+      sliders.forEach(show);
+      fallback.hidden = true;
+      status.textContent = saveTuning(defaultTuning) ? strings.resetDone : strings.storageBlocked;
+    }),
+    button(strings.close, () => dialog.close()),
+  );
+  const timeline = Object.assign(document.createElement("a"), {
+    href: "./timeline.html",
+    textContent: strings.timeline,
+  });
+  intro.append(" ", timeline);
+  dialog.append(heading, intro, sizes, speeds, opening, valley, actions, status, fallback);
+  document.body.append(dialog);
+
+  const open = button(strings.open, () => dialog.showModal());
+  open.id = "tune-open";
+  // After the existing buttons, so they keep their places.
+  document.querySelector("#controls-toggle")?.after(open);
+}

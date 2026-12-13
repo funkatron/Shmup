@@ -32,6 +32,22 @@
     #deck strong {display:block;font-size:18px;color:#89ffef}
     #deck button.active,#deck button:active {background:#25484b;border-color:#9affef}
     #deck #formation {color:#e1bfff}
+    #tune-open { float: right; width: 5em; min-height: 32px; font: inherit; background: #102128; color: #e1bfff; border: 1px solid #506970; }
+    #tune { max-width: min(30rem, 94vw); max-height: 88dvh; overflow: auto; padding: 12px 16px; background: #061119; color: #c4e8ec; border: 1px solid #65a99d; font: 14px/1.4 monospace; }
+    #tune::backdrop { background: #000a; }
+    #tune h2 { margin: 0 0 4px; font-size: 16px; color: #93fff2; }
+    #tune fieldset { margin: 10px 0 0; border: 1px solid #3c5960; }
+    #tune legend { color: #93fff2; }
+    #tune fieldset p { margin: 0; color: #a9c6cc; }
+    #tune .tune-row { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 8.5em; align-items: center; gap: 8px; }
+    #tune input[type=range] { height: 44px; margin: 0; accent-color: #79fff3; }
+    #tune .tune-value { text-align: end; }
+    #tune .tune-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    #tune .tune-actions button { min-height: 44px; padding: 0 12px; font: inherit; background: #102128; color: #c4e8ec; border: 1px solid #65a99d; }
+    #tune .tune-actions button:first-child { background: #25484b; border-color: #9affef; color: #ffffff; }
+    #tune button:focus-visible, #tune input:focus-visible, #tune-open:focus-visible { outline: 2px solid #ffe27a; outline-offset: 2px; }
+    #tune a { color: #c4afff; display: inline-block; min-height: 44px; line-height: 44px; }
+    #tune textarea { width: 100%; box-sizing: border-box; font: inherit; background: #0b1a20; color: #c4e8ec; }
     canvas { touch-action: none; display: block; }
   </style>
 </head>
