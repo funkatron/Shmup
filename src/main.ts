@@ -1,3 +1,4 @@
+import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import { activeObstacles, obstacleY, hitsObstacle, obstacleField, obstacleShift, valleyDescent, valleyHitPenalty, type Point } from "./valley";
 import { valleyCamera } from "./valley-camera";
@@ -136,6 +137,7 @@ class FlightScene extends Phaser.Scene {
   private simRemainder = 0;
   private cleared = false;
   private salvo = 0;
+  private enemyArtInk!: Phaser.GameObjects.Graphics;
   private stageInk!: Phaser.GameObjects.Graphics;
   private carrierTime = 0;
   private chipDrift = 0;
@@ -205,6 +207,7 @@ class FlightScene extends Phaser.Scene {
     this.cleared = false;
     this.salvo = 0;
     this.stageInk = this.add.graphics().setDepth(-0.5);
+    this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
     this.carrier = beam(this, 370, 180, "carrier");
     this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
@@ -568,6 +571,7 @@ class FlightScene extends Phaser.Scene {
     this.updateStalkers(seconds);
     this.updateBastions(seconds);
     this.updateReaper(seconds);
+    this.drawExpansionAirframes();
     this.updatePatrol(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
@@ -1058,6 +1062,29 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
+  private drawExpansionAirframes() {
+    const ink=this.enemyArtInk,time=this.time.now/1000;
+    ink.clear();
+    for(const s of this.strikers){
+      s.sprite.setAlpha(0);
+      if(s.sprite.visible) drawAirframe(ink,"striker",s.sprite.x,s.sprite.y,24,s.sprite.rotation,1,s.hp/2,time,this.flashes.has(s.sprite));
+    }
+    for(const s of this.stalkers){
+      const alpha=s.sprite.alpha;
+      // Preserve the simulation's ascent scale and use it to unfold the airframe.
+      const width=s.sprite.displayWidth;
+      s.sprite.setAlpha(0);
+      if(s.sprite.visible) drawAirframe(ink,"stalker",s.sprite.x,s.sprite.y,width,0,Math.max(0,Math.min(1,(width/36-.16)/.84)),s.hp/8,time,this.flashes.has(s.sprite),alpha);
+    }
+    const r=this.reaper;
+    r.setAlpha(0);
+    if(r.visible){
+      const deploy=this.reaperAttack===1?Math.min(1,this.reaperAttackAge/.75):this.reaperAttack===2?1:this.reaperAttack===3?Math.max(0,1-this.reaperAttackAge/1.25):0;
+      const angle=this.reaperAttack===2?this.reaperAim+(Math.min(1,this.reaperAttackAge/.5)-.5)*75*Math.PI/180:this.reaperAttack===1?this.reaperAim:undefined;
+      drawAirframe(ink,"reaper",r.x,r.y,80,0,deploy,this.reaperHp/50,time,this.flashes.has(r),1,angle);
+    }
+  }
+
   private updateReaper(seconds: number) {
     const elapsed = routeSeconds-this.untilBoss;
     if (!this.reaperSpawned && elapsed >= valleyStart+20 && this.untilBoss>3) {
@@ -1147,13 +1174,11 @@ class FlightScene extends Phaser.Scene {
       const x = roof.x + this.valleyShift, y = obstacleY(roof,elapsed)+roof.depth/2+15;
       const ink = this.stageInk;
       const alive = b.guns.some(g => g.hp > 0);
-      ink.fillStyle(alive?0x536367:0x292e30,1).fillRect(x-38,y-14,76,28);
-      ink.lineStyle(1,0x9aa7a4,1).strokeRect(x-38,y-14,76,28);
+      drawBastionBase(ink,x,y,alive);
       for (const [i,g] of b.guns.entries()) {
         const gx=x+(i===0?-23.56:23.56);
         g.sprite.setPosition(gx,y).setVisible(g.hp>0);
-        ink.fillStyle(g.hp>0?0x83908e:0x303538,1).fillCircle(gx,y,10);
-        if (g.hp<=0) continue;
+        if (g.hp<=0) {drawBastionTurret(ink,gx,y,g.angle,0,-1,0);continue;}
         if (y>15 && y<this.ship.y-25) {
           const aim=Math.atan2(this.ship.y-y,this.ship.x-gx);
           if (g.charge<0) {
@@ -1175,8 +1200,7 @@ class FlightScene extends Phaser.Scene {
             }
           }
         }
-        ink.lineStyle(6,0xa7b6b2,1).lineBetween(gx,y,gx+22*Math.cos(g.angle),y+22*Math.sin(g.angle));
-        if(g.charge>=0) ink.fillStyle(0xff9850,1).fillCircle(gx+22*Math.cos(g.angle),y+22*Math.sin(g.angle),4);
+        drawBastionTurret(ink,gx,y,g.angle,g.hp,g.charge,Math.max(0,1-(1.5-g.cooldown)/.12)*5*(g.charge<0?1:0));
       }
       ink.fillStyle(0x382d30,1).fillRect(x-38,y-19,76,3);
       ink.fillStyle(0xe5a269,1).fillRect(x-38,y-19,76*b.guns.reduce((sum,g)=>sum+g.hp,0)/14,3);
