@@ -68,6 +68,8 @@ If Safari cannot connect, check `curl http://127.0.0.1:4173/` on Raiden. If that
 
 [Agent log and design references](agents/log.md) · [Contributor instructions](AGENTS.md)
 
+Before opening a PR, run `npm run lint`, `npm run format:check` and `npm test`; CI runs the same checks. `npm run format` applies Prettier. To skip the one-time reformat in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
+
 ## Movement reference
 
 The [Musha Aleste flight study](docs/musha-aleste.md) breaks down Edward’s Stage 1 reference clip and explains how scroll landmarks, forward fire and drone formations affect the feel of a sweep.
