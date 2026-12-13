@@ -116,6 +116,10 @@ describe("tuned join passes", () => {
     expect(passRoster(valleyPass + 2, joins)).toEqual(fullRoster);
     expect(reaperTime(joins)).toBe(valleyStart + 2 * passSeconds);
   });
+
+  it("brings the Reaper with the full script even when the stalkers join later", () => {
+    expect(reaperTime({ ...defaultJoins, valleyStalkers: 4, valleyFull: 2 })).toBe(valleyStart + 2 * passSeconds);
+  });
 });
 
 describe("tuned widths", () => {

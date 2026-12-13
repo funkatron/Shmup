@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultTuning } from "./tuning";
 import { timelineMarkdown, timelineRows } from "./timeline";
 import { passSeconds, route, valleyStart } from "./meridian";
+import { valleyObstacles } from "./valley";
 
 const valleyPass = valleyStart / passSeconds;
 
@@ -33,6 +34,18 @@ describe("route timeline", () => {
     expect(rows[valleyPass + 2].enemies).toContain("stalkers");
     expect(rows[valleyPass + 2].enemies.some((enemy) => enemy.startsWith("roof guns"))).toBe(true);
     expect(rows[valleyPass + 3].notes).toContain("Reaper arrives");
+  });
+
+  it("counts a side tower in every pass it is on screen, not only the pass it enters", () => {
+    const rows = timelineRows(defaultTuning);
+    const tower = valleyObstacles.find(
+      (o) =>
+        o.kind === "tower" &&
+        o.x !== 180 &&
+        Math.floor(o.entry / passSeconds) !== Math.floor((o.entry + 5) / passSeconds),
+    )!;
+    const nextPass = Math.floor(tower.entry / passSeconds) + 1;
+    expect(rows[nextPass].enemies.some((enemy) => enemy.startsWith("roof guns"))).toBe(true);
   });
 
   it("shows the Warden patrol in place of the frigate on its passes", () => {

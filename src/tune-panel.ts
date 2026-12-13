@@ -70,6 +70,15 @@ export function savedTuning(): string | null {
   }
 }
 
+function clearTuning() {
+  try {
+    localStorage.removeItem(tuningStorageKey);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function saveTuning(tuning: Tuning) {
   try {
     localStorage.setItem(tuningStorageKey, JSON.stringify(tuning));
@@ -183,7 +192,7 @@ export function mountTunePanel(commit: string) {
       tuning = readTuning(null);
       sliders.forEach(show);
       fallback.hidden = true;
-      status.textContent = saveTuning(defaultTuning) ? strings.resetDone : strings.storageBlocked;
+      status.textContent = clearTuning() ? strings.resetDone : strings.storageBlocked;
     }),
     button(strings.close, () => dialog.close()),
   );

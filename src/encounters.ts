@@ -118,9 +118,9 @@ export function passRoster(pass: number, joins: Joins = defaultJoins): Roster {
   return fullRoster;
 }
 
-/** Route time when the Reaper arrives: the first full-density valley pass. */
+/** Route time when the Reaper arrives: the valley pass where the full script joins. */
 export function reaperTime(joins: Joins = defaultJoins) {
-  return valleyStart + valleyReturnLength(joins) * passSeconds;
+  return valleyStart + joins.valleyFull * passSeconds;
 }
 
 /**

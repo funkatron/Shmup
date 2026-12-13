@@ -3,7 +3,7 @@
 import { passRoster, reaperTime, scoutFlights } from "./encounters";
 import { passSeconds, route, valleyStart } from "./meridian";
 import type { Tuning } from "./tuning";
-import { valleyObstacles } from "./valley";
+import { obstacleExitY, obstacleY, valleyObstacles } from "./valley";
 
 const strings = {
   scouts: (set: "light" | "full", count: number) => `${set} scouts (${count})`,
@@ -41,9 +41,13 @@ export function timelineRows(tuning: Tuning): TimelineRow[] {
     else if (roster.frigate) enemies.push(strings.frigate);
     if (roster.strikers) enemies.push(strings.strikers);
     if (roster.stalkers && pass >= valleyPass) enemies.push(strings.stalkers);
-    // Roof guns mount on side towers, like the scene's updateBastions.
+    // Roof guns mount on side towers while they are on screen, like the scene's updateBastions.
     const towers = valleyObstacles.filter(
-      ({ kind, x, entry }) => kind === "tower" && x !== 180 && entry >= start && entry < start + passSeconds,
+      (obstacle) =>
+        obstacle.kind === "tower" &&
+        obstacle.x !== 180 &&
+        obstacle.entry < start + passSeconds &&
+        obstacleY(obstacle, start) < obstacleExitY,
     ).length;
     if (roster.bastions && towers > 0) enemies.push(strings.roofGuns(towers));
     if (pass === valleyPass) notes.push(strings.flyIn);
