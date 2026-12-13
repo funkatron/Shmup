@@ -462,3 +462,11 @@ Edward reported intermittent invisible frigates and abrupt disappearance. Source
 
 - [x] npm ci, explicit TypeScript check, 23 Vitest tests (including texture creation and mirrored retreat), production build.
 - [ ] Visual confirmation on deployed build and physical iPad Safari after authorized merge.
+
+### Broader enemy lifecycle audit (PR #11)
+
+- Raider snapshots its mirror state at spawn and retreats in the final 1.2 seconds of its existing seven-second pass.
+- Every Striker now reaches the selected offscreen edge before expiry rather than applying a fixed offset that left trailing ships visible.
+- Boss approach uses the existing three-second clearance interval to move surviving airframes offscreen; no new regular encounters or attacks during that interval.
+- Invalidate target references for terrain impacts, Bastion gun destruction/removal and recycled expansion airframes. Stalker procedural opacity now derives from ascent scale, independent of its intentionally transparent simulation sprite.
+- [x] TypeScript, 26 Vitest tests, production build. The new tests check Raider and Striker exits and boss-approach retreat. Pending integrated visual verification.

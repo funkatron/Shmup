@@ -28,3 +28,5 @@ Cannon 6 volleys/s, 1200 px/s, 5 degree spread, 36px bolts, 170% muzzle flash. M
 ## Frigate visibility and retreat
 
 The frigate retains its 10 HP and 12-second encounter. It enters from above, patrols, and retreats upward during the final 1.2 seconds, with its full hull beyond the top boundary before retirement. Damage flashes must use an existing same-size texture; missing texture fallbacks must retain the base hull.
+
+Raider: mirror orientation fixed for the duration of its seven-second pass; retreat above screen before reuse. Striker: entire squadron clears the selected edge before retirement. Surviving airframes leave continuously during the existing three-second boss approach, with regular encounters suspended. Intentional terrain impacts and destruction remain immediate; lock references are cleared at retirement.
