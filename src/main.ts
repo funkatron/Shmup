@@ -75,6 +75,9 @@ class FlightScene extends Phaser.Scene {
   private farBanks: Phaser.GameObjects.Image[] = [];
   private city?: City;
   private farScroll = 0;
+  private stalkers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number; ready: boolean }[] = [];
+  private stalkerAge = 0;
+  private stalkerWave = 0;
   private strikers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number }[] = [];
   private strikerAge = 0;
   private strikerMirror = 1;
@@ -201,6 +204,8 @@ class FlightScene extends Phaser.Scene {
     this.strikerAge = 0;
     this.strikerMirror = 1;
     this.strikers = Array.from({length: 7}, () => ({sprite: beam(this, 180, -100, 'raider').setVisible(false), hp: 0, cooldown: 0}));
+    this.stalkerAge = this.stalkerWave = 0;
+    this.stalkers = Array.from({length: 3}, () => ({sprite: beam(this,180,-100,'raider').setVisible(false),hp:0,cooldown:0,ready:false}));
     this.actors = [...this.strikers.map(s => s.sprite), this.boss, this.carrier, this.frigate, this.patrol, this.target, ...this.scouts.map(s => s.sprite)];
     this.ship = beam(this, 180, 360, "fighter");
     this.ship.setScale(this.ship.scaleX * 1.3);
@@ -545,6 +550,7 @@ class FlightScene extends Phaser.Scene {
       }
     }
     this.updateStrikers(seconds);
+    this.updateStalkers(seconds);
     this.updatePatrol(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
@@ -711,6 +717,7 @@ class FlightScene extends Phaser.Scene {
     if (actor === this.boss) return 150;
     if (actor === this.patrol) return 60;
     if (this.strikers.some(s => s.sprite === actor)) return 12;
+    if (this.stalkers.some(s => s.sprite === actor)) return 18;
     if (actor === this.carrier || actor === this.frigate) return 16;
     return actor === this.target ? 12.5 : 9;
   }
@@ -742,6 +749,18 @@ class FlightScene extends Phaser.Scene {
 
   private damageEnemy(actor: Phaser.GameObjects.Image, damage: number) {
     this.stats.hits++;
+    const stalker = this.stalkers.find(s => s.sprite === actor);
+    if (stalker) {
+      if (!stalker.ready) return;
+      stalker.hp = Math.max(0, stalker.hp - damage);
+      if (stalker.hp > 0) this.flashHull(actor, "raider");
+      else {
+        actor.setVisible(false);
+        this.addScore(250);
+        this.explode(actor.x, actor.y, "raider");
+      }
+      return;
+    }
     const striker = this.strikers.find(s => s.sprite === actor);
     if (striker) {
       striker.hp = Math.max(0, striker.hp - damage);
@@ -996,6 +1015,63 @@ class FlightScene extends Phaser.Scene {
         drone.contacts.add(actor);
         this.damageDrone(i);
         if (drone.hp === 0) break;
+      }
+    }
+  }
+
+  private updateStalkers(seconds: number) {
+    const elapsed = routeSeconds - this.untilBoss;
+    if (elapsed < valleyStart || this.untilBoss <= 3) {
+      for (const s of this.stalkers) {
+        s.sprite.setVisible(false);
+        s.ready = false;
+      }
+      this.actors = this.actors.filter(a => !this.stalkers.some(s => s.sprite === a));
+      this.stalkerAge = 0;
+      return;
+    }
+    const previous = this.stalkerAge;
+    this.stalkerAge += seconds;
+    if (previous === 0 || this.stalkerAge >= 12) {
+      this.stalkerAge = seconds;
+      this.stalkerWave++;
+      this.actors = this.actors.filter(a => !this.stalkers.some(s => s.sprite === a));
+      this.stalkers.forEach((s,i) => {
+        s.hp = 8;
+        s.cooldown = .4 + i*.35;
+        s.ready = false;
+        this.flashes.delete(s.sprite);
+        s.sprite.setTexture("raider").setVisible(false);
+      });
+    }
+    for (const [i,s] of this.stalkers.entries()) {
+      const age = this.stalkerAge - i*.5;
+      if (age < 0 || age >= 8 || s.hp <= 0) {
+        s.sprite.setVisible(false);
+        continue;
+      }
+      const z = Math.min(1,age/1.5)**2;
+      const side = (i+this.stalkerWave)%2 ? 1 : -1;
+      const p = Math.max(0,age-1.5);
+      const exit = Math.max(0,(age-7.35)/.65);
+      const x = 180+side*(15+85*z)+25*Math.sin(p*2)+side*exit*200;
+      const y = 70+i*25+55*z+12*Math.sin(p*3);
+      s.sprite.setVisible(true).setPosition(x,y).setScale(36/s.sprite.width*(.16+.84*z)).setAlpha(.45+.55*z);
+      this.stageInk.fillStyle(0x000000,.25).fillEllipse(x+side*(1-z)*25,y+25+z*30,36*(.16+.84*z),12*(.16+.84*z));
+      if (age < 1.5) continue;
+      if (!s.ready) {
+        s.ready = true;
+        this.actors.push(s.sprite);
+      }
+      s.cooldown -= seconds;
+      if (s.cooldown <= 0 && x > 0 && x < 360 && exit === 0) {
+        const aim = Math.atan2(this.ship.y-y,this.ship.x-x);
+        for (let j=-1;j<=1;j++) {
+          const a=aim+j*Math.PI/18;
+          this.enemyShots.push({sprite:beam(this,x,y+12,"incoming"),vx:220*Math.cos(a),vy:220*Math.sin(a)});
+        }
+        this.combatAudio.projectile("incoming");
+        s.cooldown=2;
       }
     }
   }
