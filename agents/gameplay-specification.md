@@ -10,7 +10,7 @@ Approved requirements recovered from design discussions; implementation status m
 - [ ] Per-class kills and full animated mission debrief.
 
 ## Preserve integrated combat
-Cannon 6 volleys/s, 1200 px/s, 5 degree spread, 36px bolts, 170% muzzle flash. Missiles 2/3/4/6 by level, 90 degree spread, 200ms ignition, 400px/s, 180 degrees/s turn, 1.2s trails, +150% ignition exhaust. Drone lasers 70% playfield length, one shot/s. Raider 6 HP, frigate 10, patrol 50, boss 400; Striker 2, Stalker 8, Bastion 14, Reaper 50. Preserve approved enemy art and attacks, 30% phosphor intensity, 800ms burn, 380ms persistence, 400s route and valley terrain.
+Cannon 6 volleys/s, 1200 px/s, 5 degree spread, 36px bolts, 170% muzzle flash. Missiles 2/3/4/6 by level, 90 degree spread, 200ms ignition, 400px/s, 180 degrees/s turn, 1.2s trails, +150% ignition exhaust. Drone lasers 70% playfield length, one shot/s. Raider 6 HP, frigate 10, patrol 50, boss 600; Striker 2, Stalker 8, Bastion 8 (two 4-HP guns), Reaper 50. Boss and Bastion values changed on Edward's instruction on 2026-12-13, from 400 and 14 (two 7-HP guns). Preserve approved enemy art and attacks, 30% phosphor intensity, 800ms burn, 380ms persistence, 400s route and valley terrain.
 
 ## Verification
 - [ ] Automated regression tests for targeting, timing, pickups and counters.

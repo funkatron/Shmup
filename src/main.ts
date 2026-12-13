@@ -14,11 +14,10 @@ import Phaser from "phaser";
 import { prepareTraces, beam } from "./beam";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
-import { cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
+import { bastionGunHp, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
-const wardenMaxHp = 400;
 const wardenStages = [
   { texture: "warden", cue: null },
   { texture: "warden-cracked", cue: "wingCrack" },
@@ -946,7 +945,7 @@ class FlightScene extends Phaser.Scene {
     } else if (actor === this.boss) {
       this.bossHp -= damage;
       if (this.bossHp > 0) {
-        const stage = Math.floor(4 * (1 - this.bossHp / wardenMaxHp));
+        const stage = Math.floor(4 * (1 - this.bossHp / superWardenMaxHp));
         const { texture, cue } = wardenStages[stage];
         if (this.boss.texture.key.replace(/-flash$/, "") !== texture) {
           this.boss.setTexture(texture);
@@ -1331,7 +1330,7 @@ class FlightScene extends Phaser.Scene {
         b = {guns: Array.from({length:2}, (_,i) => {
           const sprite = beam(this,0,-100,"raider").setAlpha(0);
           this.actors.push(sprite);
-          return {sprite,hp:7,angle:Math.PI/2,cooldown:.8+i*.35,charge:-1};
+          return {sprite,hp:bastionGunHp,angle:Math.PI/2,cooldown:.8+i*.35,charge:-1};
         })};
         this.bastions.set(roof.entry,b);
       }
@@ -1367,7 +1366,7 @@ class FlightScene extends Phaser.Scene {
         drawBastionTurret(ink,gx,y,g.angle,g.hp,g.charge,Math.max(0,1-(1.5-g.cooldown)/.12)*5*(g.charge<0?1:0));
       }
       ink.fillStyle(0x382d30,1).fillRect(x-38,y-19,76,3);
-      ink.fillStyle(0xe5a269,1).fillRect(x-38,y-19,76*b.guns.reduce((sum,g)=>sum+g.hp,0)/14,3);
+      ink.fillStyle(0xe5a269,1).fillRect(x-38,y-19,76*b.guns.reduce((sum,g)=>sum+g.hp,0)/(bastionGunHp*b.guns.length),3);
     }
   }
 
@@ -1688,7 +1687,7 @@ class FlightScene extends Phaser.Scene {
     if (!this.boss.visible) {
       this.combatAudio.cue("superGrowl");
       this.boss.setTexture("warden").setPosition(180, -100).setVisible(true);
-      this.bossHp = wardenMaxHp;
+      this.bossHp = superWardenMaxHp;
       this.bossAge = this.bossPhase = 0;
       this.nextFan = 2.8;
       this.warned = false;
@@ -1704,7 +1703,7 @@ class FlightScene extends Phaser.Scene {
     }
     this.boss.setScale(300 / this.boss.width);
     this.bossAge += seconds;
-    const fraction = Math.max(0, this.bossHp / wardenMaxHp);
+    const fraction = Math.max(0, this.bossHp / superWardenMaxHp);
     const boost = 2 - fraction;
     const phase = fraction > 2/3 ? 0 : fraction > 1/3 ? 1 : 2;
     this.bossPhase += seconds * 40 * boost;

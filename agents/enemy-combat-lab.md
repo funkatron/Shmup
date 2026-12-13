@@ -2,7 +2,9 @@
 
 ## Source audit (weapon overhaul baseline)
 
-| Enemy | Current durability in main.ts | Intended durability |
+Historical baseline from before the weapon overhaul, kept for context only. Do not tune from these values. Current durabilities are in [gameplay-specification.md](gameplay-specification.md) and `src/rules.ts`.
+
+| Enemy | Durability in main.ts at the time | Intended at the time |
 |---|---:|---:|
 | Raider | One damaging hit | 4 HP |
 | Missile frigate | One damaging hit | 6 HP |

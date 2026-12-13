@@ -97,6 +97,6 @@ The route lasts **6:40 before the Super Warden**. In the Lower Valley, the camer
 | 5:20–6:40 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. Ships break away for the final three seconds. |
 | 6:40 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. The last third brings ten-shot fans and faster volleys. |
 
-The rotating crown surrounds a 400-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
+The rotating crown surrounds a 600-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
 
 Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 50 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.

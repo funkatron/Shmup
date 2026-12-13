@@ -2,12 +2,14 @@ import { crownStart, routeSection, routeSeconds, valleyEnd, valleyStart } from "
 import { activeObstacles, hitsObstacle, obstacleY, valleyDescent, valleyObstacles } from "./valley";
 import { describe, expect, it } from "vitest";
 import {
+  bastionGunHp,
   cannonRestSteps,
   cityRouteTime,
   hullHalfWidth,
   loadoutComplete,
   nextChip,
   simSlices,
+  superWardenMaxHp,
   type ChipKind,
   type ChipLoadout,
 } from "./rules";
@@ -20,6 +22,13 @@ function apply(loadout: ChipLoadout, kind: ChipKind) {
   else if (kind === "missile") loadout.missileLevel += 1;
   else loadout.drones += 1;
 }
+
+describe("durability", () => {
+  it("gives the Super Warden 600 HP and each Bastion gun 4 HP", () => {
+    expect(superWardenMaxHp).toBe(600);
+    expect(bastionGunHp).toBe(4);
+  });
+});
 
 describe("nextChip", () => {
   it("skips a full cannon track and still offers a missile", () => {
