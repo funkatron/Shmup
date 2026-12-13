@@ -65,7 +65,8 @@ class FlightScene extends Phaser.Scene {
   private formation = 0;
   private orbit = 0;
   private formationHeld = false;
-  private beamCooldown = 0;
+  private beamCooldown = new Map<Phaser.GameObjects.Image, number>();
+  private droneBeams: { drone: Phaser.GameObjects.Image; ink: Phaser.GameObjects.Graphics; x: number; y: number; dx: number; dy: number; distance: number; hits: Set<Phaser.GameObjects.Image> }[] = [];
   private dropIndex = 0;
   private status = document.getElementById("controller")!;
 
@@ -188,7 +189,9 @@ class FlightScene extends Phaser.Scene {
     this.formation = this.orbit = 0;
     this.formationHeld = false;
     this.dropIndex = 0;
-    this.beamCooldown = this.fireCooldown = this.cannonVolley = 0;
+    this.beamCooldown.clear();
+    this.droneBeams = [];
+    this.fireCooldown = this.cannonVolley = 0;
 
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
     this.positionPods();
@@ -470,18 +473,20 @@ class FlightScene extends Phaser.Scene {
     } else {
       this.fireCooldown = this.cannonVolley = 0;
     }
-    this.beamCooldown = Math.max(0, this.beamCooldown - seconds);
-    if (this.drones.length && this.beamCooldown <= 0) {
-      let fired = 0;
-      for (const drone of this.drones) {
-        const target = this.droneLocks.get(drone);
-        if (target?.visible && this.fireBeam(drone, target, terrain.firstContact)) fired++;
+    this.updateDroneBeams(seconds, terrain.firstContact);
+    let fired = 0;
+    for (const drone of this.drones) {
+      const cooldown = Math.max(0, (this.beamCooldown.get(drone) ?? 0) - seconds);
+      this.beamCooldown.set(drone, cooldown);
+      const target = this.droneLocks.get(drone);
+      if (cooldown <= 0.000001 && target?.visible && this.fireBeam(drone, target)) {
+        this.beamCooldown.set(drone, 1);
+        fired++;
       }
-      if (fired) {
-        this.stats.fired += fired;
-        this.combatAudio.projectile("beam");
-        this.beamCooldown = 0.32;
-      }
+    }
+    if (fired) {
+      this.stats.fired += fired;
+      this.combatAudio.projectile("beam");
     }
     const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
     let x = held(15) - held(14);
@@ -710,28 +715,72 @@ class FlightScene extends Phaser.Scene {
     this.flashes.set(actor, .085);
   }
 
-  private fireBeam(drone: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image, contact: TerrainContact) {
+  private fireBeam(drone: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image) {
     const dx = target.x - drone.x, dy = target.y - drone.y;
-    const defensive = formations[this.formation] === "Defensive";
-    const incoming = defensive ? this.enemyShots.findIndex(shot => shot.sprite === target) : -1;
-    if (defensive && incoming < 0) return false;
-    const hit = defensive ? undefined : this.firstHit(drone.x, drone.y, dx, dy);
-    const wall = contact(drone, target, 0, 0, true);
-    const blocked = wall !== undefined && wall <= (hit?.fraction ?? 1);
-    const end = blocked ? wall : hit?.fraction ?? 1;
-    const trace = this.add.graphics();
-    for (const [width, color, alpha] of [[3, 0xbd75ff, 0.25], [1, 0xefceff, 1]]) {
-      trace.lineStyle(width, color, alpha);
-      trace.lineBetween(drone.x, drone.y, drone.x + dx * end, drone.y + dy * end);
-    }
-    this.tweens.add({ targets: trace, alpha: 0, duration: 110, onComplete: () => trace.destroy() });
-    if (blocked) this.terrainImpact(drone, target, wall);
-    else if (incoming >= 0) {
-      this.enemyShots.splice(incoming, 1);
-      target.destroy();
-      this.stats.hits++;
-    } else if (hit) this.damageEnemy(hit.actor, 1);
+    const length = Math.hypot(dx, dy);
+    if (!length) return false;
+    this.droneBeams.push({
+      drone, ink: this.add.graphics().setDepth(0.4),
+      x: drone.x, y: drone.y, dx: dx / length, dy: dy / length,
+      distance: 0, hits: new Set(),
+    });
     return true;
+  }
+
+  private updateDroneBeams(seconds: number, contact: TerrainContact) {
+    const length = 480 * 0.7, speed = 480 * 2;
+    for (let i = this.droneBeams.length - 1; i >= 0; i--) {
+      const shot = this.droneBeams[i];
+      // Track lateral drone motion, but retain the launch heading and forward travel.
+      if (shot.drone.active) {
+        const lateral = (shot.drone.x - shot.x) * -shot.dy + (shot.drone.y - shot.y) * shot.dx;
+        shot.x -= shot.dy * lateral;
+        shot.y += shot.dx * lateral;
+      }
+      const previous = shot.distance;
+      shot.distance += speed * seconds;
+      const point = (d: number) => ({ x: shot.x + shot.dx * d, y: shot.y + shot.dy * d });
+      const tail = point(Math.max(0, shot.distance - length));
+      const head = point(shot.distance);
+      const sweptTail = point(Math.max(0, previous - length));
+      const wall = contact(sweptTail, head, 0, 0, true);
+      const end = wall === undefined ? head : {
+        x: sweptTail.x + (head.x - sweptTail.x) * wall,
+        y: sweptTail.y + (head.y - sweptTail.y) * wall,
+      };
+      const dx = end.x - sweptTail.x, dy = end.y - sweptTail.y;
+      for (const actor of this.actors) {
+        if (!actor.visible || shot.hits.has(actor)) continue;
+        if (segmentBoxEntry(actor.x - sweptTail.x, actor.y - sweptTail.y, dx, dy,
+          this.halfWidth(actor) + 2, (actor === this.boss ? 12 * superScale : 12) + 2) !== undefined) {
+          shot.hits.add(actor);
+          this.damageEnemy(actor, 1);
+        }
+      }
+      for (let j = this.enemyShots.length - 1; j >= 0; j--) {
+        const sprite = this.enemyShots[j].sprite;
+        if (segmentBoxEntry(sprite.x - sweptTail.x, sprite.y - sweptTail.y, dx, dy, 5, 5) !== undefined) {
+          this.enemyShots.splice(j, 1);
+          sprite.destroy();
+          this.stats.hits++;
+        }
+      }
+      shot.ink.clear();
+      if (wall !== undefined) {
+        this.terrainImpact(sweptTail, head, wall);
+      } else {
+        for (const [width, color, alpha] of [[12, 0x197bff, 0.18], [7, 0x197bff, 0.65], [4, 0x5bdcff, 1], [1.5, 0xefffff, 1]]) {
+          shot.ink.lineStyle(width, color, alpha);
+          shot.ink.lineBetween(tail.x, tail.y, head.x, head.y);
+        }
+      }
+      if (wall !== undefined || shot.distance > length + 1200 ||
+          (tail.x < -20 && head.x < -20 || tail.x > 380 && head.x > 380 ||
+           tail.y < -20 && head.y < -20 || tail.y > 500 && head.y > 500)) {
+        shot.ink.destroy();
+        this.droneBeams.splice(i, 1);
+      }
+    }
   }
 
   private deployDrone() {
@@ -748,6 +797,7 @@ class FlightScene extends Phaser.Scene {
     }
     this.drones.splice(index, 1);
     this.droneLocks.delete(drone);
+    this.beamCooldown.delete(drone);
     drone.destroy();
     if (this.reserves > 0) {
       this.reserves--;
