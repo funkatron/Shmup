@@ -17,8 +17,29 @@ jobs:
       - run: npm ci
       - run: npm exec -- tsc --noEmit --skipLibCheck --target es2022 --module esnext --moduleResolution bundler src/main.ts
       - run: npm test
-      - run: npm run build
+      - run: npm run build -- --base=./
       - uses: actions/upload-artifact@v4
         with:
           name: surrender-preview
           path: dist
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
