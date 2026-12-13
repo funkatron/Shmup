@@ -70,6 +70,10 @@ If Safari cannot connect, check `curl http://127.0.0.1:4173/` on Raiden. If that
 
 Before opening a PR, run `npm run lint`, `npm run format:check` and `npm test`; CI runs the same checks. `npm run format` applies Prettier. To skip the one-time reformat in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 
+## Render sharpness
+
+The playfield keeps 360 × 480 game coordinates, but the canvas is drawn at a whole multiple of that size to match the screen's device pixels, up to ×4 (1440 × 1920 on an iPad in portrait). The build line in the header shows the multiple, for example `render ×4`. Add `?res=1`, `?res=2`, `?res=3` or `?res=4` to compare sharpness and smoothness on the device; `?res=1` is the old rendering.
+
 ## Tune enemies and read the route
 
 Open the flight with `?tune` (for example `https://funkatron.github.io/Shmup/?tune`) to get a **Tune** button in the header. Its sliders set each enemy's size, its speed (a multiple of its designed speed) and the pass on which each type joins, in the opening and after the valley fly-in. Values are saved on that device and apply when you choose **Restart with these values**. **Copy values** copies a short text block listing what changed and the build, ready to paste in chat; **Reset to defaults** clears it. Without `?tune` the game always flies the defaults.

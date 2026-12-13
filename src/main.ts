@@ -47,6 +47,7 @@ import {
 } from "./encounters";
 import { defaultTuning, readTuning } from "./tuning";
 import { mountTunePanel, savedTuning } from "./tune-panel";
+import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -251,6 +252,8 @@ class FlightScene extends Phaser.Scene {
   private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
 
   create() {
+    // The canvas is a whole multiple of the playfield; zoom so game coordinates stay 360 × 480.
+    this.cameras.main.setZoom(this.scale.width / playfieldWidth).centerOn(playfieldWidth / 2, playfieldHeight / 2);
     this.bindPointer();
     prepareTraces(this);
     const parallax = new URLSearchParams(location.search).get("parallax") !== "off";
@@ -417,9 +420,10 @@ class FlightScene extends Phaser.Scene {
       link.target = "_self";
     }
     const { version, commit, builtAt } = __FLIGHT_BUILD__;
-    document.getElementById("build")!.textContent = [`v${version}  ·  ${commit}  ·  ${flightSpeed} px/s`, builtAt].join(
-      "\n",
-    );
+    document.getElementById("build")!.textContent = [
+      `v${version}  ·  ${commit}  ·  ${flightSpeed} px/s  ·  render ×${this.scale.width / playfieldWidth}`,
+      builtAt,
+    ].join("\n");
   }
 
   update(_time: number, delta: number) {
@@ -2555,11 +2559,19 @@ class FlightScene extends Phaser.Scene {
 }
 
 if (tuneMode) mountTunePanel(__FLIGHT_BUILD__.commit);
+const flightBox = document.querySelector("#flight")!.getBoundingClientRect();
+// Chosen once at load; rotating the iPad rescales the canvas with CSS like before.
+const canvasScale = renderScale({
+  cssWidth: flightBox.width,
+  cssHeight: flightBox.height,
+  devicePixelRatio: window.devicePixelRatio,
+  override: new URLSearchParams(location.search).get("res"),
+});
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: "flight",
-  width: 360,
-  height: 480,
+  width: playfieldWidth * canvasScale,
+  height: playfieldHeight * canvasScale,
   backgroundColor: "#000000",
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: FlightScene,
