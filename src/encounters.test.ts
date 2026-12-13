@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enemyWidths, fullRoster, hitHalfWidth, passRoster, reaperTime, scoutFlights } from "./encounters";
+import { enemyWidths, fullRoster, hitHalfHeight, hitHalfWidth, passRoster, reaperTime, scoutFlights } from "./encounters";
 import { passSeconds, valleyStart } from "./meridian";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
@@ -65,5 +65,12 @@ describe("enemy sizes", () => {
     expect(hitHalfWidth("raider")).toBeCloseTo(12.5 * 48 / 34);
     expect(hitHalfWidth("frigate")).toBeCloseTo(24);
     expect(hitHalfWidth("striker")).toBeCloseTo(12);
+  });
+
+  it("grows each hit area's height by the same factor as its width", () => {
+    expect(hitHalfHeight("scout")).toBeCloseTo(12);
+    expect(hitHalfHeight("striker")).toBeCloseTo(12);
+    expect(hitHalfHeight("raider")).toBeCloseTo(12 * 48 / 34);
+    expect(hitHalfHeight("frigate")).toBeCloseTo(18);
   });
 });

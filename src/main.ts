@@ -17,7 +17,7 @@ import { CombatAudio, fragments, type Hull } from "./impact";
 import { bastionGunHp, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
 import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
-import { enemyWidths, fullRoster, hitHalfWidth, passRoster, reaperTime, scoutFlights, type Roster, type ScoutSet } from "./encounters";
+import { enemyWidths, fullRoster, hitHalfHeight, hitHalfWidth, passRoster, reaperTime, scoutFlights, type EnemyKind, type Roster, type ScoutSet } from "./encounters";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -849,15 +849,25 @@ class FlightScene extends Phaser.Scene {
     return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds));
   }
 
+  /** The size class of an ordinary enemy. Bastion guns use the scout's hit area. */
+  private enemyKind(actor: Phaser.GameObjects.Image): EnemyKind {
+    if (this.strikers.some(s => s.sprite === actor)) return "striker";
+    if (this.stalkers.some(s => s.sprite === actor)) return "stalker";
+    if (actor === this.carrier) return "carrier";
+    if (actor === this.frigate) return "frigate";
+    return actor === this.target ? "raider" : "scout";
+  }
+
   private halfWidth(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return 150;
     if (actor === this.patrol) return 60;
     if (actor === this.reaper) return 40;
-    if (this.strikers.some(s => s.sprite === actor)) return hitHalfWidth("striker");
-    if (this.stalkers.some(s => s.sprite === actor)) return hitHalfWidth("stalker");
-    if (actor === this.carrier) return hitHalfWidth("carrier");
-    if (actor === this.frigate) return hitHalfWidth("frigate");
-    return actor === this.target ? hitHalfWidth("raider") : hitHalfWidth("scout");
+    return hitHalfWidth(this.enemyKind(actor));
+  }
+
+  private halfHeight(actor: Phaser.GameObjects.Image) {
+    if (actor === this.boss || actor === this.patrol || actor === this.reaper) return actor.displayHeight / 2;
+    return hitHalfHeight(this.enemyKind(actor));
   }
 
   private terrainImpact(from: Point, to: Point, fraction: number) {
@@ -880,7 +890,7 @@ class FlightScene extends Phaser.Scene {
     for (const actor of this.actors) {
       if (!actor.visible) continue;
       const fraction = segmentBoxEntry(actor.x - x, actor.y - y, dx, dy,
-        this.halfWidth(actor), actor === this.boss ? this.boss.displayHeight / 2 : actor === this.patrol ? this.patrol.displayHeight / 2 : actor === this.reaper ? this.reaper.displayHeight / 2 : 12);
+        this.halfWidth(actor), this.halfHeight(actor));
       if (fraction !== undefined && (!nearest || fraction < nearest.fraction)) nearest = { actor, fraction };
     }
     return nearest;
@@ -1105,7 +1115,7 @@ class FlightScene extends Phaser.Scene {
       for (const actor of this.actors) {
         if (!actor.visible || shot.hits.has(actor)) continue;
         if (segmentBoxEntry(actor.x - sweptTail.x, actor.y - sweptTail.y, dx, dy,
-          this.halfWidth(actor) + 2, (actor === this.boss ? this.boss.displayHeight / 2 : actor === this.patrol ? this.patrol.displayHeight / 2 : actor === this.reaper ? this.reaper.displayHeight / 2 : 12) + 2) !== undefined) {
+          this.halfWidth(actor) + 2, this.halfHeight(actor) + 2) !== undefined) {
           if (shot.hits.size === 0) this.stats.beams.hits++;
           shot.hits.add(actor);
           this.damageEnemy(actor, 1);

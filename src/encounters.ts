@@ -86,17 +86,25 @@ export const enemyWidths = {
 
 export type EnemyKind = keyof typeof enemyWidths;
 
-// Each hull keeps the hit-radius-to-width ratio it had before the 2026-12-13 resize.
-const hitRatios: Record<EnemyKind, number> = {
-  scout: 9 / 24,
-  raider: 12.5 / 34,
-  striker: 12 / 24,
-  stalker: 18 / 36,
-  carrier: 16 / 40,
-  frigate: 16 / 40,
+// Sizes before the 2026-12-13 resize. Hit areas grow by the same factor as the drawn width,
+// so each hull keeps its approved proportions. Every enemy's hit area was 24 pixels tall.
+const approved: Record<EnemyKind, { width: number; hitHalfWidth: number }> = {
+  scout: { width: 24, hitHalfWidth: 9 },
+  raider: { width: 34, hitHalfWidth: 12.5 },
+  striker: { width: 24, hitHalfWidth: 12 },
+  stalker: { width: 36, hitHalfWidth: 18 },
+  carrier: { width: 40, hitHalfWidth: 16 },
+  frigate: { width: 40, hitHalfWidth: 16 },
 };
+const approvedHitHalfHeight = 12;
+const growth = (kind: EnemyKind) => enemyWidths[kind] / approved[kind].width;
 
 /** Half-width of an enemy's hit area, in playfield pixels. */
 export function hitHalfWidth(kind: EnemyKind) {
-  return enemyWidths[kind] * hitRatios[kind];
+  return approved[kind].hitHalfWidth * growth(kind);
+}
+
+/** Half-height of an enemy's hit area, in playfield pixels. */
+export function hitHalfHeight(kind: EnemyKind) {
+  return approvedHitHalfHeight * growth(kind);
 }
