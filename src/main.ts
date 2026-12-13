@@ -430,7 +430,6 @@ class FlightScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     if (this.cleared) return;
-    this.measureFrame();
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
     const connected = Boolean(pad);
@@ -457,6 +456,8 @@ class FlightScene extends Phaser.Scene {
           : "Hold to fire · Drag to steer";
     if (message !== this.status.textContent) this.status.textContent = message;
     if (this.paused) return;
+    // Paused frames are not flight time, so they stay out of the meter.
+    this.measureFrame();
 
     const stepped = simSlices(delta, this.simRemainder);
     this.simRemainder = stepped.remainderMs;

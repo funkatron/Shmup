@@ -35,7 +35,8 @@ export class FrameMeter {
     if (this.elapsedMs < 1000) return;
     const sample = { routeSecond: Math.floor(this.worstAt), frames: this.frames, worstMs: Math.round(this.worstMs) };
     this.lastSecond = sample;
-    if (sample.worstMs >= slowFrameMs) this.remember(sample);
+    // Classify on the exact time; the sample keeps a rounded value for display.
+    if (this.worstMs >= slowFrameMs) this.remember(sample);
     this.elapsedMs = this.frames = this.worstMs = 0;
   }
 

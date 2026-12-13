@@ -21,6 +21,13 @@ describe("frame meter", () => {
     expect(meter.slowMoments()).toEqual([expect.objectContaining({ routeSecond: 171, worstMs: slowFrameMs + 10 })]);
   });
 
+  it("does not count a frame just under the threshold as slow, even when it rounds up to it", () => {
+    const meter = new FrameMeter();
+    feed(meter, [slowFrameMs - 0.4, ...Array(60).fill(1000 / 60)], 12);
+    expect(meter.lastSecond?.worstMs).toBe(slowFrameMs);
+    expect(meter.slowMoments()).toEqual([]);
+  });
+
   it("does not remember smooth seconds", () => {
     const meter = new FrameMeter();
     feed(meter, Array(130).fill(1000 / 60), 10);
