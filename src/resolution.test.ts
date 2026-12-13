@@ -24,5 +24,7 @@ describe("render scale", () => {
     expect(renderScale({ cssWidth: 834, cssHeight: 940, devicePixelRatio: 2, override: "1" })).toBe(1);
     expect(renderScale({ cssWidth: 834, cssHeight: 940, devicePixelRatio: 2, override: "9" })).toBe(maxRenderScale);
     expect(renderScale({ cssWidth: 834, cssHeight: 940, devicePixelRatio: 2, override: "sharp" })).toBe(4);
+    expect(renderScale({ cssWidth: 834, cssHeight: 940, devicePixelRatio: 2, override: "2oops" })).toBe(4);
+    expect(renderScale({ cssWidth: 834, cssHeight: 940, devicePixelRatio: 2, override: "2.5" })).toBe(4);
   });
 });

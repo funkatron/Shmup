@@ -20,8 +20,8 @@ const clampScale = (scale: number) => Math.min(maxRenderScale, Math.max(1, scale
 
 /** Canvas pixels per playfield pixel: enough to cover the device pixels the playfield fills. */
 export function renderScale({ cssWidth, cssHeight, devicePixelRatio, override }: Display) {
-  const requested = Number.parseInt(override ?? "", 10);
-  if (Number.isFinite(requested)) return clampScale(requested);
+  // Only a whole number counts; anything else falls back to the device's own scale.
+  if (override && /^\d+$/.test(override)) return clampScale(Number(override));
   const ratio = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
   const cssScale = Math.min(cssWidth / playfieldWidth, cssHeight / playfieldHeight);
   if (!(cssScale > 0)) return 1;
