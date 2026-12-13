@@ -628,6 +628,6 @@ Edward flew build `0d24b09` on iPad Safari with the Lite 2 using `?tune`, at ren
 
 The Lower Valley no longer appears in the list. The worst dips now come in the dense late passes, each with the full script plus stalkers and a missile curtain. Edward chose to leave frame rate alone for now. The next unresolved question is whether to profile those passes or to try render ×3.
 
-- [x] `npm test` (97 tests; the size tests now assert the new widths, and one new test pins the adopted sizes and striker speed), lint, format check, TypeScript check, build.
+- [x] `npm test` (98 tests; the size tests now assert the new widths, and new tests pin the adopted sizes and the striker speed that play, Reset and Copy values use), lint, format check, TypeScript check, build.
 - [x] Simulated (headless Chromium, 834 × 1112, ×1): the 70-second opening and 40 seconds of the valley drew the raider at 60 and the frigate at 72; `?tune` sliders showed 60, 56, 72 and ×1.35; no page or console errors.
 - [ ] iPad: do the larger hulls and faster strikers feel right without the tune panel?

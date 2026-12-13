@@ -3,6 +3,14 @@ import { defaultJoins, enemyWidths } from "./encounters";
 import { defaultTuning, readTuning, tuningLimits, tuningSummary } from "./tuning";
 
 describe("reading saved tuning", () => {
+  it("starts from the adopted striker speed, so play and Reset use ×1.35", () => {
+    expect(defaultTuning.speeds.striker).toBe(1.35);
+    expect(readTuning(null).speeds.striker).toBe(1.35);
+    expect(tuningSummary(defaultTuning, "abc1234")).toContain("Changed: none");
+    const slower = { ...defaultTuning, speeds: { ...defaultTuning.speeds, striker: 1 } };
+    expect(tuningSummary(slower, "abc1234")).toContain("striker speed ×1 (default ×1.35)");
+  });
+
   it("falls back to the defaults when nothing is saved or the text is not JSON", () => {
     expect(readTuning(null)).toEqual(defaultTuning);
     expect(readTuning("not json")).toEqual(defaultTuning);
