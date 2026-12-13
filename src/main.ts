@@ -9,7 +9,7 @@ import Phaser from "phaser";
 import { prepareTraces, beam } from "./beam";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
-import { cannonRestSteps, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
+import { cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -23,7 +23,7 @@ const wardenStages = [
 ] as const;
 const flightSpeed = 210; // Logical pixels per second.
 
-const lessons = ["Steer · left stick or drag", "Hold B · four cannon volleys", "Hold Y · homing missiles", "Tap X · cycle drone formations"];
+const lessons = ["Steer · left stick or drag", "Hold B · continuous cannon fire", "Hold Y · homing missiles", "Tap X · cycle drone formations"];
 const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread"] as const;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
@@ -114,7 +114,7 @@ class FlightScene extends Phaser.Scene {
   private combatAudio = new CombatAudio();
   private enemyShots: { sprite: Phaser.GameObjects.Image; vx: number; vy: number }[] = [];
   private fireCooldown = 0;
-  private cannonVolley = 0;
+  private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
 
   create() {
     this.bindPointer();
@@ -177,6 +177,7 @@ class FlightScene extends Phaser.Scene {
     this.ship = beam(this, 180, 360, "fighter");
     this.ship.setScale(this.ship.scaleX * 1.3);
     this.missiles.clear();
+    this.cannonInk.clear();
     this.lockColors.clear();
     this.flashes.clear();
     this.patrolHp = 0;
@@ -193,7 +194,7 @@ class FlightScene extends Phaser.Scene {
     this.dropIndex = 0;
     this.beamCooldown.clear();
     this.droneBeams = [];
-    this.fireCooldown = this.cannonVolley = 0;
+    this.fireCooldown = 0;
 
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
     this.positionPods();
@@ -437,7 +438,7 @@ class FlightScene extends Phaser.Scene {
         }
         
       }
-      const speed = missile ? 400 * (0.25 + 0.75 * Math.min(1, (missile.age - missileIgnitionSeconds) / 0.18)) : 420;
+      const speed = missile ? 400 * (0.25 + 0.75 * Math.min(1, (missile.age - missileIgnitionSeconds) / 0.18)) : 1200;
       const travel = speed * seconds;
       shot.x += Math.sin(shot.rotation) * travel;
       shot.y -= Math.cos(shot.rotation) * travel;
@@ -452,6 +453,14 @@ class FlightScene extends Phaser.Scene {
           missile.trail.lineBetween(a.x, a.y, b.x, b.y);
         }
       }
+      const ink = this.cannonInk.get(shot);
+      if (ink) {
+        ink.clear();
+        for (const [width, color, alpha] of [[8, 0x5cff91, 0.13], [4, 0x38d978, 1], [1.5, 0xe5ffdf, 1]]) {
+          ink.lineStyle(width, color, alpha);
+          ink.lineBetween(shot.x, shot.y, shot.x - Math.sin(shot.rotation) * 36, shot.y + Math.cos(shot.rotation) * 36);
+        }
+      }
       const hit = this.firstHit(previousX, previousY, shot.x - previousX, shot.y - previousY);
       const wall = terrain.firstContact({ x: previousX, y: previousY }, shot, 2);
       const blocked = wall !== undefined && wall <= (hit?.fraction ?? 1);
@@ -460,6 +469,8 @@ class FlightScene extends Phaser.Scene {
       if (blocked || hit || shot.y < -5 || shot.x < -12 || shot.x > 372 || (missile && missile.age > 2 / missileSpeedScale)) {
         missile?.trail.destroy();
         missile?.exhaust.destroy();
+        ink?.destroy();
+        this.cannonInk.delete(shot);
         this.missiles.delete(shot);
         shot.destroy();
         this.shots.splice(i, 1);
@@ -478,7 +489,7 @@ class FlightScene extends Phaser.Scene {
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
     const cannonHeld = Boolean(this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.chip.visible)) || this.pointer || this.touchFiring("cannon-trigger") || pad?.buttons[0]?.pressed);
     if (cannonHeld) {
-      if (this.cannonVolley || this.fireCooldown > 0) this.fireCooldown -= seconds;
+      if (this.fireCooldown > 0) this.fireCooldown -= seconds;
     } else {
       this.fireCooldown = this.cannonVolley = 0;
     }
@@ -545,17 +556,26 @@ class FlightScene extends Phaser.Scene {
 
     const previousShots = this.shots.length;
     if (cannonHeld && this.fireCooldown <= 0.000001) {
-      const barrels = this.cannonLevel === maxWeaponLevel ? [-4, 4] : [0];
-      for (const offset of barrels) {
-        this.shots.push(beam(this, this.ship.x + offset, this.ship.y - 15, "bolt").setDepth(-1));
-      }
-      this.combatAudio.projectile("bolt");
+      const barrels = (this.cannonLevel === maxWeaponLevel ? [-4, 4] : [0])
+        .map(offset => ({ x: this.ship.x + offset, y: this.ship.y - 15 }));
       for (const pod of this.pods) {
-        if (pod.visible) this.shots.push(beam(this, pod.x, pod.y - 9, "bolt").setDepth(-1));
+        if (pod.visible) barrels.push({ x: pod.x, y: pod.y - 9 });
       }
-      const step = this.cannonLevel === maxWeaponLevel ? 0.09 : 0.12;
-      this.cannonVolley = (this.cannonVolley + 1) % 4;
-      this.fireCooldown += step * cannonRestSteps(this.cannonVolley);
+      barrels.sort((a, b) => a.x - b.x);
+      barrels.forEach(({ x, y }, i) => {
+        const angle = barrels.length === 1 ? 0 : (i / (barrels.length - 1) - 0.5) * 5 * Math.PI / 180;
+        const shot = beam(this, x, y, "bolt").setRotation(angle).setVisible(false);
+        this.shots.push(shot);
+        this.cannonInk.set(shot, this.add.graphics().setDepth(-1));
+        const flash = this.add.graphics().setDepth(1);
+        flash.fillStyle(0x9bffb4, 0.65);
+        flash.fillCircle(x, y, 8 * 1.7);
+        flash.fillStyle(0xe5ffdf, 1);
+        flash.fillCircle(x, y, 3 * 1.7);
+        this.tweens.add({ targets: flash, alpha: 0, duration: 65, onComplete: () => flash.destroy() });
+      });
+      this.combatAudio.projectile("bolt");
+      this.fireCooldown += 1 / 6;
     }
     if ((this.demo && this.lesson === 2 || this.pointer || this.touchFiring("missile-trigger") || pad?.buttons[2]?.pressed) && this.missileLevel && this.missileCooldown <= 0) {
       this.launchMissiles(this.missileLevel);
