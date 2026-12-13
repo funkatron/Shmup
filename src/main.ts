@@ -25,7 +25,7 @@ const wardenStages = [
 const flightSpeed = 210; // Logical pixels per second.
 
 const lessons = ["Steer · left stick or drag", "Hold B · continuous cannon fire", "Hold Y · homing missiles", "Tap X · cycle drone formations"];
-const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread"] as const;
+const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread", "Trailing"] as const;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 
@@ -61,6 +61,10 @@ class FlightScene extends Phaser.Scene {
   private missileLevel = 0;
   private actors: Phaser.GameObjects.Image[] = [];
   private scanDrones = false;
+  private missileLock?: Phaser.GameObjects.Image;
+  private droneScanTime = 0;
+  private shipHistory: {x:number;y:number}[] = [];
+  private historyTime = 0;
   private lockCuePlayed = false;
   private droneLocks = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Image>();
   private drones: (Phaser.GameObjects.Image & { hp: number; contacts: Set<Phaser.GameObjects.Image> })[] = [];
@@ -250,6 +254,9 @@ class FlightScene extends Phaser.Scene {
     this.formationHeld = false;
     this.dropIndex = 0;
     this.beamCooldown.clear();
+    this.missileLock = undefined;
+    this.shipHistory = [];
+    this.historyTime = this.droneScanTime = 0;
     this.droneBeams = [];
     this.fireCooldown = 0;
 
@@ -574,6 +581,7 @@ class FlightScene extends Phaser.Scene {
     this.updateReaper(seconds);
     this.drawExpansionAirframes();
     this.updatePatrol(seconds);
+    this.updateMissileLock();
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.raiderCooldown -= seconds;
@@ -599,7 +607,7 @@ class FlightScene extends Phaser.Scene {
       const cooldown = Math.max(0, (this.beamCooldown.get(drone) ?? 0) - seconds);
       this.beamCooldown.set(drone, cooldown);
       const target = this.droneLocks.get(drone);
-      if (cooldown <= 0.000001 && target?.visible && this.fireBeam(drone, target)) {
+      if (cooldown <= 0.000001 && ((formations[this.formation] !== "Free" && formations[this.formation] !== "Defensive") || target?.visible) && this.fireBeam(drone)) {
         this.beamCooldown.set(drone, 1);
         fired++;
       }
@@ -909,8 +917,9 @@ class FlightScene extends Phaser.Scene {
     this.flashes.set(actor, .085);
   }
 
-  private fireBeam(drone: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image) {
-    const dx = target.x - drone.x, dy = target.y - drone.y;
+  private fireBeam(drone: Phaser.GameObjects.Image) {
+    const auto = formations[this.formation] === "Free" || formations[this.formation] === "Defensive";
+    const dx = auto ? Math.sin(drone.rotation) : 0, dy = auto ? -Math.cos(drone.rotation) : -1;
     const length = Math.hypot(dx, dy);
     if (!length) return false;
     this.droneBeams.push({
@@ -1000,6 +1009,8 @@ class FlightScene extends Phaser.Scene {
   }
 
   private updateDrones(seconds: number) {
+    this.historyTime += seconds;
+    while (this.historyTime >= .04) { this.historyTime -= .04; this.shipHistory.unshift({x:this.ship.x,y:this.ship.y}); if(this.shipHistory.length>64)this.shipHistory.pop(); }
     if (!this.drones.length) return;
     this.orbit += seconds * 2.25;
     const enemies = this.actors.filter(a => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480);
@@ -1008,7 +1019,11 @@ class FlightScene extends Phaser.Scene {
       ? this.enemyShots.map(shot => shot.sprite).filter(a => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480)
       : enemies);
     const shared = mode !== "Defensive" && enemies.length === 1;
-    this.scanDrones = !this.scanDrones;
+    const auto = mode === "Free" || mode === "Defensive";
+    if (!auto) { this.droneLocks.clear(); available.clear(); }
+    this.droneScanTime += seconds;
+    this.scanDrones = this.droneScanTime >= .25;
+    if (this.scanDrones) this.droneScanTime %= .25;
     for (const [drone, target] of this.droneLocks) {
       if (!(shared ? available.has(target) : available.delete(target))) this.droneLocks.delete(drone);
     }
@@ -1039,6 +1054,9 @@ class FlightScene extends Phaser.Scene {
       } else if (mode === "Defensive") {
         x = this.ship.x + lane * 20;
         y = this.ship.y - 17;
+      } else if (mode === "Trailing") {
+        const p = this.shipHistory[Math.min(this.shipHistory.length-1,(i+1)*8)];
+        x = p?.x ?? this.ship.x; y = p?.y ?? this.ship.y + (i+1)*12;
       } else if (mode === "Roll") {
         angle = this.orbit + i * 2 * Math.PI / count;
         x = this.ship.x + Math.sin(angle) * 32;
@@ -1049,9 +1067,11 @@ class FlightScene extends Phaser.Scene {
         y = this.ship.y - 27 * Math.cos(angle);
       }
       const dx = Phaser.Math.Clamp(x, 5, 355) - drone.x, dy = Phaser.Math.Clamp(y, 5, 475) - drone.y;
-      const step = Math.min(1, seconds * 232.5 / (Math.hypot(dx, dy) || 1));
-      drone.setPosition(drone.x + dx * step, drone.y + dy * step).setRotation(angle);
-      if (target) drone.setRotation(Math.atan2(target.x - drone.x, drone.y - target.y));
+      const step = Math.min(1, seconds * (mode === "Free" ? 90 : 232.5) / (Math.hypot(dx, dy) || 1));
+      drone.setPosition(drone.x + dx * step, drone.y + dy * step);
+      if (target) angle = Math.atan2(target.x - drone.x, drone.y - target.y);
+      const turn = Phaser.Math.Angle.Wrap(angle - drone.rotation);
+      drone.setRotation(drone.rotation + Phaser.Math.Clamp(turn,-Math.PI*seconds,Math.PI*seconds));
       for (const actor of drone.contacts) {
         if (!enemies.includes(actor) || Math.abs(drone.x - actor.x) > this.halfWidth(actor) + 3
             || Math.abs(drone.y - actor.y) > 13) drone.contacts.delete(actor);
@@ -1390,8 +1410,7 @@ class FlightScene extends Phaser.Scene {
 
   private launchMissiles(level: number) {
     const count = [0, 2, 3, 4, 6][level] ?? 6;
-    const target = this.frontTarget(this.ship.x, this.ship.y);
-    if (target) this.signalLock();
+    const target = this.missileLock?.visible ? this.missileLock : undefined;
     for (let i = 0; i < count; i++) {
       const heading = (i / (count - 1) - 0.5) * Math.PI / 2;
       const offset = (i - (count - 1) / 2) * 7;
@@ -1603,6 +1622,16 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
+  private updateMissileLock() {
+    const x=this.ship.x,y=this.ship.y-160;
+    const candidate=this.actors.find(a=>a.visible && a.active && Math.abs(a.x-x)<=this.halfWidth(a)+5 && Math.abs(a.y-y)<=a.displayHeight/2+5);
+    if(candidate && candidate!==this.missileLock){
+      this.missileLock=candidate; this.signalLock();
+      if(typeof speechSynthesis!=="undefined" && typeof SpeechSynthesisUtterance!=="undefined"){ const voice=new SpeechSynthesisUtterance("Lock"); voice.rate=1.3; speechSynthesis.speak(voice); }
+    }
+    if(!this.missileLock?.visible || !this.missileLock.active) this.missileLock=undefined;
+  }
+
   private signalLock() {
     if (!this.lockCuePlayed) this.combatAudio.cue("lock");
     this.lockCuePlayed = true;
@@ -1643,6 +1672,11 @@ class FlightScene extends Phaser.Scene {
 
   private drawLocks() {
     this.lockOverlay.clear();
+    const cx=this.ship.x,cy=this.ship.y-160;
+    this.lockOverlay.lineStyle(1.5,this.missileLock?0xffae57:0x9affdf,.9);
+    this.lockOverlay.strokeCircle(cx,cy,8);
+    this.lockOverlay.lineBetween(cx-13,cy,cx-4,cy); this.lockOverlay.lineBetween(cx+4,cy,cx+13,cy);
+    this.lockOverlay.lineBetween(cx,cy-13,cx,cy-4); this.lockOverlay.lineBetween(cx,cy+4,cx,cy+13);
     this.lockOverlay.lineStyle(1, 0xdf9eff, 0.95);
     for (const target of this.droneLocks.values()) {
       if (!target.visible || target.active === false) continue;
