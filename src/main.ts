@@ -28,7 +28,8 @@ const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread"] as const;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 
-const missileTrailSeconds = 0.50;
+const missileTrailSeconds = 1.2;
+const missileIgnitionSeconds = 0.2;
 
 const newFlightStats = () => ({ fired: 0, hits: 0, kills: 0, wardens: 0, chips: 0, hitsTaken: 0, terrainHits: 0 });
 
@@ -49,6 +50,7 @@ class FlightScene extends Phaser.Scene {
   private missileCooldown = 0;
   private missiles = new Map<Phaser.GameObjects.Image, {
     age: number; target?: Phaser.GameObjects.Image; trail: Phaser.GameObjects.Graphics;
+    offset: number; heading: number; exhaust: Phaser.GameObjects.Graphics;
     points: { x: number; y: number; time: number }[];
   }>();
   private lockOverlay!: Phaser.GameObjects.Graphics;
@@ -419,28 +421,34 @@ class FlightScene extends Phaser.Scene {
       const missile = this.missiles.get(shot);
       if (missile) {
         missile.age += seconds;
-        if (missile.age >= 0.28) {
-          if (!missile.target?.visible || missile.target.y >= shot.y || missile.target.x < 0 || missile.target.x > 360) {
-            const next = this.frontTarget(shot.x, shot.y);
-            if (next && next !== missile.target) this.signalLock();
-            missile.target = next;
-          }
-          const target = missile.target;
-          const heading = target ? Math.atan2(target.x - shot.x, shot.y - target.y) : 0;
-          shot.rotation += Phaser.Math.Clamp(heading - shot.rotation, -4.5 * seconds, 4.5 * seconds);
+        if (missile.age < missileIgnitionSeconds) {
+          shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(0);
+          this.drawMissileExhaust(shot, missile.exhaust, 1 + 1.5 * missile.age / missileIgnitionSeconds);
+          continue;
         }
+        const flightAge = missile.age - missileIgnitionSeconds;
+        if (flightAge <= seconds) {
+          shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(missile.heading);
+        }
+        if (flightAge >= 0.16 && missile.target?.visible) {
+          const heading = Math.atan2(missile.target.x - shot.x, shot.y - missile.target.y);
+          const difference = Phaser.Math.Angle.Wrap(heading - shot.rotation);
+          shot.rotation += Phaser.Math.Clamp(difference, -Math.PI * seconds, Math.PI * seconds);
+        }
+        
       }
-      const speed = missile ? missileSpeedScale * Math.min(480, 145 + 440 * missile.age) : 420;
+      const speed = missile ? 400 * (0.25 + 0.75 * Math.min(1, (missile.age - missileIgnitionSeconds) / 0.18)) : 420;
       const travel = speed * seconds;
       shot.x += Math.sin(shot.rotation) * travel;
       shot.y -= Math.cos(shot.rotation) * travel;
       if (missile) {
+        this.drawMissileExhaust(shot, missile.exhaust, 1 + 1.5 * Math.max(0, 1 - (missile.age - missileIgnitionSeconds) / 0.35));
         missile.points.push({ x: shot.x, y: shot.y, time: missile.age });
         while (missile.points.length && missile.points[0].time < missile.age - missileTrailSeconds) missile.points.shift();
         missile.trail.clear();
         for (let j = 1; j < missile.points.length; j++) {
           const a = missile.points[j - 1], b = missile.points[j];
-          missile.trail.lineStyle(1, this.lockColor(missile.target), 0.65 * (1 - (missile.age - a.time) / missileTrailSeconds));
+          missile.trail.lineStyle(3, 0xff9b46, 0.65 * (1 - (missile.age - a.time) / missileTrailSeconds));
           missile.trail.lineBetween(a.x, a.y, b.x, b.y);
         }
       }
@@ -451,6 +459,7 @@ class FlightScene extends Phaser.Scene {
       else if (hit) this.damageEnemy(hit.actor, missile ? 3 : 1);
       if (blocked || hit || shot.y < -5 || shot.x < -12 || shot.x > 372 || (missile && missile.age > 2 / missileSpeedScale)) {
         missile?.trail.destroy();
+        missile?.exhaust.destroy();
         this.missiles.delete(shot);
         shot.destroy();
         this.shots.splice(i, 1);
@@ -883,23 +892,31 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
-  private launchMissiles(pairs: number) {
-    const outerDegrees = Math.min(75, 45 + 7 * (pairs - 1));
-    const laneSpacing = (outerDegrees - 45) / Math.max(1, pairs - 1);
-    this.pods.forEach((pod, index) => {
-      const side = index === 0 ? 1 : -1;
-      for (let lane = 1; lane <= pairs; lane++) {
-        const angle = side * (45 + laneSpacing * (lane - 1)) * Math.PI / 180;
-        const shot = beam(this, pod.x, pod.y - 6, "missile").setRotation(angle);
-        this.shots.push(shot);
-        const target = this.frontTarget(shot.x, shot.y);
-        if (target) this.signalLock();
-        this.missiles.set(shot, {
-          age: 0, target, trail: this.add.graphics().setDepth(-1),
-          points: [{ x: shot.x, y: shot.y, time: 0 }],
-        });
-      }
-    });
+  private drawMissileExhaust(shot: Phaser.GameObjects.Image, ink: Phaser.GameObjects.Graphics, power: number) {
+    ink.clear();
+    const dx = -Math.sin(shot.rotation), dy = Math.cos(shot.rotation);
+    const x = shot.x + dx * 5, y = shot.y + dy * 5;
+    const length = (14 + 3 * Math.sin(this.time.now * 0.09)) * power;
+    for (const [width, color, alpha, scale] of [[7, 0xff521b, 0.3, 1], [4, 0xffa43a, 0.85, 0.8], [2, 0xfff4bf, 1, 0.48]]) {
+      ink.lineStyle(width * Math.sqrt(power), color, alpha);
+      ink.lineBetween(x, y, x + dx * length * scale, y + dy * length * scale);
+    }
+  }
+
+  private launchMissiles(level: number) {
+    const count = [0, 2, 3, 4, 6][level] ?? 6;
+    const target = this.frontTarget(this.ship.x, this.ship.y);
+    if (target) this.signalLock();
+    for (let i = 0; i < count; i++) {
+      const heading = (i / (count - 1) - 0.5) * Math.PI / 2;
+      const offset = (i - (count - 1) / 2) * 7;
+      const shot = beam(this, this.ship.x + offset, this.ship.y - 6, "missile");
+      this.shots.push(shot);
+      this.missiles.set(shot, {
+        age: 0, target, offset, heading, trail: this.add.graphics().setDepth(-1),
+        exhaust: this.add.graphics().setDepth(-0.5), points: [],
+      });
+    }
   }
 
   private touchFiring(id: string) {
