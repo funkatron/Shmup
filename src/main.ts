@@ -16,6 +16,7 @@ import { prepareTraces, beam } from "./beam";
 import { CombatAudio, fragments, type Hull } from "./impact";
 import { bastionGunHp, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
 import { formationVoice } from "./voice";
+import { beamHeading, droneVolley } from "./drone-fire";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -82,7 +83,7 @@ class FlightScene extends Phaser.Scene {
   private formation = 0;
   private orbit = 0;
   private formationHeld = false;
-  private beamCooldown = new Map<Phaser.GameObjects.Image, number>();
+  private droneVolleyCooldown = 0;
   private droneBeams: { drone: Phaser.GameObjects.Image; ink: Phaser.GameObjects.Graphics; x: number; y: number; dx: number; dy: number; distance: number; hits: Set<Phaser.GameObjects.Image> }[] = [];
   private dropIndex = 0;
   private status = document.getElementById("controller")!;
@@ -268,7 +269,7 @@ class FlightScene extends Phaser.Scene {
     this.formation = this.orbit = 0;
     this.formationHeld = false;
     this.dropIndex = 0;
-    this.beamCooldown.clear();
+    this.droneVolleyCooldown = 0;
     this.missileLock = undefined;
     this.shipHistory = [];
     this.historyTime = this.droneScanTime = 0;
@@ -665,21 +666,7 @@ class FlightScene extends Phaser.Scene {
       this.fireCooldown = 0;
     }
     this.updateDroneBeams(seconds, terrain.firstContact);
-    let fired = 0;
-    for (const drone of this.drones) {
-      const cooldown = Math.max(0, (this.beamCooldown.get(drone) ?? 0) - seconds);
-      this.beamCooldown.set(drone, cooldown);
-      const target = this.droneLocks.get(drone);
-      if (cooldown <= 0.000001 && ((formations[this.formation] !== "Free" && formations[this.formation] !== "Defensive") || target?.visible) && this.fireBeam(drone)) {
-        this.beamCooldown.set(drone, 1);
-        fired++;
-      }
-    }
-    if (fired) {
-      this.stats.fired += fired;
-      this.stats.beams.fired += fired;
-      this.combatAudio.projectile("beam");
-    }
+    this.droneVolleyCooldown = droneVolley(this.droneVolleyCooldown, seconds, cannonHeld, () => this.fireDroneVolley());
     const previousShip = { x: this.ship.x, y: this.ship.y };
     this.steerShip(pad, seconds);
 
@@ -743,7 +730,7 @@ class FlightScene extends Phaser.Scene {
     this.missiles.clear();
     this.cannonInk.clear();
     this.droneBeams = [];
-    this.beamCooldown.clear();
+    this.droneVolleyCooldown = 0;
     this.missileLock = undefined;
     this.enemyArtInk.clear();
     this.droneLocks.clear();
@@ -1055,17 +1042,30 @@ class FlightScene extends Phaser.Scene {
     this.flashes.set(actor, .085);
   }
 
-  private fireBeam(drone: Phaser.GameObjects.Image) {
+  // Free and Defensive drones fire only at a target; the other formations fire on every volley.
+  private fireDroneVolley() {
     const auto = formations[this.formation] === "Free" || formations[this.formation] === "Defensive";
-    const dx = auto ? Math.sin(drone.rotation) : 0, dy = auto ? -Math.cos(drone.rotation) : -1;
-    const length = Math.hypot(dx, dy);
-    if (!length) return false;
+    let fired = 0;
+    for (const drone of this.drones) {
+      if (auto && !this.droneLocks.get(drone)?.visible) continue;
+      this.fireBeam(drone);
+      fired++;
+    }
+    if (fired) {
+      this.stats.fired += fired;
+      this.stats.beams.fired += fired;
+      this.combatAudio.projectile("beam");
+    }
+    return fired;
+  }
+
+  private fireBeam(drone: Phaser.GameObjects.Image) {
+    const { dx, dy } = beamHeading(drone.rotation);
     this.droneBeams.push({
       drone, ink: this.add.graphics().setDepth(0.4),
-      x: drone.x, y: drone.y, dx: dx / length, dy: dy / length,
+      x: drone.x, y: drone.y, dx, dy,
       distance: 0, hits: new Set(),
     });
-    return true;
   }
 
   private updateDroneBeams(seconds: number, contact: TerrainContact) {
@@ -1141,7 +1141,6 @@ class FlightScene extends Phaser.Scene {
     }
     this.drones.splice(index, 1);
     this.droneLocks.delete(drone);
-    this.beamCooldown.delete(drone);
     drone.destroy();
     if (this.reserves > 0) {
       this.reserves--;

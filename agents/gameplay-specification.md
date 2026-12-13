@@ -4,7 +4,7 @@ Approved requirements recovered from design discussions; implementation status m
 
 ## Restoration checklist
 - [ ] Missile crosshair 160 logical pixels ahead; spoken LOCK on acquisition (pre-rendered clip, `src/voice.ts`); guided only against locked target, otherwise unguided.
-- [ ] Free and Defensive drones auto-target; other formations fire straight without requiring a target. Free moves substantially slower; acquisition and turning gradual (50% reduction from prior baseline); Trailing follows ship history. One shot per second per drone.
+- [ ] Free and Defensive drones auto-target; other formations fire along each drone's facing without requiring a target. All drones fire together while the cannon is held (changed on Edward's instruction 2026-12-13, from independent automatic fire straight ahead). Free moves substantially slower; acquisition and turning gradual (50% reduction from prior baseline); Trailing follows ship history. One shot per second per drone, as one shared volley.
 - [ ] Fighter-sized pulsing vector power-ups: M missiles, D drones, P cannon/pods; collision matches visible size.
 - [ ] Controller detection hides touch controls; manual visibility toggle.
 - [ ] Per-class kills and full animated mission debrief.

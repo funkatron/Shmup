@@ -530,3 +530,13 @@ Edward heard no spoken “Lock” on iPad (#17). The call used Safari's speech e
 - [x] Production build, including CI's `--base=./`: all seven clips decoded after Sound on, with no failed requests.
 - [ ] iPad Safari with the Lite 2: the voice is heard after enabling sound by a tap and by a controller press; the voice character and level against combat; whether “Lock” on every new target is too chatty.
 - Next question: should “Lock” play only on the first lock of a pass, like the tone, or on every new target?
+
+## 2026-12-13 · Drone volleys follow the cannon and the drones' facing · #14, #15
+
+Edward heard “Lock” and the formation call-outs on iPad Safari and approved the voice clips. He noticed the drones still fire forward in most formations. On his choices: drones now fire along their own facing in every formation (#14), and all drones fire together only while the cannon is held, keeping the approved one volley per second (#15). Spread's rear pair fires diagonally backward.
+
+- Implementation choices: `src/drone-fire.ts` holds the shared volley timer and the beam heading. The timer keeps running while the cannon is released, so tapping B cannot beat one volley per second. It restarts only when a drone fired, so Free and Defensive drones still fire as soon as they acquire a target. The per-drone cooldown map is gone. Formation facings were already set by `updateDrones` (Ahead and Trailing up, Spread at ±45° and ±135°, Roll outward with the orbit); `fireBeam` used them only for Free and Defensive.
+- [x] Explicit TypeScript check, project `tsc`, 41 Vitest tests, production build. The five new tests cover the volley timer (immediate first volley, one per second, nothing while released, no gain from tapping, firing once a target appears) and the heading, including backward.
+- [x] Headless Chromium at 834 × 1112 with a virtual Lite 2 and four drones. With B released, Spread fired nothing in 2.5 s. With B held, Spread fired all four drones together along the four diagonals, about 1.02 s apart. Ahead fired straight up. Roll fired outward in opposite directions as the orbit turned. No page errors.
+- [ ] iPad Safari with the Lite 2: whether drones tied to B feel right, whether Roll's outward fire is useful, and whether Spread's backward fire earns its place.
+- Next question: should Trailing drones fire the way the fighter moved, rather than straight up?
