@@ -455,3 +455,10 @@ Baseline browser play on public build `27a00bc` (Neon Port): pointer steering, h
 - [x] npm ci, explicit TypeScript, Vitest, production build.
 - [ ] Branch browser play: local Chromium executable missing, cloud browser cannot reach local preview. No branch interactive claims.
 - [ ] Physical iPad/SN30 Pro, spoken LOCK, pickup sizing, mission debrief and dense combat performance.
+
+## 2026-12-13 · Frigate visibility repair
+
+Edward reported intermittent invisible frigates and abrupt disappearance. Source diagnosis: `flashHull` requested missing `frigate-flash` (and `raider-flash`) textures; the 12-second timer removed the frigate at y=95. Generate matching flash textures, guard future missing textures, and use a continuous 1.2-second retreat before expiry. Retain durability, patrol speed, encounter duration and firing code.
+
+- [x] npm ci, explicit TypeScript check, 23 Vitest tests (including texture creation and mirrored retreat), production build.
+- [ ] Visual confirmation on deployed build and physical iPad Safari after authorized merge.

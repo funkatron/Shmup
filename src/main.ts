@@ -1,3 +1,4 @@
+import { frigateDuration, frigatePosition } from "./frigate-flight";
 import { crosshairOffset, pickupRadius, inPlayfield, crosshairIntersects, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
@@ -406,7 +407,8 @@ class FlightScene extends Phaser.Scene {
       const fieldX = (x: number) => this.mirrored ? 360 - x : x;
       if (this.frigateEncounter) {
         this.frigateAge += seconds;
-        if (this.frigateAge >= 12) {
+        if (this.frigateAge >= frigateDuration) {
+          this.invalidateTarget(this.frigate);
           this.frigateEncounter = false;
           this.frigateIgnition = 0;
           this.frigate.setVisible(false);
@@ -434,11 +436,7 @@ class FlightScene extends Phaser.Scene {
         this.frigate.setTexture("frigate").setScale(1/3).setVisible(true);
       }
       if (this.frigateEncounter) {
-        const patrolX = 180 + 120 * Math.sin(this.frigateAge * 70 / 120);
-        this.moveEnemy(this.frigate, {
-          x: this.frigateMirror ? 360 - patrolX : patrolX,
-          y: 95 - 150 * (1 - Math.min(1, this.frigateAge / 1.2)),
-        }, newFrigate, terrain.firstContact);
+        this.moveEnemy(this.frigate, frigatePosition(this.frigateAge, this.frigateMirror), newFrigate, terrain.firstContact);
         if (this.frigate.visible) this.updateFrigateSalvo(seconds);
         else this.frigateIgnition = 0;
       }
@@ -960,7 +958,8 @@ class FlightScene extends Phaser.Scene {
   }
 
   private flashHull(actor: Phaser.GameObjects.Image, hull: string) {
-    actor.setTexture(hull + "-flash");
+    const flash = hull + "-flash";
+    actor.setTexture(this.textures.exists(flash) ? flash : hull);
     this.flashes.set(actor, .085);
   }
 

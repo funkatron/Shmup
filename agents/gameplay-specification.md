@@ -24,3 +24,7 @@ Cannon 6 volleys/s, 1200 px/s, 5 degree spread, 36px bolts, 170% muzzle flash. M
 - Manual deck visibility and controller auto-hide reserve the same layout space; manual override lasts until connection state changes.
 - Mission debrief tracks ten enemy classes, successful shots by weapon (penetrating beams count once), pickups and received hits; opens after boss phosphor persistence.
 - Automated geometry and visibility tests are not a substitute for actual branch playtesting. Baseline public build 27a00bc was played; local branch browser launch was blocked. See agent log.
+
+## Frigate visibility and retreat
+
+The frigate retains its 10 HP and 12-second encounter. It enters from above, patrols, and retreats upward during the final 1.2 seconds, with its full hull beyond the top boundary before retirement. Damage flashes must use an existing same-size texture; missing texture fallbacks must retain the base hull.
