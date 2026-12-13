@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultSpeeds,
   enemyWidths,
   fullRoster,
   hitHalfHeight,
@@ -67,22 +68,28 @@ describe("enemy sizes", () => {
     expect(enemyWidths.striker).toBe(enemyWidths.scout);
   });
 
+  it("uses the sizes and striker speed from Edward's 2026-12-13 tuning run", () => {
+    expect(enemyWidths).toMatchObject({ raider: 60, stalker: 56, frigate: 72 });
+    expect(defaultSpeeds.striker).toBe(1.35);
+    expect(defaultSpeeds.raider).toBe(1);
+  });
+
   it("draws the frigate at least 50% wider than its former 40 pixels", () => {
     expect(enemyWidths.frigate).toBeGreaterThanOrEqual(60);
   });
 
   it("grows each hit area in proportion to its hull", () => {
     expect(hitHalfWidth("scout")).toBeCloseTo(9);
-    expect(hitHalfWidth("raider")).toBeCloseTo((12.5 * 48) / 34);
-    expect(hitHalfWidth("frigate")).toBeCloseTo(24);
+    expect(hitHalfWidth("raider")).toBeCloseTo((12.5 * 60) / 34);
+    expect(hitHalfWidth("frigate")).toBeCloseTo((24 * 72) / 60);
     expect(hitHalfWidth("striker")).toBeCloseTo(12);
   });
 
   it("grows each hit area's height by the same factor as its width", () => {
     expect(hitHalfHeight("scout")).toBeCloseTo(12);
     expect(hitHalfHeight("striker")).toBeCloseTo(12);
-    expect(hitHalfHeight("raider")).toBeCloseTo((12 * 48) / 34);
-    expect(hitHalfHeight("frigate")).toBeCloseTo(18);
+    expect(hitHalfHeight("raider")).toBeCloseTo((12 * 60) / 34);
+    expect(hitHalfHeight("frigate")).toBeCloseTo((18 * 72) / 60);
   });
 });
 

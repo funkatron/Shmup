@@ -129,14 +129,27 @@ export function reaperTime(joins: Joins = defaultJoins) {
  */
 export const enemyWidths = {
   scout: 24,
-  raider: 48,
+  raider: 60,
   striker: 24,
-  stalker: 48,
+  stalker: 56,
   carrier: 48,
-  frigate: 60,
+  frigate: 72,
 } as const;
 
 export type EnemyKind = keyof typeof enemyWidths;
+
+/**
+ * How fast each enemy flies its designed path by default, as a multiple of that path's speed.
+ * Strikers fly 1.35 times faster, from Edward's iPad tuning run on 2026-12-13.
+ */
+export const defaultSpeeds: Record<EnemyKind, number> = {
+  scout: 1,
+  raider: 1,
+  striker: 1.35,
+  stalker: 1,
+  carrier: 1,
+  frigate: 1,
+};
 
 // Sizes before the 2026-12-13 resize. Hit areas grow by the same factor as the drawn width,
 // so each hull keeps its approved proportions. Every enemy's hit area was 24 pixels tall.

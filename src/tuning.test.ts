@@ -46,12 +46,12 @@ describe("the text to paste in chat", () => {
   it("lists each changed value with its default", () => {
     const tuning = {
       ...defaultTuning,
-      widths: { ...defaultTuning.widths, frigate: 72 },
+      widths: { ...defaultTuning.widths, frigate: 80 },
       joins: { ...defaultTuning.joins, raider: 0 },
     };
     const text = tuningSummary(tuning, "abc1234");
     expect(text).toContain("abc1234");
-    expect(text).toContain("frigate size 72 (default 60)");
+    expect(text).toContain("frigate size 80 (default 72)");
     expect(text).toContain("raider joins pass 0 (default 2)");
     expect(text).not.toContain("scout size");
   });
