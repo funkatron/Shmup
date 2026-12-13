@@ -15,6 +15,7 @@ import { prepareTraces, beam } from "./beam";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
 import { bastionGunHp, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
+import { formationVoice } from "./voice";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -847,6 +848,7 @@ class FlightScene extends Phaser.Scene {
   private cycleFormation() {
     this.formation = (this.formation + 1) % formations.length;
     document.getElementById("formation-name")!.textContent = formations[this.formation];
+    this.combatAudio.voice(formationVoice[formations[this.formation]]);
   }
 
   private halfWidth(actor: Phaser.GameObjects.Image) {
@@ -1791,7 +1793,7 @@ class FlightScene extends Phaser.Scene {
     const candidate = this.actors.find(a => this.isLockable(a) && crosshairIntersects(this.ship, a, this.halfWidth(a), a.displayHeight / 2));
     if(candidate && candidate!==this.missileLock){
       this.missileLock=candidate; this.signalLock();
-      if(document.getElementById("sound")?.getAttribute("aria-pressed")==="true" && typeof speechSynthesis!=="undefined" && typeof SpeechSynthesisUtterance!=="undefined"){ const voice=new SpeechSynthesisUtterance("Lock"); voice.rate=1.3; speechSynthesis.cancel(); speechSynthesis.speak(voice); }
+      this.combatAudio.voice("lock");
     }
     if(!this.missileLock?.visible || !this.missileLock.active) this.missileLock=undefined;
   }

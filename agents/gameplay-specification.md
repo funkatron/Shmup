@@ -3,7 +3,7 @@
 Approved requirements recovered from design discussions; implementation status must be verified against main and browser playtests.
 
 ## Restoration checklist
-- [ ] Missile crosshair 160 logical pixels ahead; spoken LOCK on acquisition; guided only against locked target, otherwise unguided.
+- [ ] Missile crosshair 160 logical pixels ahead; spoken LOCK on acquisition (pre-rendered clip, `src/voice.ts`); guided only against locked target, otherwise unguided.
 - [ ] Free and Defensive drones auto-target; other formations fire straight without requiring a target. Free moves substantially slower; acquisition and turning gradual (50% reduction from prior baseline); Trailing follows ship history. One shot per second per drone.
 - [ ] Fighter-sized pulsing vector power-ups: M missiles, D drones, P cannon/pods; collision matches visible size.
 - [ ] Controller detection hides touch controls; manual visibility toggle.
