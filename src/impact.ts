@@ -292,7 +292,7 @@ export class CombatAudio {
         return;
       }
       this.enabled = !this.enabled;
-      try { localStorage.setItem("shmup.muted", String(!this.enabled)); } catch {}
+      try { localStorage.setItem("shmup.muted", String(!this.enabled)); } catch { /* Storage is optional in embedded browsers. */ }
       sync();
       unlock(true);
     };

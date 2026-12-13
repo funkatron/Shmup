@@ -14,7 +14,7 @@ import Phaser from "phaser";
 import { prepareTraces, beam } from "./beam";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
-import { bastionGunHp, cityRouteTime, hullHalfWidth, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
+import { bastionGunHp, cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
 import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
 import { enemyWidths, fullRoster, hitHalfHeight, hitHalfWidth, passRoster, reaperTime, scoutFlights, type EnemyKind, type Roster, type ScoutSet } from "./encounters";
