@@ -46,7 +46,6 @@ const quiet: Roster = {
   stalkers: false,
   bastions: false,
 };
-const scoutsOnly: Roster = { ...quiet, scouts: "light" };
 export const fullRoster: Roster = {
   scouts: "full",
   carrier: true,
@@ -57,31 +56,72 @@ export const fullRoster: Roster = {
   bastions: true,
 };
 
-// Neon Port opens with two light scout passes, then adds one enemy type per pass.
-// The full script starts with the sixth pass, 50 seconds in.
-const opening: Roster[] = [
-  scoutsOnly,
-  scoutsOnly,
-  { ...scoutsOnly, raider: true },
-  { ...scoutsOnly, raider: true, carrier: true },
-  { ...scoutsOnly, raider: true, carrier: true, frigate: true },
-];
+/**
+ * The pass on which each type joins. Opening joins count from the start of the route; valley joins
+ * count from the valley's fly-in pass, which always stays empty.
+ */
+export type Joins = {
+  raider: number;
+  carrier: number;
+  frigate: number;
+  strikers: number;
+  fullScouts: number;
+  valleyStalkers: number;
+  valleyFull: number;
+};
 
-// The Lower Valley's first pass is the combat-free fly-in. Combat then returns with light
-// scouts, adds the stalkers and roof guns, and the full script follows.
-const valleyReturn: Roster[] = [quiet, scoutsOnly, { ...scoutsOnly, stalkers: true, bastions: true }];
+// Neon Port opens with two light scout passes, then adds one enemy type per pass, and the full
+// script starts with the sixth pass, 50 seconds in. The Lower Valley returns with light scouts,
+// adds the stalkers and roof guns, then the full script follows.
+export const defaultJoins: Joins = {
+  raider: 2,
+  carrier: 3,
+  frigate: 4,
+  strikers: 5,
+  fullScouts: 5,
+  valleyStalkers: 2,
+  valleyFull: 3,
+};
+
 const valleyPass = valleyStart / passSeconds;
+const openingLength = (joins: Joins) =>
+  Math.max(joins.raider, joins.carrier, joins.frigate, joins.strikers, joins.fullScouts);
+const valleyReturnLength = (joins: Joins) => Math.max(1, joins.valleyStalkers, joins.valleyFull);
 
 /** The roster for a pass, counted from 0 at the start of the route. */
-export function passRoster(pass: number): Roster {
-  if (pass >= 0 && pass < opening.length) return opening[pass];
+export function passRoster(pass: number, joins: Joins = defaultJoins): Roster {
+  if (pass >= 0 && pass < openingLength(joins)) {
+    return {
+      ...quiet,
+      scouts: pass >= joins.fullScouts ? "full" : "light",
+      carrier: pass >= joins.carrier,
+      raider: pass >= joins.raider,
+      frigate: pass >= joins.frigate,
+      strikers: pass >= joins.strikers,
+    };
+  }
   const valleyIndex = pass - valleyPass;
-  if (valleyIndex >= 0 && valleyIndex < valleyReturn.length) return valleyReturn[valleyIndex];
+  if (valleyIndex === 0) return quiet;
+  if (valleyIndex > 0 && valleyIndex < valleyReturnLength(joins)) {
+    const full = valleyIndex >= joins.valleyFull;
+    const stalkers = valleyIndex >= joins.valleyStalkers;
+    return {
+      scouts: full ? "full" : "light",
+      carrier: full,
+      raider: full,
+      frigate: full,
+      strikers: full,
+      stalkers,
+      bastions: stalkers,
+    };
+  }
   return fullRoster;
 }
 
 /** Route time when the Reaper arrives: the first full-density valley pass. */
-export const reaperTime = valleyStart + valleyReturn.length * passSeconds;
+export function reaperTime(joins: Joins = defaultJoins) {
+  return valleyStart + valleyReturnLength(joins) * passSeconds;
+}
 
 /**
  * Displayed width of each enemy, in playfield pixels. Every non-scout is at least twice a scout,
@@ -109,14 +149,14 @@ const approved: Record<EnemyKind, { width: number; hitHalfWidth: number }> = {
   frigate: { width: 40, hitHalfWidth: 16 },
 };
 const approvedHitHalfHeight = 12;
-const growth = (kind: EnemyKind) => enemyWidths[kind] / approved[kind].width;
+const growth = (kind: EnemyKind, width: number) => width / approved[kind].width;
 
-/** Half-width of an enemy's hit area, in playfield pixels. */
-export function hitHalfWidth(kind: EnemyKind) {
-  return approved[kind].hitHalfWidth * growth(kind);
+/** Half-width of an enemy's hit area, in playfield pixels, for its drawn width. */
+export function hitHalfWidth(kind: EnemyKind, width: number = enemyWidths[kind]) {
+  return approved[kind].hitHalfWidth * growth(kind, width);
 }
 
-/** Half-height of an enemy's hit area, in playfield pixels. */
-export function hitHalfHeight(kind: EnemyKind) {
-  return approvedHitHalfHeight * growth(kind);
+/** Half-height of an enemy's hit area, in playfield pixels, for its drawn width. */
+export function hitHalfHeight(kind: EnemyKind, width: number = enemyWidths[kind]) {
+  return approvedHitHalfHeight * growth(kind, width);
 }
