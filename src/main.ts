@@ -86,6 +86,10 @@ class FlightScene extends Phaser.Scene {
   private boss!: Phaser.GameObjects.Image;
   private bossMeter!: Phaser.GameObjects.Graphics;
   private patrolHp = 0;
+  private patrol!: Phaser.GameObjects.Image;
+  private patrolAge = 0;
+  private patrolPhase = 0;
+  private patrolCooldown = 1.5;
   private frigateHp = 10;
   private frigateAge = 0;
   private frigateCooldown = 1.2;
@@ -160,6 +164,8 @@ class FlightScene extends Phaser.Scene {
     this.startWasHeld = false;
     this.showStats();
     this.frigate = beam(this, -20, 94, "frigate").setVisible(false);
+    this.patrol = beam(this, 180, -40, "warden").setVisible(false);
+    this.patrol.setScale(120 / this.patrol.width);
     this.target = beam(this, 180, -75, "raider");
     this.raiderHp = 6;
     this.raiderAge = 0;
@@ -186,7 +192,7 @@ class FlightScene extends Phaser.Scene {
       targets: this.chip, scale: this.chip.scaleX * 1.25, alpha: 1,
       duration: 450, ease: "Sine.easeInOut", yoyo: true, repeat: -1,
     });
-    this.actors = [this.boss, this.carrier, this.frigate, this.target, ...this.scouts.map(s => s.sprite)];
+    this.actors = [this.boss, this.carrier, this.frigate, this.patrol, this.target, ...this.scouts.map(s => s.sprite)];
     this.ship = beam(this, 180, 360, "fighter");
     this.ship.setScale(this.ship.scaleX * 1.3);
     this.missiles.clear();
@@ -352,18 +358,25 @@ class FlightScene extends Phaser.Scene {
           this.frigate.setVisible(false);
         }
       }
-      const newFrigate = !this.frigateEncounter && lastWaveTime < 4 && this.carrierTime >= 4;
+      const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
+      if (section.patrol && encounterBeat && !this.patrol.visible) {
+        this.patrolHp = 50;
+        this.patrolAge = this.patrolPhase = 0;
+        this.patrolCooldown = 1.5;
+        this.flashes.delete(this.patrol);
+        this.patrol.setTexture("warden").setPosition(180, -40).setVisible(true);
+        this.combatAudio.cue("wardenGrowl");
+      }
+      const newFrigate = !section.patrol && !this.frigateEncounter && encounterBeat;
       if (newFrigate) {
-        this.patrolHp = section.patrol ? 10 : 0;
         this.frigateHp = 10;
         this.frigateAge = 0;
         this.frigateCooldown = 1.2;
         this.frigateIgnition = 0;
         this.frigateMirror = this.mirrored;
-        this.frigateEncounter = !section.patrol;
+        this.frigateEncounter = true;
         this.flashes.delete(this.frigate);
-        this.frigate.setTexture(this.patrolHp ? "warden" : "frigate").setScale(this.patrolHp ? .2 : 1/3).setVisible(true);
-        if (this.patrolHp) this.combatAudio.cue("wardenGrowl");
+        this.frigate.setTexture("frigate").setScale(1/3).setVisible(true);
       }
       if (this.frigateEncounter) {
         const patrolX = 180 + 120 * Math.sin(this.frigateAge * 70 / 120);
@@ -373,10 +386,6 @@ class FlightScene extends Phaser.Scene {
         }, newFrigate, terrain.firstContact);
         if (this.frigate.visible) this.updateFrigateSalvo(seconds);
         else this.frigateIgnition = 0;
-      } else if (this.patrolHp > 0) {
-        if (this.carrierTime >= 8.6 || newWave) this.frigate.setVisible(false);
-        this.moveEnemy(this.frigate, { x: fieldX(-20 + (this.carrierTime - 4) * 88), y: 94 }, newFrigate, terrain.firstContact);
-        if (this.frigate.visible && lastWaveTime < 6 && this.carrierTime >= 6) this.fireFrigateMissiles();
       }
       const raiderPhase = this.raiderAge * 1.5;
       this.moveEnemy(this.target, {
@@ -526,6 +535,7 @@ class FlightScene extends Phaser.Scene {
         this.shots.splice(i, 1);
       }
     }
+    this.updatePatrol(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.raiderCooldown -= seconds;
@@ -689,7 +699,7 @@ class FlightScene extends Phaser.Scene {
 
   private halfWidth(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return hullHalfWidth("super-warden", 0.45 * superScale);
-    if (actor === this.frigate && this.patrolHp) return hullHalfWidth("patrol-warden", 0.2);
+    if (actor === this.patrol) return 60;
     if (actor === this.carrier || actor === this.frigate) return 16;
     return actor === this.target ? 12.5 : 9;
   }
@@ -713,7 +723,7 @@ class FlightScene extends Phaser.Scene {
     for (const actor of this.actors) {
       if (!actor.visible) continue;
       const fraction = segmentBoxEntry(actor.x - x, actor.y - y, dx, dy,
-        this.halfWidth(actor), actor === this.boss ? 12 * superScale : 12);
+        this.halfWidth(actor), actor === this.boss ? 12 * superScale : actor === this.patrol ? this.patrol.displayHeight / 2 : 12);
       if (fraction !== undefined && (!nearest || fraction < nearest.fraction)) nearest = { actor, fraction };
     }
     return nearest;
@@ -772,15 +782,17 @@ class FlightScene extends Phaser.Scene {
       this.chip.setTexture("chip-" + drop.kind);
       this.chip.setPosition(Phaser.Math.Clamp(this.carrier.x, 8, 352), this.carrier.y).setVisible(true);
       this.chipDrift = this.chip.x < 180 ? 20 : -20;
-    } else if (actor === this.frigate) {
+    } else if (actor === this.patrol) {
+      this.patrolHp = Math.max(0, this.patrolHp - damage);
       if (this.patrolHp > 0) {
-        this.patrolHp = Math.max(0, this.patrolHp - damage);
-        if (this.patrolHp) {
-          this.flashHull(actor, this.patrolHp <= 5 ? "warden-cracked" : "warden");
-          return;
-        }
-        this.stats.wardens++;
+        this.flashHull(actor, this.patrolHp <= 12 ? "warden-cracked" : "warden");
+        return;
       }
+      this.stats.wardens++;
+      this.addScore(400);
+      actor.setVisible(false);
+      this.explode(actor.x, actor.y, "raider");
+    } else if (actor === this.frigate) {
       if (this.frigateEncounter) {
         this.frigateHp = Math.max(0, this.frigateHp - damage);
         if (this.frigateHp > 0) {
@@ -846,7 +858,7 @@ class FlightScene extends Phaser.Scene {
       for (const actor of this.actors) {
         if (!actor.visible || shot.hits.has(actor)) continue;
         if (segmentBoxEntry(actor.x - sweptTail.x, actor.y - sweptTail.y, dx, dy,
-          this.halfWidth(actor) + 2, (actor === this.boss ? 12 * superScale : 12) + 2) !== undefined) {
+          this.halfWidth(actor) + 2, (actor === this.boss ? 12 * superScale : actor === this.patrol ? this.patrol.displayHeight / 2 : 12) + 2) !== undefined) {
           shot.hits.add(actor);
           this.damageEnemy(actor, 1);
         }
@@ -964,6 +976,33 @@ class FlightScene extends Phaser.Scene {
         if (drone.hp === 0) break;
       }
     }
+  }
+
+  private updatePatrol(seconds: number) {
+    if (!this.patrol.visible) return;
+    const boost = 1 + (1 - this.patrolHp / 50) * 0.7;
+    this.patrolAge += seconds;
+    this.patrolPhase += seconds * 70 * boost;
+    this.patrol.setPosition(
+      180 + 108 * Math.sin(this.patrolPhase / 120),
+      140 + 55 * Math.sin(this.patrolPhase / 60) - 180 * (1 - Math.min(1, this.patrolAge / 1.5)),
+    );
+    this.patrolCooldown -= seconds * boost;
+    if (this.patrolAge >= 1.5 && this.patrolCooldown <= 0) {
+      this.patrolCooldown = 1 / 0.75;
+      const x = this.patrol.x, y = this.patrol.y + this.patrol.displayHeight * 0.3;
+      const aim = Math.atan2(this.ship.y - y, this.ship.x - x);
+      this.combatAudio.projectile("incoming");
+      for (let i = 0; i < 5; i++) {
+        const a = aim + (i / 4 - 0.5) * 70 * Math.PI / 180;
+        this.enemyShots.push({ sprite: beam(this, x, y, "incoming"), vx: 220 * Math.cos(a), vy: 220 * Math.sin(a) });
+      }
+    }
+    const x = this.patrol.x - 60, y = this.patrol.y - this.patrol.displayHeight / 2 - 7;
+    this.stageInk.fillStyle(0x452b33, 1);
+    this.stageInk.fillRect(x, y, 120, 5);
+    this.stageInk.fillStyle(0xd98b73, 1);
+    this.stageInk.fillRect(x, y, 120 * this.patrolHp / 50, 5);
   }
 
   private updateFrigateSalvo(seconds: number) {
@@ -1264,7 +1303,7 @@ class FlightScene extends Phaser.Scene {
         this.lockColors.delete(target);
         continue;
       }
-      const radius = target === this.boss ? 46 * superScale : target === this.carrier || target === this.frigate ? 20 : 14;
+      const radius = target === this.boss ? 46 * superScale : target === this.patrol ? 60 : target === this.carrier || target === this.frigate ? 20 : 14;
       this.lockOverlay.lineStyle(1, color, 0.9);
       for (const side of [-1, 1]) {
         for (const end of [-1, 1]) {
