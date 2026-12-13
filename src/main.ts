@@ -10,6 +10,9 @@ import {
   hitsObstacle,
   obstacleField,
   obstacleShift,
+  buildingPoints,
+  ValleyBuildings,
+  type Obstacle,
   valleyDescent,
   valleyHitPenalty,
   type Point,
@@ -77,6 +80,7 @@ const lessons = [
 const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread", "Trailing"] as const;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
+type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
 
 const missileTrailSeconds = 1.2;
 const missileIgnitionSeconds = 0.2;
@@ -153,6 +157,7 @@ class FlightScene extends Phaser.Scene {
     dy: number;
     distance: number;
     hits: Set<Phaser.GameObjects.Image>;
+    buildings: Set<number>;
   }[] = [];
   private dropIndex = 0;
   private status = document.getElementById("controller")!;
@@ -233,6 +238,7 @@ class FlightScene extends Phaser.Scene {
   private diveInk!: Phaser.GameObjects.Graphics;
   private valleyInk!: Phaser.GameObjects.Graphics;
   private struckObstacles = new Set<number>();
+  private buildings = new ValleyBuildings();
   private bossPractice = false;
   private simRemainder = 0;
   private cleared = false;
@@ -328,6 +334,7 @@ class FlightScene extends Phaser.Scene {
     this.untilBoss = routeSeconds - this.startTime;
     this.target.setVisible(this.roster().raider);
     this.struckObstacles.clear();
+    this.buildings.reset();
     this.valleyShift = 0;
     this.valleyFlyIn = false;
     this.diveInk = this.add.graphics().setDepth(0.35);
@@ -483,7 +490,7 @@ class FlightScene extends Phaser.Scene {
     this.marks.forEach((mark) => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75) * flatTerrain));
     this.ledges.forEach((ledge) => ledge.setAlpha(0.55 * (1 - descent) * flatTerrain));
     this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent) * flatTerrain);
-    drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera);
+    drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera, this.buildings);
     this.diveInk.clear();
     const modelBlend = Math.min(1, camera.dive * 2);
     this.ship.setAlpha(1 - modelBlend);
@@ -541,7 +548,7 @@ class FlightScene extends Phaser.Scene {
     const section = routeSection(elapsed);
     const shift = obstacleShift(this.ship.x);
     const previousShift = this.valleyShift;
-    const terrain = obstacleField(previousElapsed, elapsed, previousShift, shift);
+    const terrain = obstacleField(previousElapsed, elapsed, previousShift, shift, this.buildings);
     this.valleyShift = shift;
     const stageLabel = document.getElementById("stage")!;
     const title = this.untilBoss <= 0 ? "SUPER WARDEN" : section.sector;
@@ -811,10 +818,13 @@ class FlightScene extends Phaser.Scene {
         }
       }
       const hit = this.firstHit(previousX, previousY, shot.x - previousX, shot.y - previousY);
-      const wall = terrain.firstContact({ x: previousX, y: previousY }, shot, 2);
+      const contact = terrain.firstObstacle({ x: previousX, y: previousY }, shot, 2);
+      const wall = contact?.fraction;
       const blocked = wall !== undefined && wall <= (hit?.fraction ?? 1);
-      if (blocked) this.terrainImpact({ x: previousX, y: previousY }, shot, wall);
-      else if (hit) {
+      if (blocked) {
+        this.terrainImpact({ x: previousX, y: previousY }, shot, wall);
+        this.damageBuilding(contact!.obstacle, missile ? 3 : 1, elapsed);
+      } else if (hit) {
         this.stats[missile ? "missiles" : "cannon"].hits++;
         this.damageEnemy(hit.actor, missile ? 3 : 1);
       }
@@ -869,7 +879,7 @@ class FlightScene extends Phaser.Scene {
     } else {
       this.fireCooldown = 0;
     }
-    this.updateDroneBeams(seconds, terrain.firstContact);
+    this.updateDroneBeams(seconds, terrain.firstObstacle, elapsed);
     this.droneVolleyCooldown = droneVolley(this.droneVolleyCooldown, seconds, cannonHeld, () => this.fireDroneVolley());
     const previousShip = { x: this.ship.x, y: this.ship.y };
     this.steerShip(pad, seconds);
@@ -1236,6 +1246,7 @@ class FlightScene extends Phaser.Scene {
                 "striker",
                 "stalker",
                 "bastion",
+                "building",
                 "reaper",
                 "boss",
               ].map((k) => k.padEnd(12) + (this.stats.killsByClass[k] ?? 0)),
@@ -1353,10 +1364,11 @@ class FlightScene extends Phaser.Scene {
       dy,
       distance: 0,
       hits: new Set(),
+      buildings: new Set(),
     });
   }
 
-  private updateDroneBeams(seconds: number, contact: TerrainContact) {
+  private updateDroneBeams(seconds: number, contact: TerrainObstacle, elapsed: number) {
     const length = 480 * 0.7,
       speed = 480 * 2;
     for (let i = this.droneBeams.length - 1; i >= 0; i--) {
@@ -1373,7 +1385,13 @@ class FlightScene extends Phaser.Scene {
       const tail = point(Math.max(0, shot.distance - length));
       const head = point(shot.distance);
       const sweptTail = point(Math.max(0, previous - length));
-      const wall = contact(sweptTail, head, 0, 0, true);
+      const blocker = contact(sweptTail, head, 0, 0, true);
+      const wall = blocker?.fraction;
+      // A beam damages a building once, like an enemy, however long it plays on the wall.
+      if (blocker && !shot.buildings.has(blocker.obstacle.entry)) {
+        shot.buildings.add(blocker.obstacle.entry);
+        this.damageBuilding(blocker.obstacle, 1, elapsed);
+      }
       const end =
         wall === undefined
           ? head
@@ -1729,7 +1747,10 @@ class FlightScene extends Phaser.Scene {
   private updateBastions(seconds: number) {
     const elapsed = routeSeconds - this.untilBoss;
     // Mount on the lower edge of alternating side roofs, outside their collision footprint.
-    const roofs = this.untilBoss > 3 ? activeObstacles(elapsed).filter((o) => o.x !== 180 && o.kind === "tower") : [];
+    const roofs =
+      this.untilBoss > 3
+        ? activeObstacles(elapsed).filter((o) => o.x !== 180 && o.kind === "tower" && this.buildings.standing(o))
+        : [];
     for (const [entry, b] of this.bastions) {
       if (roofs.some((o) => o.entry === entry)) continue;
       this.actors = this.actors.filter((a) => !b.guns.some((g) => g.sprite === a));
@@ -2480,6 +2501,19 @@ class FlightScene extends Phaser.Scene {
       pod.setVisible(this.cannonLevel >= index + 2);
       pod.setPosition(Phaser.Math.Clamp(this.ship.x + side * 15, 4, 356), this.ship.y + 3);
     });
+  }
+
+  /** Damages a tower or hangar; at 0 HP it collapses, taking its roof guns down with it. */
+  private damageBuilding(obstacle: Obstacle, damage: number, time: number) {
+    if (!this.buildings.damage(obstacle, damage, time)) return;
+    for (const gun of this.bastions.get(obstacle.entry)?.guns ?? []) {
+      if (gun.hp > 0) this.damageEnemy(gun.sprite, gun.hp);
+    }
+    this.addScore(buildingPoints[obstacle.kind] ?? 0);
+    this.recordKill("building");
+    const x = obstacle.x + this.valleyShift;
+    phosphorBlast(this, x, obstacleY(obstacle, time), "carrier");
+    this.combatAudio.explosion("carrier");
   }
 
   private recordKill(kind: string) {
