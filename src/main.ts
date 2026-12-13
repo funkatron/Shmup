@@ -75,6 +75,17 @@ class FlightScene extends Phaser.Scene {
   private farBanks: Phaser.GameObjects.Image[] = [];
   private city?: City;
   private farScroll = 0;
+  private reaper!: Phaser.GameObjects.Image;
+  private reaperHp = 50;
+  private reaperAge = 0;
+  private reaperPhase = 0;
+  private reaperCooldown = 1.5;
+  private reaperAttack = 0;
+  private reaperAttackAge = 0;
+  private reaperVolley = 0;
+  private reaperAim = 0;
+  private reaperBladeHit = false;
+  private reaperSpawned = false;
   private bastions = new Map<number, { guns: { sprite: Phaser.GameObjects.Image; hp: number; angle: number; cooldown: number; charge: number }[] }>();
   private stalkers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number; ready: boolean }[] = [];
   private stalkerAge = 0;
@@ -205,10 +216,12 @@ class FlightScene extends Phaser.Scene {
     this.strikerAge = 0;
     this.strikerMirror = 1;
     this.strikers = Array.from({length: 7}, () => ({sprite: beam(this, 180, -100, 'raider').setVisible(false), hp: 0, cooldown: 0}));
+    this.reaper = beam(this,180,-100,'warden').setVisible(false);
+    this.reaperSpawned = false;
     this.bastions.clear();
     this.stalkerAge = this.stalkerWave = 0;
     this.stalkers = Array.from({length: 3}, () => ({sprite: beam(this,180,-100,'raider').setVisible(false),hp:0,cooldown:0,ready:false}));
-    this.actors = [...this.strikers.map(s => s.sprite), this.boss, this.carrier, this.frigate, this.patrol, this.target, ...this.scouts.map(s => s.sprite)];
+    this.actors = [this.reaper, ...this.strikers.map(s => s.sprite), this.boss, this.carrier, this.frigate, this.patrol, this.target, ...this.scouts.map(s => s.sprite)];
     this.ship = beam(this, 180, 360, "fighter");
     this.ship.setScale(this.ship.scaleX * 1.3);
     this.missiles.clear();
@@ -554,6 +567,7 @@ class FlightScene extends Phaser.Scene {
     this.updateStrikers(seconds);
     this.updateStalkers(seconds);
     this.updateBastions(seconds);
+    this.updateReaper(seconds);
     this.updatePatrol(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
@@ -719,6 +733,7 @@ class FlightScene extends Phaser.Scene {
   private halfWidth(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return 150;
     if (actor === this.patrol) return 60;
+    if (actor === this.reaper) return 40;
     if (this.strikers.some(s => s.sprite === actor)) return 12;
     if (this.stalkers.some(s => s.sprite === actor)) return 18;
     if (actor === this.carrier || actor === this.frigate) return 16;
@@ -744,7 +759,7 @@ class FlightScene extends Phaser.Scene {
     for (const actor of this.actors) {
       if (!actor.visible) continue;
       const fraction = segmentBoxEntry(actor.x - x, actor.y - y, dx, dy,
-        this.halfWidth(actor), actor === this.boss ? this.boss.displayHeight / 2 : actor === this.patrol ? this.patrol.displayHeight / 2 : 12);
+        this.halfWidth(actor), actor === this.boss ? this.boss.displayHeight / 2 : actor === this.patrol ? this.patrol.displayHeight / 2 : actor === this.reaper ? this.reaper.displayHeight / 2 : 12);
       if (fraction !== undefined && (!nearest || fraction < nearest.fraction)) nearest = { actor, fraction };
     }
     return nearest;
@@ -752,6 +767,16 @@ class FlightScene extends Phaser.Scene {
 
   private damageEnemy(actor: Phaser.GameObjects.Image, damage: number) {
     this.stats.hits++;
+    if (actor === this.reaper) {
+      this.reaperHp = Math.max(0,this.reaperHp-damage);
+      if (this.reaperHp > 0) this.flashHull(actor,this.reaperHp <= 16 ? "warden-cracked" : "warden");
+      else {
+        actor.setVisible(false);
+        this.addScore(750);
+        this.explode(actor.x,actor.y,"warden");
+      }
+      return;
+    }
     for (const installation of this.bastions.values()) {
       const gun = installation.guns.find(g => g.sprite === actor);
       if (!gun) continue;
@@ -913,7 +938,7 @@ class FlightScene extends Phaser.Scene {
       for (const actor of this.actors) {
         if (!actor.visible || shot.hits.has(actor)) continue;
         if (segmentBoxEntry(actor.x - sweptTail.x, actor.y - sweptTail.y, dx, dy,
-          this.halfWidth(actor) + 2, (actor === this.boss ? this.boss.displayHeight / 2 : actor === this.patrol ? this.patrol.displayHeight / 2 : 12) + 2) !== undefined) {
+          this.halfWidth(actor) + 2, (actor === this.boss ? this.boss.displayHeight / 2 : actor === this.patrol ? this.patrol.displayHeight / 2 : actor === this.reaper ? this.reaper.displayHeight / 2 : 12) + 2) !== undefined) {
           shot.hits.add(actor);
           this.damageEnemy(actor, 1);
         }
@@ -1031,6 +1056,72 @@ class FlightScene extends Phaser.Scene {
         if (drone.hp === 0) break;
       }
     }
+  }
+
+  private updateReaper(seconds: number) {
+    const elapsed = routeSeconds-this.untilBoss;
+    if (!this.reaperSpawned && elapsed >= valleyStart+20 && this.untilBoss>3) {
+      this.reaperSpawned=true;
+      this.reaperHp=50;
+      this.reaperAge=this.reaperPhase=this.reaperAttack=this.reaperAttackAge=this.reaperVolley=0;
+      this.reaperCooldown=1.5;
+      this.reaper.setTexture("warden").setScale(80/this.reaper.width).setPosition(180,-100).setVisible(true);
+      this.combatAudio.cue("wardenGrowl");
+    }
+    if (!this.reaper.visible) return;
+    const r=this.reaper, boost=1+(1-this.reaperHp/50)*.5;
+    this.reaperAge+=seconds;
+    this.reaperPhase+=seconds*.9*boost;
+    const entry=190*(1-Math.min(1,this.reaperAge/1.5));
+    let tx=180+100*Math.sin(this.reaperPhase*1.1);
+    let ty=120+125*(.5-.5*Math.cos(this.reaperPhase*.9));
+    if(this.reaperAttack===1 || this.reaperAttack===2){
+      tx=Phaser.Math.Clamp(this.ship.x,40,320);
+      ty=Phaser.Math.Clamp(this.ship.y-130*.78,40,340);
+    }
+    r.x+=(tx-r.x)*Math.min(1,seconds*(this.reaperAttack===1?3:5));
+    r.y+=(ty-entry-r.y)*Math.min(1,seconds*4);
+    if(this.reaperAttack===0){
+      this.reaperCooldown-=seconds*boost;
+      if(this.reaperCooldown<=0 && this.reaperAge>=1.5){
+        const aim=Math.atan2(this.ship.y-r.y,this.ship.x-r.x);
+        if(this.reaperVolley++%3===2){
+          this.reaperAttack=1;this.reaperAttackAge=0;this.reaperAim=aim;this.reaperBladeHit=false;
+        }else{
+          for(let j=-2;j<=2;j++){
+            const a=aim+j*Math.PI/16;
+            this.enemyShots.push({sprite:beam(this,r.x,r.y+24,"incoming"),vx:220*Math.cos(a),vy:220*Math.sin(a)});
+          }
+          this.combatAudio.projectile("incoming");
+          this.reaperCooldown=1;
+        }
+      }
+    }else{
+      this.reaperAttackAge+=seconds;
+      const ink=this.stageInk;
+      if(this.reaperAttack===1){
+        this.reaperAim=Math.atan2(this.ship.y-r.y,this.ship.x-r.x);
+        const a=this.reaperAim-75*Math.PI/360,b=this.reaperAim+75*Math.PI/360;
+        const points=[{x:r.x,y:r.y},...Array.from({length:17},(_,i)=>({x:r.x+130*Math.cos(a+(b-a)*i/16),y:r.y+130*Math.sin(a+(b-a)*i/16)}))];
+        ink.fillStyle(0xff7437,.15).fillPoints(points,true);
+        ink.lineStyle(1,0xffa36c,.8).strokePoints(points,true);
+        if(this.reaperAttackAge>=.75){this.reaperAttack=2;this.reaperAttackAge=0;}
+      }else if(this.reaperAttack===2){
+        const p=Math.min(1,this.reaperAttackAge/.5),a=this.reaperAim+(p-.5)*75*Math.PI/180;
+        const ex=r.x+130*Math.cos(a),ey=r.y+130*Math.sin(a);
+        ink.lineStyle(19,0xff481a,.35).lineBetween(r.x,r.y,ex,ey);
+        ink.lineStyle(10,0xff8548,1).lineBetween(r.x,r.y,ex,ey);
+        ink.lineStyle(3,0xfff7db,1).lineBetween(r.x,r.y,ex,ey);
+        const dx=this.ship.x-r.x,dy=this.ship.y-r.y;
+        const along=dx*Math.cos(a)+dy*Math.sin(a),perp=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));
+        if(!this.reaperBladeHit && along>=0 && along<=138 && perp<15){
+          this.reaperBladeHit=true;this.stats.hitsTaken++;this.burst(this.ship.x,this.ship.y);this.combatAudio.cue("playerHit");
+        }
+        if(p>=1){this.reaperAttack=3;this.reaperAttackAge=0;}
+      }else if(this.reaperAttackAge>=1.25){this.reaperAttack=0;this.reaperCooldown=.5;}
+    }
+    this.stageInk.fillStyle(0x452e34,1).fillRect(r.x-40,r.y-48,80,4);
+    this.stageInk.fillStyle(0xdba17b,1).fillRect(r.x-40,r.y-48,80*this.reaperHp/50,4);
   }
 
   private updateBastions(seconds: number) {
