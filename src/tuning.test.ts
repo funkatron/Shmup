@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { defaultJoins, enemyWidths } from "./encounters";
-import { defaultTuning, readTuning, tuningLimits, tuningSummary } from "./tuning";
+import { maxWeaponLevel } from "./rules";
+import {
+  defaultLoadout,
+  defaultTuning,
+  fullLoadout,
+  readTuning,
+  startingLoadout,
+  tuningLimits,
+  tuningSummary,
+} from "./tuning";
 
 describe("reading saved tuning", () => {
   it("starts from the adopted striker speed, so play and Reset use ×1.35", () => {
@@ -62,5 +71,52 @@ describe("the text to paste in chat", () => {
     expect(text).toContain("frigate size 80 (default 72)");
     expect(text).toContain("raider joins pass 0 (default 2)");
     expect(text).not.toContain("scout size");
+  });
+});
+
+describe("the fighter's loadout and invulnerability", () => {
+  it("starts a normal flight with the cannon at level 1, nothing else, and hits that count", () => {
+    expect(defaultTuning.loadout).toEqual({ cannon: 1, missiles: 0, drones: 0 });
+    expect(defaultTuning.invulnerable).toBe(false);
+    expect(startingLoadout(null, defaultTuning)).toEqual(defaultLoadout);
+  });
+
+  it("keeps a saved loadout and the invulnerable switch", () => {
+    const tuning = readTuning(JSON.stringify({ loadout: { cannon: 3, drones: 2 }, invulnerable: true }));
+    expect(tuning.loadout).toEqual({ cannon: 3, missiles: 0, drones: 2 });
+    expect(tuning.invulnerable).toBe(true);
+    expect(startingLoadout(null, tuning)).toEqual(tuning.loadout);
+  });
+
+  it("clamps and rounds loadout levels, and keeps the cannon firing", () => {
+    const tuning = readTuning(JSON.stringify({ loadout: { cannon: 0, missiles: 9, drones: 2.4 } }));
+    expect(tuning.loadout).toEqual({ cannon: tuningLimits.cannon.min, missiles: maxWeaponLevel, drones: 2 });
+    expect(tuningLimits.cannon.min).toBe(1);
+  });
+
+  it("turns invulnerability on only for a saved true", () => {
+    for (const saved of [1, "true", "yes", null])
+      expect(readTuning(JSON.stringify({ invulnerable: saved })).invulnerable).toBe(false);
+  });
+
+  it("starts with everything at the top level with ?loadout=max, whatever is tuned", () => {
+    expect(startingLoadout("max", defaultTuning)).toEqual({
+      cannon: maxWeaponLevel,
+      missiles: maxWeaponLevel,
+      drones: maxWeaponLevel,
+    });
+    expect(startingLoadout("max", readTuning(JSON.stringify({ loadout: { drones: 1 } })))).toEqual(fullLoadout);
+    expect(startingLoadout("lots", defaultTuning)).toEqual(defaultLoadout);
+  });
+
+  it("lists a changed loadout and invulnerability in the text to paste", () => {
+    const text = tuningSummary(
+      { ...defaultTuning, loadout: { cannon: 4, missiles: 2, drones: 0 }, invulnerable: true },
+      "abc1234",
+    );
+    expect(text).toContain("cannon level 4 (default 1)");
+    expect(text).toContain("missile level 2 (default 0)");
+    expect(text).not.toContain("drones");
+    expect(text).toContain("invulnerable on (default off)");
   });
 });

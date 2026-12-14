@@ -1,5 +1,6 @@
-// The ?tune panel: sliders for enemy sizes, speeds and join passes, saved on this device.
-// Values apply when the flight restarts, so a change never resizes an enemy mid-flight.
+// The ?tune panel: the fighter's loadout and an invulnerable switch, then sliders for enemy sizes,
+// speeds and join passes, all saved on this device. Fighter changes apply at once; enemy values
+// apply when the flight restarts, so a change never resizes an enemy mid-flight.
 import type { EnemyKind, Joins } from "./encounters";
 import { frameReadout, slowMomentLines, type FrameMeter, type SecondSample } from "./frame-meter";
 import { passSeconds, valleyStart } from "./meridian";
@@ -7,18 +8,24 @@ import {
   enemyKinds,
   joinKeys,
   joinLimits,
+  loadoutKeys,
+  loadoutLimits,
   readTuning,
   tuningLimits,
   tuningStorageKey,
   tuningSummary,
   valleyJoinKeys,
+  type Loadout,
   type Tuning,
 } from "./tuning";
 
 const strings = {
   open: "Tune",
-  title: "Tune enemies",
-  intro: "Saved on this device. Changes apply when you restart the flight. Copy values also lists slow moments.",
+  title: "Tune the flight",
+  intro:
+    "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
+  fighter: "Your fighter",
+  invulnerable: "Invulnerable: hits flash and count, but cost nothing",
   sizes: "Enemy size (pixels wide)",
   speeds: "Enemy speed (× designed speed)",
   opening: "Opening: pass each type joins",
@@ -33,6 +40,11 @@ const strings = {
   copyBlocked: "Copying was blocked. Select the text below and copy it.",
   resetDone: "Defaults restored. Restart to fly them.",
   storageBlocked: "This browser would not save the values. They last until you leave the page.",
+  loadout: {
+    cannon: "Cannon level",
+    missiles: "Missile level",
+    drones: "Drones",
+  } satisfies Record<keyof Loadout, string>,
   kinds: {
     scout: "Scout",
     raider: "Raider",
@@ -88,10 +100,21 @@ function saveTuning(tuning: Tuning) {
   }
 }
 
-type Slider = { group: "widths" | "speeds" | "joins"; key: string; input: HTMLInputElement; value: HTMLSpanElement };
+type Slider = {
+  group: "widths" | "speeds" | "joins" | "loadout";
+  key: string;
+  input: HTMLInputElement;
+  value: HTMLSpanElement;
+};
+
+/** What the panel reports at once, so each fighter control changes only its own setting. */
+export type FighterChanges = {
+  loadout: (loadout: Loadout) => void;
+  invulnerable: (on: boolean) => void;
+};
 
 /** Adds the Tune button and its dialog. Call only when the page was opened with ?tune. */
-export function mountTunePanel(commit: string, frameMeter: FrameMeter) {
+export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterChanged: FighterChanges) {
   let tuning = readTuning(savedTuning());
   const sliders: Slider[] = [];
   const dialog = document.createElement("dialog");
@@ -107,6 +130,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter) {
   const describe = (slider: Slider, value: number) => {
     if (slider.group === "widths") return String(value);
     if (slider.group === "speeds") return `×${speedFormat.format(value)}`;
+    if (slider.group === "loadout") return String(value);
     return passLabel(value, valleyJoinKeys.includes(slider.key as keyof Joins));
   };
   const show = (slider: Slider) => {
@@ -148,12 +172,31 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter) {
       show(slider);
       fallback.hidden = true;
       status.textContent = saveTuning(tuning) ? "" : strings.storageBlocked;
+      if (group === "loadout") fighterChanged.loadout(tuning.loadout);
     });
     row.append(name, input, value);
     set.append(row);
     sliders.push(slider);
     show(slider);
   };
+
+  const fighter = fieldset(strings.fighter);
+  for (const key of loadoutKeys) addSlider(fighter, "loadout", key, strings.loadout[key], loadoutLimits(key));
+  const invulnerableRow = Object.assign(document.createElement("div"), { className: "tune-row tune-check" });
+  const invulnerable = Object.assign(document.createElement("input"), { id: "tune-invulnerable", type: "checkbox" });
+  const showInvulnerable = () => (invulnerable.checked = tuning.invulnerable);
+  invulnerable.addEventListener("change", () => {
+    tuning = { ...tuning, invulnerable: invulnerable.checked };
+    fallback.hidden = true;
+    status.textContent = saveTuning(tuning) ? "" : strings.storageBlocked;
+    fighterChanged.invulnerable(tuning.invulnerable);
+  });
+  invulnerableRow.append(
+    invulnerable,
+    Object.assign(document.createElement("label"), { htmlFor: invulnerable.id, textContent: strings.invulnerable }),
+  );
+  fighter.append(invulnerableRow);
+  showInvulnerable();
 
   const sizes = fieldset(strings.sizes);
   const speeds = fieldset(strings.speeds);
@@ -191,6 +234,9 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter) {
     button(strings.reset, () => {
       tuning = readTuning(null);
       sliders.forEach(show);
+      showInvulnerable();
+      fighterChanged.loadout(tuning.loadout);
+      fighterChanged.invulnerable(tuning.invulnerable);
       fallback.hidden = true;
       status.textContent = clearTuning() ? strings.resetDone : strings.storageBlocked;
     }),
@@ -201,7 +247,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter) {
     textContent: strings.timeline,
   });
   intro.append(" ", timeline);
-  dialog.append(heading, intro, sizes, speeds, opening, valley, actions, status, fallback);
+  dialog.append(heading, intro, fighter, sizes, speeds, opening, valley, actions, status, fallback);
   document.body.append(dialog);
 
   const open = button(strings.open, () => dialog.showModal());

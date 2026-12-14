@@ -643,7 +643,7 @@ Edward preferred the newer filled airframes (striker, stalker, Reaper) to the ol
 - [x] `npm test` (119 tests). New `src/hull-art.test.ts`: each texture is centred on its hull with room for flames, each hull paints centred in its canvas, scout and carrier noses lead along their flight, the flash is all white, the Warden frame is stable across damage stages, and each hit box sits inside its hull and scales with width. The encounter tests now assert the fitted boxes. Lint, format check, TypeScript check and build pass.
 - **Copilot review (PR #32):** Copilot read the paint transform (translate by the centre, then rotate) as drawing the scout off-centre. Traced and tested: canvas `rotate(-90°)` maps (x, y) to (y, −x), the same turn `textureFrame` measures, so translating by the turned centre after rotating centres every hull. A new test tracks the canvas transform and checks each hull paints centred; Copilot's proposed order fails it for the scout and carrier. `hullFit` is now cached per kind, because hit tests and the boss's per-frame scaling call it constantly.
 - [x] Headless Chromium at 834 × 1112, ×2: screenshots with hit boxes outlined over each enemy in flight, a staged gallery, and the Super Warden fight. No page or console errors.
-- [ ] iPad Safari with the Lite 2: do the hulls read at speed, do the hit boxes feel fair, and does the Super Warden's heavier outline look right at 300 px?
+- [x] iPad (Edward, 2026-12-14): "The redrawn enemies and their hit boxes seemed great."
 
 ## 2026-12-14 · New district backgrounds behind `?backgrounds=new`
 
@@ -719,7 +719,8 @@ Edward: "Beam weapons from all sides should have a delta that scales down to the
 - **Behaviour change:** near the muzzle, the Warden's beam and the Reaper's blade now hit only within their narrower drawn width (plus the same 8- and 5.5-pixel grace as before). Beyond the flare, hits are unchanged. Drone laser hits were already a line plus padding, so they are unchanged.
 - [x] `npm test` (164 tests). The new tests cover the delta's widths at the muzzle, along the flare and past it, fading, a shooter wider than its beam, and outline shapes. They also check that the Warden's muzzle share matches its hull drawing.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium stills, before and after, of the Warden's charge and firing, the drone lasers, and the Reaper blade, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 28.3 s) with no errors.
-- [ ] iPad: do the deltas read clearly at speed, and is the narrower start of the Warden's beam still fair to dodge?
+- [x] iPad (Edward, 2026-12-14): "the drone lasers are great." The Warden's beam was signed off after it moved under the hull (below).
+- [ ] iPad: the Reaper's blade. Edward "didn't notice the reaper blade", so its delta is still unchecked. It only swings on every third Reaper volley.
 
 ## 2026-12-14 · The Warden's beam comes from under its hull
 
@@ -730,7 +731,7 @@ Edward, after the beam deltas went live (ff0c7a7): "Have the boss Beam from unde
 - **Behaviour:** the beam aims and hit-tests from the core, so its angle to the ship changes slightly. Overhead scenery at depth 0.25 (the bridge truss, gantries) now passes over the beam, as it does over the Warden.
 - [x] `npm test` (165 tests): a new test checks the core's depth behind the nose against the hull drawing.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium stills of the charge and firing, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 29.3 s) with no errors.
-- [ ] iPad: does the beam read as coming from inside the Warden, and is it still clear enough against the hull?
+- [x] iPad (Edward, live build, 2026-12-14): "The Beam looks right to me."
 
 ## 2026-12-14 · Overhead scenery fades for the boss
 
@@ -741,3 +742,25 @@ Edward, on iPad at Crown Gate with `?encounter=boss&backgrounds=new&tune` (build
 - [x] `npm test` (170 tests): the new tests cover no boss, fading out, staying gone through the fight, fading back, and holding while paused.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium: at Crown Gate with no boss, the overhead layer stays at full alpha. With the boss, in the new and traced backgrounds, it reaches 0 within about a second and stays there. No page or console errors.
 - [ ] iPad: is the boss arena clean now, and does the fade read naturally as the Warden arrives?
+
+## 2026-12-14 · Playtest loadout and invulnerable switch
+
+Edward: "Is there a toggle to power me up?" There was none, so I offered a tune panel loadout, a `?loadout=max` link, or both. He chose both, then asked for the invulnerable switch "so it's done before we add fighter damage".
+
+- **Device feedback, live build:** "The redrawn enemies and their hit boxes seemed great." "The drone lasers are great." He did not notice the Reaper's blade, so its check stays open above.
+- **Implementation choice:** `Tuning` in `src/tuning.ts` gains `loadout` (cannon 1–4, missiles 0–4, drones 0–4) and `invulnerable`. They are saved with the rest of the tuning under `shmup.tuning`, read with the same clamping, and listed by **Copy values** when changed. `startingLoadout` gives everything at level 4 for `?loadout=max`, which works without `?tune` so a link can be shared. Otherwise it gives the tuned loadout, which is the default without `?tune`.
+- **Tune panel:** a **Your fighter** section comes first, with the three sliders and an **Invulnerable** checkbox. Unlike the enemy values, fighter changes apply at once through a callback, adding or removing drones and setting the wing pods. A new flight starts from them when the fighter arrives at the end of the descent. The demo flight keeps its scripted loadout.
+- **Invulnerable:** hits still flash, play their cue and count in the debrief. `terrainHitCost` in `src/valley.ts` returns 0 while it is on, so the valley's 250-point penalty is skipped. Today that is the only cost of a hit. When fighter damage arrives, it should check the same switch.
+- [x] `npm test` (178 tests). The new tests cover default and saved loadouts, clamping and rounding (the cannon never drops below 1), invulnerable only for a saved `true`, `?loadout=max` overriding the tuned loadout, the summary text, and the terrain-hit cost with and without the switch.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium:
+  - a plain link starts with cannon 1, no missiles, no drones, not invulnerable, and no Tune button;
+  - `?loadout=max` starts with everything at 4 and both wing pods;
+  - in the panel, setting cannon 3 and drones 2 and ticking Invulnerable applied mid-flight;
+  - dropping drones to 0 removed them;
+  - the values survived a reload, and **Reset to defaults** restored the defaults.
+  - No page or console errors.
+- **Copilot (PR #38):**
+  - The Lower Valley fly-in hides the pods and drones until its handoff, but a panel change during it showed them over the fly-in model. Confirmed in headless Chromium: 2 pods and 3 drones were visible mid-cutscene. Now `setLoadout` leaves them hidden during the fly-in, and the handoff shows them.
+  - The README's "without `?tune` the game flies the defaults" now also excepts `?loadout=max`.
+  - With `?loadout=max&tune`, ticking Invulnerable replaced the full loadout with the panel's saved one (4/4/4 became 1/0/0), confirmed in headless Chromium. The panel now reports loadout and invulnerability through separate callbacks, so the switch keeps 4/4/4. Moving a loadout slider still applies the panel's whole loadout, which starts from the saved values rather than max.
+- [ ] iPad: are the panel's fighter controls easy to use with touch, and does `?loadout=max` help with testing late encounters?

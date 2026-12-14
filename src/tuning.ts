@@ -1,7 +1,12 @@
-// Playtest tuning: enemy sizes, speeds and join passes that Edward can change on the iPad with
-// ?tune, save on the device, and copy as text to paste in chat. Without ?tune the game uses the
-// defaults, so the tuned values never leak into normal play.
+// Playtest tuning: enemy sizes, speeds and join passes, plus the fighter's starting loadout and an
+// invulnerable switch, that Edward can change on the iPad with ?tune, save on the device, and copy
+// as text to paste in chat. Without ?tune the game uses the defaults, so the tuned values never
+// leak into normal play.
 import { defaultJoins, defaultSpeeds, enemyWidths, type EnemyKind, type Joins } from "./encounters";
+import { maxWeaponLevel } from "./rules";
+
+/** The fighter's weapons: cannon and missile levels, and how many drones fly with it. */
+export type Loadout = { cannon: number; missiles: number; drones: number };
 
 export type Tuning = {
   /** Drawn width of each enemy, in playfield pixels. */
@@ -9,16 +14,28 @@ export type Tuning = {
   /** How fast each enemy flies its path, as a multiple of its designed speed. */
   speeds: Record<EnemyKind, number>;
   joins: Joins;
+  /** The loadout every flight starts with. */
+  loadout: Loadout;
+  /** Hits still flash and count, but cost the fighter nothing. */
+  invulnerable: boolean;
 };
 
 export const enemyKinds = Object.keys(enemyWidths) as EnemyKind[];
 export const joinKeys = Object.keys(defaultJoins) as (keyof Joins)[];
 export const valleyJoinKeys: (keyof Joins)[] = ["valleyStalkers", "valleyFull"];
+export const loadoutKeys: (keyof Loadout)[] = ["cannon", "missiles", "drones"];
+
+/** A new flight's loadout: cannon at level 1, no missiles, no drones. */
+export const defaultLoadout: Loadout = { cannon: 1, missiles: 0, drones: 0 };
+/** Everything at the top level: what `?loadout=max` starts with. */
+export const fullLoadout: Loadout = { cannon: maxWeaponLevel, missiles: maxWeaponLevel, drones: maxWeaponLevel };
 
 export const defaultTuning: Tuning = {
   widths: { ...enemyWidths },
   speeds: { ...defaultSpeeds },
   joins: { ...defaultJoins },
+  loadout: { ...defaultLoadout },
+  invulnerable: false,
 };
 
 // Speeds stay at or above 0.75 so the slowest stalker wave and striker squadron still leave the
@@ -29,12 +46,23 @@ export const tuningLimits = {
   speed: { min: 0.75, max: 2, step: 0.05 },
   openingJoin: { min: 0, max: 10, step: 1 },
   valleyJoin: { min: 1, max: 5, step: 1 },
+  // The cannon always fires, so its lowest level is 1.
+  cannon: { min: 1, max: maxWeaponLevel, step: 1 },
+  missiles: { min: 0, max: maxWeaponLevel, step: 1 },
+  drones: { min: 0, max: maxWeaponLevel, step: 1 },
 };
 
 export const tuningStorageKey = "shmup.tuning";
 
 export function joinLimits(key: keyof Joins) {
   return valleyJoinKeys.includes(key) ? tuningLimits.valleyJoin : tuningLimits.openingJoin;
+}
+
+export const loadoutLimits = (key: keyof Loadout) => tuningLimits[key];
+
+/** The loadout a flight starts with: everything with `?loadout=max`, otherwise the tuned loadout. */
+export function startingLoadout(loadoutParam: string | null, tuning: Tuning): Loadout {
+  return loadoutParam === "max" ? { ...fullLoadout } : { ...tuning.loadout };
 }
 
 const clamp = (value: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, value));
@@ -70,6 +98,8 @@ export function readTuning(text: string | null): Tuning {
     widths: readGroup(record.widths, defaultTuning.widths, () => tuningLimits.width),
     speeds: readGroup(record.speeds, defaultTuning.speeds, () => tuningLimits.speed),
     joins: readGroup(record.joins, defaultTuning.joins, joinLimits, Math.round),
+    loadout: readGroup(record.loadout, defaultTuning.loadout, loadoutLimits, Math.round),
+    invulnerable: record.invulnerable === true,
   };
 }
 
@@ -81,6 +111,12 @@ const joinNames: Record<keyof Joins, string> = {
   fullScouts: "full scout flights join pass",
   valleyStalkers: "valley stalkers and roof guns join pass",
   valleyFull: "valley full script joins pass",
+};
+
+const loadoutNames: Record<keyof Loadout, string> = {
+  cannon: "cannon level",
+  missiles: "missile level",
+  drones: "drones",
 };
 
 /** The short text Edward pastes in chat: the build, then each value that differs from its default. */
@@ -95,6 +131,10 @@ export function tuningSummary(tuning: Tuning, commit: string) {
     ...joinKeys
       .filter((key) => tuning.joins[key] !== defaultTuning.joins[key])
       .map((key) => `${joinNames[key]} ${tuning.joins[key]} (default ${defaultTuning.joins[key]})`),
+    ...loadoutKeys
+      .filter((key) => tuning.loadout[key] !== defaultTuning.loadout[key])
+      .map((key) => `${loadoutNames[key]} ${tuning.loadout[key]} (default ${defaultTuning.loadout[key]})`),
+    ...(tuning.invulnerable ? ["invulnerable on (default off)"] : []),
   ];
   const heading = changes.length ? "Changed:" : "Changed: none";
   return [`Surrender tuning, build ${commit}`, heading, ...changes.map((change) => `- ${change}`)].join("\n");
