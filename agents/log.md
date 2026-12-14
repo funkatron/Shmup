@@ -772,7 +772,7 @@ Edward, on the destructible valley buildings (#26): "The collapse speed is fine.
 - **Implementation choices:**
   - Blast:
     - A tower now gets the larger patrol-sized blast; a hangar keeps the carrier-sized one.
-    - `phosphorBlast` takes an optional downward drift, and building blasts drift at the valley's scroll speed (`scrollSpeed`, now exported from `src/valley.ts`), so the blast stays on the building.
+    - `phosphorBlast` takes an optional carry function. A building's blast is carried down at the valley's scroll speed (`scrollSpeed`, now exported from `src/valley.ts`) and sideways with the steering shift, so it stays on the building.
     - The killing hit also washes the whole roof white for 0.2 s.
   - Wreckage, drawn in `src/valley-view.ts` from a new pure `aftermath(age)` in `src/valley.ts`:
     - twelve roof slabs are thrown off the edges and arc out to land in the street (1.1 s);
@@ -790,6 +790,9 @@ Edward, on the destructible valley buildings (#26): "The collapse speed is fine.
   - debris and the plume are visible until about 2 s.
   - The camera shakes with no motion preference, and does not shake with reduced motion emulated.
   - No page errors.
+- **Copilot (PR #39):**
+  - The blast took the building's sideways shift only at the killing hit. Steering afterwards moves the building with `valleyShift` but left the blast behind. In headless Chromium, steering hard left after the hit shifted the building 25.2 px while the blast stayed at 0.
+  - `phosphorBlast` now takes a carry function instead of a vertical drift, and the building's blast follows both the scroll and the shift. The same check now gives the blast 25.2 px.
 - [ ] iPad: does a collapse now feel significant? Is the shake too much? Does the frame meter show a cost when two buildings fall close together?
 
 ## 2026-12-14 · A Tune button on every page

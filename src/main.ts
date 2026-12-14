@@ -2617,7 +2617,12 @@ class FlightScene extends Phaser.Scene {
     this.recordKill("building");
     const x = obstacle.x + this.valleyShift;
     const blast = obstacle.kind === "tower" ? "patrol" : "carrier";
-    phosphorBlast(this, x, obstacleY(obstacle, time), blast, valleyScrollSpeed);
+    // The blast rides with the building: down with the valley floor, and sideways as steering shifts it.
+    const shiftAtHit = this.valleyShift;
+    phosphorBlast(this, x, obstacleY(obstacle, time), blast, (ageMs) => ({
+      x: this.valleyShift - shiftAtHit,
+      y: (valleyScrollSpeed * ageMs) / 1000,
+    }));
     this.combatAudio.explosion("carrier");
     if (!matchMedia(reducedMotionQuery).matches) {
       const [duration, intensity] = obstacle.kind === "tower" ? towerFallShake : hangarFallShake;
