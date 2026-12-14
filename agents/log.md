@@ -889,3 +889,24 @@ Edward: "I would like missile shot from enemies to look more like missiles, and 
   - a seven-missile curtain and a four-missile frigate salvo fly nose-first with plume and trail;
   - no page errors.
 - [ ] iPad: do the missiles read as missiles at play speed, and is the trail the right length? Does the frame meter show a cost during curtains?
+
+## 2026-12-14 · Design tools: level timing and enemy behavior
+
+Edward asked for two tools he can run in chat: a level timing tool showing the chronology of events, with entries he can add, edit and remove, and an enemy behavior tool listing every enemy with editable attributes under a live preview. His choices: edits are copied as text and pasted in chat; everything on the timeline is editable; the preview shows the real enemy looping; then "We need enemy base speed in the tool", as pixels per second for every enemy.
+
+- **Published pages** (private to Edward): [level timing](https://claude.ai/artifact/CkUQC69J46PyHjN8mcM3he) and [enemy behavior](https://claude.ai/artifact/ELczmtvsBb2hKhoCP4DxKw), both built from a129454.
+- **Implementation choices:**
+  - `scripts/build-tools.mjs` (`npm run tools`) writes each tool as one HTML file in `tools/dist/` (ignored by git).
+  - Level timing (`tools/level-timing/page.html`): the build script lists the route's events from `src/meridian.ts`, `src/encounters.ts` and `src/valley.ts` and inlines them. Scout flights, curtains, buildings and Reapers carry exact times. Raiders, carriers, strikers, stalkers and roof guns are listed at the start of their pass, and frigates and Warden patrols on the 4-second beat.
+  - Enemy behavior (`tools/enemy-behavior/tool.ts` and `page.html`): bundles the game's `hull-art.ts`, `enemy-art.ts`, `encounters.ts` and `rules.ts` for the art, sizes, speeds and hit points. The flight and attack rules are restated from `src/main.ts` with each constant as a slider, so the tool must be updated by hand when those rules change.
+  - Base speed is the average travel speed along the path, measured from the tool's restated paths. Scouts, the carrier and roof guns use the game's literal speeds.
+  - Some sliders reach beyond the game, for example several shots for the raider. A pasted change of that kind needs new game code.
+  - `esbuild` is now a direct dev dependency (0.28.2, MIT), the version Vite already installs, because the build script imports it.
+  - ESLint allows `any` in `tools/**/*.ts`: the preview keeps free-form state per enemy and passes a canvas stand-in for Phaser's Graphics.
+- **Not done:** the tools have no unit tests, and the restated behavior was not compared frame for frame with the game.
+- [x] Lint, format check, `npm test` (200 tests), build, `npm run tools`.
+- [x] Headless Chromium on the pages built from the repo:
+  - level timing: add, edit, remove, undo, copy and reload at 720 px and 390 px;
+  - enemy behavior: all ten enemies opened, a base speed changed and reset;
+  - no page errors.
+- [ ] iPad and the Claude app: do both tools work by touch, and does Copy changes reach the clipboard?

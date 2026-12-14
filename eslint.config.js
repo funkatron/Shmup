@@ -5,10 +5,16 @@ import tseslint from "typescript-eslint";
 import prettier from "eslint-config-prettier";
 
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**"] },
+  { ignores: ["dist/**", "tools/dist/**", "node_modules/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,
   // Command-line scripts run in Node and print to the terminal.
-  { files: ["scripts/**/*.mjs"], languageOptions: { globals: { console: "readonly" } } },
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { console: "readonly" } },
+  },
+  // The enemy behavior tool keeps each enemy's preview state as a free-form record, and passes a
+  // canvas stand-in where the game's art expects Phaser's Graphics.
+  { files: ["tools/**/*.ts"], rules: { "@typescript-eslint/no-explicit-any": "off" } },
 );

@@ -84,6 +84,15 @@ With `?tune`, the score row also shows a frame meter, for example `58 fps · 41 
 
 The [route timeline](https://funkatron.github.io/Shmup/timeline.html) (`timeline.html`) lists who flies in each 10-second pass, using the join passes saved on that device. `npm run timeline` prints the default timeline as a markdown table.
 
+## Design tools
+
+Two tools run as pages in chat. Both start from the game as it is, and nothing changes in the game until you press **Copy changes** in a tool and paste the text in chat.
+
+- **[Level timing](https://claude.ai/artifact/CkUQC69J46PyHjN8mcM3he):** the stage's chronology on a timeline and in a list: when districts and valley buildings enter and leave, and when enemies and missile curtains arrive. Add, edit and remove entries.
+- **[Enemy behavior](https://claude.ai/artifact/ELczmtvsBb2hKhoCP4DxKw):** every enemy, with a live preview above sliders for its size, hit points, base speed, flight path and attacks.
+
+The published pages are snapshots of one build. After the game changes, run `npm run tools` to rebuild them into `tools/dist/`, then republish them. The source is in `tools/`, and `scripts/build-tools.mjs` reads the route's events and bundles the game's art from `src/`.
+
 ## Movement reference
 
 The [Musha Aleste flight study](docs/musha-aleste.md) breaks down Edward’s Stage 1 reference clip and explains how scroll landmarks, forward fire and drone formations affect the feel of a sweep.
