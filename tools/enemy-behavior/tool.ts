@@ -4,7 +4,7 @@ import { hullDesign, hullBox, textureFrame, paintHull, type HullKind } from "../
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "../../src/enemy-art";
 import { enemyWidths, defaultSpeeds } from "../../src/encounters";
 import { superWardenMaxHp, bastionGunHp } from "../../src/rules";
-import { clamp, frigateXY, raiderXY, scoutXY, stalkerXY, strikerXY, type P } from "./paths";
+import { clamp, firstStalkerWave, frigateXY, raiderXY, scoutXY, stalkerXY, strikerXY, type P } from "./paths";
 
 declare const BUILD: string;
 const W = 360,
@@ -400,14 +400,14 @@ const defs: Def[] = [
     ],
     init: () => ({ age: 0, cd: null as number[] | null }),
     pos: (s, p, age) =>
-      Array.from({ length: p.count }, (_, i) => stalkerXY(p, age - i * 0.5, i)).filter(
-        (q) => q.age >= 0 && q.age < p.duration,
-      ),
+      Array.from({ length: p.count }, (_, i) =>
+        stalkerXY(p, age - i * 0.5, i, firstStalkerWave + (s.loops ?? 0)),
+      ).filter((q) => q.age >= 0 && q.age < p.duration),
     step(s, dt, p, sim) {
       s.cd ??= Array.from({ length: 5 }, (_, i) => p.firstShot + i * p.stagger);
       s.age += dt;
       for (let i = 0; i < p.count; i++) {
-        const q = stalkerXY(p, s.age - i * 0.5, i);
+        const q = stalkerXY(p, s.age - i * 0.5, i, firstStalkerWave + (s.loops ?? 0));
         if (q.age < p.approach || q.age >= p.duration) continue;
         s.cd[i] -= dt;
         if (s.cd[i] <= 0 && q.exit === 0 && q.x > 0 && q.x < 360) {
@@ -1048,8 +1048,11 @@ function tick(now: number) {
     sim.shots = sim.shots.filter((s) => s.x > -20 && s.x < 380 && s.y > -20 && s.y < 500);
     if (st.age >= cur.loop(e)) {
       const keep = sim.shots;
+      const loops = (st.loops ?? 0) + 1;
       restart();
       sim.shots = keep;
+      // Enemies whose waves alternate, such as the stalkers, read how many loops have played.
+      st.loops = loops;
     }
   }
   frame();
@@ -1166,8 +1169,8 @@ function mark() {
   $("state").textContent = n ? `${n} changed from the game` : "As in the game";
   ($("resetOne") as HTMLButtonElement).disabled = !n;
 }
-$("controls").addEventListener("input", (e) => {
-  const el = e.target as HTMLInputElement,
+$("controls").addEventListener("input", (event) => {
+  const el = event.target as HTMLInputElement,
     k = el.dataset.k;
   if (!k || !cur) return;
   const q = cur.params.find((x) => x.key === k)!;

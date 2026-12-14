@@ -37,10 +37,12 @@ export const strikerXY = (p: P, a: number, lane: number) => {
     exit,
   };
 };
-export const stalkerXY = (p: P, a: number, i: number) => {
+// The game counts its first stalker wave as wave 1 and mirrors the formation on each wave after it.
+export const firstStalkerWave = 1;
+export const stalkerXY = (p: P, a: number, i: number, wave = firstStalkerWave) => {
   const age = a * p.speed,
     z = Math.min(1, age / p.approach) ** 2,
-    side = i % 2 ? 1 : -1,
+    side = (i + wave) % 2 ? 1 : -1,
     q = Math.max(0, age - p.approach);
   const exit = Math.max(0, (age - (p.duration - 0.65)) / 0.65);
   return {

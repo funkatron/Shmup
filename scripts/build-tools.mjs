@@ -18,7 +18,13 @@ const write = (tool, html) => {
 
 /** Every timed thing on the route: districts and valley terrain, enemy arrivals, and events. */
 async function levelEvents() {
-  const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
+  // The server only loads modules for Node, so skip the browser dependency scan it would abandon on close.
+  const server = await createServer({
+    server: { middlewareMode: true },
+    appType: "custom",
+    logLevel: "error",
+    optimizeDeps: { noDiscovery: true },
+  });
   try {
     const m = await server.ssrLoadModule("/src/meridian.ts");
     const e = await server.ssrLoadModule("/src/encounters.ts");

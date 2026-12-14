@@ -907,8 +907,11 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - The frigate's first salvo, and the first attacks of the raider, Warden patrol and Reaper, were also held back by a fixed time, so their "first attack after" sliders did nothing below it. The fixed times are gone; the sliders' defaults are the game's values.
   - The tool's flight paths moved to `tools/enemy-behavior/paths.ts`. `paths.test.ts` checks that the raider, frigate and striker paths at their defaults match the game's `raiderPosition`, `frigatePosition` and `strikerPosition`.
   - Not changed: scouts, the carrier and roof guns already show their speed as **Base speed**, using the game's literal pixels per second.
+  - Second review: a slider change was saved and shown but never reached the preview, because the input handler's event parameter shadowed the values the preview flies. The parameter is renamed. Headless check: setting the frigate's sweep to 0 narrows the moving pixels from 12–335 to 127–217 of 345.
+  - Second review: the stalker preview now starts on the game's first-wave sides and mirrors the formation on each loop, as `stalkerWave` does in the game. `paths.test.ts` covers the sides.
+  - Also fixed: `npm run tools` sometimes printed a Vite dependency-scan error while still writing both pages. The build server no longer starts that scan.
 - **Not done:** the scout, stalker, patrol, Reaper and boss paths and all attack timings have no tests, because the game keeps those rules inline in `src/main.ts`. The restated behavior was not compared frame for frame with the game.
-- [x] Lint, format check, `npm test` (204 tests, 4 for the tool's paths), build, `npm run tools`.
+- [x] Lint, format check, `npm test` (205 tests, 5 for the tool's paths), build, `npm run tools`.
 - [x] Headless Chromium on the pages built from the repo:
   - level timing: add, edit, remove, undo, copy and reload at 720 px and 390 px;
   - enemy behavior: all ten enemies opened, a base speed changed and reset;
