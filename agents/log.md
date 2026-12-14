@@ -759,4 +759,7 @@ Edward: "Is there a toggle to power me up?" There was none, so I offered a tune 
   - dropping drones to 0 removed them;
   - the values survived a reload, and **Reset to defaults** restored the defaults.
   - No page or console errors.
+- **Copilot (PR #38):**
+  - The Lower Valley fly-in hides the pods and drones until its handoff, but a panel change during it showed them over the fly-in model. Confirmed in headless Chromium: 2 pods and 3 drones were visible mid-cutscene. Now `setLoadout` leaves them hidden during the fly-in, and the handoff shows them.
+  - The README's "without `?tune` the game flies the defaults" now also excepts `?loadout=max`.
 - [ ] iPad: are the panel's fighter controls easy to use with touch, and does `?loadout=max` help with testing late encounters?

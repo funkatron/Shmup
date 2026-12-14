@@ -1537,7 +1537,9 @@ class FlightScene extends Phaser.Scene {
       this.droneLocks.delete(drone);
       drone.destroy();
     }
-    this.positionPods();
+    // The valley fly-in hides the pods and drones; its handoff shows them again.
+    if (this.valleyFlyIn) for (const drone of this.drones) drone.setVisible(false);
+    else this.positionPods();
   }
 
   private deployDrone() {
