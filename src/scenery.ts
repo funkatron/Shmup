@@ -23,12 +23,14 @@ export const towerClearance = 124;
 /** Half-width of the flight lane, in world units either side of the avenue. Only ground detail and overhead pieces sit inside it. */
 export const laneHalfWidth = 85;
 
-/** Seconds for overhead scenery to fade out as the boss arrives, and to fade back once it is gone. */
+/** Seconds for overhead scenery to fade out as the boss arrives. */
 export const overheadFadeSeconds = 0.8;
 
 /**
  * How far overhead scenery (arches, trusses, gantries) has faded, from 0 shown to 1 gone, after
- * `seconds` more: it fades out while the boss is on screen, so nothing passes over the boss.
+ * `seconds` more: it fades out while the boss is on screen, so nothing passes over the boss, and
+ * fades back in at the same rate when it is not. Defeating the boss ends the flight and freezes the
+ * scene for the debrief, so in play the scenery stays hidden until the next flight resets it.
  */
 export function overheadFade(current: number, bossOnScreen: boolean, seconds: number) {
   const step = seconds / overheadFadeSeconds;
