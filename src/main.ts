@@ -47,12 +47,16 @@ import {
   hitHalfHeight,
   hitHalfWidth,
   passRoster,
-  reaperTime,
+  reaperArrivals,
+  reaperAttackX,
+  reaperDrift,
+  type ReaperLane,
   scoutFlights,
   type EnemyKind,
   type Roster,
   type ScoutSet,
 } from "./encounters";
+import { straightTrail } from "./missile-trail";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
@@ -82,6 +86,28 @@ const superWardenWidth = 300;
 // The Reaper's hit area, unchanged by the hull redesign: an 80-pixel box at the former Warden's
 // proportions (58 high for every 104 wide).
 const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
+const reaperMaxHp = 50;
+// Seconds after arrival before a Reaper's first volley; the second twin waits a little longer.
+const reaperFirstCooldown = 1.5;
+const reaperTwinStagger = 0.5;
+
+/** One Reaper's flight and attack state. `attack` is 0 drifting, 1 aiming, 2 sweeping, 3 folding. */
+type Reaper = {
+  sprite: Phaser.GameObjects.Image;
+  arrives: number;
+  lane: ReaperLane;
+  firstCooldown: number;
+  spawned: boolean;
+  hp: number;
+  age: number;
+  phase: number;
+  cooldown: number;
+  attack: number;
+  attackAge: number;
+  volley: number;
+  aim: number;
+  bladeHit: boolean;
+};
 // Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
 const wardenBeamWidth = 70;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
@@ -136,6 +162,15 @@ type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
 
 const missileTrailSeconds = 1.2;
 const missileIgnitionSeconds = 0.2;
+// Enemy missile exhaust: the fighter missile's plume colours at about half its 14-pixel length.
+const enemyPlumeLength = 8;
+const enemyPlumeLayers = [
+  [5, 0xff521b, 0.3, 1],
+  [3, 0xffa43a, 0.85, 0.8],
+  [1.5, 0xfff4bf, 1, 0.48],
+] as const;
+// From the missile's centre back to its nozzle, in playfield pixels.
+const enemyMissileTail = 7;
 
 const newFlightStats = () => ({
   fired: 0,
@@ -218,17 +253,7 @@ class FlightScene extends Phaser.Scene {
   private farBanks: Phaser.GameObjects.Image[] = [];
   private city?: City;
   private farScroll = 0;
-  private reaper!: Phaser.GameObjects.Image;
-  private reaperHp = 50;
-  private reaperAge = 0;
-  private reaperPhase = 0;
-  private reaperCooldown = 1.5;
-  private reaperAttack = 0;
-  private reaperAttackAge = 0;
-  private reaperVolley = 0;
-  private reaperAim = 0;
-  private reaperBladeHit = false;
-  private reaperSpawned = false;
+  private reapers: Reaper[] = [];
   private bastions = new Map<
     number,
     { guns: { sprite: Phaser.GameObjects.Image; hp: number; angle: number; cooldown: number; charge: number }[] }
@@ -312,7 +337,9 @@ class FlightScene extends Phaser.Scene {
   private ledges: Phaser.GameObjects.Image[] = [];
   private ledgeScroll = 0;
   private combatAudio = new CombatAudio();
-  private enemyShots: { sprite: Phaser.GameObjects.Image; vx: number; vy: number }[] = [];
+  // `missileAge` marks a missile: seconds since launch, for its exhaust and trail.
+  private enemyShots: { sprite: Phaser.GameObjects.Image; vx: number; vy: number; missileAge?: number }[] = [];
+  private enemyMissileInk!: Phaser.GameObjects.Graphics;
   private fireCooldown = 0;
   private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
 
@@ -412,6 +439,7 @@ class FlightScene extends Phaser.Scene {
     this.cleared = false;
     this.salvo = 0;
     this.stageInk = this.add.graphics().setDepth(-0.5);
+    this.enemyMissileInk = this.add.graphics().setDepth(-0.5);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
     this.carrier = beam(this, carrierEntryX, 180, "carrier");
@@ -427,8 +455,23 @@ class FlightScene extends Phaser.Scene {
       hp: 0,
       cooldown: 0,
     }));
-    this.reaper = beam(this, 180, -100, "warden").setVisible(false);
-    this.reaperSpawned = false;
+    this.reapers = reaperArrivals(tuning.joins).map(({ time, lane }) => ({
+      sprite: beam(this, 180, -100, "warden").setVisible(false),
+      arrives: time,
+      lane,
+      // The second twin opens half a second after the first, so their volleys alternate.
+      firstCooldown: reaperFirstCooldown + (lane === 1 ? reaperTwinStagger : 0),
+      spawned: false,
+      hp: reaperMaxHp,
+      age: 0,
+      phase: 0,
+      cooldown: 0,
+      attack: 0,
+      attackAge: 0,
+      volley: 0,
+      aim: 0,
+      bladeHit: false,
+    }));
     this.bastions.clear();
     this.stalkerAge = this.stalkerWave = 0;
     this.stalkers = Array.from({ length: 3 }, () => ({
@@ -438,7 +481,7 @@ class FlightScene extends Phaser.Scene {
       ready: false,
     }));
     this.actors = [
-      this.reaper,
+      ...this.reapers.map((r) => r.sprite),
       ...this.strikers.map((s) => s.sprite),
       this.boss,
       this.carrier,
@@ -739,9 +782,10 @@ class FlightScene extends Phaser.Scene {
             for (let lane = 0; lane < 9; lane++) {
               if (lane === gap || lane === gap + 1) continue;
               this.enemyShots.push({
-                sprite: beam(this, 20 + lane * 40, 14, "enemy-missile"),
+                sprite: beam(this, 20 + lane * 40, 14, "enemy-missile").setRotation(Math.PI),
                 vx: 0,
                 vy: 168 * missileSpeedScale,
+                missileAge: 0,
               });
             }
           }
@@ -924,7 +968,7 @@ class FlightScene extends Phaser.Scene {
     if (this.untilBoss > 3) {
       this.updateStrikers(seconds);
       this.updateStalkers(seconds);
-      this.updateReaper(seconds);
+      for (const reaper of this.reapers) this.updateReaper(reaper, seconds);
       this.updatePatrol(seconds);
     }
     this.updateBastions(seconds);
@@ -1024,6 +1068,7 @@ class FlightScene extends Phaser.Scene {
     for (const drone of this.drones) drone.setVisible(false);
     for (const shot of this.shots) shot.destroy();
     for (const shot of this.enemyShots) shot.sprite.destroy();
+    this.enemyMissileInk.clear();
     for (const missile of this.missiles.values()) {
       missile.trail.destroy();
       missile.exhaust.destroy();
@@ -1176,7 +1221,7 @@ class FlightScene extends Phaser.Scene {
   private halfWidth(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return hullHit("warden", superWardenWidth).halfWidth;
     if (actor === this.patrol) return hullHit("warden", patrolWidth).halfWidth;
-    if (actor === this.reaper) return reaperHit.halfWidth;
+    if (this.reaperOf(actor)) return reaperHit.halfWidth;
     if (this.isBastionGun(actor)) return bastionGunHit.halfWidth;
     const kind = this.enemyKind(actor);
     return hitHalfWidth(kind, enemyWidths[kind]);
@@ -1185,7 +1230,7 @@ class FlightScene extends Phaser.Scene {
   private halfHeight(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return hullHit("warden", superWardenWidth).halfHeight;
     if (actor === this.patrol) return hullHit("warden", patrolWidth).halfHeight;
-    if (actor === this.reaper) return reaperHit.halfHeight;
+    if (this.reaperOf(actor)) return reaperHit.halfHeight;
     if (this.isBastionGun(actor)) return bastionGunHit.halfHeight;
     const kind = this.enemyKind(actor);
     return hitHalfHeight(kind, enemyWidths[kind]);
@@ -1223,9 +1268,10 @@ class FlightScene extends Phaser.Scene {
 
   private damageEnemy(actor: Phaser.GameObjects.Image, damage: number) {
     this.stats.hits++;
-    if (actor === this.reaper) {
-      this.reaperHp = Math.max(0, this.reaperHp - damage);
-      if (this.reaperHp > 0) this.flashHull(actor, this.reaperHp <= 16 ? "warden-cracked" : "warden");
+    const reaper = this.reaperOf(actor);
+    if (reaper) {
+      reaper.hp = Math.max(0, reaper.hp - damage);
+      if (reaper.hp > 0) this.flashHull(actor, reaper.hp <= 16 ? "warden-cracked" : "warden");
       else {
         actor.setVisible(false);
         this.addScore(750);
@@ -1303,6 +1349,7 @@ class FlightScene extends Phaser.Scene {
         this.burst(this.boss.x - 31, this.boss.y);
         this.burst(this.boss.x + 31, this.boss.y);
         for (const shot of this.enemyShots) shot.sprite.destroy();
+        this.enemyMissileInk.clear();
         this.enemyShots = [];
         this.cleared = true;
         this.enemyArtInk.clear();
@@ -1713,64 +1760,82 @@ class FlightScene extends Phaser.Scene {
           alpha,
         );
     }
-    const r = this.reaper;
-    r.setAlpha(0);
-    if (r.visible) {
+    for (const reaper of this.reapers) {
+      const r = reaper.sprite;
+      r.setAlpha(0);
+      if (!r.visible) continue;
       const deploy =
-        this.reaperAttack === 1
-          ? Math.min(1, this.reaperAttackAge / 0.75)
-          : this.reaperAttack === 2
+        reaper.attack === 1
+          ? Math.min(1, reaper.attackAge / 0.75)
+          : reaper.attack === 2
             ? 1
-            : this.reaperAttack === 3
-              ? Math.max(0, 1 - this.reaperAttackAge / 1.25)
+            : reaper.attack === 3
+              ? Math.max(0, 1 - reaper.attackAge / 1.25)
               : 0;
       const angle =
-        this.reaperAttack === 2
-          ? this.reaperAim + ((Math.min(1, this.reaperAttackAge / 0.5) - 0.5) * 75 * Math.PI) / 180
-          : this.reaperAttack === 1
-            ? this.reaperAim
+        reaper.attack === 2
+          ? reaper.aim + ((Math.min(1, reaper.attackAge / 0.5) - 0.5) * 75 * Math.PI) / 180
+          : reaper.attack === 1
+            ? reaper.aim
             : undefined;
-      drawAirframe(ink, "reaper", r.x, r.y, 80, 0, deploy, this.reaperHp / 50, time, this.flashes.has(r), 1, angle);
+      drawAirframe(
+        ink,
+        "reaper",
+        r.x,
+        r.y,
+        80,
+        0,
+        deploy,
+        reaper.hp / reaperMaxHp,
+        time,
+        this.flashes.has(r),
+        1,
+        angle,
+      );
     }
   }
 
-  private updateReaper(seconds: number) {
+  private reaperOf(actor: Phaser.GameObjects.Image) {
+    return this.reapers.find((reaper) => reaper.sprite === actor);
+  }
+
+  private updateReaper(reaper: Reaper, seconds: number) {
     const elapsed = routeSeconds - this.untilBoss;
-    if (!this.reaperSpawned && elapsed >= reaperTime(tuning.joins) && this.untilBoss > 3) {
-      this.reaperSpawned = true;
-      this.reaperHp = 50;
-      this.reaperAge = this.reaperPhase = this.reaperAttack = this.reaperAttackAge = this.reaperVolley = 0;
-      this.reaperCooldown = 1.5;
-      this.reaper
-        .setTexture("warden")
-        .setScale(80 / this.reaper.width)
-        .setPosition(180, -100)
+    const r = reaper.sprite;
+    if (!reaper.spawned && elapsed >= reaper.arrives && this.untilBoss > 3) {
+      reaper.spawned = true;
+      reaper.hp = reaperMaxHp;
+      reaper.age = reaper.phase = reaper.attack = reaper.attackAge = reaper.volley = 0;
+      reaper.cooldown = reaper.firstCooldown;
+      const { x } = reaperDrift(reaper.lane, 0);
+      r.setTexture("warden")
+        .setScale(80 / r.width)
+        .setPosition(x, -100)
         .setVisible(true);
-      this.combatAudio.cue("wardenGrowl");
+      // Twins arrive together; one growl announces both.
+      if (reaper.lane !== 1) this.combatAudio.cue("wardenGrowl");
     }
-    if (!this.reaper.visible) return;
-    const r = this.reaper,
-      boost = 1 + (1 - this.reaperHp / 50) * 0.5;
-    this.reaperAge += seconds;
-    this.reaperPhase += seconds * 0.9 * boost;
-    const entry = 190 * (1 - Math.min(1, this.reaperAge / 1.5));
-    let tx = 180 + 100 * Math.sin(this.reaperPhase * 1.1);
-    let ty = 120 + 125 * (0.5 - 0.5 * Math.cos(this.reaperPhase * 0.9));
-    if (this.reaperAttack === 1 || this.reaperAttack === 2) {
-      tx = Phaser.Math.Clamp(this.ship.x, 40, 320);
+    if (!r.visible) return;
+    const boost = 1 + (1 - reaper.hp / reaperMaxHp) * 0.5;
+    reaper.age += seconds;
+    reaper.phase += seconds * 0.9 * boost;
+    const entry = 190 * (1 - Math.min(1, reaper.age / 1.5));
+    let { x: tx, y: ty } = reaperDrift(reaper.lane, reaper.phase);
+    if (reaper.attack === 1 || reaper.attack === 2) {
+      tx = reaperAttackX(reaper.lane, this.ship.x);
       ty = Phaser.Math.Clamp(this.ship.y - 130 * 0.78, 40, 340);
     }
-    r.x += (tx - r.x) * Math.min(1, seconds * (this.reaperAttack === 1 ? 3 : 5));
+    r.x += (tx - r.x) * Math.min(1, seconds * (reaper.attack === 1 ? 3 : 5));
     r.y += (ty - entry - r.y) * Math.min(1, seconds * 4);
-    if (this.reaperAttack === 0) {
-      this.reaperCooldown -= seconds * boost;
-      if (this.reaperCooldown <= 0 && this.reaperAge >= 1.5) {
+    if (reaper.attack === 0) {
+      reaper.cooldown -= seconds * boost;
+      if (reaper.cooldown <= 0 && reaper.age >= 1.5) {
         const aim = Math.atan2(this.ship.y - r.y, this.ship.x - r.x);
-        if (this.reaperVolley++ % 3 === 2) {
-          this.reaperAttack = 1;
-          this.reaperAttackAge = 0;
-          this.reaperAim = aim;
-          this.reaperBladeHit = false;
+        if (reaper.volley++ % 3 === 2) {
+          reaper.attack = 1;
+          reaper.attackAge = 0;
+          reaper.aim = aim;
+          reaper.bladeHit = false;
         } else {
           for (let j = -2; j <= 2; j++) {
             const a = aim + (j * Math.PI) / 16;
@@ -1781,16 +1846,16 @@ class FlightScene extends Phaser.Scene {
             });
           }
           this.combatAudio.projectile("incoming");
-          this.reaperCooldown = 1;
+          reaper.cooldown = 1;
         }
       }
     } else {
-      this.reaperAttackAge += seconds;
+      reaper.attackAge += seconds;
       const ink = this.stageInk;
-      if (this.reaperAttack === 1) {
-        this.reaperAim = Math.atan2(this.ship.y - r.y, this.ship.x - r.x);
-        const a = this.reaperAim - (75 * Math.PI) / 360,
-          b = this.reaperAim + (75 * Math.PI) / 360;
+      if (reaper.attack === 1) {
+        reaper.aim = Math.atan2(this.ship.y - r.y, this.ship.x - r.x);
+        const a = reaper.aim - (75 * Math.PI) / 360,
+          b = reaper.aim + (75 * Math.PI) / 360;
         const points = [
           { x: r.x, y: r.y },
           ...Array.from({ length: 17 }, (_, i) => ({
@@ -1800,13 +1865,13 @@ class FlightScene extends Phaser.Scene {
         ];
         ink.fillStyle(0xff7437, 0.15).fillPoints(points, true);
         ink.lineStyle(1, 0xffa36c, 0.8).strokePoints(points, true);
-        if (this.reaperAttackAge >= 0.75) {
-          this.reaperAttack = 2;
-          this.reaperAttackAge = 0;
+        if (reaper.attackAge >= 0.75) {
+          reaper.attack = 2;
+          reaper.attackAge = 0;
         }
-      } else if (this.reaperAttack === 2) {
-        const p = Math.min(1, this.reaperAttackAge / 0.5),
-          a = this.reaperAim + ((p - 0.5) * 75 * Math.PI) / 180;
+      } else if (reaper.attack === 2) {
+        const p = Math.min(1, reaper.attackAge / 0.5),
+          a = reaper.aim + ((p - 0.5) * 75 * Math.PI) / 180;
         for (const [width, color, alpha] of reaperBladeLayers) {
           const blade = beamOutline(r, Math.cos(a), Math.sin(a), 0, reaperBladeLength, width, reaperBladeDelta);
           ink.fillStyle(color, alpha).fillPoints(blade, true);
@@ -1816,27 +1881,27 @@ class FlightScene extends Phaser.Scene {
         const along = dx * Math.cos(a) + dy * Math.sin(a),
           perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
         if (
-          !this.reaperBladeHit &&
+          !reaper.bladeHit &&
           along >= 0 &&
           along <= reaperBladeLength + 8 &&
           perp < beamWidthAt(along, reaperBladeWidth, reaperBladeDelta) / 2 + reaperBladeReach
         ) {
-          this.reaperBladeHit = true;
+          reaper.bladeHit = true;
           this.stats.hitsTaken++;
           this.burst(this.ship.x, this.ship.y);
           this.combatAudio.cue("playerHit");
         }
         if (p >= 1) {
-          this.reaperAttack = 3;
-          this.reaperAttackAge = 0;
+          reaper.attack = 3;
+          reaper.attackAge = 0;
         }
-      } else if (this.reaperAttackAge >= 1.25) {
-        this.reaperAttack = 0;
-        this.reaperCooldown = 0.5;
+      } else if (reaper.attackAge >= 1.25) {
+        reaper.attack = 0;
+        reaper.cooldown = 0.5;
       }
     }
     this.stageInk.fillStyle(0x452e34, 1).fillRect(r.x - 40, r.y - 48, 80, 4);
-    this.stageInk.fillStyle(0xdba17b, 1).fillRect(r.x - 40, r.y - 48, (80 * this.reaperHp) / 50, 4);
+    this.stageInk.fillStyle(0xdba17b, 1).fillRect(r.x - 40, r.y - 48, (80 * reaper.hp) / reaperMaxHp, 4);
   }
 
   private updateBastions(seconds: number) {
@@ -2085,7 +2150,7 @@ class FlightScene extends Phaser.Scene {
           const x = this.frigate.x + (i - 1.5) * 10;
           const y = this.frigate.y + 13;
           const sprite = beam(this, x, y, "enemy-missile").setRotation(heading + Math.PI / 2);
-          this.enemyShots.push({ sprite, vx: 240 * Math.cos(heading), vy: 240 * Math.sin(heading) });
+          this.enemyShots.push({ sprite, vx: 240 * Math.cos(heading), vy: 240 * Math.sin(heading), missileAge: 0 });
         }
       }
     }
@@ -2117,7 +2182,27 @@ class FlightScene extends Phaser.Scene {
         sprite,
         vx: 155 * missileSpeedScale * Math.cos(heading),
         vy: 155 * missileSpeedScale * Math.sin(heading),
+        missileAge: 0,
       });
+    }
+  }
+
+  /** A shorter cousin of the fighter missile's plume and trail, drawn for every enemy missile in one layer. */
+  private drawEnemyMissileExhaust(sprite: Phaser.GameObjects.Image, vx: number, vy: number, age: number) {
+    const ink = this.enemyMissileInk;
+    const speed = Math.hypot(vx, vy);
+    if (speed === 0) return;
+    const backX = -vx / speed,
+      backY = -vy / speed;
+    const tailX = sprite.x + backX * enemyMissileTail,
+      tailY = sprite.y + backY * enemyMissileTail;
+    for (const { fromX, fromY, toX, toY, alpha } of straightTrail(tailX, tailY, vx, vy, age)) {
+      ink.lineStyle(2.5, 0xff9b46, alpha).lineBetween(fromX, fromY, toX, toY);
+    }
+    const length = enemyPlumeLength + 2 * Math.sin(this.time.now * 0.09 + sprite.x);
+    for (const [width, color, alpha, scale] of enemyPlumeLayers) {
+      ink.lineStyle(width, color, alpha);
+      ink.lineBetween(tailX, tailY, tailX + backX * length * scale, tailY + backY * length * scale);
     }
   }
 
@@ -2683,11 +2768,17 @@ class FlightScene extends Phaser.Scene {
 
   private updateEnemyShots(seconds: number, contact: TerrainContact) {
     let playerHit = false;
+    this.enemyMissileInk.clear();
     for (let i = this.enemyShots.length - 1; i >= 0; i--) {
-      const { sprite, vx, vy } = this.enemyShots[i];
+      const shot = this.enemyShots[i];
+      const { sprite, vx, vy } = shot;
       const from = { x: sprite.x, y: sprite.y };
       sprite.x += vx * seconds;
       sprite.y += vy * seconds;
+      if (shot.missileAge !== undefined) {
+        shot.missileAge += seconds;
+        this.drawEnemyMissileExhaust(sprite, vx, vy, shot.missileAge);
+      }
       const wall = contact(from, sprite, 2);
       if (wall !== undefined) {
         this.terrainImpact(from, sprite, wall);

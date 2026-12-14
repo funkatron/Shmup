@@ -812,3 +812,80 @@ Edward: "Add a tune button to open the menu from the UI." Before this change, th
   - the header buttons and the playfield (top at 81 px) kept their positions;
   - no page errors.
 - [ ] iPad: does the Tune button reach the panel from a plain link?
+
+## 2026-12-14 · The Reaper opens the valley
+
+Edward's iPad tuning run on build 3276cbe set the valley stalkers and roof guns to pass 3 and the full script to pass 1: "I wanted the reaper to be a scary introduction to the valley." The Reaper was tied to the full-script join, so bringing it early also brought the whole swarm with it. Edward chose **Reaper alone first**.
+
+- **Implementation choices:**
+  - `src/encounters.ts`: a new valley join, `valleyReaper` (default 1), sets the Reaper's arrival on its own. `reaperTime` reads it, and it changes no roster.
+  - New valley defaults: Reaper at pass 1, over light scouts; stalkers and roof guns at pass 3; full script at pass 4. Per `npm run timeline`: the Reaper arrives at 2:50, the stalkers at 3:10, and the full script at 3:20.
+  - The Tune panel gains a **Reaper** slider in the valley group. "Full script and the Reaper" is now **Full script**. Paste text: "valley Reaper joins pass".
+  - Saved values from before this change keep their stalker and full-script joins, and the Reaper takes its default. Edward's saved full script at pass 1 would still bring the swarm with the Reaper: press **Reset to defaults** to fly the new opening.
+- [x] `npm test` (189 tests). Updated: the valley-return and timeline tests. New: the Reaper's own join, the roster's independence from it, and saved values without it. Lint, format check, TypeScript check, build.
+- [x] Headless Chromium (834 × 1112, ×1), `?encounter=valley&tune=open`:
+  - the sliders read Reaper 1, Stalkers 3, Full script 4;
+  - the Reaper spawned at route 2:50 with no stalkers and no carrier on screen;
+  - no page errors.
+- [ ] iPad: is the Reaper's entrance scary enough with only light scouts around it? Are two passes alone with it the right length?
+
+### Frame meter from the same run (logged, no action yet)
+
+Edward chose to log these and wait for another run.
+
+- Measured, from his paste:
+  - one 646 ms frame in the opening fly-in;
+  - single frames of 60–77 ms at 1:17, 3:17, 4:17, 5:17 and 6:17;
+  - smaller ones at 0:01 and 0:03.
+- The minute-spaced frames land on the same second of each minute. Passes are 10 s, and nothing in `src/` runs on a 60-second timer.
+- Unconfirmed guesses: Safari's garbage collection, or the controller connection.
+- Next question: does the next run show the same spacing, and does the fly-in frame repeat?
+
+## 2026-12-14 · Two Reapers before the Super Warden
+
+Edward: "I would like you to add two reapers about 30 seconds before the boss."
+
+- **Implementation choices:**
+  - `src/encounters.ts`:
+    - `twinReaperLead = 30`;
+    - `reaperArrivals(joins)` lists every Reaper: the valley's at its join, then the twins at 6:10, in the Crown Gate;
+    - `reaperDrift` and `reaperAttackX` set where each flies.
+  - Lanes:
+    - The valley Reaper's lane 0 keeps the old sweep, x from 80 to 280.
+    - The twins keep to the left (40–140) and right (220–320) halves, mirror each other, and stay at least a hull's width (80 px) apart, even while striking. When striking, each closes over the ship only within its own half.
+  - `src/main.ts`: the single Reaper's fields became a `Reaper` record, and the scene runs one per arrival. Hits, score (750 each), the kill count, drawing, health bars and the retreat at the boss work per Reaper.
+  - The second twin's first volley comes 0.5 s after the first twin's, so their attacks alternate. One growl announces the pair.
+  - The twins are not a Tune setting yet.
+  - A valley Reaper still alive at 6:10 keeps fighting alongside them.
+- [x] `npm test` (195 tests). New tests cover:
+  - the arrivals;
+  - the valley join moving only the first Reaper;
+  - the lane bounds and the gap between the twins while drifting and striking;
+  - the timeline note at 6:10.
+- [x] Lint, format check, TypeScript check, build. `npm run timeline` shows "two Reapers arrive" at 6:10.
+- [x] Headless Chromium (834 × 1112, ×1), from 33 s before the boss:
+  - the twins appeared at 6:10, never closer than 80 px;
+  - both aimed, swept and folded their blades;
+  - killing one scored 750 and left the other flying;
+  - both retreated when the Super Warden arrived;
+  - the valley Reaper still arrives alone at 2:50;
+  - no page errors.
+- [ ] iPad: is the pair readable over the full Crown Gate script, or should the twins get a lighter pass around them? Is 30 s enough time to kill them before the boss?
+
+## 2026-12-14 · Enemy missiles with exhaust; new backgrounds by default
+
+Edward: "I would like missile shot from enemies to look more like missiles, and to have an exhaust trail and plume similar to the fighters', but not as long" and "I want the new backgrounds to be the default".
+
+- **Enemy missiles (implementation choices):**
+  - `src/beam.ts`: the `enemy-missile` trace is now a nose cone, body, band and two swept tail fins. The baked tail line is gone, because the exhaust is drawn live.
+  - `src/missile-trail.ts` (new, pure): `straightTrail` returns the fading trail behind a straight-flying missile. It lasts `enemyTrailSeconds = 0.4`, a third of the fighter missile's 1.2 s, and never reaches behind the launch point.
+  - `src/main.ts`: curtain and frigate missiles carry `missileAge`. `drawEnemyMissileExhaust` draws the trail and a flickering plume in the fighter missile's colours at about half its length (8 px against 14). All of it goes into one shared graphics layer cleared each frame, so there are no per-missile objects to clean up.
+  - Curtain missiles used to fall tail-first; they now point the way they fly.
+  - Hit areas, speeds and damage are unchanged.
+- **Backgrounds:** `cityStyle` in `src/scenery.ts` now returns the filled district scenery unless the link says `?backgrounds=old`. `?backgrounds=new` still works. README links updated.
+- [x] `npm test` (200 tests; 5 new for the trail, and the background-default test updated). Lint, format check, TypeScript check, build.
+- [x] Headless Chromium (834 × 1112, ×2), plain `?encounter=yard` link:
+  - the filled scenery is showing;
+  - a seven-missile curtain and a four-missile frigate salvo fly nose-first with plume and trail;
+  - no page errors.
+- [ ] iPad: do the missiles read as missiles at play speed, and is the trail the right length? Does the frame meter show a cost during curtains?

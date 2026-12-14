@@ -2,7 +2,7 @@
 // main.ts plays the pass script; this table decides which parts of it run, so pacing
 // can be read and changed here without touching the scene code.
 import { hullHit, type HullKind } from "./hull-art";
-import { passSeconds, valleyStart } from "./meridian";
+import { passSeconds, routeSeconds, valleyStart } from "./meridian";
 
 /** One scout flight: ships enter one after another from one side, then arc across. */
 export type ScoutFlight = { count: number; fromRight: boolean; start: number; spacing: number; altitude: number };
@@ -67,21 +67,25 @@ export type Joins = {
   frigate: number;
   strikers: number;
   fullScouts: number;
+  /** The Reaper's arrival. It changes no roster: it flies over whatever the pass sends. */
+  valleyReaper: number;
   valleyStalkers: number;
   valleyFull: number;
 };
 
 // Neon Port opens with two light scout passes, then adds one enemy type per pass, and the full
-// script starts with the sixth pass, 50 seconds in. The Lower Valley returns with light scouts,
-// adds the stalkers and roof guns, then the full script follows.
+// script starts with the sixth pass, 50 seconds in. The Lower Valley opens with the Reaper over
+// light scouts, a scary introduction (Edward, 2026-12-14); the stalkers and roof guns join two
+// passes later, then the full script follows.
 export const defaultJoins: Joins = {
   raider: 2,
   carrier: 3,
   frigate: 4,
   strikers: 5,
   fullScouts: 5,
-  valleyStalkers: 2,
-  valleyFull: 3,
+  valleyReaper: 1,
+  valleyStalkers: 3,
+  valleyFull: 4,
 };
 
 const valleyPass = valleyStart / passSeconds;
@@ -119,9 +123,53 @@ export function passRoster(pass: number, joins: Joins = defaultJoins): Roster {
   return fullRoster;
 }
 
-/** Route time when the Reaper arrives: the valley pass where the full script joins. */
+/** Route time when the Reaper arrives: the start of its valley join pass. */
 export function reaperTime(joins: Joins = defaultJoins) {
-  return valleyStart + joins.valleyFull * passSeconds;
+  return valleyStart + joins.valleyReaper * passSeconds;
+}
+
+/** How long before the Super Warden two more Reapers arrive together (Edward, 2026-12-14). */
+export const twinReaperLead = 30;
+
+/**
+ * Where a Reaper flies: lane 0 sweeps the middle of the playfield; -1 and 1 keep a twin to the left
+ * or right half, a hull's width apart from the other, so the pair never overlap.
+ */
+export type ReaperLane = -1 | 0 | 1;
+
+export type ReaperArrival = { time: number; lane: ReaperLane };
+
+/** Every Reaper of the route, in arrival order: the valley's opening Reaper, then the twins. */
+export function reaperArrivals(joins: Joins = defaultJoins): ReaperArrival[] {
+  const twins = routeSeconds - twinReaperLead;
+  return [
+    { time: reaperTime(joins), lane: 0 },
+    { time: twins, lane: -1 },
+    { time: twins, lane: 1 },
+  ];
+}
+
+// Drift centre and swing for each lane, and the band it keeps to when it closes in to strike.
+const reaperLanes: Record<ReaperLane, { center: number; swing: number; min: number; max: number }> = {
+  [-1]: { center: 90, swing: 50, min: 40, max: 140 },
+  0: { center: 180, swing: 100, min: 40, max: 320 },
+  1: { center: 270, swing: 50, min: 220, max: 320 },
+};
+
+/** A Reaper's drift target between attacks, for its lane and flight phase. The right twin mirrors the left. */
+export function reaperDrift(lane: ReaperLane, phase: number) {
+  const { center, swing } = reaperLanes[lane];
+  const mirror = lane === 1 ? -1 : 1;
+  return {
+    x: center + mirror * swing * Math.sin(phase * 1.1),
+    y: 120 + 125 * (0.5 - 0.5 * Math.cos(phase * 0.9)),
+  };
+}
+
+/** The x a Reaper closes to while it strikes: over the ship, but within its lane. */
+export function reaperAttackX(lane: ReaperLane, shipX: number) {
+  const { min, max } = reaperLanes[lane];
+  return Math.min(max, Math.max(min, shipX));
 }
 
 /**

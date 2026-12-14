@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { defaultTuning } from "./tuning";
 import { timelineMarkdown, timelineRows } from "./timeline";
-import { passSeconds, route, valleyStart } from "./meridian";
+import { twinReaperLead } from "./encounters";
+import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
 import { valleyObstacles } from "./valley";
 
 const valleyPass = valleyStart / passSeconds;
@@ -31,9 +32,17 @@ describe("route timeline", () => {
     const rows = timelineRows(defaultTuning);
     expect(rows[valleyPass].enemies).toEqual([]);
     expect(rows[valleyPass].notes).toContain("fly-in, no combat");
-    expect(rows[valleyPass + 2].enemies).toContain("stalkers");
-    expect(rows[valleyPass + 2].enemies.some((enemy) => enemy.startsWith("roof guns"))).toBe(true);
-    expect(rows[valleyPass + 3].notes).toContain("Reaper arrives");
+    expect(rows[valleyPass + 1].notes).toContain("Reaper arrives");
+    expect(rows[valleyPass + 3].enemies).toContain("stalkers");
+    expect(rows[valleyPass + 3].enemies.some((enemy) => enemy.startsWith("roof guns"))).toBe(true);
+  });
+
+  it("marks the two Reapers about 30 seconds before the Super Warden", () => {
+    const rows = timelineRows(defaultTuning);
+    const marked = rows.filter((row) => row.notes.includes("two Reapers arrive"));
+    expect(marked).toHaveLength(1);
+    expect(marked[0].start).toBeLessThanOrEqual(routeSeconds - twinReaperLead);
+    expect(marked[0].start + passSeconds).toBeGreaterThan(routeSeconds - twinReaperLead);
   });
 
   it("counts a side tower in every pass it is on screen, not only the pass it enters", () => {
