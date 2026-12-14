@@ -5,24 +5,36 @@ import {
   cityStyle,
   convexHull,
   drawBlock,
+  drawDepths,
+  drawHaze,
+  hazeClearance,
   laneHalfWidth,
+  towerClearance,
   type Block,
   type DistrictKey,
   type Ground,
   type ScenerySketch,
 } from "./scenery";
 
-type Shape = { kind: "ground" | "prism" | "segments" | "overhead"; points: Ground[]; height: number; color: number };
+type Shape = {
+  kind: "ground" | "prism" | "segments" | "overhead" | "tower";
+  points: Ground[];
+  height: number;
+  color: number;
+  alpha: number;
+};
 
-function record(block: Block) {
+function record(block: Block, draw = drawBlock) {
   const shapes: Shape[] = [];
   const sketch: ScenerySketch = {
-    ground: (points, fill) => shapes.push({ kind: "ground", points, height: 0, color: fill }),
-    prism: (foot, height, tone) => shapes.push({ kind: "prism", points: foot, height, color: tone.roof }),
-    segments: (pairs, height, color) => shapes.push({ kind: "segments", points: pairs.flat(), height, color }),
-    overhead: (points, height, fill) => shapes.push({ kind: "overhead", points, height, color: fill }),
+    ground: (points, fill, alpha) => shapes.push({ kind: "ground", points, height: 0, color: fill, alpha }),
+    prism: (foot, height, tone) => shapes.push({ kind: "prism", points: foot, height, color: tone.roof, alpha: 1 }),
+    segments: (pairs, height, color, alpha) =>
+      shapes.push({ kind: "segments", points: pairs.flat(), height, color, alpha }),
+    overhead: (points, height, fill) => shapes.push({ kind: "overhead", points, height, color: fill, alpha: 0.96 }),
+    tower: (foot, height, tone) => shapes.push({ kind: "tower", points: foot, height, color: tone.roof, alpha: 1 }),
   };
-  drawBlock(sketch, block);
+  draw(sketch, block);
   return shapes;
 }
 
@@ -52,8 +64,9 @@ describe("district scenery", () => {
     }
   });
 
-  it.each(districts)("draws the same %s block the same way every time", (district) => {
+  it.each(districts)("draws the same %s block the same way every time, on the street and below it", (district) => {
     expect(record(block(district, 7))).toEqual(record(block(district, 7)));
+    expect(record(block(district, 7), drawDepths)).toEqual(record(block(district, 7), drawDepths));
   });
 
   it("gives the port, switchyard and Crown Gate an overhead piece within a few blocks, and none to the valley", () => {
@@ -85,6 +98,65 @@ describe("district scenery", () => {
         if (a < b) expect(signature(a), `${a} vs ${b}`).not.toEqual(signature(b));
       }
     }
+  });
+});
+
+describe("parallax layers", () => {
+  const offset = (b: Block, [x, v]: Ground) => Math.abs(x - (b.avenue + ((b.next - b.avenue) * v) / blockDepth));
+
+  it.each(districts)("stands the %s's tall edge pieces well clear of the lane, every few blocks", (district) => {
+    let count = 0;
+    for (const id of blockIds) {
+      const b = block(district, id);
+      for (const tower of record(b).filter((shape) => shape.kind === "tower")) {
+        count++;
+        for (const point of tower.points)
+          expect(offset(b, point), `${district} block ${id}`).toBeGreaterThanOrEqual(towerClearance);
+      }
+    }
+    expect(count).toBeGreaterThanOrEqual(blockIds.length / 4);
+  });
+
+  it.each(districts)("gives the %s a deep layer that fills the view, low and dim", (district) => {
+    for (const id of blockIds) {
+      const b = block(district, id);
+      const shapes = record(b, drawDepths);
+      const floor = shapes[0];
+      expect(floor.kind).toBe("ground");
+      // Measured from the avenue, which the floor follows as it sways.
+      const across = floor.points.map(([x, v]) => x - (b.avenue + ((b.next - b.avenue) * v) / blockDepth));
+      expect(Math.min(...across)).toBeLessThanOrEqual(-300);
+      expect(Math.max(...across)).toBeGreaterThanOrEqual(300);
+      for (const shape of shapes) {
+        expect(shape.height).toBeLessThanOrEqual(25);
+        // Lines and lit spots below stay dimmer than the street's edges: brightest channel times opacity.
+        if (shape.kind === "segments" || (shape.kind === "ground" && shape !== floor)) {
+          const brightest = Math.max(shape.color >> 16, (shape.color >> 8) & 255, shape.color & 255) / 255;
+          expect(brightest * shape.alpha, `${district} block ${id}`).toBeLessThanOrEqual(0.4);
+        }
+      }
+    }
+  });
+
+  it.each(districts)("drifts the %s haze dark and translucent, off the middle of the lane", (district) => {
+    let puffs = 0;
+    for (const id of blockIds) {
+      const b = block(district, id);
+      for (const puff of record(b, drawHaze)) {
+        puffs++;
+        expect(puff.alpha).toBeLessThan(0.6);
+        for (const point of puff.points) expect(offset(b, point)).toBeGreaterThanOrEqual(hazeClearance);
+      }
+    }
+    expect(puffs).toBeGreaterThanOrEqual(blockIds.length / 4);
+  });
+
+  it("leaves the lane open over the deep layer: water you can see into, and gaps between the viaduct decks", () => {
+    const water = record(block("port", 3)).find((shape) => shape.kind === "ground")!;
+    expect(water.alpha).toBeLessThan(1);
+    const decks = record(block("yard", 3)).filter((shape) => shape.kind === "ground" && shape.alpha === 1);
+    const deckWidth = decks.reduce((sum, deck) => sum + Math.abs(deck.points[1][0] - deck.points[0][0]), 0);
+    expect(deckWidth).toBeLessThan(laneHalfWidth * 2 * 0.7);
   });
 });
 

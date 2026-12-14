@@ -1,15 +1,42 @@
 import Phaser from "phaser";
 
 import { districtStarts } from "./meridian";
-import { convexHull, drawBlock, mixColor, type CityStyle, type Ground, type ScenerySketch } from "./scenery";
+import {
+  convexHull,
+  depthBelow,
+  depthSpeed,
+  drawBlock,
+  drawDepths,
+  drawHaze,
+  hazeAbove,
+  mixColor,
+  type CityStyle,
+  type Ground,
+  type ScenerySketch,
+} from "./scenery";
 import { valleyCamera } from "./valley-camera";
 
 const crossings = districtStarts.slice(1);
 
+/** The district a block belongs to, with its colour blended across a border and how far into the crossing it is. */
+function districtAt(time: number) {
+  const district = districtStarts[crossings.filter((crossing) => time >= crossing.time).length];
+  const border = crossings.findIndex((crossing) => Math.abs(time - crossing.time) < 5.5);
+  if (border < 0) return { district, facade: district.color, passage: 0 };
+  const fraction = (time - crossings[border].time + 5.5) / 11;
+  return {
+    district,
+    facade: mixColor(districtStarts[border].color, crossings[border].color, fraction),
+    passage: Math.sin(Math.PI * fraction) ** 2,
+  };
+}
+
 // World y grows toward the viewer. Pitch the camera slightly toward the next block.
 export class City {
   private ink: Phaser.GameObjects.Graphics;
+  private deep: Phaser.GameObjects.Graphics;
   private solid: Phaser.GameObjects.Graphics;
+  private towers: Phaser.GameObjects.Graphics;
   private spans: Phaser.GameObjects.Graphics;
   private originTime?: number;
   private distance = 0;
@@ -20,7 +47,10 @@ export class City {
   ) {
     this.spans = scene.add.graphics().setDepth(0.25);
     // Filled scenery draws with normal blending so its dark volumes cover what lies behind them.
+    this.deep = scene.add.graphics().setDepth(-4.5);
     this.solid = scene.add.graphics().setDepth(-4);
+    // Tall edge pieces pass over the street scenery but stay under the valley's obstacles and every ship.
+    this.towers = scene.add.graphics().setDepth(-1.4);
     this.ink = scene.add.graphics().setDepth(-4).setBlendMode(Phaser.BlendModes.ADD);
   }
 
@@ -48,22 +78,34 @@ export class City {
       pen.strokePath();
     };
     const solid = this.solid.clear();
+    this.deep.clear();
+    // The tall pieces would fill the screen as the camera dives into the valley, so they fade out for it.
+    this.towers.clear().setAlpha(1 - camera.dive);
     let blockY = 0;
-    const sketch = this.style === "volumes" ? this.sketch(solid, (x, v, h) => project(x, blockY + v, h)) : undefined;
-    for (let row = camera.dive > 0 ? -10 : -5; row <= 3; row++) {
+    const volumes = this.style === "volumes";
+    const sketch = volumes ? this.sketch(solid, (x, v, h) => project(x, blockY + v, h)) : undefined;
+    const firstRow = camera.dive > 0 ? -10 : -5;
+    // A layer above or below the street, projected at its own height and moving at its own pace. A block
+    // there keeps the district it would have on the street when it first comes into view.
+    const layer = (draw: typeof drawDepths, pen: Phaser.GameObjects.Graphics, lift: number, speed: number) => {
+      const layerSketch = this.sketch(pen, (x, v, h) => project(x, blockY + v, h + lift));
+      const layerDistance = cameraDistance * speed;
+      const layerBlock = Math.floor(layerDistance / 96);
+      for (let row = firstRow; row <= 3; row++) {
+        const id = layerBlock - row;
+        const { district, facade } = districtAt(this.originTime! + (id * 96) / (62 * speed));
+        blockY = row * 96 + (layerDistance % 96);
+        const avenue = 28 * Math.sin(id * 0.42);
+        const next = 28 * Math.sin((id - 1) * 0.42);
+        draw(layerSketch, { id, district: district.id, accent: facade, avenue, next, phase: this.distance / 62 });
+      }
+    };
+    if (volumes) layer(drawDepths, this.deep, -depthBelow, depthSpeed);
+    for (let row = firstRow; row <= 3; row++) {
       const y = row * 96 + scroll;
       const id = block - row;
       // A block keeps its architecture from first sight to the bottom edge.
-      const time = this.originTime + (id * 96) / 62;
-      const district = districtStarts[crossings.filter((crossing) => time >= crossing.time).length];
-      const border = crossings.findIndex((crossing) => Math.abs(time - crossing.time) < 5.5);
-      let facade = district.color;
-      let passage = 0;
-      if (border >= 0) {
-        const fraction = (time - crossings[border].time + 5.5) / 11;
-        facade = mixColor(districtStarts[border].color, crossings[border].color, fraction);
-        passage = Math.sin(Math.PI * fraction) ** 2;
-      }
+      const { district, facade, passage } = districtAt(this.originTime + (id * 96) / 62);
       const avenue = 28 * Math.sin(id * 0.42);
       const next = 28 * Math.sin((id - 1) * 0.42);
       if (sketch) {
@@ -342,7 +384,10 @@ export class City {
         }
       }
     }
-    if (sketch) return;
+    if (volumes) {
+      layer(drawHaze, this.towers, hazeAbove, 1);
+      return;
+    }
     // Separate world distances let cars travel across block boundaries.
     for (const direction of [-1, 1]) {
       const distance = this.distance * (1 + direction * 0.58) + direction * 69 + camera.travel;
@@ -413,6 +458,19 @@ export class City {
         const shape = points.map(([x, v]) => project(x, v, height));
         this.spans.fillStyle(fill, 0.96).fillPoints(screen(shape), true);
         outline(this.spans, shape, edge, edgeAlpha);
+      },
+      tower: (foot, height, tone, topScale = 1, lamp) => {
+        const [cx, cv] = center(foot);
+        const base = foot.map(([x, v]) => project(x, v, 0));
+        const top = foot.map(([x, v]) => project(cx + (x - cx) * topScale, cv + (v - cv) * topScale, height));
+        const pen = this.towers;
+        pen.fillStyle(tone.wall, 1).fillPoints(screen(convexHull(base.concat(top))), true);
+        pen.fillStyle(tone.roof, 1).fillPoints(screen(top), true);
+        outline(pen, top, tone.edge, tone.edgeAlpha);
+        if (lamp !== undefined) {
+          const [x, y] = project(cx, cv, height + 2);
+          pen.fillStyle(lamp, 0.85).fillCircle(x, y, 1.6);
+        }
       },
     };
   }

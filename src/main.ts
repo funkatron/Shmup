@@ -281,8 +281,9 @@ class FlightScene extends Phaser.Scene {
     const parallax = new URLSearchParams(location.search).get("parallax") !== "off";
     const style = cityStyle(new URLSearchParams(location.search).get("backgrounds"));
     this.city = parallax ? new City(this, style) : undefined;
-    // The filled scenery brings its own ground and overhead pieces, so the traced terrain layers stand down.
-    const traced = style === "traced";
+    // The filled scenery brings its own ground, depths and overhead pieces, so the traced terrain layers stand
+    // down while it is drawn. Without parallax there is no city, so they stay.
+    const traced = style === "traced" || !parallax;
     this.farScroll = 0;
     this.farBanks = parallax
       ? Array.from({ length: 4 }, (_, i) =>
@@ -311,7 +312,7 @@ class FlightScene extends Phaser.Scene {
       beam(this, 180, i * 128 - 64, "canyon")
         .setAlpha(parallax ? 0.28 : 1)
         .setDepth(-2)
-        .setVisible(traced || !parallax),
+        .setVisible(traced),
     );
     this.bridge = beam(this, 180, this.marks[1].y, "bridge")
       .setAlpha(parallax ? 0.6 : 1)

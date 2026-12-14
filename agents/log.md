@@ -657,3 +657,26 @@ Edward asked for a preview to try the proposals on the level-background [art boa
 - [x] `npm test` (135 tests; new `src/scenery.test.ts`), lint, format check, TypeScript check, build.
 - [x] Headless Chromium at 834 × 1112, ×2: each district started with `?encounter=` in both styles. No page or console errors.
 - [ ] iPad Safari with the Lite 2: do the districts read as places, does gameplay still read first, and does the frame rate hold, especially at the Arc Reactor and Crown Gate where Edward measured slow moments on build 0d24b09?
+
+### Parallax layers
+
+Edward asked for parallax scrolling in the new backgrounds. The first pass had hidden the old folds, canyon and ledge layers, so everything moved at one speed.
+
+- **Implementation choice:** `City` now draws each district in three layers, all through the same projection, so they stay anchored as the pilot banks and during the valley dive.
+  - **Deep layer** (`drawDepths`): 140 units below the street, scrolling at 0.55 of the street's speed. It shows the harbour floor through translucent water, the lower streets between viaduct decks (the yard's ballast became one deck per track), the river at the bottom of the gorge (moved down from the street), a coolant trench, and the lower town under the Crown Gate plaza.
+  - **Street:** the district scenery as before.
+  - **Edge towers** (`tower`): silos, water towers, rock spires, exhaust stacks and spired towers, at least 124 units from the avenue, drawn above the street. The first version used thin masts 95 to 115 units tall, which projected as long dark diagonal sticks, so they became chunky and 55 to 80 tall.
+  - **Haze** (`drawHaze`): sparse, dark, translucent puffs 150 units above the street, at least 50 units from the avenue.
+  - Towers and haze fade out during the valley dive, where they would fill the screen.
+- **Measured (from the projection, at the middle of the screen):** relative to the street, the deep layer moves at about 0.4×, tower tops at about 1.2×, and haze at about 1.5×, rising to 1.8× near the bottom of the screen.
+- **Measured (simulated, software GL at ×1, relative only):** frames per second, traced vs new: port 60.1 vs 60.1, yard 60.2 vs 59.4, valley 60.2 vs 56.4, reactor 60.2 vs 60.1, crown 60.2 vs 57.8.
+- **Copilot (PR #33):** with `?parallax=off&backgrounds=new` there is no city, but the bridge truss was still hidden. The traced layers now stand down only while the filled city is drawn.
+- [x] `npm test` (151 tests). The new parallax tests check that:
+  - edge towers stay clear of the lane and appear every few blocks;
+  - the deep layer fills the view and stays low and dim;
+  - haze is translucent and stays off the middle of the lane;
+  - the water and viaduct leave the lane open.
+
+  The tower test caught valley spires 3 units inside their clearance, and they moved out.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium: screenshots and a real-time video of each district (`?res=1`), with no page or console errors.
+- [ ] iPad: does the depth read, is the haze too much or too little, and does the frame rate hold in the valley and at Crown Gate?

@@ -9,6 +9,15 @@ export type CityStyle = "traced" | "volumes";
 export const cityStyle = (backgrounds: string | null): CityStyle => (backgrounds === "new" ? "volumes" : "traced");
 
 export const blockDepth = 96;
+/** The deep layer lies this far below the street and scrolls at this share of the city's speed. */
+export const depthBelow = 140;
+export const depthSpeed = 0.55;
+/** Haze drifts this far above the street, so perspective alone sweeps it past faster than the city. */
+export const hazeAbove = 150;
+/** Haze keeps at least this far from the avenue, so it only brushes the lane's edges. */
+export const hazeClearance = 50;
+/** Tall edge pieces stand at least this far from the avenue, clear of the lane even as they lean outward. */
+export const towerClearance = 124;
 /** Half-width of the flight lane, in world units either side of the avenue. Only ground detail and overhead pieces sit inside it. */
 export const laneHalfWidth = 85;
 
@@ -26,6 +35,8 @@ export interface ScenerySketch {
   segments(pairs: [Ground, Ground][], height: number, color: number, alpha: number, width?: number): void;
   /** A band that crosses over the fighter at a height, like the old girders. */
   overhead(points: Ground[], height: number, fill: number, edge: number, edgeAlpha: number): void;
+  /** A tall piece at the screen edge, painted over the city so it sweeps past faster, with an optional lamp on top. */
+  tower(foot: Ground[], height: number, tone: Tone, topScale?: number, lamp?: number): void;
 }
 
 export type Block = {
@@ -95,8 +106,22 @@ const circle = (center: Ground, radius: number, squash = 0.85, sides = 16): Grou
     return [center[0] + radius * Math.cos(angle), center[1] + radius * squash * Math.sin(angle)];
   });
 
-/** Draws one block of a district. */
+/** Draws one block of a district at street level, with its tall edge pieces. */
 export function drawBlock(sketch: ScenerySketch, block: Block) {
+  paint(painters, sketch, block);
+}
+
+/** Draws one block of a district's deep layer, seen through the lane far below the street. */
+export function drawDepths(sketch: ScenerySketch, block: Block) {
+  paint(depthPainters, sketch, block);
+}
+
+/** Draws one block of a district's haze, drifting high over the street. */
+export function drawHaze(sketch: ScenerySketch, block: Block) {
+  paint(hazePainters, sketch, block);
+}
+
+function paint(set: Record<DistrictKey, Painter>, sketch: ScenerySketch, block: Block) {
   // Positions follow the avenue as it sways, so the lane stays centred on it.
   const at = (dx: number, v: number): Ground => [block.avenue + ((block.next - block.avenue) * v) / blockDepth + dx, v];
   const rect = (x0: number, x1: number, v0: number, v1: number): Ground[] => [
@@ -105,7 +130,7 @@ export function drawBlock(sketch: ScenerySketch, block: Block) {
     at(x1, v1),
     at(x0, v1),
   ];
-  painters[block.district](sketch, block, at, rect);
+  set[block.district](sketch, block, at, rect);
 }
 
 type At = (dx: number, v: number) => Ground;
@@ -118,8 +143,8 @@ const painters: Record<DistrictKey, Painter> = {
   port(sketch, block, at, rect) {
     const random = blockRandom(block.id, 1);
     const { accent } = block;
-    // The channel is the lane: dark water with a few ripples, lit quay edges either side.
-    sketch.ground(rect(-80, 80, 0, blockDepth), 0x061722, 1);
+    // The channel is the lane: dark water over the harbour floor, with a few ripples and lit quay edges.
+    sketch.ground(rect(-80, 80, 0, blockDepth), 0x061722, 0.7);
     const ripples: [Ground, Ground][] = [];
     for (let k = 0; k < 4; k++) {
       const x = -70 + random() * 120;
@@ -171,14 +196,20 @@ const painters: Record<DistrictKey, Painter> = {
       sketch.prism(rect(side * 96, side * 110, 40, 54), 70, districtTone(accent, 0.5));
       sketch.overhead(rect(side * 110, side * -40, 42, 52), 70, 0x0a0d18, accent, 0.5);
     }
+    // A dockside silo on the outer quays, near enough to sweep past faster than the docks.
+    if (block.id % 3 === 0) {
+      const side = block.id & 4 ? -1 : 1;
+      const tone = { wall: 0x0a0d18, roof: mixColor(accent, background, 0.7), edge: accent, edgeAlpha: 0.5 };
+      sketch.tower(rect(side * 140, side * 172, 30, 62), 65, tone, 1, 0xffe2b0);
+    }
   },
 
   yard(sketch, block, at, rect) {
     const random = blockRandom(block.id, 2);
     const { accent } = block;
-    // Six tracks through the lane: ballast, ties and rails.
-    sketch.ground(rect(-laneHalfWidth, laneHalfWidth, 0, blockDepth), 0x0b0906, 1);
+    // Six tracks cross the lane on a viaduct: a deck under each, the lower streets between them.
     const tracks = [-60, -36, -12, 12, 36, 60];
+    for (const x of tracks) sketch.ground(rect(x - 8, x + 8, 0, blockDepth), 0x0b0906, 1);
     const ties: [Ground, Ground][] = [];
     const rails: [Ground, Ground][] = [];
     for (const x of tracks) {
@@ -223,6 +254,12 @@ const painters: Record<DistrictKey, Painter> = {
         2,
       );
     }
+    // Water towers along the sidings, lit on top.
+    if (block.id % 2 === 0) {
+      const side = block.id & 2 ? -1 : 1;
+      const tone = { wall: 0x0b0a08, roof: mixColor(accent, background, 0.7), edge: accent, edgeAlpha: 0.5 };
+      sketch.tower(circle(at(side * 156, 48), 15, 1, 12), 60, tone, 1, 0xffe2b0);
+    }
   },
 
   valley(sketch, block, at) {
@@ -244,16 +281,14 @@ const painters: Record<DistrictKey, Painter> = {
         });
       }
     }
-    // A dry riverbed down the gorge floor.
-    const bend = (id: number) => 10 * Math.sin(id * 0.7);
-    const bed = [
-      at(bend(block.id) - 4, 0),
-      at(bend(block.id) + 4, 0),
-      at(bend(block.id - 1) + 4, blockDepth),
-      at(bend(block.id - 1) - 4, blockDepth),
-    ];
-    sketch.ground(bed, 0x3a3466, 0.6);
-    sketch.segments([[at(bend(block.id), 0), at(bend(block.id - 1), blockDepth)]], 0, block.accent, 0.18);
+    // Rock spires stand above the terraces and sweep past faster than the gorge.
+    if (block.id % 2 === 0) {
+      const random = blockRandom(block.id, 3);
+      const side = block.id & 2 ? -1 : 1;
+      const spire = circle(at(side * (150 + random() * 20), 48), 14 + random() * 6, 0.8, 5);
+      const tone = { wall: 0x1a1530, roof: 0x2a2350, edge: block.accent, edgeAlpha: 0.45 };
+      sketch.tower(spire, 55 + random() * 25, tone, 0.45);
+    }
   },
 
   reactor(sketch, block, at, rect) {
@@ -306,6 +341,12 @@ const painters: Record<DistrictKey, Painter> = {
       const arc = zig.slice(1).map((p, k): [Ground, Ground] => [zig[k], p]);
       sketch.segments(arc, 30, accent, 0.18 * flicker, 4);
       sketch.segments(arc, 30, 0x9ff0ff, 0.7 * flicker);
+    }
+    // Exhaust stacks at the edges, each with a vent glow on top.
+    if (block.id % 3 === 2) {
+      const stackSide = block.id & 4 ? -1 : 1;
+      const tone = { wall: 0x081217, roof: mixColor(accent, background, 0.7), edge: accent, edgeAlpha: 0.5 };
+      sketch.tower(circle(at(stackSide * 160, 50), 16, 1, 12), 70, tone, 0.85, 0x9ff0ff);
     }
   },
 
@@ -365,5 +406,160 @@ const painters: Record<DistrictKey, Painter> = {
         0.5,
       );
     }
+    // Spired towers on the outer city rise past the walls.
+    if (block.id % 2 === 1) {
+      const side = block.id & 2 ? -1 : 1;
+      const tone = { wall: 0x0c1424, roof: mixColor(accent, background, 0.7), edge: accent, edgeAlpha: 0.55 };
+      sketch.tower(rect(side * 140, side * 168, 30, 58), 70, tone, 0.55, 0xe8eefa);
+    }
   },
+};
+
+const harbourFloor = 0x03101a;
+
+const depthPainters: Record<DistrictKey, Painter> = {
+  port(sketch, block, at, rect) {
+    // The harbour floor: rocks and the odd sunken hull, dim through the water.
+    const random = blockRandom(block.id, 11);
+    sketch.ground(rect(-320, 320, 0, blockDepth), harbourFloor, 1);
+    for (let k = 0; k < 3; k++) {
+      const rock = circle(at(-150 + random() * 300, 10 + random() * 76), 6 + random() * 8, 0.8, 6);
+      sketch.prism(rock, 4 + random() * 6, { wall: 0x041820, roof: 0x08242e, edge: 0x3d8aa6, edgeAlpha: 0.25 });
+    }
+    if (block.id % 5 === 1) {
+      const x = (block.id & 2 ? -1 : 1) * 40;
+      const wreck = [at(x - 10, 14), at(x + 10, 14), at(x + 12, 60), at(x, 84), at(x - 12, 60)];
+      sketch.segments(
+        wreck.map((point, k): [Ground, Ground] => [point, wreck[(k + 1) % wreck.length]]),
+        0,
+        0x3d8aa6,
+        0.25,
+      );
+    }
+  },
+
+  yard(sketch, block, at, rect) {
+    // The lower streets under the viaduct, with lit windows.
+    const random = blockRandom(block.id, 12);
+    const { accent } = block;
+    sketch.ground(rect(-320, 320, 0, blockDepth), 0x070605, 1);
+    sketch.segments(
+      [-100, 0, 100].map((x): [Ground, Ground] => [at(x, 0), at(x, blockDepth)]),
+      0,
+      accent,
+      0.2,
+      2,
+    );
+    for (const [x0, x1] of [
+      [-180, -110],
+      [-90, -10],
+      [10, 90],
+      [110, 180],
+    ]) {
+      const height = 10 + random() * 12;
+      sketch.prism(rect(x0, x1, 10, 82), height, districtTone(mixColor(accent, background, 0.5), 0.18));
+      const windows: [Ground, Ground][] = [];
+      for (let k = 0; k < 3; k++) {
+        const x = x0 + 8 + random() * (x1 - x0 - 16);
+        const v = 16 + random() * 60;
+        windows.push([at(x, v), at(x + 4, v)]);
+      }
+      sketch.segments(windows, height, 0xf0c070, 0.35, 2);
+    }
+  },
+
+  valley(sketch, block, at, rect) {
+    // The gorge floor far below the terraces: a river winding between boulders.
+    const random = blockRandom(block.id, 13);
+    sketch.ground(rect(-320, 320, 0, blockDepth), 0x0a0816, 1);
+    const bend = (id: number) => 30 * Math.sin(id * 0.7);
+    const river = [
+      at(bend(block.id) - 14, 0),
+      at(bend(block.id) + 14, 0),
+      at(bend(block.id - 1) + 14, blockDepth),
+      at(bend(block.id - 1) - 14, blockDepth),
+    ];
+    sketch.ground(river, 0x1b2550, 0.9);
+    sketch.segments([[at(bend(block.id), 0), at(bend(block.id - 1), blockDepth)]], 0, 0x7f8fe8, 0.3);
+    for (let k = 0; k < 4; k++) {
+      const boulder = circle(at(-200 + random() * 400, 8 + random() * 80), 5 + random() * 7, 0.8, 6);
+      sketch.prism(boulder, 3 + random() * 6, { wall: 0x120e24, roof: 0x221c40, edge: block.accent, edgeAlpha: 0.25 });
+    }
+  },
+
+  reactor(sketch, block, at, rect) {
+    // A coolant trench under the lane: pipes, grates and glowing nodes.
+    const { accent } = block;
+    sketch.ground(rect(-320, 320, 0, blockDepth), 0x02090b, 1);
+    for (const x of [-54, -18, 18, 54]) {
+      sketch.ground(rect(x - 4, x + 4, 0, blockDepth), 0x0d2a33, 1);
+      sketch.segments([[at(x, 0), at(x, blockDepth)]], 0, accent, 0.3);
+    }
+    sketch.segments(
+      [12, 36, 60, 84].map((v): [Ground, Ground] => [at(-80, v), at(80, v)]),
+      0,
+      0x0f3a46,
+      0.6,
+      2,
+    );
+    const node = at(((block.id * 37) % 4) * 36 - 54, 48);
+    sketch.ground(circle(node, 5, 1, 8), 0x7ce6f6, 0.35);
+  },
+
+  crown(sketch, block, at, rect) {
+    // The lower town below the plaza: rooftops and lamps.
+    const random = blockRandom(block.id, 15);
+    const { accent } = block;
+    sketch.ground(rect(-320, 320, 0, blockDepth), 0x05080f, 1);
+    for (const [x0, x1] of [
+      [-200, -120],
+      [-100, -20],
+      [20, 100],
+      [120, 200],
+    ]) {
+      for (const [v0, v1] of [
+        [6, 42],
+        [52, 90],
+      ]) {
+        const height = 8 + random() * 12;
+        sketch.prism(rect(x0, x1, v0, v1), height, districtTone(mixColor(accent, background, 0.6), 0.12));
+        if (random() < 0.5) {
+          const lamp = at(x0 + random() * (x1 - x0), v0 + 4);
+          sketch.segments([[lamp, [lamp[0] + 3, lamp[1]]]], height, 0xffe2b0, 0.4, 2);
+        }
+      }
+    }
+  },
+};
+
+// Dark, translucent and sparse, so it adds depth without hiding a shot.
+const hazeTones: Record<DistrictKey, number> = {
+  port: 0x0b2030,
+  yard: 0x1a140c,
+  valley: 0x2a2350,
+  reactor: 0x103640,
+  crown: 0x16223a,
+};
+
+const hazePainter: Painter = (sketch, block, at) => {
+  if (block.id % 2 !== 0) return;
+  const random = blockRandom(block.id, 21);
+  const side = random() < 0.5 ? -1 : 1;
+  const radius = 26 + random() * 14;
+  const centerX = side * (hazeClearance + 40 + random() * 30);
+  const centerV = random() * blockDepth;
+  const puff = Array.from({ length: 9 }, (_, k): Ground => {
+    const angle = (k * Math.PI * 2) / 9;
+    const reach = radius * (0.75 + 0.25 * Math.sin(k * 2.1 + block.id));
+    return at(centerX + reach * Math.cos(angle), centerV + reach * 0.6 * Math.sin(angle));
+  });
+  sketch.ground(puff, hazeTones[block.district], 0.55, block.accent, 0.2);
+};
+
+const hazePainters: Record<DistrictKey, Painter> = {
+  port: hazePainter,
+  yard: hazePainter,
+  valley: hazePainter,
+  reactor: hazePainter,
+  crown: hazePainter,
 };
