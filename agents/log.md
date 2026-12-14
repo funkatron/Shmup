@@ -731,3 +731,13 @@ Edward, after the beam deltas went live (ff0c7a7): "Have the boss Beam from unde
 - [x] `npm test` (165 tests): a new test checks the core's depth behind the nose against the hull drawing.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium stills of the charge and firing, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 29.3 s) with no errors.
 - [ ] iPad: does the beam read as coming from inside the Warden, and is it still clear enough against the hull?
+
+## 2026-12-14 · Overhead scenery fades for the boss
+
+Edward, on iPad at Crown Gate with `?encounter=boss&backgrounds=new&tune` (build 840c5df): "Notice how the top of this arch renders over the boss Sprite." Overhead scenery (the gate arch, gantries, cranes, the old bridge truss) draws at depth 0.25, above every ship, so the fighter flies under it. That layer also covered the Super Warden. Offered two options, the boss flying above the overhead layer or the overhead layer fading for the fight, Edward chose the fade.
+
+- **Implementation choice:** `overheadFade` in `src/scenery.ts` fades the overhead scenery out over 0.8 seconds once the Super Warden is on screen, and back in once it is gone. `City.draw` takes the result as an `overhead` alpha for its overhead layer, and the traced bridge truss uses it too. The fade follows simulated time, so it holds while paused, and it resets with each new flight.
+- Ground-level scenery and the tall edge towers are unchanged; they already draw below every ship.
+- [x] `npm test` (170 tests): the new tests cover no boss, fading out, staying gone through the fight, fading back, and holding while paused.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium: at Crown Gate with no boss, the overhead layer stays at full alpha. With the boss, in the new and traced backgrounds, it reaches 0 within about a second and stays there. No page or console errors.
+- [ ] iPad: is the boss arena clean now, and does the fade read naturally as the Warden arrives?

@@ -21,7 +21,7 @@ import { isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } f
 import { drawValleyObstacles } from "./valley-view";
 import { drawArrival, drawFighterModel } from "./arrival";
 import { City } from "./city";
-import { cityStyle } from "./scenery";
+import { cityStyle, overheadFade } from "./scenery";
 import Phaser from "phaser";
 
 import { prepareTraces, beam } from "./beam";
@@ -244,6 +244,8 @@ class FlightScene extends Phaser.Scene {
   private boss!: Phaser.GameObjects.Image;
   private bossMeter!: Phaser.GameObjects.Graphics;
   private bossBeam!: Phaser.GameObjects.Graphics;
+  // How far the overhead scenery has faded for the boss fight, from 0 shown to 1 gone.
+  private overheadHidden = 0;
   private patrolHp = 0;
   private patrol!: Phaser.GameObjects.Image;
   private patrolAge = 0;
@@ -458,6 +460,7 @@ class FlightScene extends Phaser.Scene {
     this.shipHistory = [];
     this.historyTime = this.droneScanTime = 0;
     this.droneBeams = [];
+    this.overheadHidden = 0;
     this.fireCooldown = 0;
 
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
@@ -534,11 +537,13 @@ class FlightScene extends Phaser.Scene {
     const elapsed = routeSeconds - this.untilBoss;
     const descent = valleyDescent(elapsed);
     const camera = valleyCamera(elapsed, descent, this.ship.x);
-    this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent, camera);
+    this.overheadHidden = overheadFade(this.overheadHidden, this.boss.visible, simulatedMs / 1000);
+    const overhead = 1 - this.overheadHidden;
+    this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent, camera, overhead);
     const flatTerrain = 1 - camera.dive * 0.86;
     this.marks.forEach((mark) => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75) * flatTerrain));
     this.ledges.forEach((ledge) => ledge.setAlpha(0.55 * (1 - descent) * flatTerrain));
-    this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent) * flatTerrain);
+    this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent) * flatTerrain * overhead);
     drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera, this.buildings);
     this.diveInk.clear();
     const modelBlend = Math.min(1, camera.dive * 2);

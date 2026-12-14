@@ -58,13 +58,21 @@ export class City {
     this.ink = scene.add.graphics().setDepth(-4).setBlendMode(Phaser.BlendModes.ADD);
   }
 
-  draw(seconds: number, shipX: number, routeTime: number, descent: number, camera: ReturnType<typeof valleyCamera>) {
+  /** `overhead` dims the overhead scenery: 1 shows it, 0 hides it. */
+  draw(
+    seconds: number,
+    shipX: number,
+    routeTime: number,
+    descent: number,
+    camera: ReturnType<typeof valleyCamera>,
+    overhead = 1,
+  ) {
     this.originTime ??= routeTime;
     this.distance += seconds * 62;
     const cameraDistance = this.distance + camera.travel;
     const block = Math.floor(cameraDistance / 96);
     const scroll = cameraDistance % 96;
-    this.spans.clear().setAlpha(1 - descent);
+    this.spans.clear().setAlpha((1 - descent) * overhead);
     const g = this.ink.clear();
     const project = (x: number, y: number, height: number) => {
       const scale = 345 / (430 - height - y * 0.3);
