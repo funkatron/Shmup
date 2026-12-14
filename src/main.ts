@@ -3,7 +3,7 @@ import { frigateDuration, frigatePosition } from "./frigate-flight";
 import { crosshairOffset, pickupRadius, inPlayfield, crosshairIntersects, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
-import { passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
+import { encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import {
   activeObstacles,
   obstacleY,
@@ -21,6 +21,7 @@ import { isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } f
 import { drawValleyObstacles } from "./valley-view";
 import { drawArrival, drawFighterModel } from "./arrival";
 import { City } from "./city";
+import { cityStyle } from "./scenery";
 import Phaser from "phaser";
 
 import { prepareTraces, beam } from "./beam";
@@ -278,13 +279,18 @@ class FlightScene extends Phaser.Scene {
     this.bindPointer();
     prepareTraces(this);
     const parallax = new URLSearchParams(location.search).get("parallax") !== "off";
-    this.city = parallax ? new City(this) : undefined;
+    const style = cityStyle(new URLSearchParams(location.search).get("backgrounds"));
+    this.city = parallax ? new City(this, style) : undefined;
+    // The filled scenery brings its own ground, depths and overhead pieces, so the traced terrain layers stand
+    // down while it is drawn. Without parallax there is no city, so they stay.
+    const traced = style === "traced" || !parallax;
     this.farScroll = 0;
     this.farBanks = parallax
       ? Array.from({ length: 4 }, (_, i) =>
           beam(this, 180, i * 192 - 96, "folds")
             .setAlpha(0.4)
-            .setDepth(-3),
+            .setDepth(-3)
+            .setVisible(traced),
         )
       : [];
     // Every scout set gets its own sprites; each pass's roster decides which set flies.
@@ -305,12 +311,13 @@ class FlightScene extends Phaser.Scene {
     this.marks = Array.from({ length: 5 }, (_, i) =>
       beam(this, 180, i * 128 - 64, "canyon")
         .setAlpha(parallax ? 0.28 : 1)
-        .setDepth(-2),
+        .setDepth(-2)
+        .setVisible(traced),
     );
     this.bridge = beam(this, 180, this.marks[1].y, "bridge")
       .setAlpha(parallax ? 0.6 : 1)
       .setDepth(0.25);
-    this.bridge.setVisible(new URLSearchParams(location.search).get("bridge") !== "off");
+    this.bridge.setVisible(traced && new URLSearchParams(location.search).get("bridge") !== "off");
     this.shots = [];
     this.enemyShots = [];
     this.mirrored = false;
@@ -319,7 +326,8 @@ class FlightScene extends Phaser.Scene {
       ? Array.from({ length: 4 }, (_, i) =>
           beam(this, 180, i * 192 - 96, "ledges")
             .setAlpha(0.55)
-            .setDepth(-1.5),
+            .setDepth(-1.5)
+            .setVisible(traced),
         )
       : [];
     const detachAudio = this.combatAudio.attach(document.querySelector<HTMLButtonElement>("#sound")!);
@@ -343,7 +351,7 @@ class FlightScene extends Phaser.Scene {
     this.bossMeter = this.add.graphics().setDepth(1);
     const encounter = new URLSearchParams(location.search).get("encounter");
     this.bossPractice = encounter === "boss";
-    this.startTime = this.bossPractice ? routeSeconds : encounter === "valley" ? valleyStart : 0;
+    this.startTime = encounterStart(encounter);
     this.untilBoss = routeSeconds - this.startTime;
     this.target.setVisible(this.roster().raider);
     this.struckObstacles.clear();

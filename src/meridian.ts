@@ -126,3 +126,9 @@ export const crownStart = districtStarts.find((district) => district.id === "cro
 export function routeSection(time: number) {
   return route[Math.max(0, Math.min(route.length - 1, Math.floor(time / passSeconds)))];
 }
+
+/** Where a practice run starts from `?encounter=`: the boss, a district's first pass, or the route's start. */
+export function encounterStart(encounter: string | null) {
+  if (encounter === "boss") return routeSeconds;
+  return districtStarts.find((district) => district.id === encounter)?.time ?? 0;
+}

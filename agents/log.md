@@ -644,3 +644,39 @@ Edward preferred the newer filled airframes (striker, stalker, Reaper) to the ol
 - **Copilot review (PR #32):** Copilot read the paint transform (translate by the centre, then rotate) as drawing the scout off-centre. Traced and tested: canvas `rotate(-90°)` maps (x, y) to (y, −x), the same turn `textureFrame` measures, so translating by the turned centre after rotating centres every hull. A new test tracks the canvas transform and checks each hull paints centred; Copilot's proposed order fails it for the scout and carrier. `hullFit` is now cached per kind, because hit tests and the boss's per-frame scaling call it constantly.
 - [x] Headless Chromium at 834 × 1112, ×2: screenshots with hit boxes outlined over each enemy in flight, a staged gallery, and the Super Warden fight. No page or console errors.
 - [ ] iPad Safari with the Lite 2: do the hulls read at speed, do the hit boxes feel fair, and does the Super Warden's heavier outline look right at 300 px?
+
+## 2026-12-14 · New district backgrounds behind `?backgrounds=new`
+
+Edward asked for a preview to try the proposals on the level-background [art board](https://claude.ai/artifact/U5kKqynVqtbNpg1B8ydxoN). This lands the five district scenes in the game behind a URL switch, so the traced city stays the default until he chooses.
+
+- **Implementation choice:** `src/scenery.ts` describes each 96-unit city block as plain shapes (ground shapes, solid prisms, line segments, overhead bands) for its district. `City` keeps its projection, scrolling, district borders and valley camera, and paints those shapes with normal blending when `?backgrounds=new` is set. The folds, canyon walls, ledges and bridge truss stand down in that mode, because each district brings its own ground and overhead pieces.
+- **Districts:** Neon Port has a water channel down the lane, container stacks on the quays, warehouses with sign bars, moored ferries and a gantry crane over the water. The Switchyard has six tracks with ties, wagons on the sidings, sawtooth sheds, turntables and a signal gantry. The Lower Valley has three rock terraces each side and a dry riverbed, and the valley's own towers, hangars and pylons still come from `valley-view`. The Arc Reactor has conduits with lit junctions, stepped domes, cooling towers and one flickering arc of current. Crown Gate has a tiled plaza, crenellated walls with round bastions and banners, and the gate arch overhead.
+- **Practice starts:** `?encounter=` now accepts any district (`port`, `yard`, `valley`, `reactor`, `crown`) as well as `boss`.
+- **Rules kept, and tested:** no solid shape taller than a ferry deck enters the lane (85 units either side of the avenue). Tests caught the first valley terrace and the Crown Gate bastions 2 to 3 units inside it, and both moved out. Each block draws the same way every time, the valley terraces join from block to block, and each district has its own look.
+- **Measured (simulated, software GL at ×1, so relative only):** frames per second, traced vs new: port 60.1 vs 60.1, yard 60.2 vs 60.1, valley 60.3 vs 59.8, reactor 58.1 vs 60.1, crown 59.6 vs 60.1.
+- [x] `npm test` (135 tests; new `src/scenery.test.ts`), lint, format check, TypeScript check, build.
+- [x] Headless Chromium at 834 × 1112, ×2: each district started with `?encounter=` in both styles. No page or console errors.
+- [ ] iPad Safari with the Lite 2: do the districts read as places, does gameplay still read first, and does the frame rate hold, especially at the Arc Reactor and Crown Gate where Edward measured slow moments on build 0d24b09?
+
+### Parallax layers
+
+Edward asked for parallax scrolling in the new backgrounds. The first pass had hidden the old folds, canyon and ledge layers, so everything moved at one speed.
+
+- **Implementation choice:** `City` now draws each district in three layers, all through the same projection, so they stay anchored as the pilot banks and during the valley dive.
+  - **Deep layer** (`drawDepths`): 140 units below the street, scrolling at 0.55 of the street's speed. It shows the harbour floor through translucent water, the lower streets between viaduct decks (the yard's ballast became one deck per track), the river at the bottom of the gorge (moved down from the street), a coolant trench, and the lower town under the Crown Gate plaza.
+  - **Street:** the district scenery as before.
+  - **Edge towers** (`tower`): silos, water towers, rock spires, exhaust stacks and spired towers, at least 124 units from the avenue, drawn above the street. The first version used thin masts 95 to 115 units tall, which projected as long dark diagonal sticks, so they became chunky and 55 to 80 tall.
+  - **Haze** (`drawHaze`): sparse, dark, translucent puffs 150 units above the street, at least 50 units from the avenue.
+  - Towers and haze fade out during the valley dive, where they would fill the screen.
+- **Measured (from the projection, at the middle of the screen):** relative to the street, the deep layer moves at about 0.4×, tower tops at about 1.2×, and haze at about 1.5×, rising to 1.8× near the bottom of the screen.
+- **Measured (simulated, software GL at ×1, relative only):** frames per second, traced vs new: port 60.1 vs 60.1, yard 60.2 vs 59.4, valley 60.2 vs 56.4, reactor 60.2 vs 60.1, crown 60.2 vs 57.8.
+- **Copilot (PR #33):** with `?parallax=off&backgrounds=new` there is no city, but the bridge truss was still hidden. The traced layers now stand down only while the filled city is drawn.
+- [x] `npm test` (151 tests). The new parallax tests check that:
+  - edge towers stay clear of the lane and appear every few blocks;
+  - the deep layer fills the view and stays low and dim;
+  - haze is translucent and stays off the middle of the lane;
+  - the water and viaduct leave the lane open.
+
+  The tower test caught valley spires 3 units inside their clearance, and they moved out.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium: screenshots and a real-time video of each district (`?res=1`), with no page or console errors.
+- [ ] iPad: does the depth read, is the haze too much or too little, and does the frame rate hold in the valley and at Crown Gate?
