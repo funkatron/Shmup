@@ -6,12 +6,16 @@ import {
   hitHalfHeight,
   hitHalfWidth,
   passRoster,
+  reaperArrivals,
+  reaperAttackX,
+  reaperDrift,
   reaperTime,
+  twinReaperLead,
   scoutFlights,
   defaultJoins,
 } from "./encounters";
 import { hullFit } from "./hull-art";
-import { passSeconds, valleyStart } from "./meridian";
+import { passSeconds, routeSeconds, valleyStart } from "./meridian";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
   Object.entries(roster)
@@ -144,5 +148,52 @@ describe("tuned widths", () => {
     expect(hitHalfWidth("frigate", 80) / hitHalfWidth("frigate", 40)).toBeCloseTo(2);
     expect(hitHalfHeight("frigate", 80) / hitHalfHeight("frigate", 40)).toBeCloseTo(2);
     expect(hitHalfWidth("stalker", 72)).toBeCloseTo(36);
+  });
+});
+
+describe("Reaper arrivals", () => {
+  const reaperWidth = 80;
+
+  it("sends the valley Reaper on its join, then two more about 30 seconds before the Super Warden", () => {
+    const arrivals = reaperArrivals();
+    expect(arrivals[0]).toEqual({ time: reaperTime(), lane: 0 });
+    const twins = arrivals.slice(1);
+    expect(twins.map((twin) => twin.lane).sort()).toEqual([-1, 1]);
+    for (const twin of twins) expect(twin.time).toBe(routeSeconds - twinReaperLead);
+    expect(twinReaperLead).toBeGreaterThanOrEqual(25);
+    expect(twinReaperLead).toBeLessThanOrEqual(35);
+  });
+
+  it("moves only the valley Reaper with its tuned join", () => {
+    const arrivals = reaperArrivals({ ...defaultJoins, valleyReaper: 4 });
+    expect(arrivals[0].time).toBe(valleyStart + 4 * passSeconds);
+    expect(arrivals.slice(1).map((twin) => twin.time)).toEqual(
+      reaperArrivals()
+        .slice(1)
+        .map((twin) => twin.time),
+    );
+  });
+
+  it("keeps the valley Reaper's sweep across the middle of the playfield", () => {
+    const xs = Array.from({ length: 200 }, (_, i) => reaperDrift(0, i / 10).x);
+    expect(Math.min(...xs)).toBeCloseTo(80, 0);
+    expect(Math.max(...xs)).toBeCloseTo(280, 0);
+  });
+
+  it("keeps the twins' hulls apart, each on its own side, while they drift", () => {
+    for (let i = 0; i < 200; i++) {
+      const left = reaperDrift(-1, i / 10);
+      const right = reaperDrift(1, i / 10);
+      expect(right.x - left.x).toBeGreaterThanOrEqual(reaperWidth);
+      expect(left.x).toBeLessThan(180);
+      expect(right.x).toBeGreaterThan(180);
+    }
+  });
+
+  it("keeps the twins on their own sides when they close in to strike", () => {
+    for (const shipX of [0, 120, 180, 240, 360]) {
+      expect(reaperAttackX(1, shipX) - reaperAttackX(-1, shipX)).toBeGreaterThanOrEqual(reaperWidth);
+      expect(reaperAttackX(0, shipX)).toBe(Math.min(320, Math.max(40, shipX)));
+    }
   });
 });

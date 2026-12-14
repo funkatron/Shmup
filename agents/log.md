@@ -840,3 +840,34 @@ Edward chose to log these and wait for another run.
 - The minute-spaced frames land on the same second of each minute. Passes are 10 s, and nothing in `src/` runs on a 60-second timer.
 - Unconfirmed guesses: Safari's garbage collection, or the controller connection.
 - Next question: does the next run show the same spacing, and does the fly-in frame repeat?
+
+## 2026-12-14 · Two Reapers before the Super Warden
+
+Edward: "I would like you to add two reapers about 30 seconds before the boss."
+
+- **Implementation choices:**
+  - `src/encounters.ts`:
+    - `twinReaperLead = 30`;
+    - `reaperArrivals(joins)` lists every Reaper: the valley's at its join, then the twins at 6:10, in the Crown Gate;
+    - `reaperDrift` and `reaperAttackX` set where each flies.
+  - Lanes:
+    - The valley Reaper's lane 0 keeps the old sweep, x from 80 to 280.
+    - The twins keep to the left (40–140) and right (220–320) halves, mirror each other, and stay at least a hull's width (80 px) apart, even while striking. When striking, each closes over the ship only within its own half.
+  - `src/main.ts`: the single Reaper's fields became a `Reaper` record, and the scene runs one per arrival. Hits, score (750 each), the kill count, drawing, health bars and the retreat at the boss work per Reaper.
+  - The second twin's first volley comes 0.5 s after the first twin's, so their attacks alternate. One growl announces the pair.
+  - The twins are not a Tune setting yet.
+  - A valley Reaper still alive at 6:10 keeps fighting alongside them.
+- [x] `npm test` (195 tests). New tests cover:
+  - the arrivals;
+  - the valley join moving only the first Reaper;
+  - the lane bounds and the gap between the twins while drifting and striking;
+  - the timeline note at 6:10.
+- [x] Lint, format check, TypeScript check, build. `npm run timeline` shows "two Reapers arrive" at 6:10.
+- [x] Headless Chromium (834 × 1112, ×1), from 33 s before the boss:
+  - the twins appeared at 6:10, never closer than 80 px;
+  - both aimed, swept and folded their blades;
+  - killing one scored 750 and left the other flying;
+  - both retreated when the Super Warden arrived;
+  - the valley Reaper still arrives alone at 2:50;
+  - no page errors.
+- [ ] iPad: is the pair readable over the full Crown Gate script, or should the twins get a lighter pass around them? Is 30 s enough time to kill them before the boss?

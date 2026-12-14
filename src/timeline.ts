@@ -1,7 +1,7 @@
 // A readable timeline of the route: who flies in each 10-second pass. The ?tune page and
 // `npm run timeline` both print it from the same encounter table the game plays.
-import { passRoster, reaperTime, scoutFlights } from "./encounters";
-import { passSeconds, route, valleyStart } from "./meridian";
+import { passRoster, reaperTime, scoutFlights, twinReaperLead } from "./encounters";
+import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
 import type { Tuning } from "./tuning";
 import { obstacleExitY, obstacleY, valleyObstacles } from "./valley";
 
@@ -17,6 +17,7 @@ const strings = {
   curtain: "missile curtain",
   flyIn: "fly-in, no combat",
   reaper: "Reaper arrives",
+  twinReapers: "two Reapers arrive",
   none: "none",
   header: ["Pass", "Time", "District", "Enemies", "Notes"],
 };
@@ -29,6 +30,7 @@ const valleyPass = valleyStart / passSeconds;
 /** Who flies in each pass of the route, for the given tuning's join passes. */
 export function timelineRows(tuning: Tuning): TimelineRow[] {
   const reaper = reaperTime(tuning.joins);
+  const twins = routeSeconds - twinReaperLead;
   return route.map((section, pass) => {
     const start = pass * passSeconds;
     const roster = passRoster(pass, tuning.joins);
@@ -53,6 +55,7 @@ export function timelineRows(tuning: Tuning): TimelineRow[] {
     if (pass === valleyPass) notes.push(strings.flyIn);
     if (section.gate >= 0) notes.push(strings.curtain);
     if (reaper >= start && reaper < start + passSeconds) notes.push(strings.reaper);
+    if (twins >= start && twins < start + passSeconds) notes.push(strings.twinReapers);
     return { pass, start, district: section.sector, enemies, notes };
   });
 }
