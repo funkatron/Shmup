@@ -762,4 +762,5 @@ Edward: "Is there a toggle to power me up?" There was none, so I offered a tune 
 - **Copilot (PR #38):**
   - The Lower Valley fly-in hides the pods and drones until its handoff, but a panel change during it showed them over the fly-in model. Confirmed in headless Chromium: 2 pods and 3 drones were visible mid-cutscene. Now `setLoadout` leaves them hidden during the fly-in, and the handoff shows them.
   - The README's "without `?tune` the game flies the defaults" now also excepts `?loadout=max`.
+  - With `?loadout=max&tune`, ticking Invulnerable replaced the full loadout with the panel's saved one (4/4/4 became 1/0/0), confirmed in headless Chromium. The panel now reports loadout and invulnerability through separate callbacks, so the switch keeps 4/4/4. Moving a loadout slider still applies the panel's whole loadout, which starts from the saved values rather than max.
 - [ ] iPad: are the panel's fighter controls easy to use with touch, and does `?loadout=max` help with testing late encounters?

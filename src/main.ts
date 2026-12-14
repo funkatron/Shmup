@@ -2704,10 +2704,15 @@ class FlightScene extends Phaser.Scene {
 }
 
 const tunePanel = frameMeter
-  ? mountTunePanel(__FLIGHT_BUILD__.commit, frameMeter, (changed) => {
-      playtest.loadout = { ...changed.loadout };
-      playtest.invulnerable = changed.invulnerable;
-      applyPlaytest?.();
+  ? mountTunePanel(__FLIGHT_BUILD__.commit, frameMeter, {
+      loadout: (loadout) => {
+        playtest.loadout = { ...loadout };
+        applyPlaytest?.();
+      },
+      invulnerable: (on) => {
+        playtest.invulnerable = on;
+        applyPlaytest?.();
+      },
     })
   : undefined;
 const flightBox = document.querySelector("#flight")!.getBoundingClientRect();

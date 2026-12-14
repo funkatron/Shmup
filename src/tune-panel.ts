@@ -107,11 +107,14 @@ type Slider = {
   value: HTMLSpanElement;
 };
 
-/**
- * Adds the Tune button and its dialog. Call only when the page was opened with ?tune.
- * `onFighterChange` receives the tuning whenever the loadout or the invulnerable switch changes.
- */
-export function mountTunePanel(commit: string, frameMeter: FrameMeter, onFighterChange: (tuning: Tuning) => void) {
+/** What the panel reports at once, so each fighter control changes only its own setting. */
+export type FighterChanges = {
+  loadout: (loadout: Loadout) => void;
+  invulnerable: (on: boolean) => void;
+};
+
+/** Adds the Tune button and its dialog. Call only when the page was opened with ?tune. */
+export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterChanged: FighterChanges) {
   let tuning = readTuning(savedTuning());
   const sliders: Slider[] = [];
   const dialog = document.createElement("dialog");
@@ -169,7 +172,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, onFighter
       show(slider);
       fallback.hidden = true;
       status.textContent = saveTuning(tuning) ? "" : strings.storageBlocked;
-      if (group === "loadout") onFighterChange(tuning);
+      if (group === "loadout") fighterChanged.loadout(tuning.loadout);
     });
     row.append(name, input, value);
     set.append(row);
@@ -186,7 +189,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, onFighter
     tuning = { ...tuning, invulnerable: invulnerable.checked };
     fallback.hidden = true;
     status.textContent = saveTuning(tuning) ? "" : strings.storageBlocked;
-    onFighterChange(tuning);
+    fighterChanged.invulnerable(tuning.invulnerable);
   });
   invulnerableRow.append(
     invulnerable,
@@ -232,7 +235,8 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, onFighter
       tuning = readTuning(null);
       sliders.forEach(show);
       showInvulnerable();
-      onFighterChange(tuning);
+      fighterChanged.loadout(tuning.loadout);
+      fighterChanged.invulnerable(tuning.invulnerable);
       fallback.hidden = true;
       status.textContent = clearTuning() ? strings.resetDone : strings.storageBlocked;
     }),
