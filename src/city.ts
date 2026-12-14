@@ -1,27 +1,26 @@
 import Phaser from "phaser";
 
 import { districtStarts } from "./meridian";
+import { convexHull, drawBlock, mixColor, type CityStyle, type Ground, type ScenerySketch } from "./scenery";
 import { valleyCamera } from "./valley-camera";
 
 const crossings = districtStarts.slice(1);
 
-function mixColor(from: number, to: number, amount: number) {
-  const channel = (shift: number) => {
-    const a = (from >> shift) & 255;
-    return Math.round(a + (((to >> shift) & 255) - a) * amount);
-  };
-  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
-}
-
 // World y grows toward the viewer. Pitch the camera slightly toward the next block.
 export class City {
   private ink: Phaser.GameObjects.Graphics;
+  private solid: Phaser.GameObjects.Graphics;
   private spans: Phaser.GameObjects.Graphics;
   private originTime?: number;
   private distance = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(
+    scene: Phaser.Scene,
+    private style: CityStyle = "traced",
+  ) {
     this.spans = scene.add.graphics().setDepth(0.25);
+    // Filled scenery draws with normal blending so its dark volumes cover what lies behind them.
+    this.solid = scene.add.graphics().setDepth(-4);
     this.ink = scene.add.graphics().setDepth(-4).setBlendMode(Phaser.BlendModes.ADD);
   }
 
@@ -48,6 +47,9 @@ export class City {
       for (const [x, y] of points.slice(1)) pen.lineTo(x, y);
       pen.strokePath();
     };
+    const solid = this.solid.clear();
+    let blockY = 0;
+    const sketch = this.style === "volumes" ? this.sketch(solid, (x, v, h) => project(x, blockY + v, h)) : undefined;
     for (let row = camera.dive > 0 ? -10 : -5; row <= 3; row++) {
       const y = row * 96 + scroll;
       const id = block - row;
@@ -64,6 +66,11 @@ export class City {
       }
       const avenue = 28 * Math.sin(id * 0.42);
       const next = 28 * Math.sin((id - 1) * 0.42);
+      if (sketch) {
+        blockY = y;
+        drawBlock(sketch, { id, district: district.id, accent: facade, avenue, next, phase: this.distance / 62 });
+        continue;
+      }
       // Landmarks occupy alternating blocks. Project every vertex with the streets
       // so a passing roof or crane stays anchored as the pilot banks.
       let intensity = 1;
@@ -335,6 +342,7 @@ export class City {
         }
       }
     }
+    if (sketch) return;
     // Separate world distances let cars travel across block boundaries.
     for (const direction of [-1, 1]) {
       const distance = this.distance * (1 + direction * 0.58) + direction * 69 + camera.travel;
@@ -365,5 +373,47 @@ export class City {
         for (const lamp of [-3, 2]) path([corner(lamp, 7), corner(lamp + 1, 7)]);
       }
     }
+  }
+
+  /** Paints scenery shapes with `project`, which maps world x, block depth v and height to the screen. */
+  private sketch(
+    solid: Phaser.GameObjects.Graphics,
+    project: (x: number, v: number, h: number) => number[],
+  ): ScenerySketch {
+    const screen = (points: number[][]) => points.map(([x, y]) => ({ x, y }));
+    const outline = (pen: Phaser.GameObjects.Graphics, points: number[][], color: number, alpha: number) => {
+      pen.lineStyle(1, color, alpha).strokePoints(screen(points), true, true);
+    };
+    const center = (foot: Ground[]) =>
+      [0, 1].map((axis) => foot.reduce((sum, point) => sum + point[axis], 0) / foot.length);
+    return {
+      ground: (points, fill, alpha, edge, edgeAlpha = 0) => {
+        const shape = points.map(([x, v]) => project(x, v, 0));
+        if (alpha > 0) solid.fillStyle(fill, alpha).fillPoints(screen(shape), true);
+        if (edge !== undefined && edgeAlpha > 0) outline(solid, shape, edge, edgeAlpha);
+      },
+      prism: (foot, height, tone, topScale = 1) => {
+        const [cx, cv] = center(foot);
+        const base = foot.map(([x, v]) => project(x, v, 0));
+        const top = foot.map(([x, v]) => project(cx + (x - cx) * topScale, cv + (v - cv) * topScale, height));
+        solid.fillStyle(tone.wall, 1).fillPoints(screen(convexHull(base.concat(top))), true);
+        solid.fillStyle(tone.roof, 1).fillPoints(screen(top), true);
+        outline(solid, top, tone.edge, tone.edgeAlpha);
+      },
+      segments: (pairs, height, color, alpha, width = 1) => {
+        solid.lineStyle(width, color, alpha).beginPath();
+        for (const [from, to] of pairs) {
+          const a = project(from[0], from[1], height);
+          const b = project(to[0], to[1], height);
+          solid.moveTo(a[0], a[1]).lineTo(b[0], b[1]);
+        }
+        solid.strokePath();
+      },
+      overhead: (points, height, fill, edge, edgeAlpha) => {
+        const shape = points.map(([x, v]) => project(x, v, height));
+        this.spans.fillStyle(fill, 0.96).fillPoints(screen(shape), true);
+        outline(this.spans, shape, edge, edgeAlpha);
+      },
+    };
   }
 }
