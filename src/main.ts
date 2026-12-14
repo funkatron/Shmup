@@ -56,6 +56,7 @@ import {
   type Roster,
   type ScoutSet,
 } from "./encounters";
+import { straightTrail } from "./missile-trail";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
@@ -161,6 +162,15 @@ type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
 
 const missileTrailSeconds = 1.2;
 const missileIgnitionSeconds = 0.2;
+// Enemy missile exhaust: the fighter missile's plume colours at about half its 14-pixel length.
+const enemyPlumeLength = 8;
+const enemyPlumeLayers = [
+  [5, 0xff521b, 0.3, 1],
+  [3, 0xffa43a, 0.85, 0.8],
+  [1.5, 0xfff4bf, 1, 0.48],
+] as const;
+// From the missile's centre back to its nozzle, in playfield pixels.
+const enemyMissileTail = 7;
 
 const newFlightStats = () => ({
   fired: 0,
@@ -327,7 +337,9 @@ class FlightScene extends Phaser.Scene {
   private ledges: Phaser.GameObjects.Image[] = [];
   private ledgeScroll = 0;
   private combatAudio = new CombatAudio();
-  private enemyShots: { sprite: Phaser.GameObjects.Image; vx: number; vy: number }[] = [];
+  // `missileAge` marks a missile: seconds since launch, for its exhaust and trail.
+  private enemyShots: { sprite: Phaser.GameObjects.Image; vx: number; vy: number; missileAge?: number }[] = [];
+  private enemyMissileInk!: Phaser.GameObjects.Graphics;
   private fireCooldown = 0;
   private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
 
@@ -427,6 +439,7 @@ class FlightScene extends Phaser.Scene {
     this.cleared = false;
     this.salvo = 0;
     this.stageInk = this.add.graphics().setDepth(-0.5);
+    this.enemyMissileInk = this.add.graphics().setDepth(-0.5);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
     this.carrier = beam(this, carrierEntryX, 180, "carrier");
@@ -769,9 +782,10 @@ class FlightScene extends Phaser.Scene {
             for (let lane = 0; lane < 9; lane++) {
               if (lane === gap || lane === gap + 1) continue;
               this.enemyShots.push({
-                sprite: beam(this, 20 + lane * 40, 14, "enemy-missile"),
+                sprite: beam(this, 20 + lane * 40, 14, "enemy-missile").setRotation(Math.PI),
                 vx: 0,
                 vy: 168 * missileSpeedScale,
+                missileAge: 0,
               });
             }
           }
@@ -1054,6 +1068,7 @@ class FlightScene extends Phaser.Scene {
     for (const drone of this.drones) drone.setVisible(false);
     for (const shot of this.shots) shot.destroy();
     for (const shot of this.enemyShots) shot.sprite.destroy();
+    this.enemyMissileInk.clear();
     for (const missile of this.missiles.values()) {
       missile.trail.destroy();
       missile.exhaust.destroy();
@@ -1334,6 +1349,7 @@ class FlightScene extends Phaser.Scene {
         this.burst(this.boss.x - 31, this.boss.y);
         this.burst(this.boss.x + 31, this.boss.y);
         for (const shot of this.enemyShots) shot.sprite.destroy();
+        this.enemyMissileInk.clear();
         this.enemyShots = [];
         this.cleared = true;
         this.enemyArtInk.clear();
@@ -2134,7 +2150,7 @@ class FlightScene extends Phaser.Scene {
           const x = this.frigate.x + (i - 1.5) * 10;
           const y = this.frigate.y + 13;
           const sprite = beam(this, x, y, "enemy-missile").setRotation(heading + Math.PI / 2);
-          this.enemyShots.push({ sprite, vx: 240 * Math.cos(heading), vy: 240 * Math.sin(heading) });
+          this.enemyShots.push({ sprite, vx: 240 * Math.cos(heading), vy: 240 * Math.sin(heading), missileAge: 0 });
         }
       }
     }
@@ -2166,7 +2182,27 @@ class FlightScene extends Phaser.Scene {
         sprite,
         vx: 155 * missileSpeedScale * Math.cos(heading),
         vy: 155 * missileSpeedScale * Math.sin(heading),
+        missileAge: 0,
       });
+    }
+  }
+
+  /** A shorter cousin of the fighter missile's plume and trail, drawn for every enemy missile in one layer. */
+  private drawEnemyMissileExhaust(sprite: Phaser.GameObjects.Image, vx: number, vy: number, age: number) {
+    const ink = this.enemyMissileInk;
+    const speed = Math.hypot(vx, vy);
+    if (speed === 0) return;
+    const backX = -vx / speed,
+      backY = -vy / speed;
+    const tailX = sprite.x + backX * enemyMissileTail,
+      tailY = sprite.y + backY * enemyMissileTail;
+    for (const { fromX, fromY, toX, toY, alpha } of straightTrail(tailX, tailY, vx, vy, age)) {
+      ink.lineStyle(2.5, 0xff9b46, alpha).lineBetween(fromX, fromY, toX, toY);
+    }
+    const length = enemyPlumeLength + 2 * Math.sin(this.time.now * 0.09 + sprite.x);
+    for (const [width, color, alpha, scale] of enemyPlumeLayers) {
+      ink.lineStyle(width, color, alpha);
+      ink.lineBetween(tailX, tailY, tailX + backX * length * scale, tailY + backY * length * scale);
     }
   }
 
@@ -2732,11 +2768,17 @@ class FlightScene extends Phaser.Scene {
 
   private updateEnemyShots(seconds: number, contact: TerrainContact) {
     let playerHit = false;
+    this.enemyMissileInk.clear();
     for (let i = this.enemyShots.length - 1; i >= 0; i--) {
-      const { sprite, vx, vy } = this.enemyShots[i];
+      const shot = this.enemyShots[i];
+      const { sprite, vx, vy } = shot;
       const from = { x: sprite.x, y: sprite.y };
       sprite.x += vx * seconds;
       sprite.y += vy * seconds;
+      if (shot.missileAge !== undefined) {
+        shot.missileAge += seconds;
+        this.drawEnemyMissileExhaust(sprite, vx, vy, shot.missileAge);
+      }
       const wall = contact(from, sprite, 2);
       if (wall !== undefined) {
         this.terrainImpact(from, sprite, wall);

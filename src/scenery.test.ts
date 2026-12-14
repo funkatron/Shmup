@@ -265,9 +265,10 @@ describe("convex hull", () => {
 });
 
 describe("preview switches", () => {
-  it("turns on the filled scenery only for ?backgrounds=new", () => {
+  it("shows the filled scenery unless the link asks for ?backgrounds=old", () => {
+    expect(cityStyle(null)).toBe("volumes");
     expect(cityStyle("new")).toBe("volumes");
-    expect(cityStyle(null)).toBe("traced");
+    expect(cityStyle("")).toBe("volumes");
     expect(cityStyle("old")).toBe("traced");
   });
 

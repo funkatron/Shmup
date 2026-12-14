@@ -5,8 +5,8 @@
 /** "traced" is the original glowing outline city; "volumes" is the filled district scenery. */
 export type CityStyle = "traced" | "volumes";
 
-/** `?backgrounds=new` turns on the filled district scenery; anything else keeps the traced city. */
-export const cityStyle = (backgrounds: string | null): CityStyle => (backgrounds === "new" ? "volumes" : "traced");
+/** The filled district scenery is the default (Edward, 2026-12-14); `?backgrounds=old` brings back the traced city. */
+export const cityStyle = (backgrounds: string | null): CityStyle => (backgrounds === "old" ? "traced" : "volumes");
 
 export const blockDepth = 96;
 /** The deep layer lies this far below the street and scrolls at this share of the city's speed. */

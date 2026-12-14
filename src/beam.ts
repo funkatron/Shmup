@@ -104,8 +104,11 @@ export function prepareTraces(scene: Phaser.Scene) {
     [13, 21, 16, 26, 19, 21],
   ]);
   traceTexture(scene, "enemy-missile", 12, 24, "#ff648a", 1, [
-    [6, 2, 9, 11, 8, 16, 4, 16, 3, 11, 6, 2],
-    [6, 17, 6, 22],
+    // Nose cone and body, a band behind the nose, and two swept tail fins. The exhaust is drawn live.
+    [6, 2, 8, 7, 8, 18, 4, 18, 4, 7, 6, 2],
+    [4, 9, 8, 9],
+    [4, 14, 1, 20, 4, 18],
+    [8, 14, 11, 20, 8, 18],
   ]);
   traceTexture(scene, "chip-cannon", 20, 20, "#92ff60", 1, [
     [5, 4, 15, 4, 15, 16, 5, 16, 5, 4],

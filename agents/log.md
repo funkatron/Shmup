@@ -871,3 +871,21 @@ Edward: "I would like you to add two reapers about 30 seconds before the boss."
   - the valley Reaper still arrives alone at 2:50;
   - no page errors.
 - [ ] iPad: is the pair readable over the full Crown Gate script, or should the twins get a lighter pass around them? Is 30 s enough time to kill them before the boss?
+
+## 2026-12-14 · Enemy missiles with exhaust; new backgrounds by default
+
+Edward: "I would like missile shot from enemies to look more like missiles, and to have an exhaust trail and plume similar to the fighters', but not as long" and "I want the new backgrounds to be the default".
+
+- **Enemy missiles (implementation choices):**
+  - `src/beam.ts`: the `enemy-missile` trace is now a nose cone, body, band and two swept tail fins. The baked tail line is gone, because the exhaust is drawn live.
+  - `src/missile-trail.ts` (new, pure): `straightTrail` returns the fading trail behind a straight-flying missile. It lasts `enemyTrailSeconds = 0.4`, a third of the fighter missile's 1.2 s, and never reaches behind the launch point.
+  - `src/main.ts`: curtain and frigate missiles carry `missileAge`. `drawEnemyMissileExhaust` draws the trail and a flickering plume in the fighter missile's colours at about half its length (8 px against 14). All of it goes into one shared graphics layer cleared each frame, so there are no per-missile objects to clean up.
+  - Curtain missiles used to fall tail-first; they now point the way they fly.
+  - Hit areas, speeds and damage are unchanged.
+- **Backgrounds:** `cityStyle` in `src/scenery.ts` now returns the filled district scenery unless the link says `?backgrounds=old`. `?backgrounds=new` still works. README links updated.
+- [x] `npm test` (200 tests; 5 new for the trail, and the background-default test updated). Lint, format check, TypeScript check, build.
+- [x] Headless Chromium (834 × 1112, ×2), plain `?encounter=yard` link:
+  - the filled scenery is showing;
+  - a seven-missile curtain and a four-missile frigate salvo fly nose-first with plume and trail;
+  - no page errors.
+- [ ] iPad: do the missiles read as missiles at play speed, and is the trail the right length? Does the frame meter show a cost during curtains?
