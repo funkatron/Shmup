@@ -720,3 +720,14 @@ Edward: "Beam weapons from all sides should have a delta that scales down to the
 - [x] `npm test` (164 tests). The new tests cover the delta's widths at the muzzle, along the flare and past it, fading, a shooter wider than its beam, and outline shapes. They also check that the Warden's muzzle share matches its hull drawing.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium stills, before and after, of the Warden's charge and firing, the drone lasers, and the Reaper blade, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 28.3 s) with no errors.
 - [ ] iPad: do the deltas read clearly at speed, and is the narrower start of the Warden's beam still fair to dodge?
+
+## 2026-12-14 · The Warden's beam comes from under its hull
+
+Edward, after the beam deltas went live (ff0c7a7): "Have the boss Beam from underneath the Sprite." The beam and its charge telegraph were drawn on the boss's meter layer, above the hull, starting at the nose tip.
+
+- **Implementation choice:** the beam and telegraph now draw on their own layer, just below the Warden (depth −0.05). They start at the centre of its core, 25 of the hull's 104 units behind the nose tip (`wardenNoseDepth`, about 72 pixels). The hull is translucent, so the beam glows through the nose. The charge ring stays above the hull and now circles the core.
+- **Flare:** the beam still starts at the core's width. It now reaches full width 120 pixels past the nose (192 from the core), so the delta still shows below the hull.
+- **Behaviour:** the beam aims and hit-tests from the core, so its angle to the ship changes slightly. Overhead scenery at depth 0.25 (the bridge truss, gantries) now passes over the beam, as it does over the Warden.
+- [x] `npm test` (165 tests): a new test checks the core's depth behind the nose against the hull drawing.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium stills of the charge and firing, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 29.3 s) with no errors.
+- [ ] iPad: does the beam read as coming from inside the Warden, and is it still clear enough against the hull?

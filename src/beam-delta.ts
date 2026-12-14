@@ -13,6 +13,12 @@ type Point = { x: number; y: number };
 export const wardenCoreShare = 14 / 104;
 
 /**
+ * How far the Warden's core sits behind its nose tip: the core diamond's centre is 25 units above
+ * the tip in the 104-unit-wide drawing. Its beam starts there, under the hull.
+ */
+export const wardenNoseDepth = 25 / 104;
+
+/**
  * The Reaper's core spans 10 units of its 100-unit airframe (see `drawAirframe` in enemy-art.ts),
  * and its blade comes from the core, under the hull.
  */
