@@ -39,6 +39,7 @@ import {
 } from "./rules";
 import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
+import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare } from "./beam-delta";
 import {
   fullRoster,
   bastionGunHit,
@@ -72,6 +73,28 @@ const superWardenWidth = 300;
 // The Reaper's hit area, unchanged by the hull redesign: an 80-pixel box at the former Warden's
 // proportions (58 high for every 104 wide).
 const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
+// Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
+const wardenBeamWidth = 70;
+const wardenBeamDelta = beamDelta(superWardenWidth * wardenCoreShare, wardenBeamWidth, 120);
+const reaperBladeLayers = [
+  [19, 0xff481a, 0.35],
+  [10, 0xff8548, 1],
+  [3, 0xfff7db, 1],
+] as const;
+const reaperBladeWidth = reaperBladeLayers[0][0];
+const reaperBladeLength = 130;
+// How far outside the blade's drawn edge the Reaper's sweep still catches the ship.
+const reaperBladeReach = 5.5;
+// The blade starts under the hull, so its flare runs past the nose (34 pixels out) to show.
+const reaperBladeDelta = beamDelta(reaperHit.halfWidth * 2 * reaperCoreShare, reaperBladeWidth, 70);
+// A drone laser starts as thin as its white-hot core and flares to its full glow.
+const droneBeamLayers = [
+  [12, 0x197bff, 0.18],
+  [7, 0x197bff, 0.65],
+  [4, 0x5bdcff, 1],
+  [1.5, 0xefffff, 1],
+] as const;
+const droneBeamDelta = beamDelta(4, droneBeamLayers[0][0], 30);
 
 /** Scale for a hull sprite whose texture is `textureWidth` wide, so its hull, not its engine flames, spans `width`. */
 function hullScale(textureWidth: number, kind: HullKind, width: number) {
@@ -1456,14 +1479,10 @@ class FlightScene extends Phaser.Scene {
       if (wall !== undefined) {
         this.terrainImpact(sweptTail, head, wall);
       } else {
-        for (const [width, color, alpha] of [
-          [12, 0x197bff, 0.18],
-          [7, 0x197bff, 0.65],
-          [4, 0x5bdcff, 1],
-          [1.5, 0xefffff, 1],
-        ]) {
-          shot.ink.lineStyle(width, color, alpha);
-          shot.ink.lineBetween(tail.x, tail.y, head.x, head.y);
+        const from = Math.max(0, shot.distance - length);
+        for (const [width, color, alpha] of droneBeamLayers) {
+          shot.ink.fillStyle(color, alpha);
+          shot.ink.fillPoints(beamOutline(shot, shot.dx, shot.dy, from, shot.distance, width, droneBeamDelta), true);
         }
       }
       if (
@@ -1740,16 +1759,20 @@ class FlightScene extends Phaser.Scene {
       } else if (this.reaperAttack === 2) {
         const p = Math.min(1, this.reaperAttackAge / 0.5),
           a = this.reaperAim + ((p - 0.5) * 75 * Math.PI) / 180;
-        const ex = r.x + 130 * Math.cos(a),
-          ey = r.y + 130 * Math.sin(a);
-        ink.lineStyle(19, 0xff481a, 0.35).lineBetween(r.x, r.y, ex, ey);
-        ink.lineStyle(10, 0xff8548, 1).lineBetween(r.x, r.y, ex, ey);
-        ink.lineStyle(3, 0xfff7db, 1).lineBetween(r.x, r.y, ex, ey);
+        for (const [width, color, alpha] of reaperBladeLayers) {
+          const blade = beamOutline(r, Math.cos(a), Math.sin(a), 0, reaperBladeLength, width, reaperBladeDelta);
+          ink.fillStyle(color, alpha).fillPoints(blade, true);
+        }
         const dx = this.ship.x - r.x,
           dy = this.ship.y - r.y;
         const along = dx * Math.cos(a) + dy * Math.sin(a),
           perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
-        if (!this.reaperBladeHit && along >= 0 && along <= 138 && perp < 15) {
+        if (
+          !this.reaperBladeHit &&
+          along >= 0 &&
+          along <= reaperBladeLength + 8 &&
+          perp < beamWidthAt(along, reaperBladeWidth, reaperBladeDelta) / 2 + reaperBladeReach
+        ) {
           this.reaperBladeHit = true;
           this.stats.hitsTaken++;
           this.burst(this.ship.x, this.ship.y);
@@ -2280,19 +2303,18 @@ class FlightScene extends Phaser.Scene {
         this.aim = Math.atan2(this.ship.y - y, this.ship.x - x);
         const dx = Math.cos(this.aim),
           dy = Math.sin(this.aim);
-        g.lineStyle(70, 0xff5145, 0.18).lineBetween(x, y, x + dx * 650, y + dy * 650);
-        for (const side of [-1, 1]) {
-          const ox = -dy * 35 * side,
-            oy = dx * 35 * side;
-          g.lineStyle(1, 0xff9b75, 0.8).lineBetween(x + ox, y + oy, x + ox + dx * 650, y + oy + dy * 650);
-        }
+        const band = beamOutline({ x, y }, dx, dy, 0, 650, wardenBeamWidth, wardenBeamDelta);
+        g.fillStyle(0xff5145, 0.18).fillPoints(band, true);
+        g.lineStyle(1, 0xff9b75, 0.8)
+          .strokePoints(band.slice(0, band.length / 2))
+          .strokePoints(band.slice(band.length / 2));
         g.lineStyle(3, 0xffcf85, 1).strokeCircle(x, y, 10 + age * 12);
       } else if (age < 5) {
         const p = (age - 2) / 3;
         const a = this.aim + ((p - 0.5) * Math.PI) / 6;
         const dx = Math.cos(a),
           dy = Math.sin(a);
-        const w = 70 * Math.max(0.08, Math.min(1, p * 25, (1 - p) * 25));
+        const w = wardenBeamWidth * Math.max(0.08, Math.min(1, p * 25, (1 - p) * 25));
         for (const [scale, color, alpha] of [
           [1.3, 0xff2030, 0.15],
           [1, 0xff3040, 0.7],
@@ -2300,11 +2322,16 @@ class FlightScene extends Phaser.Scene {
           [0.52, 0xffb46e, 1],
           [0.26, 0xfff4d6, 1],
         ]) {
-          g.lineStyle(w * scale, color, alpha).lineBetween(x, y, x + dx * 650, y + dy * 650);
+          g.fillStyle(color, alpha).fillPoints(beamOutline({ x, y }, dx, dy, 0, 650, w * scale, wardenBeamDelta), true);
         }
         const px = this.ship.x - x,
           py = this.ship.y - y;
-        if (!this.beamHit && px * dx + py * dy > 0 && Math.abs(px * dy - py * dx) < w / 2 + 8) {
+        const along = px * dx + py * dy;
+        if (
+          !this.beamHit &&
+          along > 0 &&
+          Math.abs(px * dy - py * dx) < beamWidthAt(along, w, wardenBeamDelta) / 2 + 8
+        ) {
           this.beamHit = true;
           this.stats.hitsTaken++;
           this.burst(this.ship.x, this.ship.y);

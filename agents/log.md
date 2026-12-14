@@ -706,3 +706,17 @@ Edward tried the new backgrounds with parallax (build bb18774): "They aren't bad
   - boats stay in the channel.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium: real-time video of each district, with no page or console errors.
 - [ ] iPad: is there enough motion now, does any of it pull the eye from enemy fire (the reactor's conduit pulses are the brightest), and does the frame rate hold at Crown Gate and the Switchyard?
+
+## 2026-12-14 · Beams flare out of their shooters
+
+Edward: "Beam weapons from all sides should have a delta that scales down to the size of the thing shooting it. For example, the boss Beam weapon is squared off at the beginning." In headless stills, the Warden's 70-pixel beam (charge and firing) started full width at the nose, and each drone laser started at full width on the drone.
+
+- **Implementation choice:** a new pure module, `src/beam-delta.ts`, describes a beam that leaves its shooter as wide as the emitter that fires it, then widens linearly to full width over a flare length. `beamOutline` gives the polygon to fill and `beamWidthAt` gives the width for hit tests, so what is drawn and what hits are the same shape. The muzzle is a share of full width, so a beam fading in or out keeps its shape.
+- **Emitters:**
+  - Super Warden: its core diamond (14 of the hull's 104 units, about 40 of its 300 pixels), reaching the full 70 pixels 120 pixels out. The charge telegraph shows the same delta, so it still marks the true danger zone.
+  - Reaper blade: its core (10 of 100 units, 8 pixels), reaching the full 19 pixels 70 pixels out. The blade starts under the hull, so the flare runs past the nose to be visible.
+  - Drone lasers: the laser's 4-pixel core, reaching the full 12-pixel glow 30 pixels out.
+- **Behaviour change:** near the muzzle, the Warden's beam and the Reaper's blade now hit only within their narrower drawn width (plus the same 8- and 5.5-pixel grace as before). Beyond the flare, hits are unchanged. Drone laser hits were already a line plus padding, so they are unchanged.
+- [x] `npm test` (164 tests). The new tests cover the delta's widths at the muzzle, along the flare and past it, fading, a shooter wider than its beam, and outline shapes. They also check that the Warden's muzzle share matches its hull drawing.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium stills, before and after, of the Warden's charge and firing, the drone lasers, and the Reaper blade, with no page or console errors.
+- [ ] iPad: do the deltas read clearly at speed, and is the narrower start of the Warden's beam still fair to dodge?
