@@ -39,7 +39,7 @@ import {
 } from "./rules";
 import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
-import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare } from "./beam-delta";
+import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import {
   fullRoster,
   bastionGunHit,
@@ -75,7 +75,9 @@ const superWardenWidth = 300;
 const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
 // Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
 const wardenBeamWidth = 70;
-const wardenBeamDelta = beamDelta(superWardenWidth * wardenCoreShare, wardenBeamWidth, 120);
+// The Super Warden's beam starts at its core, under the hull, and flares out until 120 pixels past its nose.
+const wardenCoreBehindNose = superWardenWidth * wardenNoseDepth;
+const wardenBeamDelta = beamDelta(superWardenWidth * wardenCoreShare, wardenBeamWidth, wardenCoreBehindNose + 120);
 const reaperBladeLayers = [
   [19, 0xff481a, 0.35],
   [10, 0xff8548, 1],
@@ -241,6 +243,7 @@ class FlightScene extends Phaser.Scene {
   private chip!: Phaser.GameObjects.Image;
   private boss!: Phaser.GameObjects.Image;
   private bossMeter!: Phaser.GameObjects.Graphics;
+  private bossBeam!: Phaser.GameObjects.Graphics;
   private patrolHp = 0;
   private patrol!: Phaser.GameObjects.Image;
   private patrolAge = 0;
@@ -372,6 +375,8 @@ class FlightScene extends Phaser.Scene {
     this.raiderCooldown = 0.8;
     this.boss = beam(this, 180, -30, "warden").setVisible(false);
     this.bossMeter = this.add.graphics().setDepth(1);
+    // Just below the Warden, so its beam comes out from under the hull.
+    this.bossBeam = this.add.graphics().setDepth(-0.05);
     const encounter = new URLSearchParams(location.search).get("encounter");
     this.bossPractice = encounter === "boss";
     this.startTime = encounterStart(encounter);
@@ -1266,6 +1271,7 @@ class FlightScene extends Phaser.Scene {
         this.stats.wardens++;
         this.boss.setVisible(false);
         this.bossMeter.clear();
+        this.bossBeam.clear();
         this.explode(this.boss.x, this.boss.y, "carrier", "boss");
         this.burst(this.boss.x - 31, this.boss.y);
         this.burst(this.boss.x + 31, this.boss.y);
@@ -2293,22 +2299,25 @@ class FlightScene extends Phaser.Scene {
     this.bossPhase += seconds * 40 * boost;
     this.boss.setPosition(180 + 22 * Math.sin(this.bossPhase / 100), 110 - 200 * (1 - Math.min(1, this.bossAge / 1.8)));
     const g = this.bossMeter.clear();
+    const beamInk = this.bossBeam.clear();
     g.fillStyle(0x452b33, 1).fillRect(12, 10, 336, 6);
     g.fillStyle(phase === 2 ? 0xff6948 : 0xd98b73, 1).fillRect(12, 10, 336 * fraction, 6);
     const x = this.boss.x,
       y = this.boss.y + this.boss.displayHeight * 0.38;
     if (this.beamStarted >= 0) {
       const age = this.bossAge - this.beamStarted;
+      const core = { x, y: y - wardenCoreBehindNose };
       if (age < 2) {
-        this.aim = Math.atan2(this.ship.y - y, this.ship.x - x);
+        this.aim = Math.atan2(this.ship.y - core.y, this.ship.x - core.x);
         const dx = Math.cos(this.aim),
           dy = Math.sin(this.aim);
-        const band = beamOutline({ x, y }, dx, dy, 0, 650, wardenBeamWidth, wardenBeamDelta);
-        g.fillStyle(0xff5145, 0.18).fillPoints(band, true);
-        g.lineStyle(1, 0xff9b75, 0.8)
+        const band = beamOutline(core, dx, dy, 0, 650, wardenBeamWidth, wardenBeamDelta);
+        beamInk.fillStyle(0xff5145, 0.18).fillPoints(band, true);
+        beamInk
+          .lineStyle(1, 0xff9b75, 0.8)
           .strokePoints(band.slice(0, band.length / 2))
           .strokePoints(band.slice(band.length / 2));
-        g.lineStyle(3, 0xffcf85, 1).strokeCircle(x, y, 10 + age * 12);
+        g.lineStyle(3, 0xffcf85, 1).strokeCircle(core.x, core.y, 10 + age * 12);
       } else if (age < 5) {
         const p = (age - 2) / 3;
         const a = this.aim + ((p - 0.5) * Math.PI) / 6;
@@ -2322,10 +2331,12 @@ class FlightScene extends Phaser.Scene {
           [0.52, 0xffb46e, 1],
           [0.26, 0xfff4d6, 1],
         ]) {
-          g.fillStyle(color, alpha).fillPoints(beamOutline({ x, y }, dx, dy, 0, 650, w * scale, wardenBeamDelta), true);
+          beamInk
+            .fillStyle(color, alpha)
+            .fillPoints(beamOutline(core, dx, dy, 0, 650, w * scale, wardenBeamDelta), true);
         }
-        const px = this.ship.x - x,
-          py = this.ship.y - y;
+        const px = this.ship.x - core.x,
+          py = this.ship.y - core.y;
         const along = px * dx + py * dy;
         if (
           !this.beamHit &&

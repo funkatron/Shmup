@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare } from "./beam-delta";
+import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import { hullDesign } from "./hull-art";
 
 describe("beam delta", () => {
@@ -59,5 +59,17 @@ describe("beam delta", () => {
     const span = (values: number[]) => Math.max(...values) - Math.min(...values);
     const hull = [...xs("base"), ...xs("panel")];
     expect(wardenCoreShare).toBeCloseTo(span(xs("core")) / span(hull));
+  });
+
+  it("starts the Warden's beam at the centre of its core, behind the nose tip", () => {
+    const design = hullDesign("warden");
+    const points = (fill: string) =>
+      design.shapes.flatMap((s) => (s.kind === "poly" && s.fill === fill ? s.points : []));
+    const hull = [...points("base"), ...points("panel")];
+    const core = points("core").map(([, y]) => y);
+    const coreCentre = (Math.max(...core) + Math.min(...core)) / 2;
+    const noseTip = Math.max(...hull.map(([, y]) => y));
+    const hullWidth = Math.max(...hull.map(([x]) => x)) - Math.min(...hull.map(([x]) => x));
+    expect(wardenNoseDepth).toBeCloseTo((noseTip - coreCentre) / hullWidth);
   });
 });
