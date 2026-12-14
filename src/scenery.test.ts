@@ -11,6 +11,8 @@ import {
   laneHalfWidth,
   moverPositions,
   movers,
+  overheadFade,
+  overheadFadeSeconds,
   towerClearance,
   type Block,
   type DistrictKey,
@@ -274,5 +276,36 @@ describe("preview switches", () => {
     expect(encounterStart("boss")).toBe(routeSeconds);
     expect(encounterStart(null)).toBe(0);
     expect(encounterStart("nowhere")).toBe(0);
+  });
+});
+
+describe("overhead scenery in the boss fight", () => {
+  // Runs the fade at 60 frames per second for `seconds`.
+  const run = (start: number, bossOnScreen: boolean, seconds: number) => {
+    let fade = start;
+    for (let t = 0; t < seconds; t += 1 / 60) fade = overheadFade(fade, bossOnScreen, 1 / 60);
+    return fade;
+  };
+
+  it("stays shown with no boss", () => {
+    expect(run(0, false, 5)).toBe(0);
+  });
+
+  it("fades out while the boss arrives, and is gone once the fade has run", () => {
+    expect(run(0, true, overheadFadeSeconds / 2)).toBeCloseTo(0.5, 1);
+    expect(run(0, true, overheadFadeSeconds + 0.1)).toBe(1);
+  });
+
+  it("stays gone for the rest of the fight", () => {
+    expect(run(1, true, 30)).toBe(1);
+  });
+
+  it("fades back once the boss is gone", () => {
+    expect(run(1, false, overheadFadeSeconds + 0.1)).toBe(0);
+  });
+
+  it("does not move while paused", () => {
+    expect(overheadFade(0.4, true, 0)).toBe(0.4);
+    expect(overheadFade(0.4, false, 0)).toBe(0.4);
   });
 });
