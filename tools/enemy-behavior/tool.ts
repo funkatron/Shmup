@@ -4,6 +4,7 @@ import { hullDesign, hullBox, textureFrame, paintHull, type HullKind } from "../
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "../../src/enemy-art";
 import { enemyWidths, defaultSpeeds } from "../../src/encounters";
 import { superWardenMaxHp, bastionGunHp } from "../../src/rules";
+import { clamp, frigateXY, raiderXY, scoutXY, stalkerXY, strikerXY, type P } from "./paths";
 
 declare const BUILD: string;
 const W = 360,
@@ -11,7 +12,6 @@ const W = 360,
   KEY = "surrender.enemyBehavior.v1";
 const $ = (id: string) => document.getElementById(id)!;
 const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const rad = (d: number) => (d * Math.PI) / 180;
 
 // A stand-in for Phaser's Graphics over a 2D canvas, covering what enemy-art.ts calls.
@@ -140,7 +140,6 @@ type Param = {
   unit?: string;
   choices?: string[];
 };
-type P = Record<string, number>;
 type Def = {
   id: string;
   name: string;
@@ -185,56 +184,6 @@ const aimAt = (sim: Sim, x: number, y: number) => Math.atan2(sim.ship.y - y, sim
 const bar = (ink: Ink, x: number, y: number, w: number, f: number) => {
   ink.fillStyle(0x452e34).fillRect(x - w / 2, y, w, 4);
   ink.fillStyle(0xdba17b).fillRect(x - w / 2, y, w * f, 4);
-};
-
-const scoutXY = (p: P, age: number) => {
-  const right = p.side === 1,
-    progress = -16 + (right ? p.rateRight : p.rateLeft) * p.speed * age;
-  const arc = p.bend * Math.sin((p.arcs * Math.PI * progress) / 360);
-  return { x: right ? 360 - progress : progress, y: p.depth + (right ? 300 - 24 * arc : 211 + 42 * arc), progress };
-};
-const raiderXY = (p: P, a: number) => {
-  const age = a * p.speed,
-    phase = age * p.pace,
-    x = 180 + p.sweep * Math.sin(phase * 0.75);
-  const retreat = clamp((age - (p.duration - 1.2)) / 1.2, 0, 1);
-  const y = p.top + p.dive * (0.5 - 0.5 * Math.cos(phase * 0.9)) - 140 * (1 - Math.min(1, age / 0.65));
-  return { x, y: y + (-55 - y) * retreat * retreat };
-};
-const frigateXY = (p: P, a: number) => {
-  const t = clamp(a * p.speed, 0, p.duration),
-    entry = Math.min(1, t / p.transition),
-    exit = Math.max(0, (t - (p.duration - p.transition)) / p.transition);
-  return { x: 180 + p.sweep * Math.sin((t * p.pace) / 120), y: p.height - 150 * (1 - entry + exit * exit) };
-};
-const strikerXY = (p: P, a: number, lane: number) => {
-  const age = a * p.speed,
-    progress = age * p.pace,
-    entry = Math.min(1, progress / 1.1),
-    q = Math.max(0, progress - 1.1);
-  const exit = clamp((age - (p.duration - 0.7)) / 0.7, 0, 1);
-  const x = 180 + lane * p.lane + p.weave * Math.sin(q * p.weaveRate + lane * 0.8);
-  return {
-    x: x + (390 - x) * exit,
-    y: p.height - Math.abs(lane) * p.vee - 190 * (1 - entry) + q * p.descent,
-    entry,
-    exit,
-  };
-};
-const stalkerXY = (p: P, a: number, i: number) => {
-  const age = a * p.speed,
-    z = Math.min(1, age / p.approach) ** 2,
-    side = i % 2 ? 1 : -1,
-    q = Math.max(0, age - p.approach);
-  const exit = Math.max(0, (age - (p.duration - 0.65)) / 0.65);
-  return {
-    x: 180 + side * (15 + p.spread * z) + p.weave * Math.sin(q * 2) + side * exit * 200,
-    y: 70 + i * p.stack + 55 * z + 12 * Math.sin(q * 3),
-    z,
-    exit,
-    side,
-    age,
-  };
 };
 
 const defs: Def[] = [
@@ -303,7 +252,7 @@ const defs: Def[] = [
       s.age += dt;
       s.cd -= dt;
       const q = raiderXY(p, s.age);
-      if (s.age >= 0.65 && s.cd <= 0) {
+      if (s.cd <= 0) {
         s.cd += p.interval;
         fan(sim, q.x, q.y, aimAt(sim, q.x, q.y), p.shots, p.spread, p.shotSpeed);
       }
@@ -377,7 +326,7 @@ const defs: Def[] = [
               true,
             );
       }
-      if (s.cd <= 0 && s.age >= 1.2) {
+      if (s.cd <= 0) {
         s.cd += p.interval;
         s.ign = Math.max(0.001, p.ignition);
         s.aim = aimAt(sim, q.x, q.y);
@@ -600,7 +549,7 @@ const defs: Def[] = [
       s.phase += dt * p.pace * boost;
       s.cd -= dt * boost;
       const q = this.cur(s, p);
-      if (s.age >= 1.5 && s.cd <= 0) {
+      if (s.cd <= 0) {
         s.cd = p.interval;
         const y = q.y + p.width * 0.2;
         fan(sim, q.x, y, aimAt(sim, q.x, y), p.shots, p.fanSpread, p.shotSpeed);
@@ -668,7 +617,7 @@ const defs: Def[] = [
       s.y += (ty - entry - s.y) * Math.min(1, dt * 4);
       if (s.attack === 0) {
         s.cd -= dt * boost;
-        if (s.cd <= 0 && s.age >= 1.5) {
+        if (s.cd <= 0) {
           const aim = aimAt(sim, s.x, s.y);
           if (p.bladeEvery > 0 && s.volley++ % p.bladeEvery === p.bladeEvery - 1) {
             s.attack = 1;

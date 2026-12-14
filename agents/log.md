@@ -903,8 +903,12 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - Some sliders reach beyond the game, for example several shots for the raider. A pasted change of that kind needs new game code.
   - `esbuild` is now a direct dev dependency (0.28.2, MIT), the version Vite already installs, because the build script imports it.
   - ESLint allows `any` in `tools/**/*.ts`: the preview keeps free-form state per enemy and passes a canvas stand-in for Phaser's Graphics.
-- **Not done:** the tools have no unit tests, and the restated behavior was not compared frame for frame with the game.
-- [x] Lint, format check, `npm test` (200 tests), build, `npm run tools`.
+- **Copilot (PR #41):**
+  - The frigate's first salvo, and the first attacks of the raider, Warden patrol and Reaper, were also held back by a fixed time, so their "first attack after" sliders did nothing below it. The fixed times are gone; the sliders' defaults are the game's values.
+  - The tool's flight paths moved to `tools/enemy-behavior/paths.ts`. `paths.test.ts` checks that the raider, frigate and striker paths at their defaults match the game's `raiderPosition`, `frigatePosition` and `strikerPosition`.
+  - Not changed: scouts, the carrier and roof guns already show their speed as **Base speed**, using the game's literal pixels per second.
+- **Not done:** the scout, stalker, patrol, Reaper and boss paths and all attack timings have no tests, because the game keeps those rules inline in `src/main.ts`. The restated behavior was not compared frame for frame with the game.
+- [x] Lint, format check, `npm test` (204 tests, 4 for the tool's paths), build, `npm run tools`.
 - [x] Headless Chromium on the pages built from the repo:
   - level timing: add, edit, remove, undo, copy and reload at 720 px and 390 px;
   - enemy behavior: all ten enemies opened, a base speed changed and reset;
