@@ -791,3 +791,21 @@ Edward, on the destructible valley buildings (#26): "The collapse speed is fine.
   - The camera shakes with no motion preference, and does not shake with reduced motion emulated.
   - No page errors.
 - [ ] iPad: does a collapse now feel significant? Is the shake too much? Does the frame meter show a cost when two buildings fall close together?
+
+## 2026-12-14 · A Tune button on every page
+
+Edward: "Add a tune button to open the menu from the UI." Before this change, the Tune button and panel appeared only on `?tune` links, and only tune mode reads the saved values. Edward chose **Reload into tune mode** over opening the panel in place: a plain link still flies the defaults, and once the panel is open every slider and the frame meter work.
+
+- **Implementation choices:**
+  - Without `?tune`, `mountTuneLink` in `src/tune-panel.ts` puts a **Tune** button in the same header slot as the panel's own button. Its accessible name is "Tune: restarts the flight in tune mode", which still begins with its visible label.
+  - Pressing it loads the same address with `tune=open`, keeping parameters such as `?backgrounds=new` and `?loadout=max`.
+  - `mountTunePanel` opens the dialog for `tune=open`, then rewrites the address to `?tune=` so that a reload keeps tune mode but does not reopen the panel.
+  - The address helpers (`tuneOpenUrl`, `opensOnLoad`, `settledTuneUrl`) are pure, with tests in `src/tune-panel.test.ts`.
+- [x] `npm test` (186 tests, 4 new). Lint, format check, TypeScript check, build.
+- [x] Headless Chromium at 834 × 1112, starting from `?backgrounds=new`:
+  - the button is found by its role and name;
+  - pressing it reloaded into `?backgrounds=new&tune=`, with the dialog open and focus inside it;
+  - Escape closed the dialog, a reload stayed in tune mode with the dialog closed, and the Tune button then opened it in place;
+  - the header buttons and the playfield (top at 81 px) kept their positions;
+  - no page errors.
+- [ ] iPad: does the Tune button reach the panel from a plain link?

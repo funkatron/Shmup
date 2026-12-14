@@ -54,7 +54,7 @@ import {
   type ScoutSet,
 } from "./encounters";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
-import { mountTunePanel, savedTuning } from "./tune-panel";
+import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 
@@ -2725,6 +2725,7 @@ const tunePanel = frameMeter
       },
     })
   : undefined;
+if (!tunePanel) mountTuneLink();
 const flightBox = document.querySelector("#flight")!.getBoundingClientRect();
 // Chosen once at load; rotating the iPad rescales the canvas with CSS like before.
 const canvasScale = renderScale({
