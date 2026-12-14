@@ -718,5 +718,5 @@ Edward: "Beam weapons from all sides should have a delta that scales down to the
   - Drone lasers: the laser's 4-pixel core, reaching the full 12-pixel glow 30 pixels out.
 - **Behaviour change:** near the muzzle, the Warden's beam and the Reaper's blade now hit only within their narrower drawn width (plus the same 8- and 5.5-pixel grace as before). Beyond the flare, hits are unchanged. Drone laser hits were already a line plus padding, so they are unchanged.
 - [x] `npm test` (164 tests). The new tests cover the delta's widths at the muzzle, along the flare and past it, fading, a shooter wider than its beam, and outline shapes. They also check that the Warden's muzzle share matches its hull drawing.
-- [x] Lint, format check, TypeScript check, build. Headless Chromium stills, before and after, of the Warden's charge and firing, the drone lasers, and the Reaper blade, with no page or console errors.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium stills, before and after, of the Warden's charge and firing, the drone lasers, and the Reaper blade, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 28.3 s) with no errors.
 - [ ] iPad: do the deltas read clearly at speed, and is the narrower start of the Warden's beam still fair to dodge?
