@@ -15,7 +15,11 @@ const profiles = {
 } as const;
 export type BlastClass = keyof typeof profiles;
 
-export function phosphorBlast(scene: Phaser.Scene, x: number, y: number, kind: BlastClass) {
+/** How far a blast has been carried from where it started, at an age in milliseconds. */
+export type BlastCarry = (ageMs: number) => { x: number; y: number };
+
+/** A blast at (x, y). With carry, it moves with something, such as a building on scrolling ground. */
+export function phosphorBlast(scene: Phaser.Scene, x: number, y: number, kind: BlastClass, carry?: BlastCarry) {
   const [count, radius, scale, color] = profiles[kind];
   const { intensity, burnMs, persistenceMs } = phosphorSettings;
   const duration = 2200 * scale;
@@ -26,6 +30,10 @@ export function phosphorBlast(scene: Phaser.Scene, x: number, y: number, kind: B
       p = Math.min(1, t / duration),
       fade = Math.pow(1 - p, 0.8);
     ink.clear();
+    if (carry) {
+      const offset = carry(t);
+      ink.setPosition(offset.x, offset.y);
+    }
     for (let i = 0; i < count; i++) {
       const a = i * 2.399963,
         k = 0.5 + 0.5 * Math.sin(i * 78.23);

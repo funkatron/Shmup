@@ -11,7 +11,8 @@ export type Obstacle = {
   kind: ObstacleKind;
 };
 
-const scrollSpeed = 104;
+/** Playfield pixels per second that the valley floor scrolls down the screen. */
+export const scrollSpeed = 104;
 const spawnY = -60;
 const shipRadius = 8;
 export const valleyHitPenalty = 250;
@@ -158,6 +159,31 @@ export function collapse(age: number) {
     // Slow at first, then dropping: the structure gives way.
     sink: progress * progress,
     done: progress >= 1,
+  };
+}
+
+/** Seconds the dust plume and embers linger over the rubble once the collapse ends. */
+export const aftermathSeconds = 1.6;
+/** Seconds the thrown roof debris takes to land. */
+export const debrisSeconds = 1.1;
+/** Seconds the dust takes to thicken after the killing hit. */
+const dustGatherSeconds = 0.25;
+
+/**
+ * The dust, debris and embers around a fallen building at an age in seconds. The plume rises
+ * fast and then hangs, thickest as the roof hits the street; debris lands; embers fade with the dust.
+ */
+export function aftermath(age: number) {
+  const total = collapseSeconds + aftermathSeconds;
+  const progress = Math.min(1, Math.max(0, age / total));
+  const debris = Math.min(1, Math.max(0, age / debrisSeconds));
+  return {
+    rise: 1 - (1 - progress) ** 2,
+    dust: Math.min(1, Math.max(0, age) / dustGatherSeconds) * (1 - progress),
+    debris,
+    debrisFade: debris < 1 ? 1 - debris ** 3 : 0,
+    embers: age < collapseSeconds ? 0 : 1 - progress,
+    over: progress >= 1,
   };
 }
 

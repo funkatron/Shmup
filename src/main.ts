@@ -11,6 +11,7 @@ import {
   obstacleField,
   obstacleShift,
   buildingPoints,
+  scrollSpeed as valleyScrollSpeed,
   ValleyBuildings,
   type Obstacle,
   valleyDescent,
@@ -53,7 +54,7 @@ import {
   type ScoutSet,
 } from "./encounters";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
-import { mountTunePanel, savedTuning } from "./tune-panel";
+import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 
@@ -83,6 +84,10 @@ const superWardenWidth = 300;
 const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
 // Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
 const wardenBeamWidth = 70;
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+// A falling building jolts the view: [milliseconds, share of the view]. Skipped with reduced motion.
+const towerFallShake = [260, 0.008] as const;
+const hangarFallShake = [180, 0.005] as const;
 // The Super Warden's beam starts at its core, under the hull, and flares out until 120 pixels past its nose.
 const wardenCoreBehindNose = superWardenWidth * wardenNoseDepth;
 const wardenBeamDelta = beamDelta(superWardenWidth * wardenCoreShare, wardenBeamWidth, wardenCoreBehindNose + 120);
@@ -1342,7 +1347,7 @@ class FlightScene extends Phaser.Scene {
               "Hits taken  " + this.stats.hitsTaken,
               "Terrain hits " + this.stats.terrainHits,
             ].join("\n");
-            if (matchMedia("(prefers-reduced-motion: reduce)").matches) report.textContent = lines;
+            if (matchMedia(reducedMotionQuery).matches) report.textContent = lines;
             else {
               let i = 0;
               const type = () => {
@@ -2611,8 +2616,18 @@ class FlightScene extends Phaser.Scene {
     this.addScore(buildingPoints[obstacle.kind] ?? 0);
     this.recordKill("building");
     const x = obstacle.x + this.valleyShift;
-    phosphorBlast(this, x, obstacleY(obstacle, time), "carrier");
+    const blast = obstacle.kind === "tower" ? "patrol" : "carrier";
+    // The blast rides with the building: down with the valley floor, and sideways as steering shifts it.
+    const shiftAtHit = this.valleyShift;
+    phosphorBlast(this, x, obstacleY(obstacle, time), blast, (ageMs) => ({
+      x: this.valleyShift - shiftAtHit,
+      y: (valleyScrollSpeed * ageMs) / 1000,
+    }));
     this.combatAudio.explosion("carrier");
+    if (!matchMedia(reducedMotionQuery).matches) {
+      const [duration, intensity] = obstacle.kind === "tower" ? towerFallShake : hangarFallShake;
+      this.cameras.main.shake(duration, intensity);
+    }
   }
 
   private recordKill(kind: string) {
@@ -2715,6 +2730,7 @@ const tunePanel = frameMeter
       },
     })
   : undefined;
+if (!tunePanel) mountTuneLink();
 const flightBox = document.querySelector("#flight")!.getBoundingClientRect();
 // Chosen once at load; rotating the iPad rescales the canvas with CSS like before.
 const canvasScale = renderScale({

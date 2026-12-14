@@ -1,4 +1,4 @@
-// The ?tune panel: the fighter's loadout and an invulnerable switch, then sliders for enemy sizes,
+// The ?tune panel, reached from the Tune button on any page: the fighter's loadout and an invulnerable switch, then sliders for enemy sizes,
 // speeds and join passes, all saved on this device. Fighter changes apply at once; enemy values
 // apply when the flight restarts, so a change never resizes an enemy mid-flight.
 import type { EnemyKind, Joins } from "./encounters";
@@ -21,6 +21,7 @@ import {
 
 const strings = {
   open: "Tune",
+  openRestarts: "Tune: restarts the flight in tune mode",
   title: "Tune the flight",
   intro:
     "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
@@ -72,6 +73,43 @@ const passLabel = (pass: number, valley: boolean) => {
   return `pass ${pass} (${Math.floor(seconds / 60)}:${passTime.format(seconds % 60)})`;
 };
 
+const tuneParam = "tune";
+// `?tune=open` is tune mode that opens the panel as the page loads.
+const openOnLoad = "open";
+
+/** This page's address in tune mode with the panel opening on load, keeping its other parameters. */
+export function tuneOpenUrl(href: string) {
+  const url = new URL(href);
+  url.searchParams.set(tuneParam, openOnLoad);
+  return url.href;
+}
+
+/** Whether this address asks for the panel to open on load. */
+export function opensOnLoad(href: string) {
+  return new URL(href).searchParams.get(tuneParam) === openOnLoad;
+}
+
+/** The same address in tune mode without opening the panel, so a reload does not reopen it. */
+export function settledTuneUrl(href: string) {
+  const url = new URL(href);
+  url.searchParams.set(tuneParam, "");
+  return url.href;
+}
+
+function placeOpenButton(open: HTMLButtonElement) {
+  open.id = "tune-open";
+  // After the existing buttons, so they keep their places.
+  document.querySelector("#controls-toggle")?.after(open);
+}
+
+/** Without ?tune: a Tune button that reloads the page in tune mode with the panel open. */
+export function mountTuneLink() {
+  const open = Object.assign(document.createElement("button"), { type: "button", textContent: strings.open });
+  open.setAttribute("aria-label", strings.openRestarts);
+  open.addEventListener("click", () => location.assign(tuneOpenUrl(location.href)));
+  placeOpenButton(open);
+}
+
 /** The saved tuning text, or null where storage is missing or refused. */
 export function savedTuning(): string | null {
   try {
@@ -113,7 +151,7 @@ export type FighterChanges = {
   invulnerable: (on: boolean) => void;
 };
 
-/** Adds the Tune button and its dialog. Call only when the page was opened with ?tune. */
+/** Adds the Tune button and its dialog, opening it at once for `?tune=open`. Call only in tune mode. */
 export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterChanged: FighterChanges) {
   let tuning = readTuning(savedTuning());
   const sliders: Slider[] = [];
@@ -250,10 +288,11 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
   dialog.append(heading, intro, fighter, sizes, speeds, opening, valley, actions, status, fallback);
   document.body.append(dialog);
 
-  const open = button(strings.open, () => dialog.showModal());
-  open.id = "tune-open";
-  // After the existing buttons, so they keep their places.
-  document.querySelector("#controls-toggle")?.after(open);
+  placeOpenButton(button(strings.open, () => dialog.showModal()));
+  if (opensOnLoad(location.href)) {
+    history.replaceState(history.state, "", settledTuneUrl(location.href));
+    dialog.showModal();
+  }
 
   // In the score row, which has room to spare, so the header keeps its height.
   const frames = Object.assign(document.createElement("span"), { id: "frames" });

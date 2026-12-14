@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import type { valleyCamera } from "./valley-camera";
-import { activeObstacles, collapse, collapseSeconds, obstacleY, type ValleyBuildings } from "./valley";
+import { activeObstacles, aftermath, collapse, collapseSeconds, obstacleY, type ValleyBuildings } from "./valley";
 
 type Point = { x: number; y: number };
 const lerp = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -8,6 +8,14 @@ const roofLine = 0xffbc89;
 const flashLine = 0xffffff;
 const wallLine = 0x976174;
 const dustColor = 0xb79a8a;
+const emberColor = 0xff9366;
+const debrisFill = 0x41273f;
+const debrisPieces = 12;
+const plumePuffs = 7;
+const smokeColor = 0x5a4250;
+const emberCount = 7;
+// The killing hit washes the whole roof white before it gives way.
+const flashFillAlpha = 0.55;
 // Rubble rises a little off the street: alternating low and lower points along each edge.
 const rubbleHeights = [0.04, 0.13];
 const rubbleSteps = 5;
@@ -28,7 +36,91 @@ function drawRubble(ink: Phaser.GameObjects.Graphics, roof: Point[], base: Point
   ink.lineStyle(1, wallLine, 0.85).strokePoints(outline, true);
 }
 
-/** Edge segments breaking off the sinking roof, and dust rising at the base. */
+/** A repeatable pseudo-random value in [0, 1), so each building breaks the same way every frame. */
+function scatter(seed: number) {
+  const value = Math.sin(seed * 12.9898) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function centerOf(points: Point[]) {
+  return points.reduce((sum, point) => ({ x: sum.x + point.x / points.length, y: sum.y + point.y / points.length }), {
+    x: 0,
+    y: 0,
+  });
+}
+
+/** Roof slabs thrown off the edges by the blast, arcing out and down to the street. */
+function drawDebris(ink: Phaser.GameObjects.Graphics, roof: Point[], base: Point[], age: number, seed: number) {
+  const { debris, debrisFade } = aftermath(age);
+  if (debrisFade <= 0) return;
+  const middle = centerOf(roof);
+  for (let piece = 0; piece < debrisPieces; piece++) {
+    const side = piece % roof.length;
+    const next = (side + 1) % roof.length;
+    const along = 0.15 + 0.7 * scatter(seed + piece);
+    const start = lerp(roof[side], roof[next], along);
+    const street = lerp(base[side], base[next], along);
+    const outX = start.x - middle.x;
+    const outY = start.y - middle.y;
+    const outLength = Math.hypot(outX, outY) || 1;
+    const reach = 18 + 34 * scatter(seed + piece * 3.1);
+    const landing = { x: street.x + (outX / outLength) * reach, y: street.y + (outY / outLength) * reach };
+    const arc = (10 + 16 * scatter(seed + piece * 5.7)) * 4 * debris * (1 - debris);
+    const at = lerp(start, landing, debris);
+    const size = 3.5 + 4 * scatter(seed + piece * 7.3);
+    const turn = (scatter(seed + piece * 9.1) - 0.5) * 9 * debris;
+    const corners = [
+      [-size, -size * 0.6],
+      [size, -size * 0.6],
+      [size, size * 0.6],
+      [-size, size * 0.6],
+    ].map(([x, y]) => ({
+      x: at.x + x * Math.cos(turn) - y * Math.sin(turn),
+      y: at.y - arc + x * Math.sin(turn) + y * Math.cos(turn),
+    }));
+    ink.fillStyle(debrisFill, debrisFade).fillPoints(corners, true);
+    ink.lineStyle(1, roofLine, debrisFade).strokePoints(corners, true);
+  }
+}
+
+/** A dust cloud that billows up from the street, toward and past the old roof, then thins out over the rubble. */
+function drawPlume(ink: Phaser.GameObjects.Graphics, roof: Point[], base: Point[], age: number, seed: number) {
+  const { rise, dust } = aftermath(age);
+  if (dust <= 0) return;
+  const street = centerOf(base);
+  const top = centerOf(roof);
+  // "Up" is from the street toward the roof in this camera, not straight up the screen.
+  const up = { x: top.x - street.x, y: top.y - street.y };
+  const width = Math.abs(base[1].x - base[0].x);
+  ink
+    .fillStyle(dustColor, 0.3 * dust)
+    .fillEllipse(street.x, street.y, width * (1 + 0.9 * rise), width * (0.45 + 0.4 * rise));
+  for (let puff = 0; puff < plumePuffs; puff++) {
+    const spread = scatter(seed + puff * 2.3);
+    const height = rise * (0.35 + 0.95 * spread);
+    const side = (puff / (plumePuffs - 1) - 0.5) * width * (0.5 + 0.5 * rise);
+    const x = street.x + up.x * height + side;
+    const y = street.y + up.y * height;
+    const radius = width * (0.12 + 0.2 * rise) * (0.6 + 0.7 * scatter(seed + puff * 8.9));
+    ink.fillStyle(smokeColor, 0.3 * dust).fillCircle(x, y + radius * 0.25, radius);
+    ink.fillStyle(dustColor, 0.26 * dust).fillCircle(x - radius * 0.2, y - radius * 0.2, radius * 0.75);
+  }
+}
+
+/** Embers glowing in the rubble while the dust settles. */
+function drawEmbers(ink: Phaser.GameObjects.Graphics, base: Point[], age: number, seed: number) {
+  const { embers } = aftermath(age);
+  if (embers <= 0) return;
+  for (let ember = 0; ember < emberCount; ember++) {
+    const across = lerp(base[0], base[1], 0.15 + 0.7 * scatter(seed + ember * 4.7));
+    const down = lerp(base[3], base[2], 0.15 + 0.7 * scatter(seed + ember * 4.7));
+    const at = lerp(across, down, 0.2 + 0.6 * scatter(seed + ember * 6.1));
+    const flicker = 0.55 + 0.45 * Math.sin(age * 11 + ember * 2.1);
+    ink.fillStyle(emberColor, embers * flicker).fillCircle(at.x, at.y, 1.6);
+  }
+}
+
+/** Edge segments breaking off the sinking roof. */
 function drawCrumble(ink: Phaser.GameObjects.Graphics, top: Point[], base: Point[], age: number) {
   const progress = Math.min(1, age / collapseSeconds);
   for (let side = 0; side < top.length; side++) {
@@ -46,13 +138,6 @@ function drawCrumble(ink: Phaser.GameObjects.Graphics, top: Point[], base: Point
         .lineBetween(a.x + dx, a.y + fall.y, b.x + dx, b.y + fall.y + drift * 4 * progress);
     }
   }
-  const center = base.reduce((sum, point) => ({ x: sum.x + point.x / base.length, y: sum.y + point.y / base.length }), {
-    x: 0,
-    y: 0,
-  });
-  const width = Math.abs(base[1].x - base[0].x) * (0.8 + 0.6 * progress);
-  const depth = Math.abs(base[2].y - base[1].y) * (0.6 + 0.6 * progress);
-  ink.fillStyle(dustColor, 0.3 * (1 - progress)).fillEllipse(center.x, center.y, width, depth);
 }
 
 // The amber roof is the collision footprint. Dimmer walls anchor it to the street.
@@ -81,8 +166,13 @@ export function drawValleyObstacles(
     const base = roof.map((point) => camera.streetBelow(point.x, point.y, height));
     const age = buildings?.fallenFor(obstacle, time);
     const fallen = age === undefined ? undefined : collapse(age);
-    if (fallen?.done) {
+    if (fallen?.done && age !== undefined) {
       drawRubble(ink, roof, base);
+      if (!aftermath(age).over) {
+        drawEmbers(ink, base, age, obstacle.entry);
+        drawDebris(ink, roof, base, age, obstacle.entry);
+        drawPlume(ink, roof, base, age, obstacle.entry);
+      }
       continue;
     }
     // A collapsing building sinks: its roof slides down its walls toward the street.
@@ -108,7 +198,10 @@ export function drawValleyObstacles(
       ink.fillStyle(0x281a31, 0.96).fillPoints(top, true);
       ink.lineStyle(1.5, fallen.flash > 0 ? flashLine : roofLine, Math.max(fallen.flash, 1 - fallen.sink));
       ink.strokePoints(top, true);
+      if (fallen.flash > 0) ink.fillStyle(flashLine, flashFillAlpha * fallen.flash).fillPoints(top, true);
       drawCrumble(ink, top, base, age);
+      drawDebris(ink, roof, base, age, obstacle.entry);
+      drawPlume(ink, roof, base, age, obstacle.entry);
       continue;
     }
 
