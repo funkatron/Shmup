@@ -643,7 +643,7 @@ Edward preferred the newer filled airframes (striker, stalker, Reaper) to the ol
 - [x] `npm test` (119 tests). New `src/hull-art.test.ts`: each texture is centred on its hull with room for flames, each hull paints centred in its canvas, scout and carrier noses lead along their flight, the flash is all white, the Warden frame is stable across damage stages, and each hit box sits inside its hull and scales with width. The encounter tests now assert the fitted boxes. Lint, format check, TypeScript check and build pass.
 - **Copilot review (PR #32):** Copilot read the paint transform (translate by the centre, then rotate) as drawing the scout off-centre. Traced and tested: canvas `rotate(-90°)` maps (x, y) to (y, −x), the same turn `textureFrame` measures, so translating by the turned centre after rotating centres every hull. A new test tracks the canvas transform and checks each hull paints centred; Copilot's proposed order fails it for the scout and carrier. `hullFit` is now cached per kind, because hit tests and the boss's per-frame scaling call it constantly.
 - [x] Headless Chromium at 834 × 1112, ×2: screenshots with hit boxes outlined over each enemy in flight, a staged gallery, and the Super Warden fight. No page or console errors.
-- [ ] iPad Safari with the Lite 2: do the hulls read at speed, do the hit boxes feel fair, and does the Super Warden's heavier outline look right at 300 px?
+- [x] iPad (Edward, 2026-12-14): "The redrawn enemies and their hit boxes seemed great."
 
 ## 2026-12-14 · New district backgrounds behind `?backgrounds=new`
 
@@ -719,7 +719,8 @@ Edward: "Beam weapons from all sides should have a delta that scales down to the
 - **Behaviour change:** near the muzzle, the Warden's beam and the Reaper's blade now hit only within their narrower drawn width (plus the same 8- and 5.5-pixel grace as before). Beyond the flare, hits are unchanged. Drone laser hits were already a line plus padding, so they are unchanged.
 - [x] `npm test` (164 tests). The new tests cover the delta's widths at the muzzle, along the flare and past it, fading, a shooter wider than its beam, and outline shapes. They also check that the Warden's muzzle share matches its hull drawing.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium stills, before and after, of the Warden's charge and firing, the drone lasers, and the Reaper blade, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 28.3 s) with no errors.
-- [ ] iPad: do the deltas read clearly at speed, and is the narrower start of the Warden's beam still fair to dodge?
+- [x] iPad (Edward, 2026-12-14): "the drone lasers are great." The Warden's beam was signed off after it moved under the hull (below).
+- [ ] iPad: the Reaper's blade. Edward "didn't notice the reaper blade", so its delta is still unchecked. It only swings on every third Reaper volley.
 
 ## 2026-12-14 · The Warden's beam comes from under its hull
 
