@@ -60,8 +60,9 @@ const strings = {
     frigate: "Frigate",
     strikers: "Strikers",
     fullScouts: "Full scout flights",
+    valleyReaper: "Reaper",
     valleyStalkers: "Stalkers and roof guns",
-    valleyFull: "Full script and the Reaper",
+    valleyFull: "Full script",
   } satisfies Record<keyof Joins, string>,
 };
 

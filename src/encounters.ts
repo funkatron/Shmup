@@ -67,21 +67,25 @@ export type Joins = {
   frigate: number;
   strikers: number;
   fullScouts: number;
+  /** The Reaper's arrival. It changes no roster: it flies over whatever the pass sends. */
+  valleyReaper: number;
   valleyStalkers: number;
   valleyFull: number;
 };
 
 // Neon Port opens with two light scout passes, then adds one enemy type per pass, and the full
-// script starts with the sixth pass, 50 seconds in. The Lower Valley returns with light scouts,
-// adds the stalkers and roof guns, then the full script follows.
+// script starts with the sixth pass, 50 seconds in. The Lower Valley opens with the Reaper over
+// light scouts, a scary introduction (Edward, 2026-12-14); the stalkers and roof guns join two
+// passes later, then the full script follows.
 export const defaultJoins: Joins = {
   raider: 2,
   carrier: 3,
   frigate: 4,
   strikers: 5,
   fullScouts: 5,
-  valleyStalkers: 2,
-  valleyFull: 3,
+  valleyReaper: 1,
+  valleyStalkers: 3,
+  valleyFull: 4,
 };
 
 const valleyPass = valleyStart / passSeconds;
@@ -119,9 +123,9 @@ export function passRoster(pass: number, joins: Joins = defaultJoins): Roster {
   return fullRoster;
 }
 
-/** Route time when the Reaper arrives: the valley pass where the full script joins. */
+/** Route time when the Reaper arrives: the start of its valley join pass. */
 export function reaperTime(joins: Joins = defaultJoins) {
-  return valleyStart + joins.valleyFull * passSeconds;
+  return valleyStart + joins.valleyReaper * passSeconds;
 }
 
 /**

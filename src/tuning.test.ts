@@ -50,6 +50,18 @@ describe("reading saved tuning", () => {
     expect(tuning.joins.valleyFull).toBe(tuningLimits.valleyJoin.max);
   });
 
+  it("keeps the Reaper's default when saved values predate its join", () => {
+    const tuning = readTuning(JSON.stringify({ joins: { valleyStalkers: 3, valleyFull: 1 } }));
+    expect(tuning.joins.valleyReaper).toBe(defaultJoins.valleyReaper);
+    expect(tuning.joins.valleyFull).toBe(1);
+  });
+
+  it("limits the Reaper's join to the valley's build-up", () => {
+    expect(readTuning(JSON.stringify({ joins: { valleyReaper: 0 } })).joins.valleyReaper).toBe(
+      tuningLimits.valleyJoin.min,
+    );
+  });
+
   it("rounds join passes to whole passes", () => {
     expect(readTuning(JSON.stringify({ joins: { carrier: 2.6 } })).joins.carrier).toBe(3);
   });

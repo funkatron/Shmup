@@ -31,9 +31,9 @@ describe("route timeline", () => {
     const rows = timelineRows(defaultTuning);
     expect(rows[valleyPass].enemies).toEqual([]);
     expect(rows[valleyPass].notes).toContain("fly-in, no combat");
-    expect(rows[valleyPass + 2].enemies).toContain("stalkers");
-    expect(rows[valleyPass + 2].enemies.some((enemy) => enemy.startsWith("roof guns"))).toBe(true);
-    expect(rows[valleyPass + 3].notes).toContain("Reaper arrives");
+    expect(rows[valleyPass + 1].notes).toContain("Reaper arrives");
+    expect(rows[valleyPass + 3].enemies).toContain("stalkers");
+    expect(rows[valleyPass + 3].enemies.some((enemy) => enemy.startsWith("roof guns"))).toBe(true);
   });
 
   it("counts a side tower in every pass it is on screen, not only the pass it enters", () => {

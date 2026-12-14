@@ -50,10 +50,12 @@ describe("valley return", () => {
     expect(others(passRoster(valleyPass + 1))).toEqual([]);
   });
 
-  it("adds the stalkers and roof guns next, then the full script and the Reaper", () => {
-    expect(others(passRoster(valleyPass + 2))).toEqual(["stalkers", "bastions"]);
-    expect(passRoster(valleyPass + 3)).toEqual(fullRoster);
-    expect(reaperTime()).toBe(valleyStart + 3 * passSeconds);
+  it("opens with the Reaper over light scouts, then the stalkers and roof guns, then the full script", () => {
+    expect(reaperTime()).toBe(valleyStart + passSeconds);
+    expect(others(passRoster(valleyPass + 2))).toEqual([]);
+    expect(others(passRoster(valleyPass + 3))).toEqual(["stalkers", "bastions"]);
+    expect(passRoster(valleyPass + 3).scouts).toBe("light");
+    expect(passRoster(valleyPass + 4)).toEqual(fullRoster);
   });
 
   it("leaves the passes between the opening and the valley at full strength", () => {
@@ -118,16 +120,22 @@ describe("tuned join passes", () => {
     expect(others(passRoster(0, joins))).toEqual([]);
   });
 
-  it("keeps the valley fly-in empty and moves the Reaper with the valley's full script", () => {
+  it("keeps the valley fly-in empty and follows tuned valley joins", () => {
     const joins = { ...defaultJoins, valleyStalkers: 1, valleyFull: 2 };
     expect(others(passRoster(valleyPass, joins))).toEqual([]);
     expect(others(passRoster(valleyPass + 1, joins))).toEqual(["stalkers", "bastions"]);
     expect(passRoster(valleyPass + 2, joins)).toEqual(fullRoster);
-    expect(reaperTime(joins)).toBe(valleyStart + 2 * passSeconds);
   });
 
-  it("brings the Reaper with the full script even when the stalkers join later", () => {
-    expect(reaperTime({ ...defaultJoins, valleyStalkers: 4, valleyFull: 2 })).toBe(valleyStart + 2 * passSeconds);
+  it("brings the Reaper on its own join, whenever the full script starts", () => {
+    expect(reaperTime({ ...defaultJoins, valleyReaper: 3, valleyFull: 1 })).toBe(valleyStart + 3 * passSeconds);
+    expect(reaperTime({ ...defaultJoins, valleyReaper: 1, valleyFull: 5 })).toBe(valleyStart + passSeconds);
+  });
+
+  it("leaves the roster alone when only the Reaper's join changes", () => {
+    const joins = { ...defaultJoins, valleyReaper: 5 };
+    for (let pass = valleyPass; pass < valleyPass + 6; pass++)
+      expect(passRoster(pass, joins)).toEqual(passRoster(pass));
   });
 });
 

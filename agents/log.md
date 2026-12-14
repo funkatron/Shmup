@@ -812,3 +812,31 @@ Edward: "Add a tune button to open the menu from the UI." Before this change, th
   - the header buttons and the playfield (top at 81 px) kept their positions;
   - no page errors.
 - [ ] iPad: does the Tune button reach the panel from a plain link?
+
+## 2026-12-14 · The Reaper opens the valley
+
+Edward's iPad tuning run on build 3276cbe set the valley stalkers and roof guns to pass 3 and the full script to pass 1: "I wanted the reaper to be a scary introduction to the valley." The Reaper was tied to the full-script join, so bringing it early also brought the whole swarm with it. Edward chose **Reaper alone first**.
+
+- **Implementation choices:**
+  - `src/encounters.ts`: a new valley join, `valleyReaper` (default 1), sets the Reaper's arrival on its own. `reaperTime` reads it, and it changes no roster.
+  - New valley defaults: Reaper at pass 1, over light scouts; stalkers and roof guns at pass 3; full script at pass 4. Per `npm run timeline`: the Reaper arrives at 2:50, the stalkers at 3:10, and the full script at 3:20.
+  - The Tune panel gains a **Reaper** slider in the valley group. "Full script and the Reaper" is now **Full script**. Paste text: "valley Reaper joins pass".
+  - Saved values from before this change keep their stalker and full-script joins, and the Reaper takes its default. Edward's saved full script at pass 1 would still bring the swarm with the Reaper: press **Reset to defaults** to fly the new opening.
+- [x] `npm test` (189 tests). Updated: the valley-return and timeline tests. New: the Reaper's own join, the roster's independence from it, and saved values without it. Lint, format check, TypeScript check, build.
+- [x] Headless Chromium (834 × 1112, ×1), `?encounter=valley&tune=open`:
+  - the sliders read Reaper 1, Stalkers 3, Full script 4;
+  - the Reaper spawned at route 2:50 with no stalkers and no carrier on screen;
+  - no page errors.
+- [ ] iPad: is the Reaper's entrance scary enough with only light scouts around it? Are two passes alone with it the right length?
+
+### Frame meter from the same run (logged, no action yet)
+
+Edward chose to log these and wait for another run.
+
+- Measured, from his paste:
+  - one 646 ms frame in the opening fly-in;
+  - single frames of 60–77 ms at 1:17, 3:17, 4:17, 5:17 and 6:17;
+  - smaller ones at 0:01 and 0:03.
+- The minute-spaced frames land on the same second of each minute. Passes are 10 s, and nothing in `src/` runs on a 60-second timer.
+- Unconfirmed guesses: Safari's garbage collection, or the controller connection.
+- Next question: does the next run show the same spacing, and does the fly-in frame repeat?

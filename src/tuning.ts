@@ -22,7 +22,7 @@ export type Tuning = {
 
 export const enemyKinds = Object.keys(enemyWidths) as EnemyKind[];
 export const joinKeys = Object.keys(defaultJoins) as (keyof Joins)[];
-export const valleyJoinKeys: (keyof Joins)[] = ["valleyStalkers", "valleyFull"];
+export const valleyJoinKeys: (keyof Joins)[] = ["valleyReaper", "valleyStalkers", "valleyFull"];
 export const loadoutKeys: (keyof Loadout)[] = ["cannon", "missiles", "drones"];
 
 /** A new flight's loadout: cannon at level 1, no missiles, no drones. */
@@ -109,6 +109,7 @@ const joinNames: Record<keyof Joins, string> = {
   frigate: "frigate joins pass",
   strikers: "strikers join pass",
   fullScouts: "full scout flights join pass",
+  valleyReaper: "valley Reaper joins pass",
   valleyStalkers: "valley stalkers and roof guns join pass",
   valleyFull: "valley full script joins pass",
 };
