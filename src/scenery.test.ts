@@ -9,6 +9,8 @@ import {
   drawHaze,
   hazeClearance,
   laneHalfWidth,
+  moverPositions,
+  movers,
   towerClearance,
   type Block,
   type DistrictKey,
@@ -157,6 +159,88 @@ describe("parallax layers", () => {
     const decks = record(block("yard", 3)).filter((shape) => shape.kind === "ground" && shape.alpha === 1);
     const deckWidth = decks.reduce((sum, deck) => sum + Math.abs(deck.points[1][0] - deck.points[0][0]), 0);
     expect(deckWidth).toBeLessThan(laneHalfWidth * 2 * 0.7);
+  });
+});
+
+describe("moving parts", () => {
+  const offset = (b: Block, [x, v]: Ground) => x - (b.avenue + ((b.next - b.avenue) * v) / blockDepth);
+  const drawMover = (mover: (typeof movers)[number], id: number, v: number, index: number) => {
+    const shapes: Shape[] = [];
+    const sketch: ScenerySketch = {
+      ground: (points, fill, alpha) => shapes.push({ kind: "ground", points, height: 0, color: fill, alpha }),
+      prism: (foot, height, tone) => shapes.push({ kind: "prism", points: foot, height, color: tone.roof, alpha: 1 }),
+      segments: (pairs, height, color, alpha) =>
+        shapes.push({ kind: "segments", points: pairs.flat(), height, color, alpha }),
+      overhead: (points, height, fill) => shapes.push({ kind: "overhead", points, height, color: fill, alpha: 0.96 }),
+      tower: (foot, height, tone) => shapes.push({ kind: "tower", points: foot, height, color: tone.roof, alpha: 1 }),
+    };
+    const b = block(mover.district, id);
+    mover.draw(sketch, b, v, index);
+    return { b, shapes };
+  };
+
+  it("places a mover's instances a period apart, carried by the ground and their own travel", () => {
+    const before = moverPositions(1000, 0, 25, -480, 384);
+    expect(before.every(({ y }) => y >= -480 && y < 384)).toBe(true);
+    expect(before.length).toBe(Math.round(864 / 25));
+    for (let k = 1; k < before.length; k++) expect(before[k - 1].y - before[k].y).toBeCloseTo(25);
+    // One second later the ground has scrolled 62 and a train running toward the viewer has gone 55 further.
+    const after = moverPositions(1062, 55, 25, -480, 384);
+    const wagon = before[10];
+    expect(after.find(({ index }) => index === wagon.index)!.y).toBeCloseTo(wagon.y + 62 + 55);
+  });
+
+  it("gives every district something on the move", () => {
+    for (const district of districts) expect(movers.some((mover) => mover.district === district)).toBe(true);
+  });
+
+  it("keeps everything that moves through the lane low, and everything below dim", () => {
+    for (const mover of movers) {
+      for (let index = -40; index < 40; index++) {
+        const { shapes } = drawMover(mover, 5, 48, index);
+        for (const shape of shapes) {
+          if (shape.kind === "prism") expect(shape.height).toBeLessThanOrEqual(4);
+          expect(["tower", "overhead"]).not.toContain(shape.kind);
+          if (mover.layer === "deep") {
+            const brightest = Math.max(shape.color >> 16, (shape.color >> 8) & 255, shape.color & 255) / 255;
+            expect(brightest * shape.alpha).toBeLessThanOrEqual(0.4);
+          }
+        }
+      }
+    }
+  });
+
+  it("runs freight wagons on their track, with the locomotive's lamp at the front", () => {
+    const trains = movers.filter((mover) => mover.district === "yard" && mover.layer === "street");
+    expect(trains.length).toBeGreaterThan(0);
+    for (const train of trains) {
+      let lamps = 0;
+      for (let index = 0; index < 64; index++) {
+        const { b, shapes } = drawMover(train, 5, 48, index);
+        const wagon = shapes.find((shape) => shape.kind === "prism");
+        if (!wagon) continue;
+        const track =
+          (Math.min(...wagon.points.map((p) => offset(b, p))) + Math.max(...wagon.points.map((p) => offset(b, p)))) / 2;
+        const lamp = shapes.find((shape) => shape.kind === "segments");
+        if (!lamp) continue;
+        lamps++;
+        // The lamp sits on the track at the end facing the way the train runs.
+        expect(offset(b, lamp.points[0]) + 3).toBeCloseTo(track);
+        expect(Math.sign(lamp.points[0][1] - 48)).toBe(Math.sign(train.speed));
+      }
+      expect(lamps).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps the harbour's boats in the channel", () => {
+    for (const mover of movers.filter((m) => m.district === "port")) {
+      for (let index = 0; index < 40; index++) {
+        const { b, shapes } = drawMover(mover, 5, 48, index);
+        for (const shape of shapes.filter((s) => s.kind === "prism")) {
+          for (const point of shape.points) expect(Math.abs(offset(b, point))).toBeLessThanOrEqual(80);
+        }
+      }
+    }
   });
 });
 

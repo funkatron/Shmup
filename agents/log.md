@@ -680,3 +680,29 @@ Edward asked for parallax scrolling in the new backgrounds. The first pass had h
   The tower test caught valley spires 3 units inside their clearance, and they moved out.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium: screenshots and a real-time video of each district (`?res=1`), with no page or console errors.
 - [ ] iPad: does the depth read, is the haze too much or too little, and does the frame rate hold in the valley and at Crown Gate?
+
+## 2026-12-14 · More motion in the new backgrounds
+
+Edward tried the new backgrounds with parallax (build bb18774): "They aren't bad, but I would like to see more motion." Asked whether that meant things moving in the districts or stronger parallax, he chose both.
+
+- **Stronger parallax (implementation choice):**
+  - The deep layer moved down from 140 to 180 units below the street and slowed from 0.55 to 0.4 of its speed, so it now moves at about 0.28× the street on screen, down from 0.4×. It draws two extra rows to reach the top of the screen.
+  - Haze rose from 150 to 170 units and now rides a wind at 1.3× the ground, so it moves at about 2× the street mid-screen and faster near the bottom. It now drifts over every block instead of every other one, in smaller puffs.
+- **Moving parts (implementation choice):** a new `Mover` type in `src/scenery.ts` is something that travels on its own over a layer's ground: a wagon, boat, car or pulse of light. `moverPositions` places its instances a period apart, carried by the ground scroll plus their own travel. `City` draws each instance in the frame of the block it is passing, so long trains, built wagon by wagon, follow the tracks as the avenue sways.
+  - Neon Port: tugs and ferries both ways down the channel, with wakes and bow lights; the gantry crane's trolley runs a container out over the water and back.
+  - Switchyard: three freight trains with lit locomotives, two of them running toward the viewer; signal lamps turning green and amber; traffic on the three streets under the viaduct.
+  - Lower Valley: the river's current streaking along the gorge floor.
+  - Arc Reactor: power racing along both conduits at 140 units a second; coolant pulses through the trench pipes.
+  - Crown Gate: sentries with lanterns walking the wall tops in opposite directions; flapping banners; a searchlight sweeping the plaza from each bastion; traffic in the lower town. The lower town now draws one roof per lot, to keep the deep layer cheap.
+- **Measured (simulated, desktop CPU, software GL, relative only):**
+  - Script time per frame, mean/p95 in ms, traced vs new. `City.draw`: port 0.16/0.30 vs 0.74/1.20, yard 0.20/0.40 vs 0.85/1.40, valley 0.35/0.70 vs 0.94/1.60, reactor 0.25/0.40 vs 0.58/0.80, crown 0.19/0.30 vs 0.72/1.30.
+  - Render step: port 0.44/0.70 vs 0.87/1.40, yard 0.60/1.10 vs 1.18/1.80, valley 0.61/1.00 vs 0.74/1.20, reactor 0.87/1.40 vs 1.06/1.70, crown 0.89/1.60 vs 1.32/2.40.
+  - Frames per second in software GL dipped to about 50 to 55 at Crown Gate and the Switchyard, but the same machine measured the traced Crown Gate anywhere from 55 to 60, so that figure is noisy.
+- [x] `npm test` (156 tests). The new tests check that:
+  - mover instances are spaced and carried as intended;
+  - every district has something moving;
+  - movers in the lane stay low and those below stay dim;
+  - wagons stay on their track with the locomotive's lamp at the front;
+  - boats stay in the channel.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium: real-time video of each district, with no page or console errors.
+- [ ] iPad: is there enough motion now, does any of it pull the eye from enemy fire (the reactor's conduit pulses are the brightest), and does the frame rate hold at Crown Gate and the Switchyard?

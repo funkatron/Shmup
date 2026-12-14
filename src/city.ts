@@ -9,7 +9,11 @@ import {
   drawDepths,
   drawHaze,
   hazeAbove,
+  hazeSpeed,
   mixColor,
+  moverPositions,
+  movers,
+  type Layer,
   type CityStyle,
   type Ground,
   type ScenerySketch,
@@ -87,20 +91,61 @@ export class City {
     const firstRow = camera.dive > 0 ? -10 : -5;
     // A layer above or below the street, projected at its own height and moving at its own pace. A block
     // there keeps the district it would have on the street when it first comes into view.
-    const layer = (draw: typeof drawDepths, pen: Phaser.GameObjects.Graphics, lift: number, speed: number) => {
+    const flightSeconds = this.distance / 62;
+    const layerBlock = (layerDistance: number, row: number, speed: number) => {
+      const id = Math.floor(layerDistance / 96) - row;
+      const { district, facade } = districtAt(this.originTime! + (id * 96) / (62 * speed));
+      const avenue = 28 * Math.sin(id * 0.42);
+      const next = 28 * Math.sin((id - 1) * 0.42);
+      return { id, district: district.id, accent: facade, avenue, next, phase: flightSeconds };
+    };
+    const layer = (
+      draw: typeof drawDepths,
+      pen: Phaser.GameObjects.Graphics,
+      lift: number,
+      speed: number,
+      fromRow = firstRow,
+    ) => {
       const layerSketch = this.sketch(pen, (x, v, h) => project(x, blockY + v, h + lift));
       const layerDistance = cameraDistance * speed;
-      const layerBlock = Math.floor(layerDistance / 96);
-      for (let row = firstRow; row <= 3; row++) {
-        const id = layerBlock - row;
-        const { district, facade } = districtAt(this.originTime! + (id * 96) / (62 * speed));
+      for (let row = fromRow; row <= 3; row++) {
         blockY = row * 96 + (layerDistance % 96);
-        const avenue = 28 * Math.sin(id * 0.42);
-        const next = 28 * Math.sin((id - 1) * 0.42);
-        draw(layerSketch, { id, district: district.id, accent: facade, avenue, next, phase: this.distance / 62 });
+        draw(layerSketch, layerBlock(layerDistance, row, speed));
       }
     };
-    if (volumes) layer(drawDepths, this.deep, -depthBelow, depthSpeed);
+    // Boats, trains, traffic and pulses travel on top of their layer's ground, each in the block it is passing.
+    const travellers = (
+      name: Layer,
+      pen: Phaser.GameObjects.Graphics,
+      lift: number,
+      speed: number,
+      fromRow = firstRow,
+    ) => {
+      const layerSketch = this.sketch(pen, (x, v, h) => project(x, blockY + v, h + lift));
+      const layerDistance = cameraDistance * speed;
+      const scrolled = layerDistance % 96;
+      for (const mover of movers) {
+        if (mover.layer !== name) continue;
+        for (const { y, index } of moverPositions(
+          layerDistance,
+          mover.speed * flightSeconds,
+          mover.period,
+          fromRow * 96,
+          4 * 96,
+        )) {
+          const row = Math.floor((y - scrolled) / 96);
+          const block = layerBlock(layerDistance, row, speed);
+          if (block.district !== mover.district) continue;
+          blockY = row * 96 + scrolled;
+          mover.draw(layerSketch, block, y - blockY, index);
+        }
+      }
+    };
+    // The deep layer sits lower, so it needs two more rows to reach the top of the screen.
+    if (volumes) {
+      layer(drawDepths, this.deep, -depthBelow, depthSpeed, firstRow - 2);
+      travellers("deep", this.deep, -depthBelow, depthSpeed, firstRow - 2);
+    }
     for (let row = firstRow; row <= 3; row++) {
       const y = row * 96 + scroll;
       const id = block - row;
@@ -385,7 +430,8 @@ export class City {
       }
     }
     if (volumes) {
-      layer(drawHaze, this.towers, hazeAbove, 1);
+      travellers("street", solid, 0, 1);
+      layer(drawHaze, this.towers, hazeAbove, hazeSpeed);
       return;
     }
     // Separate world distances let cars travel across block boundaries.
