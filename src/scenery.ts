@@ -10,10 +10,12 @@ export const cityStyle = (backgrounds: string | null): CityStyle => (backgrounds
 
 export const blockDepth = 96;
 /** The deep layer lies this far below the street and scrolls at this share of the city's speed. */
-export const depthBelow = 140;
-export const depthSpeed = 0.55;
+export const depthBelow = 180;
+export const depthSpeed = 0.4;
 /** Haze drifts this far above the street, so perspective alone sweeps it past faster than the city. */
-export const hazeAbove = 150;
+export const hazeAbove = 170;
+/** Haze rides a wind toward the viewer, a little faster than the ground. */
+export const hazeSpeed = 1.3;
 /** Haze keeps at least this far from the avenue, so it only brushes the lane's edges. */
 export const hazeClearance = 50;
 /** Tall edge pieces stand at least this far from the avenue, clear of the lane even as they lean outward. */
@@ -122,7 +124,12 @@ export function drawHaze(sketch: ScenerySketch, block: Block) {
 }
 
 function paint(set: Record<DistrictKey, Painter>, sketch: ScenerySketch, block: Block) {
-  // Positions follow the avenue as it sways, so the lane stays centred on it.
+  const { at, rect } = frame(block);
+  set[block.district](sketch, block, at, rect);
+}
+
+/** Positions within a block. They follow the avenue as it sways, so the lane stays centred on it. */
+function frame(block: Block) {
   const at = (dx: number, v: number): Ground => [block.avenue + ((block.next - block.avenue) * v) / blockDepth + dx, v];
   const rect = (x0: number, x1: number, v0: number, v1: number): Ground[] => [
     at(x0, v0),
@@ -130,7 +137,7 @@ function paint(set: Record<DistrictKey, Painter>, sketch: ScenerySketch, block: 
     at(x1, v1),
     at(x0, v1),
   ];
-  set[block.district](sketch, block, at, rect);
+  return { at, rect };
 }
 
 type At = (dx: number, v: number) => Ground;
@@ -195,6 +202,10 @@ const painters: Record<DistrictKey, Painter> = {
       const side = block.id & 2 ? -1 : 1;
       sketch.prism(rect(side * 96, side * 110, 40, 54), 70, districtTone(accent, 0.5));
       sketch.overhead(rect(side * 110, side * -40, 42, 52), 70, 0x0a0d18, accent, 0.5);
+      // Its trolley runs a container out over the water and back.
+      const reach = 0.5 + 0.5 * Math.sin(block.phase * 0.8 + block.id);
+      const trolley = side * (104 - 136 * reach);
+      sketch.overhead(rect(trolley - 7, trolley + 7, 41, 53), 64, 0x2a1730, accent, 0.6);
     }
     // A dockside silo on the outer quays, near enough to sweep past faster than the docks.
     if (block.id % 3 === 0) {
@@ -247,9 +258,20 @@ const painters: Record<DistrictKey, Painter> = {
     if (block.id % 4 === 1) {
       sketch.overhead(rect(-96, 96, 46, 52), 40, 0x0b0a08, accent, 0.45);
       sketch.segments(
-        tracks.map((x) => [at(x - 4, 49), at(x - 2, 49)]),
+        tracks
+          .filter((x, k) => Math.sin(block.phase * 1.7 + k * 1.3 + block.id) > -0.2)
+          .map((x) => [at(x - 4, 49), at(x - 2, 49)]),
         40,
         0x58e08a,
+        0.9,
+        2,
+      );
+      sketch.segments(
+        tracks
+          .filter((x, k) => Math.sin(block.phase * 1.7 + k * 1.3 + block.id) <= -0.2)
+          .map((x) => [at(x - 4, 49), at(x - 2, 49)]),
+        40,
+        0xe0a23a,
         0.9,
         2,
       );
@@ -389,7 +411,12 @@ const painters: Record<DistrictKey, Painter> = {
           accent,
           0.4,
         );
-        sketch.segments([[at(side * 128, 44), at(side * 138, 48)]], 44, 0xe8eefa, 0.5, 2);
+        const flap = 3 * Math.sin(block.phase * 6 + block.id);
+        sketch.segments([[at(side * 128, 44), at(side * 138, 48 + flap)]], 44, 0xe8eefa, 0.5, 2);
+        // A searchlight on the bastion sweeps the plaza.
+        const sweep = 0.8 * Math.sin(block.phase * 0.6 + block.id * 1.3);
+        const beam = (angle: number) => at(side * 108 - side * 150 * Math.cos(angle), 48 + 150 * Math.sin(angle));
+        sketch.ground([center, beam(sweep - 0.12), beam(sweep + 0.12)], 0xcfe0ff, 0.07);
       }
     }
     // The gate crosses overhead: a dark arch with lit trim and a crest.
@@ -472,7 +499,7 @@ const depthPainters: Record<DistrictKey, Painter> = {
     // The gorge floor far below the terraces: a river winding between boulders.
     const random = blockRandom(block.id, 13);
     sketch.ground(rect(-320, 320, 0, blockDepth), 0x0a0816, 1);
-    const bend = (id: number) => 30 * Math.sin(id * 0.7);
+    const bend = riverBend;
     const river = [
       at(bend(block.id) - 14, 0),
       at(bend(block.id) + 14, 0),
@@ -517,16 +544,12 @@ const depthPainters: Record<DistrictKey, Painter> = {
       [20, 100],
       [120, 200],
     ]) {
-      for (const [v0, v1] of [
-        [6, 42],
-        [52, 90],
-      ]) {
-        const height = 8 + random() * 12;
-        sketch.prism(rect(x0, x1, v0, v1), height, districtTone(mixColor(accent, background, 0.6), 0.12));
-        if (random() < 0.5) {
-          const lamp = at(x0 + random() * (x1 - x0), v0 + 4);
-          sketch.segments([[lamp, [lamp[0] + 3, lamp[1]]]], height, 0xffe2b0, 0.4, 2);
-        }
+      // One roof per lot keeps the far layer cheap to draw.
+      const height = 8 + random() * 12;
+      sketch.prism(rect(x0, x1, 8, 86), height, districtTone(mixColor(accent, background, 0.6), 0.12));
+      if (random() < 0.6) {
+        const lamp = at(x0 + random() * (x1 - x0), 12 + random() * 70);
+        sketch.segments([[lamp, [lamp[0] + 3, lamp[1]]]], height, 0xffe2b0, 0.4, 2);
       }
     }
   },
@@ -542,10 +565,9 @@ const hazeTones: Record<DistrictKey, number> = {
 };
 
 const hazePainter: Painter = (sketch, block, at) => {
-  if (block.id % 2 !== 0) return;
   const random = blockRandom(block.id, 21);
   const side = random() < 0.5 ? -1 : 1;
-  const radius = 26 + random() * 14;
+  const radius = 22 + random() * 12;
   const centerX = side * (hazeClearance + 40 + random() * 30);
   const centerV = random() * blockDepth;
   const puff = Array.from({ length: 9 }, (_, k): Ground => {
@@ -563,3 +585,212 @@ const hazePainters: Record<DistrictKey, Painter> = {
   reactor: hazePainter,
   crown: hazePainter,
 };
+
+/** The gorge river's centre at a block's far edge; the block below starts where this one ends. */
+const riverBend = (id: number) => 30 * Math.sin(id * 0.7);
+
+export type Layer = "street" | "deep";
+
+/**
+ * Something that travels through a district on its own: a wagon, a boat, a car, a pulse of light.
+ * Each instance is short and drawn in the frame of the block it is passing, so it follows the avenue.
+ */
+export type Mover = {
+  district: DistrictKey;
+  layer: Layer;
+  /** World units a second relative to the ground: positive heads toward the viewer, negative away. */
+  speed: number;
+  /** World distance from one instance to the next. */
+  period: number;
+  /** Draws instance `index` at depth `v` into `block`. */
+  draw: (sketch: ScenerySketch, block: Block, v: number, index: number) => void;
+};
+
+/**
+ * Where a mover's instances fall in world y between `from` and `to`. Instance k rides the ground,
+ * `groundDistance` having scrolled past, and has travelled `travel` on top of it.
+ */
+export function moverPositions(groundDistance: number, travel: number, period: number, from: number, to: number) {
+  const offset = groundDistance + travel;
+  const positions: { y: number; index: number }[] = [];
+  for (let k = Math.floor((offset - to) / period) + 1; k <= Math.floor((offset - from) / period); k++) {
+    positions.push({ y: offset - k * period, index: k });
+  }
+  return positions.filter(({ y }) => y >= from && y < to);
+}
+
+const chance = (index: number, salt: number) => blockRandom(index, salt)();
+const wagonTones = [0x4a3a22, 0x3a2a1c, 0x2c3a33, 0x3a2430];
+
+/** A freight train on one track, built wagon by wagon. Trains of 5 to 9 cars run with gaps between them. */
+function freight(track: number, speed: number, salt: number): Mover {
+  const cycle = 16;
+  return {
+    district: "yard",
+    layer: "street",
+    speed,
+    period: 25,
+    draw(sketch, block, v, index) {
+      const train = Math.floor(index / cycle);
+      const car = index - train * cycle;
+      const length = 5 + Math.floor(chance(train, salt) * 5);
+      if (car >= length) return;
+      const { at, rect } = frame(block);
+      // The front car leads in the direction of travel: the nearest when heading toward the viewer.
+      const locomotive = car === (speed > 0 ? 0 : length - 1);
+      const tone = locomotive ? 0x2c3a33 : wagonTones[Math.floor(chance(index, salt + 1) * wagonTones.length)];
+      sketch.prism(rect(track - 6, track + 6, v - 11, v + 11), 4, {
+        wall: mixColor(tone, background, 0.55),
+        roof: tone,
+        edge: block.accent,
+        edgeAlpha: locomotive ? 0.6 : 0.4,
+      });
+      if (locomotive) {
+        const nose = v + Math.sign(speed) * 11;
+        sketch.segments([[at(track - 3, nose), at(track + 3, nose)]], 4, 0xffe2b0, 0.9, 2);
+      }
+    },
+  };
+}
+
+/** Boats in the harbour channel, trailing a wake. Some slots stay empty. */
+function boat(x: number, speed: number, period: number, salt: number): Mover {
+  return {
+    district: "port",
+    layer: "street",
+    speed,
+    period,
+    draw(sketch, block, v, index) {
+      if (chance(index, salt) < 0.3) return;
+      const { at } = frame(block);
+      const ferry = chance(index, salt + 1) < 0.4;
+      const half = ferry ? 17 : 10;
+      const beam = ferry ? 9 : 6;
+      const ahead = Math.sign(speed);
+      const bow = v + ahead * half;
+      const stern = v - ahead * half;
+      sketch.prism(
+        [
+          at(x - beam, stern),
+          at(x + beam, stern),
+          at(x + beam, v + ahead * half * 0.4),
+          at(x, bow),
+          at(x - beam, v + ahead * half * 0.4),
+        ],
+        3,
+        { wall: 0x0c1220, roof: ferry ? 0x1d2a40 : 0x24202e, edge: 0x8ab0c8, edgeAlpha: 0.55 },
+      );
+      sketch.segments(
+        [
+          [at(x - beam * 0.6, stern), at(x - beam - 8, stern - ahead * 30)],
+          [at(x + beam * 0.6, stern), at(x + beam + 8, stern - ahead * 30)],
+        ],
+        0,
+        0x9fd8e8,
+        0.3,
+      );
+      sketch.segments([[at(x - 1, bow - ahead * 2), at(x + 1, bow - ahead * 2)]], 4, 0xffe2b0, 0.85, 2);
+    },
+  };
+}
+
+/** Cars on a lower street: headlights in front, tail lights behind. */
+function traffic(district: DistrictKey, x: number, speed: number, salt: number): Mover {
+  return {
+    district,
+    layer: "deep",
+    speed,
+    period: 46,
+    draw(sketch, block, v, index) {
+      if (chance(index, salt) < 0.35) return;
+      const { at } = frame(block);
+      const ahead = Math.sign(speed);
+      sketch.segments(
+        [
+          [at(x - 3, v + ahead * 4), at(x - 1.5, v + ahead * 4)],
+          [at(x + 1.5, v + ahead * 4), at(x + 3, v + ahead * 4)],
+        ],
+        0,
+        0xffe2b0,
+        0.4,
+        2,
+      );
+      sketch.segments([[at(x - 3, v - ahead * 4), at(x + 3, v - ahead * 4)]], 0, 0xff6040, 0.35, 2);
+    },
+  };
+}
+
+/** A short streak of light running along a line: coolant, current, power. */
+function pulse(
+  district: DistrictKey,
+  layer: Layer,
+  xs: number[],
+  speed: number,
+  period: number,
+  color: number,
+  alpha: number,
+): Mover {
+  return {
+    district,
+    layer,
+    speed,
+    period,
+    draw(sketch, block, v, index) {
+      const { at } = frame(block);
+      const x = xs[((index % xs.length) + xs.length) % xs.length];
+      sketch.segments([[at(x, v), at(x, v + 8)]], 0, color, alpha, 2);
+    },
+  };
+}
+
+export const movers: Mover[] = [
+  // Neon Port: tugs and ferries both ways down the channel.
+  boat(-40, 45, 230, 31),
+  boat(42, -28, 310, 32),
+  // Switchyard: freight both ways, and traffic on the streets below the viaduct.
+  freight(-36, 55, 33),
+  freight(12, -40, 34),
+  freight(60, 30, 35),
+  traffic("yard", -100, 34, 36),
+  traffic("yard", 0, -26, 37),
+  traffic("yard", 100, 30, 38),
+  // Lower Valley: the river's current far below.
+  {
+    district: "valley",
+    layer: "deep",
+    speed: 40,
+    period: 22,
+    draw(sketch, block, v, index) {
+      const { at } = frame(block);
+      const center = riverBend(block.id) + ((riverBend(block.id - 1) - riverBend(block.id)) * v) / blockDepth;
+      const lane = ((((index % 3) + 3) % 3) - 1) * 7;
+      sketch.segments([[at(center + lane, v), at(center + lane, v + 9)]], 0, 0x9fb0ff, 0.35, 1.5);
+    },
+  },
+  // Arc Reactor: power racing along the conduits, coolant through the trench.
+  pulse("reactor", "street", [-86, 86], 140, 64, 0x9ff0ff, 0.6),
+  pulse("reactor", "deep", [-54, -18, 18, 54], 70, 48, 0x7ce6f6, 0.4),
+  // Crown Gate: sentries with lanterns walk the walls, and traffic in the lower town.
+  {
+    district: "crown",
+    layer: "street",
+    speed: 16,
+    period: 70,
+    draw(sketch, block, v) {
+      const { at } = frame(block);
+      sketch.segments([[at(-103, v), at(-101, v)]], 27, 0xffe2b0, 0.8, 3);
+    },
+  },
+  {
+    district: "crown",
+    layer: "street",
+    speed: -16,
+    period: 82,
+    draw(sketch, block, v) {
+      const { at } = frame(block);
+      sketch.segments([[at(101, v), at(103, v)]], 27, 0xffe2b0, 0.8, 3);
+    },
+  },
+  traffic("crown", -110, 28, 39),
+  traffic("crown", 110, -24, 40),
+];
