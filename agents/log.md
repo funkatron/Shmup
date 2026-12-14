@@ -764,3 +764,30 @@ Edward: "Is there a toggle to power me up?" There was none, so I offered a tune 
   - The README's "without `?tune` the game flies the defaults" now also excepts `?loadout=max`.
   - With `?loadout=max&tune`, ticking Invulnerable replaced the full loadout with the panel's saved one (4/4/4 became 1/0/0), confirmed in headless Chromium. The panel now reports loadout and invulnerability through separate callbacks, so the switch keeps 4/4/4. Moving a loadout slider still applies the panel's whole loadout, which starts from the saved values rather than max.
 - [ ] iPad: are the panel's fighter controls easy to use with touch, and does `?loadout=max` help with testing late encounters?
+
+## 2026-12-14 · Building collapses look heavier
+
+Edward, on the destructible valley buildings (#26): "The collapse speed is fine. I wish it looked more significant." The 0.8 s sink is unchanged. Before this change, a fallen tower showed a carrier-sized blast that stayed where the roof had been while the valley scrolled away beneath it, a faint dust ring, and four short crumbling edges.
+
+- **Implementation choices:**
+  - Blast:
+    - A tower now gets the larger patrol-sized blast; a hangar keeps the carrier-sized one.
+    - `phosphorBlast` takes an optional downward drift, and building blasts drift at the valley's scroll speed (`scrollSpeed`, now exported from `src/valley.ts`), so the blast stays on the building.
+    - The killing hit also washes the whole roof white for 0.2 s.
+  - Wreckage, drawn in `src/valley-view.ts` from a new pure `aftermath(age)` in `src/valley.ts`:
+    - twelve roof slabs are thrown off the edges and arc out to land in the street (1.1 s);
+    - a dust and smoke plume rises from the street toward the old roof and hangs over the rubble 1.6 s past the sink;
+    - embers glow in the rubble as the dust settles.
+    - Each building breaks the same way every frame, seeded by its entry time.
+  - Shake: the camera shakes for 260 ms when a tower falls and 180 ms when a hangar falls. Both are skipped when the system asks for reduced motion.
+- [x] `npm test` (182 tests). The four new `aftermath` tests check that:
+  - the plume outlasts the sink;
+  - the plume never sinks, and its dust clears by the end;
+  - debris lands and has faded by the time it lands;
+  - embers light only once the roof is down.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium (834 × 1112, ×1), with the first tower felled directly, stills at about 0.05, 0.3, 0.6, 0.9, 1.4 and 2.0 s before and after:
+  - the blast now rides down with the building;
+  - debris and the plume are visible until about 2 s.
+  - The camera shakes with no motion preference, and does not shake with reduced motion emulated.
+  - No page errors.
+- [ ] iPad: does a collapse now feel significant? Is the shake too much? Does the frame meter show a cost when two buildings fall close together?

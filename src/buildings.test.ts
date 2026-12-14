@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  aftermath,
+  aftermathSeconds,
   buildingHp,
   buildingPoints,
   collapse,
   collapseSeconds,
+  debrisSeconds,
   obstacleField,
   obstacleY,
   ValleyBuildings,
@@ -100,5 +103,39 @@ describe("collapse", () => {
       expect(sink).toBeLessThanOrEqual(1);
       last = sink;
     }
+  });
+});
+
+describe("aftermath", () => {
+  it("outlasts the sink, so the fall keeps reading after the roof is down", () => {
+    expect(collapse(collapseSeconds).done).toBe(true);
+    expect(aftermath(collapseSeconds).over).toBe(false);
+    expect(aftermath(collapseSeconds).dust).toBeGreaterThan(0.3);
+    expect(aftermath(collapseSeconds + aftermathSeconds).over).toBe(true);
+  });
+
+  it("raises the plume without ever sinking it, and clears the dust by the end", () => {
+    let lastRise = -1;
+    for (let age = 0; age <= collapseSeconds + aftermathSeconds + 0.2; age += 0.05) {
+      const { rise, dust } = aftermath(age);
+      expect(rise).toBeGreaterThanOrEqual(lastRise);
+      expect(dust).toBeGreaterThanOrEqual(0);
+      expect(dust).toBeLessThanOrEqual(1);
+      lastRise = rise;
+    }
+    expect(aftermath(0).dust).toBe(0);
+    expect(aftermath(collapseSeconds + aftermathSeconds).dust).toBeCloseTo(0);
+  });
+
+  it("lands the debris and fades it out by the time it lands", () => {
+    expect(aftermath(0).debrisFade).toBeCloseTo(1);
+    expect(aftermath(debrisSeconds / 2).debris).toBeCloseTo(0.5);
+    expect(aftermath(debrisSeconds).debrisFade).toBe(0);
+  });
+
+  it("lights embers only once the roof is down", () => {
+    expect(aftermath(collapseSeconds / 2).embers).toBe(0);
+    expect(aftermath(collapseSeconds).embers).toBeGreaterThan(0);
+    expect(aftermath(collapseSeconds + aftermathSeconds).embers).toBeCloseTo(0);
   });
 });

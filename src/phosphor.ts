@@ -15,7 +15,8 @@ const profiles = {
 } as const;
 export type BlastClass = keyof typeof profiles;
 
-export function phosphorBlast(scene: Phaser.Scene, x: number, y: number, kind: BlastClass) {
+/** A blast at (x, y). With driftY in pixels per second, it is carried along, as on scrolling ground. */
+export function phosphorBlast(scene: Phaser.Scene, x: number, y: number, kind: BlastClass, driftY = 0) {
   const [count, radius, scale, color] = profiles[kind];
   const { intensity, burnMs, persistenceMs } = phosphorSettings;
   const duration = 2200 * scale;
@@ -26,6 +27,7 @@ export function phosphorBlast(scene: Phaser.Scene, x: number, y: number, kind: B
       p = Math.min(1, t / duration),
       fade = Math.pow(1 - p, 0.8);
     ink.clear();
+    ink.y = (driftY * t) / 1000;
     for (let i = 0; i < count; i++) {
       const a = i * 2.399963,
         k = 0.5 + 0.5 * Math.sin(i * 78.23);
