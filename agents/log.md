@@ -730,7 +730,7 @@ Edward, after the beam deltas went live (ff0c7a7): "Have the boss Beam from unde
 - **Behaviour:** the beam aims and hit-tests from the core, so its angle to the ship changes slightly. Overhead scenery at depth 0.25 (the bridge truss, gantries) now passes over the beam, as it does over the Warden.
 - [x] `npm test` (165 tests): a new test checks the core's depth behind the nose against the hull drawing.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium stills of the charge and firing, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 29.3 s) with no errors.
-- [ ] iPad: does the beam read as coming from inside the Warden, and is it still clear enough against the hull?
+- [x] iPad (Edward, live build, 2026-12-14): "The Beam looks right to me."
 
 ## 2026-12-14 · Overhead scenery fades for the boss
 
