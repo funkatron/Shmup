@@ -705,7 +705,7 @@ Edward tried the new backgrounds with parallax (build bb18774): "They aren't bad
   - wagons stay on their track with the locomotive's lamp at the front;
   - boats stay in the channel.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium: real-time video of each district, with no page or console errors.
-- [ ] iPad: is there enough motion now, does any of it pull the eye from enemy fire (the reactor's conduit pulses are the brightest), and does the frame rate hold at Crown Gate and the Switchyard?
+- [x] iPad (Edward, 2026-12-14): asked whether there is enough motion now, whether any of it pulls the eye from enemy fire, and whether the frame rate holds at Crown Gate and the Switchyard, he answered "Motion and speed good".
 
 ## 2026-12-14 · Beams flare out of their shooters
 
@@ -720,7 +720,7 @@ Edward: "Beam weapons from all sides should have a delta that scales down to the
 - [x] `npm test` (164 tests). The new tests cover the delta's widths at the muzzle, along the flare and past it, fading, a shooter wider than its beam, and outline shapes. They also check that the Warden's muzzle share matches its hull drawing.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium stills, before and after, of the Warden's charge and firing, the drone lasers, and the Reaper blade, with no page or console errors. The scripted headless boss fight ran to the end (defeated at 28.3 s) with no errors.
 - [x] iPad (Edward, 2026-12-14): "the drone lasers are great." The Warden's beam was signed off after it moved under the hull (below).
-- [ ] iPad: the Reaper's blade. Edward "didn't notice the reaper blade", so its delta is still unchecked. It only swings on every third Reaper volley.
+- [x] iPad (Edward, 2026-12-14): the Reaper's blade "reads clearly", narrow at the Reaper and widening along its length. He had not noticed it on the first pass; it only swings on every third Reaper volley.
 
 ## 2026-12-14 · The Warden's beam comes from under its hull
 
