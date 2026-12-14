@@ -14,7 +14,7 @@ import {
   ValleyBuildings,
   type Obstacle,
   valleyDescent,
-  valleyHitPenalty,
+  terrainHitCost,
   type Point,
 } from "./valley";
 import { isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
@@ -52,7 +52,7 @@ import {
   type Roster,
   type ScoutSet,
 } from "./encounters";
-import { defaultTuning, readTuning } from "./tuning";
+import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTunePanel, savedTuning } from "./tune-panel";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
@@ -63,6 +63,14 @@ const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
 const frameMeter = tuneMode ? new FrameMeter() : undefined;
 const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
+// The fighter's playtest settings. `?loadout=max` works without ?tune; the tune panel changes
+// both during a flight, and each new flight starts from them.
+const playtest = {
+  loadout: startingLoadout(new URLSearchParams(location.search).get("loadout"), tuning),
+  invulnerable: tuning.invulnerable,
+};
+// Set by the running flight, so a tune panel change reaches the fighter at once.
+let applyPlaytest: (() => void) | undefined;
 const carrierEntryX = 360 + enemyWidths.carrier / 2 + 2;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
 const raiderLifetime = raiderDuration / enemySpeeds.raider;
@@ -246,6 +254,8 @@ class FlightScene extends Phaser.Scene {
   private bossBeam!: Phaser.GameObjects.Graphics;
   // How far the overhead scenery has faded for the boss fight, from 0 shown to 1 gone.
   private overheadHidden = 0;
+  // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
+  private invulnerable = false;
   private patrolHp = 0;
   private patrol!: Phaser.GameObjects.Image;
   private patrolAge = 0;
@@ -461,6 +471,12 @@ class FlightScene extends Phaser.Scene {
     this.historyTime = this.droneScanTime = 0;
     this.droneBeams = [];
     this.overheadHidden = 0;
+    this.invulnerable = playtest.invulnerable;
+    applyPlaytest = () => {
+      this.invulnerable = playtest.invulnerable;
+      // The loadout arrives with the fighter at the end of the descent.
+      if (!this.arrival && !this.demo) this.setLoadout(playtest.loadout);
+    };
     this.fireCooldown = 0;
 
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
@@ -593,6 +609,7 @@ class FlightScene extends Phaser.Scene {
         this.arrival.destroy();
         this.arrival = undefined;
         this.ship.setVisible(true);
+        if (!this.demo) this.setLoadout(playtest.loadout);
       }
       return;
     }
@@ -947,7 +964,7 @@ class FlightScene extends Phaser.Scene {
       this.struckObstacles.add(obstacle.entry);
       this.stats.hitsTaken++;
       this.stats.terrainHits++;
-      this.addScore(-Math.min(this.score, valleyHitPenalty));
+      this.addScore(-terrainHitCost(this.score, this.invulnerable));
       this.burst(this.ship.x, this.ship.y);
       this.combatAudio.cue("playerHit");
     }
@@ -1508,6 +1525,19 @@ class FlightScene extends Phaser.Scene {
         this.droneBeams.splice(i, 1);
       }
     }
+  }
+
+  /** Sets the fighter's weapons for playtesting: cannon and missile levels, and the drones flying. */
+  private setLoadout({ cannon, missiles, drones }: Loadout) {
+    this.cannonLevel = cannon;
+    this.missileLevel = missiles;
+    while (this.drones.length < drones) this.deployDrone();
+    while (this.drones.length > drones) {
+      const drone = this.drones.pop()!;
+      this.droneLocks.delete(drone);
+      drone.destroy();
+    }
+    this.positionPods();
   }
 
   private deployDrone() {
@@ -2671,7 +2701,13 @@ class FlightScene extends Phaser.Scene {
   }
 }
 
-const tunePanel = frameMeter ? mountTunePanel(__FLIGHT_BUILD__.commit, frameMeter) : undefined;
+const tunePanel = frameMeter
+  ? mountTunePanel(__FLIGHT_BUILD__.commit, frameMeter, (changed) => {
+      playtest.loadout = { ...changed.loadout };
+      playtest.invulnerable = changed.invulnerable;
+      applyPlaytest?.();
+    })
+  : undefined;
 const flightBox = document.querySelector("#flight")!.getBoundingClientRect();
 // Chosen once at load; rotating the iPad rescales the canvas with CSS like before.
 const canvasScale = renderScale({

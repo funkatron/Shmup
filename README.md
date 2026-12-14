@@ -74,9 +74,11 @@ Before opening a PR, run `npm run lint`, `npm run format:check` and `npm test`; 
 
 The playfield keeps 360 × 480 game coordinates, but the canvas is drawn at a whole multiple of that size to match the screen's device pixels, up to ×4 (1440 × 1920 on an iPad in portrait). The build line in the header shows the multiple, for example `render ×4`. Add `?res=1`, `?res=2`, `?res=3` or `?res=4` to compare sharpness and smoothness on the device; `?res=1` is the old rendering.
 
-## Tune enemies and read the route
+## Tune the flight and read the route
 
-Open the flight with `?tune` (for example `https://funkatron.github.io/Shmup/?tune`) to get a **Tune** button in the header. Its sliders set each enemy's size, its speed (a multiple of its designed speed) and the pass on which each type joins, in the opening and after the valley fly-in. Values are saved on that device and apply when you choose **Restart with these values**. **Copy values** copies a short text block listing what changed and the build, ready to paste in chat; **Reset to defaults** clears it. Without `?tune` the game always flies the defaults.
+Open the flight with `?tune` (for example `https://funkatron.github.io/Shmup/?tune`) to get a **Tune** button in the header. **Your fighter** sets the cannon level (1–4), missile level (0–4) and number of drones (0–4) that every flight starts with. It also has an **Invulnerable** switch: hits still flash and count in the debrief, but cost nothing (today that is the valley's terrain-hit score penalty). Fighter changes apply at once, even mid-flight. Add `?loadout=max` to any link, with or without `?tune`, to start with everything at level 4, for example `?encounter=boss&loadout=max`.
+
+The enemy sliders set each enemy's size, its speed (a multiple of its designed speed) and the pass on which each type joins, in the opening and after the valley fly-in. Values are saved on that device and apply when you choose **Restart with these values**. **Copy values** copies a short text block listing what changed and the build, ready to paste in chat; **Reset to defaults** clears it. Without `?tune` the game always flies the defaults.
 
 With `?tune`, the score row also shows a frame meter, for example `58 fps · 41 ms`: frames drawn in the last second and the slowest of them. **Copy values** adds the flight's slow moments, each second with a frame of 34 ms or more, joined into spans with their route time and district.
 

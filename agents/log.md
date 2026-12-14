@@ -742,3 +742,21 @@ Edward, on iPad at Crown Gate with `?encounter=boss&backgrounds=new&tune` (build
 - [x] `npm test` (170 tests): the new tests cover no boss, fading out, staying gone through the fight, fading back, and holding while paused.
 - [x] Lint, format check, TypeScript check, build. Headless Chromium: at Crown Gate with no boss, the overhead layer stays at full alpha. With the boss, in the new and traced backgrounds, it reaches 0 within about a second and stays there. No page or console errors.
 - [ ] iPad: is the boss arena clean now, and does the fade read naturally as the Warden arrives?
+
+## 2026-12-14 · Playtest loadout and invulnerable switch
+
+Edward: "Is there a toggle to power me up?" There was none, so I offered a tune panel loadout, a `?loadout=max` link, or both. He chose both, then asked for the invulnerable switch "so it's done before we add fighter damage".
+
+- **Device feedback, live build:** "The redrawn enemies and their hit boxes seemed great." "The drone lasers are great." He did not notice the Reaper's blade, so its check stays open above.
+- **Implementation choice:** `Tuning` in `src/tuning.ts` gains `loadout` (cannon 1–4, missiles 0–4, drones 0–4) and `invulnerable`. They are saved with the rest of the tuning under `shmup.tuning`, read with the same clamping, and listed by **Copy values** when changed. `startingLoadout` gives everything at level 4 for `?loadout=max`, which works without `?tune` so a link can be shared. Otherwise it gives the tuned loadout, which is the default without `?tune`.
+- **Tune panel:** a **Your fighter** section comes first, with the three sliders and an **Invulnerable** checkbox. Unlike the enemy values, fighter changes apply at once through a callback, adding or removing drones and setting the wing pods. A new flight starts from them when the fighter arrives at the end of the descent. The demo flight keeps its scripted loadout.
+- **Invulnerable:** hits still flash, play their cue and count in the debrief. `terrainHitCost` in `src/valley.ts` returns 0 while it is on, so the valley's 250-point penalty is skipped. Today that is the only cost of a hit. When fighter damage arrives, it should check the same switch.
+- [x] `npm test` (178 tests). The new tests cover default and saved loadouts, clamping and rounding (the cannon never drops below 1), invulnerable only for a saved `true`, `?loadout=max` overriding the tuned loadout, the summary text, and the terrain-hit cost with and without the switch.
+- [x] Lint, format check, TypeScript check, build. Headless Chromium:
+  - a plain link starts with cannon 1, no missiles, no drones, not invulnerable, and no Tune button;
+  - `?loadout=max` starts with everything at 4 and both wing pods;
+  - in the panel, setting cannon 3 and drones 2 and ticking Invulnerable applied mid-flight;
+  - dropping drones to 0 removed them;
+  - the values survived a reload, and **Reset to defaults** restored the defaults.
+  - No page or console errors.
+- [ ] iPad: are the panel's fighter controls easy to use with touch, and does `?loadout=max` help with testing late encounters?

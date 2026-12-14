@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { valleyStart } from "./meridian";
-import { obstacleField, obstacleShift, valleyObstacles } from "./valley";
+import { obstacleField, obstacleShift, terrainHitCost, valleyHitPenalty, valleyObstacles } from "./valley";
 import {
   isValleyFlyIn,
   valleyCamera,
@@ -83,5 +83,17 @@ describe("valley cover", () => {
     expect(firstContact(position, position)).toBeCloseTo(13 / 18);
     expect(firstContact({ x: 250, y: 304 }, { x: 150, y: 304 }, 0, 0, true)).toBeCloseTo(0.59);
     expect(firstContact(position, position, 8)).toBeCloseTo(5 / 18);
+  });
+});
+
+describe("terrain hits", () => {
+  it("cost the penalty, but never more than the score", () => {
+    expect(terrainHitCost(10000, false)).toBe(valleyHitPenalty);
+    expect(terrainHitCost(100, false)).toBe(100);
+    expect(terrainHitCost(0, false)).toBe(0);
+  });
+
+  it("cost nothing while invulnerable", () => {
+    expect(terrainHitCost(10000, true)).toBe(0);
   });
 });

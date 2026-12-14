@@ -16,6 +16,11 @@ const spawnY = -60;
 const shipRadius = 8;
 export const valleyHitPenalty = 250;
 
+/** Score a terrain hit takes: the penalty, never more than the score, and nothing while invulnerable. */
+export function terrainHitCost(score: number, invulnerable: boolean) {
+  return invulnerable ? 0 : Math.min(score, valleyHitPenalty);
+}
+
 const rows = [
   "left tower",
   "right tower",
