@@ -41,7 +41,8 @@ import {
   patrolWardenCondition,
 } from "./rules";
 import { formationVoice } from "./voice";
-import { beamHeading, droneVolley } from "./drone-fire";
+import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
+import { beamHeading, droneRules, droneVolley } from "./drone-fire";
 import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import {
   fullRoster,
@@ -931,7 +932,7 @@ class FlightScene extends Phaser.Scene {
           shot.rotation = missileTurn(shot.rotation, missileBearing(shot, missile.target), seconds);
         }
       }
-      const speed = missile ? missileSpeed(missile.age - missileRules.ignitionSeconds) : 1200;
+      const speed = missile ? missileSpeed(missile.age - missileRules.ignitionSeconds) : cannonRules.speed;
       const travel = speed * seconds;
       shot.x += Math.sin(shot.rotation) * travel;
       shot.y -= Math.cos(shot.rotation) * travel;
@@ -957,7 +958,12 @@ class FlightScene extends Phaser.Scene {
           [1.5, 0xe5ffdf, 1],
         ]) {
           ink.lineStyle(width, color, alpha);
-          ink.lineBetween(shot.x, shot.y, shot.x - Math.sin(shot.rotation) * 36, shot.y + Math.cos(shot.rotation) * 36);
+          ink.lineBetween(
+            shot.x,
+            shot.y,
+            shot.x - Math.sin(shot.rotation) * cannonRules.boltLength,
+            shot.y + Math.cos(shot.rotation) * cannonRules.boltLength,
+          );
         }
       }
       const hit = this.firstHit(previousX, previousY, shot.x - previousX, shot.y - previousY);
@@ -966,10 +972,10 @@ class FlightScene extends Phaser.Scene {
       const blocked = wall !== undefined && wall <= (hit?.fraction ?? 1);
       if (blocked) {
         this.terrainImpact({ x: previousX, y: previousY }, shot, wall);
-        this.damageBuilding(contact!.obstacle, missile ? missileRules.damage : 1, elapsed);
+        this.damageBuilding(contact!.obstacle, missile ? missileRules.damage : cannonRules.damage, elapsed);
       } else if (hit) {
         this.stats[missile ? "missiles" : "cannon"].hits++;
-        this.damageEnemy(hit.actor, missile ? missileRules.damage : 1);
+        this.damageEnemy(hit.actor, missile ? missileRules.damage : cannonRules.damage);
       }
       if (
         blocked ||
@@ -1043,17 +1049,13 @@ class FlightScene extends Phaser.Scene {
 
     const previousShots = this.shots.length;
     if (cannonHeld && this.fireCooldown <= 0.000001) {
-      const barrels = (this.cannonLevel === maxWeaponLevel ? [-4, 4] : [0]).map((offset) => ({
-        x: this.ship.x + offset,
-        y: this.ship.y - 15,
-      }));
-      for (const pod of this.pods) {
-        if (pod.visible) barrels.push({ x: pod.x, y: pod.y - 9 });
-      }
-      barrels.sort((a, b) => a.x - b.x);
+      const barrels = cannonVolley(
+        this.cannonLevel,
+        this.ship,
+        this.pods.filter((pod) => pod.visible),
+      );
       this.stats.cannon.fired += barrels.length;
-      barrels.forEach(({ x, y }, i) => {
-        const angle = barrels.length === 1 ? 0 : ((i / (barrels.length - 1) - 0.5) * 5 * Math.PI) / 180;
+      barrels.forEach(({ x, y, angle }) => {
         const shot = beam(this, x, y, "bolt").setRotation(angle).setVisible(false);
         this.shots.push(shot);
         this.cannonInk.set(shot, this.add.graphics().setDepth(-1));
@@ -1065,7 +1067,7 @@ class FlightScene extends Phaser.Scene {
         this.tweens.add({ targets: flash, alpha: 0, duration: 65, onComplete: () => flash.destroy() });
       });
       this.combatAudio.projectile("bolt");
-      this.fireCooldown += 1 / 6;
+      this.fireCooldown += 1 / cannonRules.shotsPerSecond;
     }
     if (
       ((this.demo && this.lesson === 2) ||
@@ -1520,8 +1522,8 @@ class FlightScene extends Phaser.Scene {
   }
 
   private updateDroneBeams(seconds: number, contact: TerrainObstacle, elapsed: number) {
-    const length = 480 * 0.7,
-      speed = 480 * 2;
+    const length = playfieldHeight * droneRules.lengthShare,
+      speed = playfieldHeight * droneRules.speedShare;
     for (let i = this.droneBeams.length - 1; i >= 0; i--) {
       const shot = this.droneBeams[i];
       // Track lateral drone motion, but retain the launch heading and forward travel.
@@ -1541,7 +1543,7 @@ class FlightScene extends Phaser.Scene {
       // A beam damages a building once, like an enemy, however long it plays on the wall.
       if (blocker && !shot.buildings.has(blocker.obstacle.entry)) {
         shot.buildings.add(blocker.obstacle.entry);
-        this.damageBuilding(blocker.obstacle, 1, elapsed);
+        this.damageBuilding(blocker.obstacle, droneRules.damage, elapsed);
       }
       const end =
         wall === undefined
@@ -1566,7 +1568,7 @@ class FlightScene extends Phaser.Scene {
         ) {
           if (shot.hits.size === 0) this.stats.beams.hits++;
           shot.hits.add(actor);
-          this.damageEnemy(actor, 1);
+          this.damageEnemy(actor, droneRules.damage);
         }
       }
       for (let j = this.enemyShots.length - 1; j >= 0; j--) {
@@ -2766,9 +2768,9 @@ class FlightScene extends Phaser.Scene {
 
   private positionPods() {
     this.pods.forEach((pod, index) => {
-      const side = index === 0 ? 1 : -1;
+      const place = cannonPod(this.ship, index === 0 ? 1 : -1);
       pod.setVisible(this.cannonLevel >= index + 2);
-      pod.setPosition(Phaser.Math.Clamp(this.ship.x + side * 15, 4, 356), this.ship.y + 3);
+      pod.setPosition(place.x, place.y);
     });
   }
 

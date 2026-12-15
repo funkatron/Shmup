@@ -1,0 +1,57 @@
+// The fighter's cannon: shared by the game and the weapons tool (tools/weapons).
+import { playfieldWidth } from "./resolution";
+import { maxWeaponLevel } from "./rules";
+
+export const cannonRules = {
+  /** Bolts fired each second while the cannon is held. */
+  shotsPerSecond: 6,
+  /** Bolt speed in pixels per second. */
+  speed: 1200,
+  /** Damage per bolt. */
+  damage: 1,
+  /** Angle between the outermost bolts when several barrels fire. */
+  fanDegrees: 5,
+  /** Gap between the twin nose barrels at the top cannon level. */
+  twinGap: 8,
+  /** The nose barrels sit this far above the fighter's centre. */
+  noseOffset: 15,
+  /** Wing pods sit this far to either side of the fighter's centre. */
+  podSpread: 15,
+  /** Wing pods sit this far below the fighter's centre. */
+  podDrop: 3,
+  /** Pod barrels sit this far above the pod's centre. */
+  podMuzzle: 9,
+  /** Length of a bolt's drawn streak. */
+  boltLength: 36,
+};
+export type CannonRules = typeof cannonRules;
+
+type Point = { x: number; y: number };
+const podMargin = 4;
+
+/** Where the wing pod on `side` (1 right, -1 left) sits, kept on the playfield. */
+export function cannonPod(ship: Point, side: 1 | -1, rules: CannonRules = cannonRules): Point {
+  const x = Math.min(playfieldWidth - podMargin, Math.max(podMargin, ship.x + side * rules.podSpread));
+  return { x, y: ship.y + rules.podDrop };
+}
+
+/** The pods a cannon level carries: the right pod from level 2, the left from level 3. */
+export function cannonPods(level: number, ship: Point, rules: CannonRules = cannonRules): Point[] {
+  return ([1, -1] as const).filter((_, index) => level >= index + 2).map((side) => cannonPod(ship, side, rules));
+}
+
+/** The bolts one shot fires, left to right, from the nose barrels and the pods shown. */
+export function cannonVolley(level: number, ship: Point, pods: readonly Point[], rules: CannonRules = cannonRules) {
+  const half = rules.twinGap / 2;
+  const barrels = (level >= maxWeaponLevel ? [-half, half] : [0]).map((offset) => ({
+    x: ship.x + offset,
+    y: ship.y - rules.noseOffset,
+  }));
+  for (const pod of pods) barrels.push({ x: pod.x, y: pod.y - rules.podMuzzle });
+  barrels.sort((a, b) => a.x - b.x);
+  const fan = (rules.fanDegrees * Math.PI) / 180;
+  return barrels.map((barrel, i) => ({
+    ...barrel,
+    angle: barrels.length === 1 ? 0 : (i / (barrels.length - 1) - 0.5) * fan,
+  }));
+}

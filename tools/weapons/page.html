@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Surrender weapons</title>
-<meta name="claude:search" content="A weapon editor for the arcade shooter Surrender. It shows the fighter firing homing missile volleys on a loop at a target you choose, above sliders for the volley, flight, homing, damage and exhaust; the preview updates as you move a slider. A Copy button gives a text summary of the changes. Dark arcade look. Also called a weapon tuner, missile editor or projectile balance tool.">
+<meta name="claude:search" content="A weapon editor for the arcade shooter Surrender. It shows the fighter firing its homing missiles, cannon or drone lasers on a loop at a target you choose, above sliders for each weapon's rate, speed, damage and shape; the preview updates as you move a slider. A Copy button gives a text summary of the changes. Dark arcade look. Also called a weapon tuner, missile editor, cannon editor or projectile balance tool.">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0c0a18;--panel:#16132a;--line:#2e2950;--ink:#ece9ff;--dim:#a9a3cf;--accent:#ffe066;--enemy:#ff6f91}
@@ -51,23 +51,19 @@ legend{font-size:18px;padding:0 6px}
 <main>
 <h1>Surrender weapons</h1>
 <p class="note">The fighter's weapons as the game fires them today (build <span id="build"></span>). Change a value and watch the preview. Then press <strong>Copy changes</strong> and paste the text in chat. Nothing changes in the game until then.</p>
-<div class="bar" role="group" aria-label="Weapon">
-<button id="w-missiles" aria-pressed="true">Missiles</button>
-<button disabled>Cannon (not editable yet)</button>
-<button disabled>Drone lasers (not editable yet)</button>
-</div>
+<div class="bar" role="group" aria-label="Weapon" id="weapons"></div>
 <section id="editor">
 <div id="stage">
-<canvas id="view" tabindex="0" role="img" aria-label="Live preview of the fighter firing missiles. Drag, or use the arrow keys, to move the fighter and its radar."></canvas>
+<canvas id="view" tabindex="0" role="img" aria-label="Live preview of the fighter firing. Drag, or use the arrow keys, to move the fighter."></canvas>
 <div class="bar"><button id="play">Pause</button><button id="restart">Restart</button>
 <label for="target" class="note" style="margin:0">Target</label><select id="target"></select></div>
-<div class="bar" role="group" aria-label="Missile level in the preview" id="levels"></div>
+<div class="bar" role="group" aria-label="Weapon level in the preview" id="levels"></div>
 <p class="stats" id="stats"></p>
-<p class="note" style="text-align:center">Drag the fighter. Missiles home only on a target the radar line has swept, as in the game.</p>
+<p class="note" style="text-align:center" id="hint"></p>
 </div>
 <div>
-<div class="bar"><button id="copy" class="primary">Copy changes</button><button id="reset">Reset missiles</button></div>
-<h2>Missiles</h2><p class="note">Homing missiles on the Y button. A volley leaves in a fan, and every missile turns toward a target the radar has locked.</p>
+<div class="bar"><button id="copy" class="primary">Copy changes</button><button id="reset">Reset</button></div>
+<h2 id="heading"></h2><p class="note" id="intro"></p>
 <p class="status" role="status" aria-live="polite"><span id="state"></span> <span id="status"></span></p>
 <textarea id="out" readonly hidden aria-label="Your changes as text"></textarea>
 <div id="controls"></div>

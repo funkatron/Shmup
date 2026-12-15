@@ -1018,3 +1018,28 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - no radar at missile level 0;
   - no page errors.
 - [ ] iPad: does each chip feel like a radar upgrade? Is level 1's narrow 20° cone too hard to lock with? Does the 0.6 s sweep at level 4 read clearly?
+
+## 2026-12-15 · Weapons tool: cannon and drone lasers · PR (this branch)
+
+- **Asked for:** Edward asked for the cannon and drone lasers in the weapons tool, after the missiles.
+- **Shared rules (implementation, mine):**
+  - New `src/cannon-fire.ts`: `cannonRules` holds the shot rate, bolt speed, damage, 5° fan, twin-barrel gap, pod offsets and streak length. `cannonPod`, `cannonPods` and `cannonVolley` place the barrels.
+  - `droneRules` in `src/drone-fire.ts` holds the volley time, beam length, beam speed and damage. `droneVolley` takes the rules.
+  - `src/main.ts` now reads these in place of its literals. Every value is unchanged, so the game plays the same.
+- **Tool:**
+  - Missiles, Cannon and Drone lasers tabs. Cannon has 7 sliders and Drone lasers has 4. Level buttons 1–4 set the barrels or the number of drones.
+  - Copy changes lists every edited weapon under its own heading. Saved edits are kept per weapon under the same `surrender.weapons.v1` key.
+  - In the preview the cannon fires continuously.
+  - Preview drones fly in a fixed row and fire straight ahead, because the game's formations and aiming are not modelled. Damage per second therefore reads lower than in a fight where drones aim at the target.
+- [x] Lint, format check, type check, `npm test` (249), build and `npm run tools`, each by exit code.
+- [x] Headless Chromium, tool at 834 × 1112 and 390 × 844:
+  - all three tabs fire and kill the target;
+  - no horizontal overflow;
+  - copy, reload and reset work;
+  - no page errors.
+- [x] Headless game with a full loadout, cannon held for about 6 s:
+  - 148 bolts from 4 barrels (about 6 shots a second);
+  - 28 beams from 4 drones;
+  - pods at ±15 px, 3 px below the fighter;
+  - no errors.
+- [ ] iPad: the cannon and drone tabs by touch.
