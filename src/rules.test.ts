@@ -10,6 +10,8 @@ import {
   nextChip,
   simSlices,
   superWardenMaxHp,
+  patrolWardenMaxHp,
+  patrolWardenCrackedHp,
   type ChipKind,
   type ChipLoadout,
 } from "./rules";
@@ -27,6 +29,10 @@ describe("durability", () => {
   it("gives the Super Warden 600 HP and each Bastion gun 4 HP", () => {
     expect(superWardenMaxHp).toBe(600);
     expect(bastionGunHp).toBe(4);
+  });
+  it("gives a patrol Warden 100 HP and cracks its hull in the last quarter", () => {
+    expect(patrolWardenMaxHp).toBe(100);
+    expect(patrolWardenCrackedHp / patrolWardenMaxHp).toBeCloseTo(0.24, 6);
   });
 });
 
