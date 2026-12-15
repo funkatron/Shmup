@@ -89,6 +89,15 @@ import {
 } from "./missile-radar";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
+import {
+  droneGuardRadius,
+  droneHitRadius,
+  fighterHitRadius,
+  fighterLimits,
+  fighterPickupReach,
+  fighterTail,
+  trailingSamples,
+} from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 
@@ -196,6 +205,7 @@ const formations = formationNames;
 // How far drones hold from the fighter's centre, so they clear its nose and wings (it doubled in size on
 // 2026-12-15; the old distances were 30, 32 and 27).
 const droneOrbit = { ahead: 44, roll: 46, spread: 44 };
+const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 // The formation strip: the fighter, drones and drone beams in their game colours. The current one is lit and underlined.
 const formationShipColor = 0x62fff4;
 const formationDroneColor = 0xe1bfff;
@@ -904,7 +914,7 @@ class FlightScene extends Phaser.Scene {
     if (this.chip.visible) {
       this.chip.x += this.chipDrift * seconds;
       this.chip.y += 68 * seconds;
-      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= pickupRadius) {
+      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= pickupRadius + fighterPickupReach) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
         this.addScore(50);
@@ -1193,8 +1203,8 @@ class FlightScene extends Phaser.Scene {
     const length = Math.hypot(x, y);
     if (length) {
       const distance = flightSpeed * seconds * Math.min(1, length);
-      this.ship.x = Phaser.Math.Clamp(this.ship.x + (distance * x) / length, 10, 350);
-      this.ship.y = Phaser.Math.Clamp(this.ship.y + (distance * y) / length, 10, 470);
+      this.ship.x = Phaser.Math.Clamp(this.ship.x + (distance * x) / length, shipLimits.left, shipLimits.right);
+      this.ship.y = Phaser.Math.Clamp(this.ship.y + (distance * y) / length, shipLimits.top, shipLimits.bottom);
     }
 
     // Keep the wing pods out of the cinematic composition until combat resumes.
@@ -1775,9 +1785,9 @@ class FlightScene extends Phaser.Scene {
         x = this.ship.x + slot.x;
         y = this.ship.y + slot.y;
       } else if (mode === "Trailing") {
-        const p = this.shipHistory[Math.min(this.shipHistory.length - 1, (i + 1) * 8)];
+        const p = this.shipHistory[Math.min(this.shipHistory.length - 1, (i + 1) * trailingSamples)];
         x = p?.x ?? this.ship.x;
-        y = p?.y ?? this.ship.y + (i + 1) * 12;
+        y = p?.y ?? this.ship.y + fighterTail + (i + 1) * 12;
       } else if (mode === "Roll") {
         angle = this.orbit + (i * 2 * Math.PI) / count;
         x = this.ship.x + Math.sin(angle) * droneOrbit.roll;
@@ -2935,7 +2945,7 @@ class FlightScene extends Phaser.Scene {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const radius = formations[this.formation] === "Defensive" ? 15 : 7;
+      const radius = formations[this.formation] === "Defensive" ? droneGuardRadius : droneHitRadius;
       const intercept = this.drones.findIndex((d) => Math.hypot(d.x - sprite.x, d.y - sprite.y) <= radius);
       if (intercept >= 0) {
         this.damageDrone(intercept);
@@ -2943,7 +2953,7 @@ class FlightScene extends Phaser.Scene {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const hit = Math.hypot(sprite.x - this.ship.x, sprite.y - this.ship.y) <= 8;
+      const hit = Math.hypot(sprite.x - this.ship.x, sprite.y - this.ship.y) <= fighterHitRadius;
       if (hit) {
         this.stats.hitsTaken++;
         playerHit = true;

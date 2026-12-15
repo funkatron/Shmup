@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { cannonRules } from "./cannon-fire";
-import { droneBox, droneTraces, fighterBox, fighterHalfSpan, fighterNose, fighterTraces } from "./fighter-shape";
+import {
+  droneBox,
+  droneGuardRadius,
+  droneHitRadius,
+  droneTraces,
+  fighterBox,
+  fighterHalfSpan,
+  fighterHitRadius,
+  fighterLimits,
+  fighterNose,
+  fighterTraces,
+} from "./fighter-shape";
 import { missileVolley } from "./missile-flight";
 import { radarRules } from "./missile-radar";
 
@@ -34,6 +45,22 @@ describe("fighter outline", () => {
   it("keeps every missile rail under a wing and the pods outside the wingtips", () => {
     for (const { rail } of missileVolley(4)) expect(Math.abs(rail.x)).toBeLessThan(fighterHalfSpan);
     expect(cannonRules.podSpread).toBeGreaterThan(fighterHalfSpan);
+  });
+});
+
+describe("fighter hit area and limits", () => {
+  it("doubles the hit radius with the ship and stays inside the wings", () => {
+    expect(fighterHitRadius).toBe(16);
+    expect(fighterHitRadius).toBeLessThan(fighterHalfSpan);
+  });
+
+  it("keeps the nose, tail and wingtips on the playfield", () => {
+    expect(fighterLimits(360, 480)).toEqual({ left: 26, right: 334, top: 28, bottom: 454 });
+  });
+
+  it("scales the drone hit areas, with a wider one for Defensive", () => {
+    expect(droneHitRadius).toBe(10);
+    expect(droneGuardRadius).toBeGreaterThan(droneHitRadius);
   });
 });
 

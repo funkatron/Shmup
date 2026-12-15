@@ -37,3 +37,23 @@ export const fighterHalfSpan = (29 - designCentre) * fighterScale;
 export const droneScale = 0.54;
 export const droneBox = { w: 20, h: 18 };
 export const droneTraces = scaled(batwing, droneScale, designCentre, droneBox);
+
+/** Enemy fire and terrain hit the fighter within this distance of its centre: the old 8 px, doubled with the ship. */
+export const fighterHitRadius = 8 * fighterScale;
+/** How much further the larger fighter reaches for a pickup than the old one did. */
+export const fighterPickupReach = fighterHitRadius - 8;
+/** The tail sits this far below the fighter's centre. */
+export const fighterTail = (29 - designCentre) * fighterScale;
+/** Where the fighter's centre may go, so its nose, tail and wingtips stay on a `width` × `height` playfield. */
+export const fighterLimits = (width: number, height: number) => ({
+  left: fighterHalfSpan,
+  right: width - fighterHalfSpan,
+  top: fighterNose,
+  bottom: height - fighterTail,
+});
+/** A shot hits a drone within this distance of its centre: the old 7 px at one and a half times. */
+export const droneHitRadius = 10;
+/** In Defensive formation drones catch shots from further away: the old 15 px, widened with the delta. */
+export const droneGuardRadius = 20;
+/** Trailing drones follow this many path samples behind the fighter and each other, clear of the longer tail. */
+export const trailingSamples = 12;

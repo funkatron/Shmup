@@ -1175,3 +1175,19 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 275 tests, including new outline and rail tests. Headless Chromium at 834 × 1112: the level 4 volley sat on the rails at (±13, 1), (±18, 6), (±23, 10), pods at ±32, console clean; screenshots of Ahead, Defensive, Roll and Spread looked right.
 
 **Not checked.** Nothing on the iPad. Open questions: whether twice is too big in a 360 px lane, pod distance, drone readability at 15 px, and whether the wingtips leaving the screen at the edges bothers him.
+
+## 2026-12-15 · Hit areas, limits and formations for the larger fighter · PR #46
+
+**Request.** Edward: "update things like the hitbox and drone formations to accommodate the larger size of the fighter." This replaces my earlier choice to leave the hit area alone.
+
+**Values (mine, scaled from the old ones; all in `src/fighter-shape.ts`).**
+- Fighter hit radius 8 → 16 px, for enemy fire and terrain. This makes the ship twice as wide a target, which is the biggest feel change here.
+- Movement limits: the centre was held 10 px from every edge; it is now 26 px from the sides, 28 px from the top and 26 px from the bottom, so no part of the outline leaves the playfield.
+- Pickup reach 22 → 30 px.
+- Drone hit radius 7 → 10 px, and the Defensive catch radius 15 → 20 px.
+- Trailing drones follow 12 path samples apart instead of 8, and line up behind the tail when there is no path yet.
+- Ahead, Roll, Spread and the delta were already moved out in the previous entry.
+
+**Checks run.** Lint, format, compiler check and build passed; 278 tests, three new for the hit radius, limits and drone radii. The headless game loaded with a clean console.
+
+**Not checked.** I could not steer the fighter in the headless run, so the new limits and the larger hit area were not exercised in the running game, only by tests and reading the code. Nothing on the iPad. Open questions: whether 16 px makes dodging too hard, and whether the reduced reach at the edges (the nose cannon can no longer sit within 26 px of a side) leaves edge enemies awkward to hit.
