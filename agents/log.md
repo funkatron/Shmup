@@ -1143,3 +1143,17 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Not checked.** Nothing on the iPad. Open questions for the playtest: whether the pictograms read at arm's length, whether the strip gets in the way when flying low, and whether Edward would rather see one larger pictogram than the row of six.
 
 **Radar pulse across a boundary (Copilot review, PR #46).** When one frame crossed from one pulse into the next, the lock check used only the new pulse's run from the nose and dropped the old pulse's run out to the rim. `radarPulseSpan` now returns every stretch the arc covered, and a frame longer than a whole pulse covers the full range. With the arc resting at the rim for the last 20% of each pulse, a normal frame could not hit this, so it mattered for long frames only. Two tests added; 264 pass.
+
+## 2026-12-15 · Timed formation strip, Defensive delta, unlocked fire in the tool · PR #46
+
+**Requests (Edward).** "have that strip of formations show and hide only when we change things. Show it for, say, 2 seconds until no input is received." "with defensive formation, have them form a delta in front of the fighter." "we should still be able to fire missiles when the radar has not locked onto anything."
+
+**Strip.** It now appears for 2 s after a formation change, and restarts on each press. My addition: it also appears when the number of flying drones changes, so picking up or losing a drone shows the formation. It fades over the last 0.3 s, or cuts with reduced motion.
+
+**Delta.** Defensive used a flat row 17 px ahead. It is now a wedge with the point forward (`deltaSlots` in `src/formation-hud.ts`): 14 px between neighbours, each rank 10 px ahead of the one outside it. Four drones sit at (±7, −27) and (±21, −17) from the fighter. The spacing values are mine. The strip's Defensive pictogram matches.
+
+**Unlocked fire.** In the game, holding Y already fired without a lock; a headless run confirmed 6 missiles fired on a held button with no lock possible. The weapons tool was the place it could not happen: with "Fire by itself" on, its preview fired only while locked, so the unlocked fan could not be seen. With the radar switched off the preview now fires on every cooldown. If Edward saw this in the game on the iPad rather than in the tool, that needs a reproduction.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 268 tests. Headless Chromium at 834 × 1112: strip hidden at rest, shown after a change, hidden 2.0 s of game time later; delta offsets as above; console clean.
+
+**Not checked.** Nothing on the iPad. Pylon redesign is tracked as a GitHub issue, linked from the PR.

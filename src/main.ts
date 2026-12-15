@@ -42,7 +42,14 @@ import {
 } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
-import { formationHud, formationHudCentres, formationIcons, formationNames } from "./formation-hud";
+import {
+  deltaSlots,
+  formationHud,
+  formationHudAlpha,
+  formationHudCentres,
+  formationIcons,
+  formationNames,
+} from "./formation-hud";
 import { beamHeading, droneRules, droneVolley } from "./drone-fire";
 import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import {
@@ -250,6 +257,9 @@ class FlightScene extends Phaser.Scene {
   private formationInk!: Phaser.GameObjects.Graphics;
   // What the formation strip last drew, so it redraws only when that changes.
   private formationDrawn = "";
+  // The strip shows for a moment after the formation or the number of drones changes, then hides.
+  private formationShowSeconds = 0;
+  private formationDroneCount = 0;
   private lockColors = new Map<Phaser.GameObjects.Image, number>();
   private nextHue = 0.44;
   private cannonLevel = 1;
@@ -543,6 +553,8 @@ class FlightScene extends Phaser.Scene {
     this.lockOverlay = this.add.graphics().setDepth(0.5);
     this.formationInk = this.add.graphics().setDepth(0.45);
     this.formationDrawn = "";
+    this.formationShowSeconds = 0;
+    this.formationDroneCount = 0;
     this.missileCooldown = 0;
     this.cannonLevel = 1;
     this.missileLevel = 0;
@@ -1017,7 +1029,7 @@ class FlightScene extends Phaser.Scene {
     this.updateBastions(seconds);
     this.drawExpansionAirframes();
     this.updateMissileLock(seconds);
-    this.drawFormationHud();
+    this.drawFormationHud(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.raiderCooldown -= seconds;
@@ -1231,15 +1243,22 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
-  /** The strip of formation pictograms at the foot of the playfield; shown once a drone is flying. */
-  private drawFormationHud() {
-    const shown = this.drones.some((drone) => drone.visible);
-    const state = shown ? String(this.formation) : "hidden";
+  /** The strip of formation pictograms at the foot of the playfield; up briefly after a change, then hidden. */
+  private drawFormationHud(seconds: number) {
+    const flying = this.drones.filter((drone) => drone.visible).length;
+    if (flying !== this.formationDroneCount) {
+      this.formationDroneCount = flying;
+      this.formationShowSeconds = formationHud.showSeconds;
+    }
+    const ink = this.formationInk;
+    const alpha = flying ? formationHudAlpha(this.formationShowSeconds, matchMedia(reducedMotionQuery).matches) : 0;
+    this.formationShowSeconds = Math.max(0, this.formationShowSeconds - seconds);
+    ink.setAlpha(alpha);
+    const state = alpha > 0 ? String(this.formation) : "hidden";
     if (state === this.formationDrawn) return;
     this.formationDrawn = state;
-    const ink = this.formationInk;
     ink.clear();
-    if (!shown) return;
+    if (!alpha) return;
     const half = formationHud.box / 2;
     formationHudCentres().forEach((centre, index) => {
       const icon = formationIcons[formations[index]],
@@ -1261,6 +1280,7 @@ class FlightScene extends Phaser.Scene {
 
   private cycleFormation() {
     this.formation = (this.formation + 1) % formations.length;
+    this.formationShowSeconds = formationHud.showSeconds;
     document.getElementById("formation-name")!.textContent = formations[this.formation];
     this.combatAudio.voice(formationVoice[formations[this.formation]]);
   }
@@ -1745,8 +1765,9 @@ class FlightScene extends Phaser.Scene {
         y = target.y + 44;
         angle = Math.atan2(target.x - drone.x, drone.y - target.y);
       } else if (mode === "Defensive") {
-        x = this.ship.x + lane * 20;
-        y = this.ship.y - 17;
+        const slot = deltaSlots(count)[i];
+        x = this.ship.x + slot.x;
+        y = this.ship.y + slot.y;
       } else if (mode === "Trailing") {
         const p = this.shipHistory[Math.min(this.shipHistory.length - 1, (i + 1) * 8)];
         x = p?.x ?? this.ship.x;

@@ -345,7 +345,8 @@ function stepMissiles(dt: number) {
 
   // With fire on lock, the preview leaves Y alone and volleys fire only while locked; otherwise Y is held.
   sim.cooldown = Math.max(0, sim.cooldown - dt);
-  if (sim.cooldown <= 0 && (!rules.fireOnLock || sim.locked)) {
+  // With the radar off the preview holds the missile button, so the unlocked fan can be tuned.
+  if (sim.cooldown <= 0 && (noLock || !rules.fireOnLock || sim.locked)) {
     sim.cooldown = rules.cooldownSeconds;
     for (const { offset, heading } of missileVolley(level, rules))
       sim.missiles.push({

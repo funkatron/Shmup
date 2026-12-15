@@ -29,6 +29,24 @@ const corners: Point[] = [
   { x: 5, y: 5 },
 ];
 
+export const deltaRules = {
+  /** Sideways distance between neighbouring drones. */
+  gap: 14,
+  /** How far each rank sits ahead of the one outside it. */
+  step: 10,
+  /** Distance from the fighter to the rearmost rank. */
+  rear: 17,
+};
+
+/** The Defensive delta: a wedge ahead of the fighter with its point forward, as offsets from the fighter. */
+export function deltaSlots(count: number, rules = deltaRules): Point[] {
+  const edge = (count - 1) / 2;
+  return Array.from({ length: Math.max(0, count) }, (_, i) => {
+    const lane = i - edge;
+    return { x: lane * rules.gap, y: -(rules.rear + (edge - Math.abs(lane)) * rules.step) };
+  });
+}
+
 /** Each formation as the game flies it: where the drones sit around the fighter and how they aim. */
 export const formationIcons: Record<FormationName, FormationIcon> = {
   // A row ahead of the nose, firing forward.
@@ -47,8 +65,12 @@ export const formationIcons: Record<FormationName, FormationIcon> = {
       ],
     ],
   },
-  // A tight row at the nose that shoots down incoming fire.
-  Defensive: { ship: { x: 0, y: 5 }, pips: row(0, 4), marks: [ring(9, -1, 1, 6).map((p) => ({ x: p.x, y: p.y + 5 }))] },
+  // A delta ahead of the nose that shoots down incoming fire.
+  Defensive: {
+    ship: { x: 0, y: 6 },
+    pips: deltaSlots(4, { gap: 4, step: 4, rear: 5 }).map((slot) => ({ x: slot.x, y: slot.y + 6 })),
+    marks: [ring(12, -0.9, 0.9, 6).map((p) => ({ x: p.x, y: p.y + 4 }))],
+  },
   // Drones circle the fighter.
   Roll: {
     ship: { x: 0, y: 0 },
@@ -75,6 +97,10 @@ export const formationHud = {
   gap: 6,
   /** Distance from the foot of the playfield to the centre of the strip. */
   footOffset: 14,
+  /** How long the strip stays up after the formation or the drones change. */
+  showSeconds: 2,
+  /** The fade at the end of that time; skipped with reduced motion. */
+  fadeSeconds: 0.3,
 };
 
 /** The centre of each formation's pictogram, left to right in cycle order. */
@@ -85,4 +111,10 @@ export function formationHudCentres(count: number = formationNames.length): Poin
     x: left + i * pitch,
     y: playfieldHeight - formationHud.footOffset,
   }));
+}
+
+/** How strongly the strip shows with `remaining` seconds left on its timer. */
+export function formationHudAlpha(remaining: number, reducedMotion: boolean, rules = formationHud): number {
+  if (!(remaining > 0)) return 0;
+  return reducedMotion ? 1 : Math.min(1, remaining / rules.fadeSeconds);
 }
