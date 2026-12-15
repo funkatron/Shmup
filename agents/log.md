@@ -929,3 +929,18 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 - [x] Headless Chromium, 834 × 1112, before the Copilot change: a patrol Warden enters with 100 HP and a full bar; no page errors.
 - [ ] iPad: are the six patrol fights the right length at 100 HP, with the starting loadout and with a full one?
 
+## 2026-12-15 · Weapons tool: missiles
+
+- **Asked for:** "I like a tool to tweak our weapons, in particular right now I want to tweak how the missiles work." Edward chose missiles now with the other weapons next, and a preview with targets he can pick.
+- **Tool:** [Surrender weapons](https://claude.ai/artifact/8zn78bcZkWFaqsnp3PYhbM), source in `tools/weapons/`, built by `npm run tools`. The fighter fires volleys on a loop at a hovering, sweeping or Warden-sized target, or at nothing. 19 sliders cover the volley, flight, homing, damage and exhaust. **Copy changes** gives text to paste in chat. Saved in the browser under `surrender.weapons.v1`.
+- **Game change, no change in behavior intended:** the fighter missile's numbers and rules moved from literals in `src/main.ts` to `src/missile-flight.ts` (`missileRules`, `missileVolley`, `missileSpeed`, `missileBearing`, `missileTurn`, `missileExhaustPower`). The game and the tool run the same functions, so a pasted change is an edit to `missileRules`. 12 tests pin the current values.
+- **Implementation choices (mine):**
+  - The cannon and drone lasers appear as disabled buttons, not as a list page, because only one weapon is editable.
+  - The preview locks a target the way the game does: only once the crosshair has touched it. The targets are stand-in shapes, not enemy art.
+  - A volley of one missile now flies straight ahead. The old formula divided by zero there; the game never launches one today.
+- **Seen in the preview at the game's values:** at level 2, the two outer missiles of a volley circle a hovering target 160 px ahead without hitting it, because a 180°/s turn at 400 px/s is a 127 px turning radius. Not checked against the game on a device.
+- [x] Lint, format check, type check, `npm test` (222 tests), build, `npm run tools`.
+- [x] Headless Chromium on the built page, 834 × 1112 and 390 × 844: all four targets, level buttons, two sliders changed, copy, reload and reset; no overflow, no page errors.
+- [x] Headless Chromium on the game with a full loadout: level 4 launches 6 missiles a volley, missiles hit enemies, no page errors. Homing in the game was not observed in this run.
+- [ ] iPad: do missiles launch, home, hit and burn out as before? Does the tool work by touch, and does **Copy changes** reach the clipboard?
+

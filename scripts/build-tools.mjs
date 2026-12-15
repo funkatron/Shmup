@@ -1,7 +1,7 @@
-// Builds the two design tools as single-file pages in tools/dist, ready to publish in chat:
+// Builds the design tools as single-file pages in tools/dist, ready to publish in chat:
 //   npm run tools
-// Level timing reads the route's events from the game's own modules, and enemy behavior bundles
-// the game's art, so run this again after the game changes.
+// Level timing reads the route's events from the game's own modules, enemy behavior bundles the
+// game's art, and weapons bundles the game's missile rules, so run this again after the game changes.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
@@ -110,17 +110,22 @@ const timing = readFileSync("tools/level-timing/page.html", "utf8");
 const level = inline(JSON.stringify(await levelEvents()));
 write("level-timing", timing.replace("/*DATA*/", () => level).replace("/*BUILD*/", commit));
 
-const bundle = await build({
-  entryPoints: ["tools/enemy-behavior/tool.ts"],
-  bundle: true,
-  format: "iife",
-  minify: true,
-  write: false,
-  define: { BUILD: JSON.stringify(commit) },
-  logLevel: "warning",
-});
-const behavior = readFileSync("tools/enemy-behavior/page.html", "utf8");
-write(
-  "enemy-behavior",
-  behavior.replace("/*JS*/", () => inline(bundle.outputFiles[0].text)),
-);
+/** Bundles a tool's script and inlines it into its page. */
+async function scriptedTool(tool) {
+  const bundle = await build({
+    entryPoints: [`tools/${tool}/tool.ts`],
+    bundle: true,
+    format: "iife",
+    minify: true,
+    write: false,
+    define: { BUILD: JSON.stringify(commit) },
+    logLevel: "warning",
+  });
+  const page = readFileSync(`tools/${tool}/page.html`, "utf8");
+  write(
+    tool,
+    page.replace("/*JS*/", () => inline(bundle.outputFiles[0].text)),
+  );
+}
+await scriptedTool("enemy-behavior");
+await scriptedTool("weapons");
