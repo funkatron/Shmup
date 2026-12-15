@@ -1044,7 +1044,7 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - no errors.
 - [ ] iPad: the cannon and drone tabs by touch.
 
-## 2026-12-15 · Cannon values from the weapons tool · PR (this branch)
+## 2026-12-15 · Cannon and drone laser values from the weapons tool · PR #46
 
 - **Asked for:** Edward's paste from the weapons tool, build 9a18a99. Applied to `cannonRules` in `src/cannon-fire.ts`:
 
@@ -1056,10 +1056,18 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   | Wing pod distance from the fighter | 15 px | 21 px |
   | Bolt streak length | 36 px | 59 px |
 
-- **Unchanged:** damage (1) and the 5° fan.
+- **Drone lasers,** from Edward's second paste of the same build. Applied to `droneRules` in `src/drone-fire.ts`:
+
+  | Value | Was | Now |
+  | --- | --- | --- |
+  | Beam speed | 960 px/s | 1800 px/s |
+  | Beam length | 336 px | 240 px |
+
+- **Unchanged:** cannon damage (1) and the 5° fan; drone volley time (1 s) and beam damage (1).
+- **Drone effect (my reading, not a playtest):** a beam now reaches the top of the screen from the fighter's usual height in about 0.23 s instead of 0.44 s. It is shorter on screen, so it vanishes sooner after it passes.
 - **Pods:** the wing pod sprites move out with the barrels, so the bolts still leave from the pods.
 - **Effect to check (my arithmetic, not a playtest):** best-case cannon damage per second falls by a third, from 6 / 12 / 18 / 24 to 4 / 8 / 12 / 16 by level. Towers (50 HP) take about 3 s at level 4, up from about 2 s.
 - **Docs:** the README's B row said "six" volleys and now says four. That row also says the third chip "increases the firing rate", but the code has never changed the rate by level. Edward chose to fix the README, which now says the rate is the same at every level.
 - [x] Lint, format check, type check, `npm test`, build and `npm run tools`, each by exit code.
-- [x] Headless game with a full loadout, cannon held for about 6 s: 100 bolts from 4 barrels (about 4 shots a second), pods at ±21 px, no errors.
-- [ ] iPad: the cannon's feel at 4 shots a second, and whether the wider pods read well.
+- [x] Headless game with a full loadout, cannon held for about 6 s: 100 bolts from 4 barrels (about 4 shots a second), pods at ±21 px, drones still firing once a second, no errors.
+- [ ] iPad: the cannon's feel at 4 shots a second, whether the wider pods read well, and how the faster, shorter drone beams look.

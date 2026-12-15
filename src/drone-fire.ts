@@ -1,12 +1,13 @@
 // Drone lasers: every drone fires together while the cannon is held, each along its own heading.
 
+// Beam speed and length from Edward's weapons tool paste, build 9a18a99 (agents/log.md).
 export const droneRules = {
   /** Seconds between drone volleys (approved rate: one shot per second per drone). */
   volleySeconds: 1,
   /** A beam's length, as a share of the playfield's height. */
-  lengthShare: 0.7,
+  lengthShare: 0.5,
   /** How fast a beam's head travels, in playfield heights per second. */
-  speedShare: 2,
+  speedShare: 3.75,
   /** Damage a beam deals each enemy it passes through. */
   damage: 1,
 };
