@@ -159,7 +159,7 @@ const weapons: Weapon[] = [
     name: "Missiles",
     intro:
       "Missiles on the Y button. A volley leaves in a fan. With a lock, every missile turns toward a target the radar has locked; without one, they fan out, then straighten and fly ahead.",
-    hint: "Drag the fighter. Missiles home only on a target the radar pulse has reached, as in the game. With Fire by itself on, the preview fires only while locked; turn it off to hold Y and see the unlocked mode with the radar off.",
+    hint: "Drag the fighter. Missiles home only on a target the radar pulse has reached, as in the game. With the radar on and Fire by itself on, the preview fires only while locked. Turn the radar off and the preview holds Y, so you see the unlocked mode whatever that switch says.",
     params: missileParams,
   },
   {
