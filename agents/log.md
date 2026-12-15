@@ -959,6 +959,7 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - Brackets and the dashed line use each target's existing lock colour, which its missiles are also tinted with, not the board's single orange. With several locks this shows which missile is going where.
   - The voice says "Lock" for the first lock only while none is held; the lock chime is unchanged.
   - With reduced motion the cone and the line are still drawn, because the line is how locking works; the afterglow and the travelling arc are not.
+- **CI and Copilot (PR #43):** the first push failed lint in CI: the test file still imported `radarContains`, which I had removed. My local lint check had only read the last line of output, which was blank, so I reported a pass that was not one. The import is gone and lint is now checked by its exit code.
 - [x] Lint, format check, type check, `npm test` (235 tests), build, `npm run tools`.
 - [x] Headless Chromium, 834 × 1112: no radar and no locks before a missile chip; with a full loadout the radar held up to three locks at once and one volley went to two targets; missiles hit; no page errors. One screenshot checked by eye.
 - [x] Headless Chromium on the weapons page: targets lock by radar; no page errors.
