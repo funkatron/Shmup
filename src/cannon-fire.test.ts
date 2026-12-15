@@ -12,6 +12,10 @@ describe("cannon", () => {
     expect(cannonRules.damage).toBe(1);
   });
 
+  it("draws each bolt as a 59 px streak", () => {
+    expect(cannonRules.boltLength).toBe(59);
+  });
+
   it("adds a barrel at each level: nose, right pod, left pod, then twin nose barrels", () => {
     expect([1, 2, 3, 4].map((level) => volley(level).length)).toEqual([1, 2, 3, 4]);
     expect(volley(1)[0]).toEqual({ x: 180, y: 385, angle: 0 });
