@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { droneBox, droneTraces, fighterBox, fighterTraces } from "./fighter-shape";
 import { hullBox, hullDesign, paintHull, textureFrame, wardenStages, type HullKind } from "./hull-art";
 
 type Trace = number[];
@@ -96,13 +97,7 @@ function prepareHulls(scene: Phaser.Scene) {
 
 export function prepareTraces(scene: Phaser.Scene) {
   prepareHulls(scene);
-  traceTexture(scene, "fighter", 32, 32, "#62fff4", 1, [
-    [16, 5, 20, 15, 26, 23, 20, 21, 17, 18, 15, 18, 12, 21, 6, 23, 12, 15, 16, 5],
-    [12, 15, 11, 20],
-    [20, 15, 21, 20],
-    [16, 10, 18, 16, 14, 16, 16, 10],
-    [13, 21, 16, 26, 19, 21],
-  ]);
+  traceTexture(scene, "fighter", fighterBox.w, fighterBox.h, "#62fff4", 1, fighterTraces);
   traceTexture(scene, "enemy-missile", 12, 24, "#ff648a", 1, [
     // Nose cone and body, a band behind the nose, and two swept tail fins. The exhaust is drawn live.
     [6, 2, 8, 7, 8, 18, 4, 18, 4, 7, 6, 2],
@@ -122,7 +117,7 @@ export function prepareTraces(scene: Phaser.Scene) {
     [3, 10, 8, 4, 13, 10, 8, 16, 3, 10],
     [10, 10, 14, 5, 18, 10, 14, 15, 10, 10],
   ]);
-  traceTexture(scene, "double", 18, 18, "#c499ff", 0.85, [[9, 2, 15, 14, 9, 11, 3, 14, 9, 2]]);
+  traceTexture(scene, "double", droneBox.w, droneBox.h, "#c499ff", 0.85, droneTraces);
   traceTexture(scene, "wing-pod", 10, 16, "#62fff4", 0.9, [[5, 2, 8, 7, 7, 13, 3, 13, 2, 7, 5, 2]]);
   traceTexture(scene, "missile", 10, 16, "#ffffff", 1, [[5, 2, 7, 11, 5, 9, 3, 11, 5, 2]]);
   traceTexture(scene, "bolt", 12, 20, "#fff458", 1, [[6, 5, 6, 15]]);

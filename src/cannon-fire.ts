@@ -1,5 +1,6 @@
 // The fighter's cannon: shared by the game and the weapons tool (tools/weapons).
-// Values from Edward's weapons tool paste, build 9a18a99 (agents/log.md).
+// Values from Edward's weapons tool paste, build 9a18a99 (agents/log.md). The nose and pod offsets moved out
+// with the larger fighter on 2026-12-15 and are not his numbers.
 import { playfieldWidth } from "./resolution";
 import { maxWeaponLevel } from "./rules";
 
@@ -15,9 +16,9 @@ export const cannonRules = {
   /** Gap between the twin nose barrels at the top cannon level. */
   twinGap: 14,
   /** The nose barrels sit this far above the fighter's centre. */
-  noseOffset: 15,
+  noseOffset: 28,
   /** Wing pods sit this far to either side of the fighter's centre. */
-  podSpread: 21,
+  podSpread: 32,
   /** Wing pods sit this far below the fighter's centre. */
   podDrop: 3,
   /** Pod barrels sit this far above the pod's centre. */

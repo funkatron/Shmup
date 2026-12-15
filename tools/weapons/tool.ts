@@ -2,6 +2,7 @@
 // (src/missile-flight.ts, src/cannon-fire.ts, src/drone-fire.ts), run here with an edited copy of their numbers.
 import { cannonPods, cannonRules, cannonVolley, type CannonRules } from "../../src/cannon-fire";
 import { droneRules, droneVolley, type DroneRules } from "../../src/drone-fire";
+import { droneBox, droneTraces, fighterBox, fighterTraces } from "../../src/fighter-shape";
 import {
   missileBearing,
   missileExhaustPower,
@@ -71,7 +72,7 @@ const missileParams: Param[] = [
     5,
     "°",
   ),
-  R("spacing", "Gap between missiles on the fighter", "Volley", g.railSpacing, 0, 20, 1, "px"),
+  R("spacing", "Gap between missile rails under the wing", "Volley", g.railSpacing, 0, 20, 1, "px"),
   R("ignition", "Ignition time before leaving the fighter", "Flight", g.ignitionSeconds, 0, 1, 0.02, "s"),
   R("speed", "Full speed", "Flight", g.speed, 100, 1000, 10, "px/s"),
   R("launchShare", "Speed on leaving the fighter", "Flight", g.launchSpeedShare * 100, 0, 100, 5, "%"),
@@ -248,7 +249,7 @@ type Missile = {
   y: number;
   rotation: number;
   age: number;
-  offset: number;
+  rail: { x: number; y: number };
   heading: number;
   homing: boolean;
   launched: boolean;
@@ -261,10 +262,10 @@ const respawnSeconds = 1;
 let noLock = saved.noLock === true;
 // Drones in the preview fly a fixed row behind the fighter: offsets from its centre, in fly order.
 const droneSlots = [
-  [-20, 22],
-  [20, 22],
-  [-40, 34],
-  [40, 34],
+  [-20, 36],
+  [20, 36],
+  [-40, 46],
+  [40, 46],
 ];
 const sim = {
   ship: { x: 180, y: 420 },
@@ -278,6 +279,8 @@ const sim = {
   target: { x: 180, y: restY, hp: 0, alive: false, since: 0, away: 0, flash: 0, hits: 0 },
   locked: false,
   lastKill: null as { seconds: number; hits: number } | null,
+  // The wing a lone missile leaves from; it alternates each volley.
+  side: -1 as 1 | -1,
 };
 const dronePlaces = () =>
   droneSlots.slice(0, level).map(([dx, dy]) => ({ x: clamp(sim.ship.x + dx, 4, W - 4), y: sim.ship.y + dy }));
@@ -348,13 +351,14 @@ function stepMissiles(dt: number) {
   // With the radar off the preview holds the missile button, so the unlocked fan can be tuned.
   if (sim.cooldown <= 0 && (noLock || !rules.fireOnLock || sim.locked)) {
     sim.cooldown = rules.cooldownSeconds;
-    for (const { offset, heading } of missileVolley(level, rules))
+    sim.side = sim.side === 1 ? -1 : 1;
+    for (const { rail, heading } of missileVolley(level, rules, sim.side))
       sim.missiles.push({
-        x: sim.ship.x + offset,
-        y: sim.ship.y - 6,
+        x: sim.ship.x + rail.x,
+        y: sim.ship.y + rail.y,
         rotation: 0,
         age: 0,
-        offset,
+        rail,
         heading,
         homing: sim.locked,
         launched: false,
@@ -364,15 +368,15 @@ function stepMissiles(dt: number) {
   sim.missiles = sim.missiles.filter((m) => {
     m.age += dt;
     if (m.age < rules.ignitionSeconds) {
-      m.x = sim.ship.x + m.offset;
-      m.y = sim.ship.y - 6;
+      m.x = sim.ship.x + m.rail.x;
+      m.y = sim.ship.y + m.rail.y;
       return true;
     }
     const flight = m.age - rules.ignitionSeconds;
     if (!m.launched) {
       m.launched = true;
-      m.x = sim.ship.x + m.offset;
-      m.y = sim.ship.y - 6;
+      m.x = sim.ship.x + m.rail.x;
+      m.y = sim.ship.y + m.rail.y;
       m.rotation = m.heading;
     }
     if (!t.alive) m.homing = false;
@@ -480,14 +484,7 @@ const segment = (x1: number, y1: number, x2: number, y2: number, width: number, 
   c.stroke();
   c.globalAlpha = 1;
 };
-// The fighter and missile outlines, as traced in src/beam.ts (32 × 32 and 10 × 16 boxes).
-const fighterTraces = [
-  [16, 5, 20, 15, 26, 23, 20, 21, 17, 18, 15, 18, 12, 21, 6, 23, 12, 15, 16, 5],
-  [12, 15, 11, 20],
-  [20, 15, 21, 20],
-  [16, 10, 18, 16, 14, 16, 16, 10],
-  [13, 21, 16, 26, 19, 21],
-];
+// The missile outline, as traced in src/beam.ts (a 10 × 16 box). The fighter and drone come from src/fighter-shape.ts.
 const missileTrace = [5, 2, 7, 11, 5, 9, 3, 11, 5, 2];
 const plumeLayers: [number, string, number, number][] = [
   [7, "#ff521b", 0.3, 1],
@@ -605,9 +602,9 @@ function drawPod(x: number, y: number) {
   line([x, y - 6, x + 3, y + 4, x - 3, y + 4, x, y - 6]);
 }
 function drawDrone(x: number, y: number) {
-  c.strokeStyle = "#5bdcff";
-  c.lineWidth = 1.4;
-  line([x, y - 7, x + 6, y + 5, x, y + 2, x - 6, y + 5, x, y - 7]);
+  c.strokeStyle = "#c499ff";
+  c.lineWidth = 1.2;
+  for (const trace of droneTraces) line(trace, x - droneBox.w / 2, y - droneBox.h / 2);
 }
 function frame() {
   c.setTransform(scale, 0, 0, scale, 0, 0);
@@ -626,7 +623,7 @@ function frame() {
   }
   c.strokeStyle = "#62fff4";
   c.lineWidth = 1.4;
-  for (const trace of fighterTraces) line(trace, sim.ship.x - 16, sim.ship.y - 16);
+  for (const trace of fighterTraces) line(trace, sim.ship.x - fighterBox.w / 2, sim.ship.y - fighterBox.h / 2);
   if (weapon.id === "missiles" && !noLock) drawRadar();
 }
 

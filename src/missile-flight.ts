@@ -8,7 +8,7 @@ export type MissileRules = {
   volleyCounts: [number, number, number, number];
   /** Angle between the outermost missiles of the largest volley; smaller volleys fire its inner layers. */
   spreadDegrees: number;
-  /** Pixels between neighbouring missiles on the fighter's rail. */
+  /** Pixels between neighbouring missile rails under each wing. */
   railSpacing: number;
   /** Seconds a missile rides the fighter with its motor lit before it leaves. */
   ignitionSeconds: number;
@@ -44,7 +44,7 @@ export const missileRules: MissileRules = {
   cooldownSeconds: 1.5,
   volleyCounts: [1, 2, 4, 6],
   spreadDegrees: 140,
-  railSpacing: 2,
+  railSpacing: 5,
   ignitionSeconds: 0.3,
   speed: 700,
   launchSpeedShare: 0.25,
@@ -66,8 +66,22 @@ export const missileRules: MissileRules = {
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
-/** Where each missile of a volley sits on the rail and which way it leaves; heading 0 is straight up. */
-export function missileVolley(level: number, rules: MissileRules = missileRules) {
+/** The wing rails: where the innermost one sits, and how far the wing's sweep drops each rail further out. */
+export const wingRails = {
+  /** The innermost rail's distance to either side of the fighter's centre. */
+  inner: 13,
+  /** The innermost rail's distance below the fighter's centre. */
+  drop: 1,
+  /** Pixels a rail sits further back for each pixel further out, following the leading edge. */
+  sweep: 0.9,
+};
+
+/**
+ * Where each missile of a volley sits under the wings and which way it leaves; heading 0 is straight up.
+ * Missiles fill the rails from the inside out, so the middle of the fan leaves from nearest the body.
+ * A lone or middle missile has no side of its own and takes `side` (1 right, -1 left).
+ */
+export function missileVolley(level: number, rules: MissileRules = missileRules, side: 1 | -1 = 1) {
   const counts = rules.volleyCounts;
   const count = counts[Math.min(counts.length, Math.max(1, Math.round(level))) - 1];
   // Neighbouring missiles are always this far apart, so each level adds an outer layer to the fan
@@ -76,7 +90,11 @@ export function missileVolley(level: number, rules: MissileRules = missileRules)
   const step = largest > 1 ? toRadians(rules.spreadDegrees) / (largest - 1) : 0;
   return Array.from({ length: count }, (_, i) => {
     const slot = i - (count - 1) / 2;
-    return { offset: slot * rules.railSpacing, heading: slot * step };
+    const rail = Math.floor(Math.abs(slot)) * rules.railSpacing;
+    return {
+      rail: { x: (Math.sign(slot) || side) * (wingRails.inner + rail), y: wingRails.drop + rail * wingRails.sweep },
+      heading: slot * step,
+    };
   });
 }
 

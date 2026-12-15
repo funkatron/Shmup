@@ -18,10 +18,10 @@ describe("cannon", () => {
 
   it("adds a barrel at each level: nose, right pod, left pod, then twin nose barrels", () => {
     expect([1, 2, 3, 4].map((level) => volley(level).length)).toEqual([1, 2, 3, 4]);
-    expect(volley(1)[0]).toEqual({ x: 180, y: 385, angle: 0 });
-    expect(volley(2).map((bolt) => bolt.x)).toEqual([180, 201]);
-    expect(volley(3).map((bolt) => bolt.x)).toEqual([159, 180, 201]);
-    expect(volley(4).map((bolt) => bolt.x)).toEqual([159, 173, 187, 201]);
+    expect(volley(1)[0]).toEqual({ x: 180, y: 372, angle: 0 });
+    expect(volley(2).map((bolt) => bolt.x)).toEqual([180, 212]);
+    expect(volley(3).map((bolt) => bolt.x)).toEqual([148, 180, 212]);
+    expect(volley(4).map((bolt) => bolt.x)).toEqual([148, 173, 187, 212]);
   });
 
   it("fans the bolts 5 degrees from left to right", () => {

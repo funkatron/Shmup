@@ -14,7 +14,7 @@ export const radarRules = {
   /** Share of the pulse time the arc spends travelling out; it rests at the cone's edge for the rest. */
   pulseShare: 0.8,
   /** The cone starts at the fighter's nose, this far above its centre. */
-  noseOffset: 12,
+  noseOffset: 28,
 };
 export type RadarRules = typeof radarRules;
 

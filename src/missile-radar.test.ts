@@ -22,7 +22,7 @@ describe("missile radar cone", () => {
   });
 
   it("starts at the fighter's nose", () => {
-    expect(radarNose({ x: 180, y: 412 })).toEqual(nose);
+    expect(radarNose({ x: 180, y: 428 })).toEqual(nose);
   });
 
   it("reaches a target straight ahead within range", () => {
@@ -124,7 +124,7 @@ describe("radar by missile level", () => {
   });
 
   it("keeps the nose offset whatever the level", () => {
-    expect(radarNose({ x: 180, y: 412 }, radarForLevel(4))).toEqual(nose);
+    expect(radarNose({ x: 180, y: 428 }, radarForLevel(4))).toEqual(nose);
   });
 
   it("locks a target at level 4 that level 1 cannot reach", () => {

@@ -22,8 +22,20 @@ describe("missile volley", () => {
     const volley = missileVolley(4);
     expect(volley[0].heading).toBeCloseTo(-degrees(70), 6);
     expect(volley[5].heading).toBeCloseTo(degrees(70), 6);
-    expect(volley[0].offset).toBeCloseTo(-5, 6);
-    expect(volley[0].offset + volley[5].offset).toBeCloseTo(0, 6);
+  });
+
+  it("launches from rails under the wings, never from the nose", () => {
+    const volley = missileVolley(4);
+    expect(volley.map((m) => m.rail.x)).toEqual([-23, -18, -13, 13, 18, 23]);
+    expect(volley.every((m) => m.rail.y > 0)).toBe(true);
+    // The rails follow the swept wing: further out is further back.
+    expect(volley[5].rail.y).toBeGreaterThan(volley[3].rail.y);
+    expect(volley[0].rail.y).toBeCloseTo(volley[5].rail.y, 6);
+  });
+
+  it("fills the rails from the inside out, so smaller volleys leave from nearest the body", () => {
+    expect(missileVolley(2).map((m) => m.rail.x)).toEqual([-13, 13]);
+    expect(missileVolley(3).map((m) => m.rail.x)).toEqual([-18, -13, 13, 18]);
   });
 
   it("adds an outer layer at each level: ±14°, then ±42°, then ±70°", () => {
@@ -37,8 +49,9 @@ describe("missile volley", () => {
     expect(missileRules.fireOnLock).toBe(true);
   });
 
-  it("sends a lone missile straight ahead from the centre of the rail", () => {
-    expect(missileVolley(1)).toEqual([{ offset: 0, heading: 0 }]);
+  it("sends a lone missile straight ahead from the inner rail of the wing it is given", () => {
+    expect(missileVolley(1)).toEqual([{ rail: { x: 13, y: 1 }, heading: 0 }]);
+    expect(missileVolley(1, undefined, -1)[0].rail.x).toBe(-13);
   });
 
   it("treats a level past the last as the last", () => {

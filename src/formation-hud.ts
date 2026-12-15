@@ -31,11 +31,11 @@ const corners: Point[] = [
 
 export const deltaRules = {
   /** Sideways distance between neighbouring drones. */
-  gap: 14,
+  gap: 18,
   /** How far each rank sits ahead of the one outside it. */
   step: 10,
   /** Distance from the fighter to the rearmost rank. */
-  rear: 17,
+  rear: 36,
 };
 
 /** The Defensive delta: a wedge ahead of the fighter with its point forward, as offsets from the fighter. */

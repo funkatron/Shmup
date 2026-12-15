@@ -1159,3 +1159,19 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Not checked.** Nothing on the iPad. Pylon redesign is tracked as a GitHub issue, linked from the PR.
 
 **Strip during the valley fly-in (Copilot review, PR #46).** The fly-in returns before the normal update, so a strip that was showing when it began stayed on screen for the whole cutscene. `beginValleyFlyIn` now takes it down when it hides the drones. Checked by the compiler and existing tests only; not exercised in a headless run.
+
+## 2026-12-15 · Larger lambda wing fighter, X-47B drones, wing rail launches · PR #46
+
+**Request and picks.** Edward: "experiment with making the fighter larger and possibly do a redesign"; "have the missiles shoot from its wings or underbelly and not seem to come out of the nose"; "make the drones look like the X-47[B]. And the fighter would look more like a modern 6th or imagine 7th generation fighter." From the [art board](https://claude.ai/artifact/8uumUuWmSZFpdb1k4uHt9R) he picked A3 B3 C1 D3 D5: twice the size, lambda wing, wing rails, simplified X-47B drones at one and a half times. Reference: the [X-47B](https://en.wikipedia.org/wiki/Northrop_Grumman_X-47B) planform.
+
+**Built.** `src/fighter-shape.ts` holds both outlines for the game and the weapons tool. `missileVolley` now returns a rail position under a wing for each missile instead of an offset along the nose.
+
+**Implementation choices (mine, not Edward's numbers).**
+- Hit area (8 px radius) and the movement clamp are unchanged, so the bigger ship is no easier to hit; its wingtips can hang 16 px off the side of the playfield at the edges.
+- Cannon nose offset 15 → 28 and radar nose offset 12 → 28, to the new nose tip. Wing pod distance 21 → 32, just outside the 26 px wingtips; Edward tuned 21 for the old ship, so this needs his eye.
+- Rails at 13, 18 and 23 px; the tool's gap slider now sets the 5 px between rails.
+- Drone hold distances raised to clear the ship: Ahead 30 → 44, Roll 32 → 46, Spread 27 → 44, delta gap 14 → 18 and rear rank 17 → 36. Trailing is unchanged and its first drone may overlap the tail.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 275 tests, including new outline and rail tests. Headless Chromium at 834 × 1112: the level 4 volley sat on the rails at (±13, 1), (±18, 6), (±23, 10), pods at ±32, console clean; screenshots of Ahead, Defensive, Roll and Spread looked right.
+
+**Not checked.** Nothing on the iPad. Open questions: whether twice is too big in a 360 px lane, pod distance, drone readability at 15 px, and whether the wingtips leaving the screen at the edges bothers him.

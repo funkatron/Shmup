@@ -193,6 +193,9 @@ const lessons = [
   "Tap X · cycle drone formations",
 ];
 const formations = formationNames;
+// How far drones hold from the fighter's centre, so they clear its nose and wings (it doubled in size on
+// 2026-12-15; the old distances were 30, 32 and 27).
+const droneOrbit = { ahead: 44, roll: 46, spread: 44 };
 // The formation strip: the fighter, drones and drone beams in their game colours. The current one is lit and underlined.
 const formationShipColor = 0x62fff4;
 const formationDroneColor = 0xe1bfff;
@@ -247,7 +250,7 @@ class FlightScene extends Phaser.Scene {
       age: number;
       target?: Phaser.GameObjects.Image;
       trail: Phaser.GameObjects.Graphics;
-      offset: number;
+      rail: { x: number; y: number };
       heading: number;
       exhaust: Phaser.GameObjects.Graphics;
       points: { x: number; y: number; time: number }[];
@@ -259,6 +262,7 @@ class FlightScene extends Phaser.Scene {
   private formationDrawn = "";
   // The strip shows for a moment after the formation or the number of drones changes, then hides.
   private formationShowSeconds = 0;
+  private missileSide: 1 | -1 = -1;
   private formationDroneCount = 0;
   private lockColors = new Map<Phaser.GameObjects.Image, number>();
   private nextHue = 0.44;
@@ -942,13 +946,13 @@ class FlightScene extends Phaser.Scene {
       if (missile) {
         missile.age += seconds;
         if (missile.age < missileRules.ignitionSeconds) {
-          shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(0);
+          shot.setPosition(this.ship.x + missile.rail.x, this.ship.y + missile.rail.y).setRotation(0);
           this.drawMissileExhaust(shot, missile.exhaust, missileExhaustPower(missile.age));
           continue;
         }
         const flightAge = missile.age - missileRules.ignitionSeconds;
         if (flightAge <= seconds) {
-          shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(missile.heading);
+          shot.setPosition(this.ship.x + missile.rail.x, this.ship.y + missile.rail.y).setRotation(missile.heading);
         }
         if (missile.target && !this.isLockable(missile.target)) missile.target = undefined;
         if (missile.target) {
@@ -1759,7 +1763,7 @@ class FlightScene extends Phaser.Scene {
       const drone = this.drones[i];
       const lane = i - (count - 1) / 2;
       let x = this.ship.x + lane * 18,
-        y = this.ship.y - 30,
+        y = this.ship.y - droneOrbit.ahead,
         angle = 0;
       const target = this.droneLocks.get(drone);
       if (mode === "Free" && target) {
@@ -1776,12 +1780,12 @@ class FlightScene extends Phaser.Scene {
         y = p?.y ?? this.ship.y + (i + 1) * 12;
       } else if (mode === "Roll") {
         angle = this.orbit + (i * 2 * Math.PI) / count;
-        x = this.ship.x + Math.sin(angle) * 32;
-        y = this.ship.y - Math.cos(angle) * 32;
+        x = this.ship.x + Math.sin(angle) * droneOrbit.roll;
+        y = this.ship.y - Math.cos(angle) * droneOrbit.roll;
       } else if (mode === "Spread") {
         angle = ([-1, 1, -3, 3][i] * Math.PI) / 4;
-        x = this.ship.x + 27 * Math.sin(angle);
-        y = this.ship.y - 27 * Math.cos(angle);
+        x = this.ship.x + droneOrbit.spread * Math.sin(angle);
+        y = this.ship.y - droneOrbit.spread * Math.cos(angle);
       }
       const dx = Phaser.Math.Clamp(x, 5, 355) - drone.x,
         dy = Phaser.Math.Clamp(y, 5, 475) - drone.y;
@@ -2316,20 +2320,22 @@ class FlightScene extends Phaser.Scene {
   }
 
   private launchMissiles(level: number) {
-    const volley = missileVolley(level);
+    // A lone missile alternates wings from one volley to the next.
+    this.missileSide = this.missileSide === 1 ? -1 : 1;
+    const volley = missileVolley(level, missileRules, this.missileSide);
     this.stats.missiles.fired += volley.length;
     const targets = splitVolley(
       volley.length,
       this.missileLocks.filter((lock) => this.isLockable(lock)),
     );
-    for (const [i, { heading, offset }] of volley.entries()) {
+    for (const [i, { heading, rail }] of volley.entries()) {
       const target = targets[i];
-      const shot = beam(this, this.ship.x + offset, this.ship.y - 6, "missile");
+      const shot = beam(this, this.ship.x + rail.x, this.ship.y + rail.y, "missile");
       this.shots.push(shot);
       this.missiles.set(shot, {
         age: 0,
         target,
-        offset,
+        rail,
         heading,
         trail: this.add.graphics().setDepth(-1),
         exhaust: this.add.graphics().setDepth(-0.5),
