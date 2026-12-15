@@ -9,7 +9,7 @@ import {
   missileVolley,
   type MissileRules,
 } from "../../src/missile-flight";
-import { crosshairIntersects, crosshairOffset } from "../../src/restoration";
+import { radarCrosses, radarHalfAngle, radarNose, radarRange, radarRules, radarSweep } from "../../src/missile-radar";
 
 declare const BUILD: string;
 const W = 360,
@@ -111,8 +111,8 @@ const show = (q: Param, v: number) => `${+v.toFixed(2)}${q.unit ? (noSpace.has(q
 
 // ---------- targets ----------
 type TargetKind = { id: string; name: string; hp: number; halfWidth: number; halfHeight: number; moves: boolean };
-const restY = 420 - crosshairOffset;
-// The large target sits a little higher, with its lower half still under the crosshair so it locks.
+// Targets rest inside the radar cone of a fighter at its starting place.
+const restY = 290;
 const wardenLift = 30;
 const targetKinds: TargetKind[] = [
   { id: "hover", name: "Hovering, 10 HP", hp: 10, halfWidth: 30, halfHeight: 16, moves: false },
@@ -180,8 +180,11 @@ function step(dt: number) {
   if (t.alive) moveTarget();
   else if (kind.id !== "none" && (t.away += dt) >= respawnSeconds) spawnTarget();
   t.flash = Math.max(0, t.flash - dt);
-  // The game locks the target under the crosshair and keeps it until the target is gone.
-  if (t.alive && crosshairIntersects(sim.ship, t, kind.halfWidth, kind.halfHeight)) sim.locked = true;
+  // The radar's line locks a target it passes over, and the lock holds until the target is gone.
+  const from = radarSweep(sim.time - dt).angle,
+    to = radarSweep(sim.time).angle;
+  if (t.alive && radarCrosses(radarNose(sim.ship), t, Math.max(kind.halfWidth, kind.halfHeight), from, to))
+    sim.locked = true;
   if (!t.alive) sim.locked = false;
 
   sim.cooldown -= dt;
@@ -323,6 +326,45 @@ function drawTarget() {
   c.fillStyle = "#ff6f91";
   c.fillRect(t.x - w, t.y - h - 9, (w * 2 * Math.max(0, t.hp)) / kind.hp, 4);
 }
+const radarGreen = "#9affdf";
+function drawRadar() {
+  const nose = radarNose(sim.ship),
+    range = radarRange(),
+    half = radarHalfAngle(),
+    sweep = radarSweep(sim.time),
+    up = -Math.PI / 2;
+  c.beginPath();
+  c.moveTo(nose.x, nose.y);
+  c.arc(nose.x, nose.y, range, up - half, up + half);
+  c.closePath();
+  c.fillStyle = "rgba(154,255,223,.05)";
+  c.fill();
+  c.globalAlpha = 0.35;
+  c.strokeStyle = radarGreen;
+  c.lineWidth = 1;
+  c.stroke();
+  const travelled = Math.min(1, sweep.passSeconds / (radarRules.passSeconds * 0.8));
+  c.globalAlpha = 0.8 * (1 - travelled) + 0.1;
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.arc(nose.x, nose.y, Math.max(1, range * travelled), up - half, up + half);
+  c.stroke();
+  c.globalAlpha = 1;
+  segment(
+    nose.x,
+    nose.y,
+    nose.x + Math.sin(sweep.angle) * range,
+    nose.y - Math.cos(sweep.angle) * range,
+    1.8,
+    radarGreen,
+    1,
+  );
+  const t = sim.target;
+  if (!sim.locked || !t.alive) return;
+  c.setLineDash([3, 5]);
+  segment(nose.x, nose.y, t.x, t.y, 1.5, "#ffae57", 0.8);
+  c.setLineDash([]);
+}
 function frame() {
   c.setTransform(scale, 0, 0, scale, 0, 0);
   c.fillStyle = "#07060f";
@@ -333,17 +375,7 @@ function frame() {
   c.strokeStyle = "#62fff4";
   c.lineWidth = 1.4;
   for (const trace of fighterTraces) line(trace, sim.ship.x - 16, sim.ship.y - 16);
-  const cx = sim.ship.x,
-    cy = Math.max(13, sim.ship.y - crosshairOffset);
-  c.strokeStyle = sim.locked ? "#ffae57" : "#9affdf";
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.arc(cx, cy, 8, 0, 7);
-  c.stroke();
-  line([cx - 13, cy, cx - 4, cy]);
-  line([cx + 4, cy, cx + 13, cy]);
-  line([cx, cy - 13, cx, cy - 4]);
-  line([cx, cy + 4, cx, cy + 13]);
+  drawRadar();
 }
 
 // ---------- text ----------
