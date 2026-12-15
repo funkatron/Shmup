@@ -86,12 +86,13 @@ The [route timeline](https://funkatron.github.io/Shmup/timeline.html) (`timeline
 
 ## Design tools
 
-Two tools run as pages in chat. Both start from the game as it is, and nothing changes in the game until you press **Copy changes** in a tool and paste the text in chat.
+Three tools run as pages in chat. All three start from the game as it is, and nothing changes in the game until you press **Copy changes** in a tool and paste the text in chat.
 
 - **[Level timing](https://claude.ai/artifact/CkUQC69J46PyHjN8mcM3he):** the stage's chronology on a timeline and in a list: when districts and valley buildings enter and leave, and when enemies and missile curtains arrive. Add, edit and remove entries.
 - **[Enemy behavior](https://claude.ai/artifact/ELczmtvsBb2hKhoCP4DxKw):** every enemy, with a live preview above sliders for its size, hit points, base speed, flight path and attacks.
+- **[Weapons](https://claude.ai/artifact/8zn78bcZkWFaqsnp3PYhbM):** the fighter's missiles, fired on a loop at a target you choose, above sliders for the volley, flight, homing, damage and exhaust. The cannon and drone lasers are not editable yet.
 
-The published pages are snapshots of one build. After the game changes, run `npm run tools` to rebuild them into `tools/dist/`, then republish them. The source is in `tools/`, and `scripts/build-tools.mjs` reads the route's events and bundles the game's art from `src/`.
+The published pages are snapshots of one build. After the game changes, run `npm run tools` to rebuild them into `tools/dist/`, then republish them. The source is in `tools/`, and `scripts/build-tools.mjs` reads the route's events and bundles the game's art and missile rules from `src/`.
 
 ## Movement reference
 
@@ -132,4 +133,4 @@ The route lasts **6:40 before the Super Warden**. It builds up: the first two pa
 
 The rotating crown surrounds a 600-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
 
-Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 50 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.
+Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 100 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.

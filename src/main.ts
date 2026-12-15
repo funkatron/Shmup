@@ -37,6 +37,8 @@ import {
   segmentBoxEntry,
   simSlices,
   superWardenMaxHp,
+  patrolWardenMaxHp,
+  patrolWardenCondition,
 } from "./rules";
 import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
@@ -57,6 +59,14 @@ import {
   type ScoutSet,
 } from "./encounters";
 import { straightTrail } from "./missile-trail";
+import {
+  missileBearing,
+  missileExhaustPower,
+  missileRules,
+  missileSpeed,
+  missileTurn,
+  missileVolley,
+} from "./missile-flight";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
@@ -160,8 +170,6 @@ const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread", "Trailing"] 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
 
-const missileTrailSeconds = 1.2;
-const missileIgnitionSeconds = 0.2;
 // Enemy missile exhaust: the fighter missile's plume colours at about half its 14-pixel length.
 const enemyPlumeLength = 8;
 const enemyPlumeLayers = [
@@ -725,7 +733,7 @@ class FlightScene extends Phaser.Scene {
       }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       if (section.patrol && encounterBeat && !this.patrol.visible) {
-        this.patrolHp = 50;
+        this.patrolHp = patrolWardenMaxHp;
         this.patrolAge = this.patrolPhase = 0;
         this.patrolCooldown = 1.5;
         this.flashes.delete(this.patrol);
@@ -888,40 +896,34 @@ class FlightScene extends Phaser.Scene {
       const missile = this.missiles.get(shot);
       if (missile) {
         missile.age += seconds;
-        if (missile.age < missileIgnitionSeconds) {
+        if (missile.age < missileRules.ignitionSeconds) {
           shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(0);
-          this.drawMissileExhaust(shot, missile.exhaust, 1 + (1.5 * missile.age) / missileIgnitionSeconds);
+          this.drawMissileExhaust(shot, missile.exhaust, missileExhaustPower(missile.age));
           continue;
         }
-        const flightAge = missile.age - missileIgnitionSeconds;
+        const flightAge = missile.age - missileRules.ignitionSeconds;
         if (flightAge <= seconds) {
           shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(missile.heading);
         }
         if (missile.target && !this.isLockable(missile.target)) missile.target = undefined;
-        if (flightAge >= 0.16 && missile.target) {
-          const heading = Math.atan2(missile.target.x - shot.x, shot.y - missile.target.y);
-          const difference = Phaser.Math.Angle.Wrap(heading - shot.rotation);
-          shot.rotation += Phaser.Math.Clamp(difference, -Math.PI * seconds, Math.PI * seconds);
+        if (flightAge >= missileRules.homingDelaySeconds && missile.target) {
+          shot.rotation = missileTurn(shot.rotation, missileBearing(shot, missile.target), seconds);
         }
       }
-      const speed = missile ? 400 * (0.25 + 0.75 * Math.min(1, (missile.age - missileIgnitionSeconds) / 0.18)) : 1200;
+      const speed = missile ? missileSpeed(missile.age - missileRules.ignitionSeconds) : 1200;
       const travel = speed * seconds;
       shot.x += Math.sin(shot.rotation) * travel;
       shot.y -= Math.cos(shot.rotation) * travel;
       if (missile) {
-        this.drawMissileExhaust(
-          shot,
-          missile.exhaust,
-          1 + 1.5 * Math.max(0, 1 - (missile.age - missileIgnitionSeconds) / 0.35),
-        );
+        this.drawMissileExhaust(shot, missile.exhaust, missileExhaustPower(missile.age));
         missile.points.push({ x: shot.x, y: shot.y, time: missile.age });
-        while (missile.points.length && missile.points[0].time < missile.age - missileTrailSeconds)
+        while (missile.points.length && missile.points[0].time < missile.age - missileRules.trailSeconds)
           missile.points.shift();
         missile.trail.clear();
         for (let j = 1; j < missile.points.length; j++) {
           const a = missile.points[j - 1],
             b = missile.points[j];
-          missile.trail.lineStyle(3, 0xff9b46, 0.65 * (1 - (missile.age - a.time) / missileTrailSeconds));
+          missile.trail.lineStyle(3, 0xff9b46, 0.65 * (1 - (missile.age - a.time) / missileRules.trailSeconds));
           missile.trail.lineBetween(a.x, a.y, b.x, b.y);
         }
       }
@@ -943,10 +945,10 @@ class FlightScene extends Phaser.Scene {
       const blocked = wall !== undefined && wall <= (hit?.fraction ?? 1);
       if (blocked) {
         this.terrainImpact({ x: previousX, y: previousY }, shot, wall);
-        this.damageBuilding(contact!.obstacle, missile ? 3 : 1, elapsed);
+        this.damageBuilding(contact!.obstacle, missile ? missileRules.damage : 1, elapsed);
       } else if (hit) {
         this.stats[missile ? "missiles" : "cannon"].hits++;
-        this.damageEnemy(hit.actor, missile ? 3 : 1);
+        this.damageEnemy(hit.actor, missile ? missileRules.damage : 1);
       }
       if (
         blocked ||
@@ -954,7 +956,7 @@ class FlightScene extends Phaser.Scene {
         shot.y < -5 ||
         shot.x < -12 ||
         shot.x > 372 ||
-        (missile && missile.age > 2 / missileSpeedScale)
+        (missile && missile.age > missileRules.lifetimeSeconds)
       ) {
         missile?.trail.destroy();
         missile?.exhaust.destroy();
@@ -1054,7 +1056,7 @@ class FlightScene extends Phaser.Scene {
     ) {
       this.launchMissiles(this.missileLevel);
       this.combatAudio.projectile("missiles");
-      this.missileCooldown = 0.84;
+      this.missileCooldown = missileRules.cooldownSeconds;
     }
     this.stats.fired += this.shots.length - previousShots;
     this.drawLocks();
@@ -1423,7 +1425,7 @@ class FlightScene extends Phaser.Scene {
     } else if (actor === this.patrol) {
       this.patrolHp = Math.max(0, this.patrolHp - damage);
       if (this.patrolHp > 0) {
-        this.flashHull(actor, this.patrolHp <= 12 ? "warden-cracked" : "warden");
+        this.flashHull(actor, patrolWardenCondition(this.patrolHp).cracked ? "warden-cracked" : "warden");
         return;
       }
       this.stats.wardens++;
@@ -2112,7 +2114,7 @@ class FlightScene extends Phaser.Scene {
 
   private updatePatrol(seconds: number) {
     if (!this.patrol.visible) return;
-    const boost = 1 + (1 - this.patrolHp / 50) * 0.7;
+    const boost = patrolWardenCondition(this.patrolHp).pace;
     this.patrolAge += seconds;
     this.patrolPhase += seconds * 70 * boost;
     this.patrol.setPosition(
@@ -2136,7 +2138,7 @@ class FlightScene extends Phaser.Scene {
     this.stageInk.fillStyle(0x452b33, 1);
     this.stageInk.fillRect(x, y, 120, 5);
     this.stageInk.fillStyle(0xd98b73, 1);
-    this.stageInk.fillRect(x, y, (120 * this.patrolHp) / 50, 5);
+    this.stageInk.fillRect(x, y, 120 * patrolWardenCondition(this.patrolHp).health, 5);
   }
 
   private updateFrigateSalvo(seconds: number) {
@@ -2212,7 +2214,7 @@ class FlightScene extends Phaser.Scene {
       dy = Math.cos(shot.rotation);
     const x = shot.x + dx * 5,
       y = shot.y + dy * 5;
-    const length = (14 + 3 * Math.sin(this.time.now * 0.09)) * power;
+    const length = (missileRules.plumeLength + 3 * Math.sin(this.time.now * 0.09)) * power;
     for (const [width, color, alpha, scale] of [
       [7, 0xff521b, 0.3, 1],
       [4, 0xffa43a, 0.85, 0.8],
@@ -2224,12 +2226,10 @@ class FlightScene extends Phaser.Scene {
   }
 
   private launchMissiles(level: number) {
-    const count = [0, 2, 3, 4, 6][level] ?? 6;
-    this.stats.missiles.fired += count;
+    const volley = missileVolley(level);
+    this.stats.missiles.fired += volley.length;
     const target = this.missileLock && this.isLockable(this.missileLock) ? this.missileLock : undefined;
-    for (let i = 0; i < count; i++) {
-      const heading = ((i / (count - 1) - 0.5) * Math.PI) / 2;
-      const offset = (i - (count - 1) / 2) * 7;
+    for (const { heading, offset } of volley) {
       const shot = beam(this, this.ship.x + offset, this.ship.y - 6, "missile");
       this.shots.push(shot);
       this.missiles.set(shot, {

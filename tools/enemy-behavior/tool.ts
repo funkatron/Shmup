@@ -3,7 +3,7 @@
 import { hullDesign, hullBox, textureFrame, paintHull, type HullKind } from "../../src/hull-art";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "../../src/enemy-art";
 import { enemyWidths, defaultSpeeds } from "../../src/encounters";
-import { superWardenMaxHp, bastionGunHp } from "../../src/rules";
+import { superWardenMaxHp, bastionGunHp, patrolWardenMaxHp } from "../../src/rules";
 import { clamp, firstStalkerWave, frigateXY, raiderXY, scoutXY, stalkerXY, strikerXY, type P } from "./paths";
 
 declare const BUILD: string;
@@ -520,7 +520,7 @@ const defs: Def[] = [
     rage: true,
     params: [
       R("width", "Size (drawn width)", "Body", 120, 60, 200, 4, "px"),
-      R("hp", "Hit points", "Body", 50, 10, 200, 5),
+      R("hp", "Hit points", "Body", patrolWardenMaxHp, 10, 200, 5),
       R("sweep", "Side-to-side reach", "Flight", 108, 0, 160, 4, "px"),
       R("bob", "Up-and-down reach", "Flight", 55, 0, 120, 5, "px"),
       R("height", "Patrol height", "Flight", 140, 60, 260, 5, "px"),

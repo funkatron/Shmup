@@ -1,0 +1,92 @@
+// The fighter's homing missiles: every number that shapes a volley, and the rules that use them.
+// The game flies `missileRules`; the weapons tool (tools/weapons) flies an edited copy of it.
+export type MissileRules = {
+  /** Seconds between volleys while the trigger is held. */
+  cooldownSeconds: number;
+  /** Missiles in a volley at weapon levels 1 to 4. */
+  volleyCounts: [number, number, number, number];
+  /** Angle between the outermost missiles of a volley. */
+  spreadDegrees: number;
+  /** Pixels between neighbouring missiles on the fighter's rail. */
+  railSpacing: number;
+  /** Seconds a missile rides the fighter with its motor lit before it leaves. */
+  ignitionSeconds: number;
+  /** Cruise speed in playfield pixels per second. */
+  speed: number;
+  /** Share of the cruise speed a missile leaves the rail with. */
+  launchSpeedShare: number;
+  /** Seconds from leaving the rail to reaching cruise speed. */
+  accelerationSeconds: number;
+  /** Seconds a missile flies straight before it starts to turn toward its target. */
+  homingDelaySeconds: number;
+  turnDegreesPerSecond: number;
+  /** Seconds from launch, ignition included, until a missile that hit nothing burns out. */
+  lifetimeSeconds: number;
+  damage: number;
+  trailSeconds: number;
+  /** Length of the steady exhaust plume in playfield pixels. */
+  plumeLength: number;
+  /** How much larger the plume is at its peak, as the missile leaves the rail: 1.5 is 150% larger. */
+  ignitionBoost: number;
+  /** Seconds after leaving the rail for the plume to settle to its steady length. */
+  boostFadeSeconds: number;
+};
+
+export const missileRules: MissileRules = {
+  cooldownSeconds: 0.84,
+  volleyCounts: [2, 3, 4, 6],
+  spreadDegrees: 90,
+  railSpacing: 7,
+  ignitionSeconds: 0.2,
+  speed: 400,
+  launchSpeedShare: 0.25,
+  accelerationSeconds: 0.18,
+  homingDelaySeconds: 0.16,
+  turnDegreesPerSecond: 180,
+  lifetimeSeconds: 2 / 0.7,
+  damage: 3,
+  trailSeconds: 1.2,
+  plumeLength: 14,
+  ignitionBoost: 1.5,
+  boostFadeSeconds: 0.35,
+};
+
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+
+/** Where each missile of a volley sits on the rail and which way it leaves; heading 0 is straight up. */
+export function missileVolley(level: number, rules: MissileRules = missileRules) {
+  const counts = rules.volleyCounts;
+  const count = counts[Math.min(counts.length, Math.max(1, Math.round(level))) - 1];
+  return Array.from({ length: count }, (_, i) => ({
+    offset: (i - (count - 1) / 2) * rules.railSpacing,
+    // A lone missile has no neighbours to spread from.
+    heading: count > 1 ? (i / (count - 1) - 0.5) * toRadians(rules.spreadDegrees) : 0,
+  }));
+}
+
+/** Speed once a missile has left the rail; `flightSeconds` counts from the end of ignition. */
+export function missileSpeed(flightSeconds: number, rules: MissileRules = missileRules) {
+  const share = rules.launchSpeedShare;
+  const reached = rules.accelerationSeconds > 0 ? Math.min(1, flightSeconds / rules.accelerationSeconds) : 1;
+  return rules.speed * (share + (1 - share) * reached);
+}
+
+/** The heading from one point to another, in the game's convention: 0 is up, positive is clockwise. */
+export function missileBearing(from: { x: number; y: number }, to: { x: number; y: number }) {
+  return Math.atan2(to.x - from.x, from.y - to.y);
+}
+
+/** A missile's heading after turning toward `bearing` for `seconds`, limited by its turn rate. */
+export function missileTurn(rotation: number, bearing: number, seconds: number, rules: MissileRules = missileRules) {
+  const difference = Math.atan2(Math.sin(bearing - rotation), Math.cos(bearing - rotation));
+  const limit = toRadians(rules.turnDegreesPerSecond) * seconds;
+  return rotation + Math.min(limit, Math.max(-limit, difference));
+}
+
+/** Plume size as a multiple of the steady plume; `age` counts from launch, ignition included. */
+export function missileExhaustPower(age: number, rules: MissileRules = missileRules) {
+  if (age < rules.ignitionSeconds)
+    return 1 + (rules.ignitionSeconds > 0 ? (rules.ignitionBoost * age) / rules.ignitionSeconds : 0);
+  if (rules.boostFadeSeconds <= 0) return 1;
+  return 1 + rules.ignitionBoost * Math.max(0, 1 - (age - rules.ignitionSeconds) / rules.boostFadeSeconds);
+}
