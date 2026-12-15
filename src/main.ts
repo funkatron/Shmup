@@ -1,6 +1,6 @@
 import { raiderDuration, raiderPosition, strikerPosition, retreatY } from "./enemy-flight";
 import { frigateDuration, frigatePosition } from "./frigate-flight";
-import { crosshairOffset, pickupRadius, inPlayfield, crosshairIntersects, controlsVisible } from "./restoration";
+import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
@@ -67,6 +67,15 @@ import {
   missileTurn,
   missileVolley,
 } from "./missile-flight";
+import {
+  radarCrosses,
+  radarHalfAngle,
+  radarNose,
+  radarRange,
+  radarRules,
+  radarSweep,
+  splitVolley,
+} from "./missile-radar";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
@@ -121,6 +130,15 @@ type Reaper = {
 // Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
 const wardenBeamWidth = 70;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+// Missile radar look, from the art board's B2: a fading wedge behind the line and an arc that travels out.
+const radarColor = 0x9affdf;
+const radarGlowLines = 10;
+const radarGlowStep = 0.035;
+// The arc reaches the cone's rim after this share of a pass.
+const radarPulseShare = 0.8;
+// The dashed line from the fighter to each locked enemy.
+const lockDash = 3;
+const lockGap = 5;
 // A falling building jolts the view: [milliseconds, share of the view]. Skipped with reduced motion.
 const towerFallShake = [260, 0.008] as const;
 const hangarFallShake = [180, 0.005] as const;
@@ -229,7 +247,9 @@ class FlightScene extends Phaser.Scene {
   private actors: Phaser.GameObjects.Image[] = [];
   private scanDrones = false;
   private pickupInk!: Phaser.GameObjects.Graphics;
-  private missileLock?: Phaser.GameObjects.Image;
+  // Every enemy the radar has swept, oldest first. A volley is shared among them.
+  private missileLocks: Phaser.GameObjects.Image[] = [];
+  private radarSeconds = 0;
   private controlsOverride?: boolean;
   private lastPadConnected?: boolean;
   private droneScanTime = 0;
@@ -522,7 +542,8 @@ class FlightScene extends Phaser.Scene {
     this.formationHeld = false;
     this.dropIndex = 0;
     this.droneVolleyCooldown = 0;
-    this.missileLock = undefined;
+    this.missileLocks = [];
+    this.radarSeconds = 0;
     this.shipHistory = [];
     this.historyTime = this.droneScanTime = 0;
     this.droneBeams = [];
@@ -975,7 +996,7 @@ class FlightScene extends Phaser.Scene {
     }
     this.updateBastions(seconds);
     this.drawExpansionAirframes();
-    this.updateMissileLock();
+    this.updateMissileLock(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.raiderCooldown -= seconds;
@@ -1084,7 +1105,8 @@ class FlightScene extends Phaser.Scene {
     this.cannonInk.clear();
     this.droneBeams = [];
     this.droneVolleyCooldown = 0;
-    this.missileLock = undefined;
+    this.missileLocks = [];
+    this.radarSeconds = 0;
     this.enemyArtInk.clear();
     this.droneLocks.clear();
     this.lockColors.clear();
@@ -2228,8 +2250,12 @@ class FlightScene extends Phaser.Scene {
   private launchMissiles(level: number) {
     const volley = missileVolley(level);
     this.stats.missiles.fired += volley.length;
-    const target = this.missileLock && this.isLockable(this.missileLock) ? this.missileLock : undefined;
-    for (const { heading, offset } of volley) {
+    const targets = splitVolley(
+      volley.length,
+      this.missileLocks.filter((lock) => this.isLockable(lock)),
+    );
+    for (const [i, { heading, offset }] of volley.entries()) {
+      const target = targets[i];
       const shot = beam(this, this.ship.x + offset, this.ship.y - 6, "missile");
       this.shots.push(shot);
       this.missiles.set(shot, {
@@ -2577,17 +2603,26 @@ class FlightScene extends Phaser.Scene {
       );
   }
 
-  private updateMissileLock() {
-    if (this.missileLock && !this.isLockable(this.missileLock)) this.missileLock = undefined;
-    const candidate = this.actors.find(
-      (a) => this.isLockable(a) && crosshairIntersects(this.ship, a, this.halfWidth(a), a.displayHeight / 2),
-    );
-    if (candidate && candidate !== this.missileLock) {
-      this.missileLock = candidate;
-      this.signalLock();
-      this.combatAudio.voice("lock");
+  /** The radar works only once the fighter carries missiles. Its line locks each enemy it passes over. */
+  private updateMissileLock(seconds: number) {
+    this.missileLocks = this.missileLocks.filter((lock) => this.isLockable(lock));
+    if (!this.missileLevel) {
+      this.missileLocks = [];
+      this.radarSeconds = 0;
+      return;
     }
-    if (!this.missileLock?.visible || !this.missileLock.active) this.missileLock = undefined;
+    const from = radarSweep(this.radarSeconds).angle;
+    this.radarSeconds += seconds;
+    const to = radarSweep(this.radarSeconds).angle;
+    const nose = radarNose(this.ship);
+    for (const actor of this.actors) {
+      if (this.missileLocks.includes(actor) || !this.isLockable(actor)) continue;
+      if (!radarCrosses(nose, actor, this.halfWidth(actor), from, to)) continue;
+      // The voice calls the first lock only, so a crowd does not talk over itself.
+      if (!this.missileLocks.length) this.combatAudio.voice("lock");
+      this.missileLocks.push(actor);
+      this.signalLock();
+    }
   }
 
   private isLockable(actor: Phaser.GameObjects.Image) {
@@ -2595,7 +2630,7 @@ class FlightScene extends Phaser.Scene {
   }
 
   private invalidateTarget(actor: Phaser.GameObjects.Image) {
-    if (this.missileLock === actor) this.missileLock = undefined;
+    this.missileLocks = this.missileLocks.filter((lock) => lock !== actor);
     for (const missile of this.missiles.values()) if (missile.target === actor) missile.target = undefined;
     for (const [drone, target] of this.droneLocks) if (target === actor) this.droneLocks.delete(drone);
     this.lockColors.delete(actor);
@@ -2628,6 +2663,52 @@ class FlightScene extends Phaser.Scene {
     return closest;
   }
 
+  /** The cone, the afterglow behind the sweeping line, and an arc that travels out once a pass. */
+  private drawRadar() {
+    const ink = this.lockOverlay,
+      nose = radarNose(this.ship),
+      range = radarRange(),
+      half = radarHalfAngle(),
+      sweep = radarSweep(this.radarSeconds);
+    // Phaser measures arcs clockwise from the +x axis; the radar measures from straight up.
+    const up = -Math.PI / 2;
+    const edge = (angle: number) => ({ x: nose.x + Math.sin(angle) * range, y: nose.y - Math.cos(angle) * range });
+    ink.fillStyle(radarColor, 0.05);
+    ink.slice(nose.x, nose.y, range, up - half, up + half);
+    ink.fillPath();
+    ink.lineStyle(1, radarColor, 0.35);
+    ink.strokePath();
+    if (!matchMedia(reducedMotionQuery).matches) {
+      for (let i = 1; i <= radarGlowLines; i++) {
+        const angle = sweep.angle - sweep.direction * i * radarGlowStep;
+        if (Math.abs(angle) > half) continue;
+        const tip = edge(angle);
+        ink.lineStyle(5, radarColor, 0.22 * (1 - i / (radarGlowLines + 1)));
+        ink.lineBetween(nose.x, nose.y, tip.x, tip.y);
+      }
+      const travelled = Math.min(1, sweep.passSeconds / (radarRules.passSeconds * radarPulseShare));
+      ink.lineStyle(1.5, radarColor, 0.8 * (1 - travelled) + 0.1);
+      ink.beginPath();
+      ink.arc(nose.x, nose.y, Math.max(1, range * travelled), up - half, up + half);
+      ink.strokePath();
+    }
+    const tip = edge(sweep.angle);
+    ink.lineStyle(1.8, radarColor, 1);
+    ink.lineBetween(nose.x, nose.y, tip.x, tip.y);
+  }
+
+  private dashedLine(x1: number, y1: number, x2: number, y2: number, color: number) {
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    if (!length) return;
+    const dx = (x2 - x1) / length,
+      dy = (y2 - y1) / length;
+    this.lockOverlay.lineStyle(1.5, color, 0.8);
+    for (let at = 0; at < length; at += lockDash + lockGap) {
+      const end = Math.min(length, at + lockDash);
+      this.lockOverlay.lineBetween(x1 + dx * at, y1 + dy * at, x1 + dx * end, y1 + dy * end);
+    }
+  }
+
   private lockColor(target?: Phaser.GameObjects.Image) {
     if (!target?.visible) return 0xbaffda;
     let color = this.lockColors.get(target);
@@ -2641,14 +2722,7 @@ class FlightScene extends Phaser.Scene {
 
   private drawLocks() {
     this.lockOverlay.clear();
-    const cx = this.ship.x,
-      cy = Math.max(13, this.ship.y - crosshairOffset);
-    this.lockOverlay.lineStyle(1.5, this.missileLock ? 0xffae57 : 0x9affdf, 0.9);
-    this.lockOverlay.strokeCircle(cx, cy, 8);
-    this.lockOverlay.lineBetween(cx - 13, cy, cx - 4, cy);
-    this.lockOverlay.lineBetween(cx + 4, cy, cx + 13, cy);
-    this.lockOverlay.lineBetween(cx, cy - 13, cx, cy - 4);
-    this.lockOverlay.lineBetween(cx, cy + 4, cx, cy + 13);
+    if (this.missileLevel) this.drawRadar();
     this.lockOverlay.lineStyle(1, 0xdf9eff, 0.95);
     for (const target of this.droneLocks.values()) {
       if (!target.visible || target.active === false) continue;
@@ -2656,9 +2730,11 @@ class FlightScene extends Phaser.Scene {
       this.lockOverlay.strokeEllipse(target.x, target.y, radius * 2, Math.min(28, radius * 2));
     }
     const active = new Set<Phaser.GameObjects.Image>();
-    if (this.missileLock && this.isLockable(this.missileLock)) {
-      active.add(this.missileLock);
-      this.lockColor(this.missileLock);
+    const nose = radarNose(this.ship);
+    for (const lock of this.missileLocks) {
+      if (!this.isLockable(lock)) continue;
+      active.add(lock);
+      this.dashedLine(nose.x, nose.y, lock.x, lock.y, this.lockColor(lock));
     }
     for (const [shot, { target }] of this.missiles) {
       shot.setTint(this.lockColor(target));

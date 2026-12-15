@@ -3,7 +3,7 @@
 Approved requirements recovered from design discussions; implementation status must be verified against main and browser playtests.
 
 ## Restoration checklist
-- [ ] Missile crosshair 160 logical pixels ahead; spoken LOCK on acquisition (pre-rendered clip, `src/voice.ts`); guided only against locked target, otherwise unguided.
+- [ ] Missile radar (`src/missile-radar.ts`), replacing the crosshair 160 pixels ahead on Edward's instruction and art board picks of 2026-12-15: shown only with a missile chip; a 35 degree cone from the nose reaching 40% of the playfield height; a line crosses it once a second and locks each enemy it passes over; several locks at once, held until the enemy is destroyed or leaves; a volley is shared among the locks in turn; spoken LOCK on the first acquisition (pre-rendered clip, `src/voice.ts`); unguided without a lock.
 - [ ] Free and Defensive drones auto-target; other formations fire along each drone's facing without requiring a target. All drones fire together while the cannon is held (changed on Edward's instruction 2026-12-13, from independent automatic fire straight ahead). Free moves substantially slower; acquisition and turning gradual (50% reduction from prior baseline); Trailing follows ship history. One shot per second per drone, as one shared volley.
 - [ ] Fighter-sized pulsing vector power-ups: M missiles, D drones, P cannon/pods; collision matches visible size.
 - [ ] Controller detection hides touch controls; manual visibility toggle.

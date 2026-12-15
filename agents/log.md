@@ -945,3 +945,22 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 - [x] Headless Chromium on the game with a full loadout: level 4 launches 6 missiles a volley, missiles hit enemies, no page errors. Homing in the game was not observed in this run.
 - [ ] iPad: do missiles launch, home, hit and burn out as before? Does the tool work by touch, and does **Copy changes** reach the clipboard?
 
+## 2026-12-15 · Missile radar replaces the crosshair
+
+- **Asked for:** no missile crosshair until the fighter has a missile power-up, and a "missile radar" in its place: a cone from the nose out to 40% of the screen height, with a line sweeping back and forth and a pulse timed with it. Edward also chose several locks at once, with a volley's missiles split among them.
+- **Art board:** [Surrender missile radar art board](https://claude.ai/artifact/Hr2jNYmM724bjkjUE42sDg). Edward's picks: A2 (35° cone), B2 (fading wedge behind the line, an arc that travels out each pass), C2 (1.0 s a pass), D1 + D3 (corner brackets and a dashed line from the fighter), E1 (lock when the line crosses the enemy).
+- **Changed:**
+  - `src/missile-radar.ts` holds the cone, the sweep, the crossing test and `splitVolley`. 13 tests.
+  - `src/main.ts` keeps a list of locks in place of one. Nothing is drawn or locked at missile level 0. A lock holds until the enemy is destroyed or leaves the playfield, as before.
+  - A volley goes to the locks in turn, oldest first. A missile whose target dies flies on unguided, as before.
+  - The crosshair rule and its test are removed from `src/restoration.ts`.
+  - The weapons tool locks with the same radar and draws the cone.
+- **Implementation choices (mine):**
+  - Brackets and the dashed line use each target's existing lock colour, which its missiles are also tinted with, not the board's single orange. With several locks this shows which missile is going where.
+  - The voice says "Lock" for the first lock only while none is held; the lock chime is unchanged.
+  - With reduced motion the cone and the line are still drawn, because the line is how locking works; the afterglow and the travelling arc are not.
+- [x] Lint, format check, type check, `npm test` (235 tests), build, `npm run tools`.
+- [x] Headless Chromium, 834 × 1112: no radar and no locks before a missile chip; with a full loadout the radar held up to three locks at once and one volley went to two targets; missiles hit; no page errors. One screenshot checked by eye.
+- [x] Headless Chromium on the weapons page: targets lock by radar; no page errors.
+- [ ] iPad: is the cone readable over the city and the valley, is one second a good lock time, and do split volleys feel right against a crowd and against a single Warden?
+

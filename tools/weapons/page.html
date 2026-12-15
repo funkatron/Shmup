@@ -58,16 +58,16 @@ legend{font-size:18px;padding:0 6px}
 </div>
 <section id="editor">
 <div id="stage">
-<canvas id="view" tabindex="0" role="img" aria-label="Live preview of the fighter firing missiles. Drag, or use the arrow keys, to move the fighter and its crosshair."></canvas>
+<canvas id="view" tabindex="0" role="img" aria-label="Live preview of the fighter firing missiles. Drag, or use the arrow keys, to move the fighter and its radar."></canvas>
 <div class="bar"><button id="play">Pause</button><button id="restart">Restart</button>
 <label for="target" class="note" style="margin:0">Target</label><select id="target"></select></div>
 <div class="bar" role="group" aria-label="Missile level in the preview" id="levels"></div>
 <p class="stats" id="stats"></p>
-<p class="note" style="text-align:center">Drag the fighter. Missiles home only on a target the crosshair has touched, as in the game.</p>
+<p class="note" style="text-align:center">Drag the fighter. Missiles home only on a target the radar line has swept, as in the game.</p>
 </div>
 <div>
 <div class="bar"><button id="copy" class="primary">Copy changes</button><button id="reset">Reset missiles</button></div>
-<h2>Missiles</h2><p class="note">Homing missiles on the Y button. A volley leaves in a fan, and every missile turns toward the locked target.</p>
+<h2>Missiles</h2><p class="note">Homing missiles on the Y button. A volley leaves in a fan, and every missile turns toward a target the radar has locked.</p>
 <p class="status" role="status" aria-live="polite"><span id="state"></span> <span id="status"></span></p>
 <textarea id="out" readonly hidden aria-label="Your changes as text"></textarea>
 <div id="controls"></div>
