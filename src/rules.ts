@@ -8,6 +8,14 @@ export const bastionGunHp = 4;
 export const patrolWardenMaxHp = 100;
 // The hull shows cracks below this, the same share of its armor as before the doubling.
 export const patrolWardenCrackedHp = 24;
+// A patrol at no health flies and fires this much faster than a fresh one.
+const patrolWardenRage = 0.7;
+
+/** What a patrol Warden's remaining hit points mean for its health bar, pace and hull. */
+export function patrolWardenCondition(hp: number) {
+  const health = Math.min(1, Math.max(0, hp / patrolWardenMaxHp));
+  return { health, pace: 1 + (1 - health) * patrolWardenRage, cracked: hp <= patrolWardenCrackedHp };
+}
 export const chipOrder = ["cannon", "missile", "double"] as const;
 export type ChipKind = (typeof chipOrder)[number];
 

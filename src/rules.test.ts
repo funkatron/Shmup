@@ -12,6 +12,7 @@ import {
   superWardenMaxHp,
   patrolWardenMaxHp,
   patrolWardenCrackedHp,
+  patrolWardenCondition,
   type ChipKind,
   type ChipLoadout,
 } from "./rules";
@@ -33,6 +34,24 @@ describe("durability", () => {
   it("gives a patrol Warden 100 HP and cracks its hull in the last quarter", () => {
     expect(patrolWardenMaxHp).toBe(100);
     expect(patrolWardenCrackedHp / patrolWardenMaxHp).toBeCloseTo(0.24, 6);
+  });
+  it("shows a fresh patrol Warden a full bar, an even pace and a whole hull", () => {
+    expect(patrolWardenCondition(100)).toEqual({ health: 1, pace: 1, cracked: false });
+  });
+  it("halves the bar and quickens the pace at 50 HP, the old maximum", () => {
+    const half = patrolWardenCondition(50);
+    expect(half.health).toBeCloseTo(0.5, 6);
+    expect(half.pace).toBeCloseTo(1.35, 6);
+    expect(half.cracked).toBe(false);
+  });
+  it("cracks the hull at 24 HP and not at 25", () => {
+    expect(patrolWardenCondition(25).cracked).toBe(false);
+    expect(patrolWardenCondition(24).cracked).toBe(true);
+  });
+  it("empties the bar and reaches the fastest pace at 0 HP", () => {
+    const spent = patrolWardenCondition(0);
+    expect(spent.health).toBe(0);
+    expect(spent.pace).toBeCloseTo(1.7, 6);
   });
 });
 

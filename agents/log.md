@@ -924,7 +924,8 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 - **Changed:** `patrolWardenMaxHp = 100` and `patrolWardenCrackedHp = 24` in `src/rules.ts` replace the literal 50 and 12 in `src/main.ts`. The damage speed-up and the health bar scale with the new maximum, so a patrol speeds up and cracks at the same share of its armor as before. The tool's default reads the same constant.
 - **Implementation choice (mine):** the cracked-hull threshold moved from 12 to 24 to keep its share. Edward asked only for the hit points.
 - **Not changed:** the 2200 score, the Reaper (50 HP) and the Super Warden (600 HP).
-- [x] Lint, format check, type check, `npm test`, build, `npm run tools`.
-- [x] Headless Chromium, 834 × 1112: a patrol Warden enters with 100 HP and a full bar; no page errors.
+- **Copilot (PR #42):** the first test only checked the two constants. The health bar, the damage speed-up and the cracked hull now come from `patrolWardenCondition(hp)` in `src/rules.ts`, which the scene calls and four tests cover. A doubled "from" in the gameplay specification is fixed.
+- [x] Lint, format check, type check, `npm test` (210 tests), build, `npm run tools`.
+- [x] Headless Chromium, 834 × 1112, before the Copilot change: a patrol Warden enters with 100 HP and a full bar; no page errors.
 - [ ] iPad: are the six patrol fights the right length at 100 HP, with the starting loadout and with a full one?
 

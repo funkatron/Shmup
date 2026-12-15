@@ -38,7 +38,7 @@ import {
   simSlices,
   superWardenMaxHp,
   patrolWardenMaxHp,
-  patrolWardenCrackedHp,
+  patrolWardenCondition,
 } from "./rules";
 import { formationVoice } from "./voice";
 import { beamHeading, droneVolley } from "./drone-fire";
@@ -1425,7 +1425,7 @@ class FlightScene extends Phaser.Scene {
     } else if (actor === this.patrol) {
       this.patrolHp = Math.max(0, this.patrolHp - damage);
       if (this.patrolHp > 0) {
-        this.flashHull(actor, this.patrolHp <= patrolWardenCrackedHp ? "warden-cracked" : "warden");
+        this.flashHull(actor, patrolWardenCondition(this.patrolHp).cracked ? "warden-cracked" : "warden");
         return;
       }
       this.stats.wardens++;
@@ -2114,7 +2114,7 @@ class FlightScene extends Phaser.Scene {
 
   private updatePatrol(seconds: number) {
     if (!this.patrol.visible) return;
-    const boost = 1 + (1 - this.patrolHp / patrolWardenMaxHp) * 0.7;
+    const boost = patrolWardenCondition(this.patrolHp).pace;
     this.patrolAge += seconds;
     this.patrolPhase += seconds * 70 * boost;
     this.patrol.setPosition(
@@ -2138,7 +2138,7 @@ class FlightScene extends Phaser.Scene {
     this.stageInk.fillStyle(0x452b33, 1);
     this.stageInk.fillRect(x, y, 120, 5);
     this.stageInk.fillStyle(0xd98b73, 1);
-    this.stageInk.fillRect(x, y, (120 * this.patrolHp) / patrolWardenMaxHp, 5);
+    this.stageInk.fillRect(x, y, 120 * patrolWardenCondition(this.patrolHp).health, 5);
   }
 
   private updateFrigateSalvo(seconds: number) {
