@@ -1072,14 +1072,14 @@ class FlightScene extends Phaser.Scene {
       this.combatAudio.projectile("bolt");
       this.fireCooldown += 1 / cannonRules.shotsPerSecond;
     }
-    if (
-      ((this.demo && this.lesson === 2) ||
-        this.pointer ||
-        this.touchFiring("missile-trigger") ||
-        pad?.buttons[2]?.pressed) &&
-      this.missileLevel &&
-      this.missileCooldown <= 0
-    ) {
+    const missileHeld =
+      (this.demo && this.lesson === 2) ||
+      this.pointer ||
+      this.touchFiring("missile-trigger") ||
+      pad?.buttons[2]?.pressed;
+    // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
+    const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
+    if ((missileHeld || lockHeld) && this.missileLevel && this.missileCooldown <= 0) {
       this.launchMissiles(this.missileLevel);
       this.combatAudio.projectile("missiles");
       this.missileCooldown = missileRules.cooldownSeconds;

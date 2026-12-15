@@ -60,7 +60,17 @@ const missileParams: Param[] = [
   R("count2", "Missiles in a volley at level 2", "Volley", g.volleyCounts[1], 1, 12, 1),
   R("count3", "Missiles in a volley at level 3", "Volley", g.volleyCounts[2], 1, 12, 1),
   R("count4", "Missiles in a volley at level 4", "Volley", g.volleyCounts[3], 1, 12, 1),
-  R("spread", "Spread of the fan", "Volley", g.spreadDegrees, 0, 180, 5, "°"),
+  R("fireOnLock", "Fire by itself while a lock is held", "Volley", g.fireOnLock ? 1 : 0, 0, 1, 1, "onoff"),
+  R(
+    "spread",
+    "Spread of the fan at the largest volley (smaller volleys fire its middle)",
+    "Volley",
+    g.spreadDegrees,
+    0,
+    180,
+    5,
+    "°",
+  ),
   R("spacing", "Gap between missiles on the fighter", "Volley", g.railSpacing, 0, 20, 1, "px"),
   R("ignition", "Ignition time before leaving the fighter", "Flight", g.ignitionSeconds, 0, 1, 0.02, "s"),
   R("speed", "Full speed", "Flight", g.speed, 100, 1000, 10, "px/s"),
@@ -107,6 +117,7 @@ const missileRulesFrom = (v: Values): MissileRules => ({
   cooldownSeconds: v.cooldown,
   volleyCounts: [v.count1, v.count2, v.count3, v.count4],
   spreadDegrees: v.spread,
+  fireOnLock: v.fireOnLock === 1,
   railSpacing: v.spacing,
   ignitionSeconds: v.ignition,
   speed: v.speed,
@@ -148,7 +159,7 @@ const weapons: Weapon[] = [
     name: "Missiles",
     intro:
       "Missiles on the Y button. A volley leaves in a fan. With a lock, every missile turns toward a target the radar has locked; without one, they fan out, then straighten and fly ahead.",
-    hint: "Drag the fighter. Missiles home only on a target the radar pulse has reached, as in the game. Turn the radar off to see the unlocked mode.",
+    hint: "Drag the fighter. Missiles home only on a target the radar pulse has reached, as in the game. With Fire by itself on, the preview fires only while locked; turn it off to hold Y and see the unlocked mode with the radar off.",
     params: missileParams,
   },
   {
@@ -208,7 +219,12 @@ const refreshRules = () => {
 let weapon = weapons.find((w) => w.id === saved.weapon) ?? weapons[0];
 const changed = (w: Weapon) => w.params.filter((q) => values[w.id][q.key] !== q.def);
 const noSpace = new Set(["°", "%", "/s"]);
-const show = (q: Param, v: number) => `${+v.toFixed(2)}${q.unit ? (noSpace.has(q.unit) ? "" : " ") + q.unit : ""}`;
+const show = (q: Param, v: number) =>
+  q.unit === "onoff"
+    ? v
+      ? "On"
+      : "Off"
+    : `${+v.toFixed(2)}${q.unit ? (noSpace.has(q.unit) ? "" : " ") + q.unit : ""}`;
 
 // ---------- targets ----------
 type TargetKind = { id: string; name: string; hp: number; halfWidth: number; halfHeight: number; moves: boolean };
@@ -326,8 +342,9 @@ function stepMissiles(dt: number) {
     sim.locked = true;
   if (!t.alive) sim.locked = false;
 
-  sim.cooldown -= dt;
-  if (sim.cooldown <= 0) {
+  // With fire on lock, the preview leaves Y alone and volleys fire only while locked; otherwise Y is held.
+  sim.cooldown = Math.max(0, sim.cooldown - dt);
+  if (sim.cooldown <= 0 && (!rules.fireOnLock || sim.locked)) {
     sim.cooldown = rules.cooldownSeconds;
     for (const { offset, heading } of missileVolley(level, rules))
       sim.missiles.push({

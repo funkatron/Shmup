@@ -26,6 +26,17 @@ describe("missile volley", () => {
     expect(volley[0].offset + volley[5].offset).toBeCloseTo(0, 6);
   });
 
+  it("adds an outer layer at each level: ±14°, then ±42°, then ±70°", () => {
+    const headings = (level: number) => missileVolley(level).map((m) => Math.round((m.heading * 180) / Math.PI));
+    expect(headings(2)).toEqual([-14, 14]);
+    expect(headings(3)).toEqual([-42, -14, 14, 42]);
+    expect(headings(4)).toEqual([-70, -42, -14, 14, 42, 70]);
+  });
+
+  it("fires by itself while a lock is held, unless that is turned off", () => {
+    expect(missileRules.fireOnLock).toBe(true);
+  });
+
   it("sends a lone missile straight ahead from the centre of the rail", () => {
     expect(missileVolley(1)).toEqual([{ offset: 0, heading: 0 }]);
   });

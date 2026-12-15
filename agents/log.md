@@ -1108,3 +1108,26 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - no errors;
   - one screenshot checked by eye: cone, pulse arc with trail, lock brackets and dashed line.
 - [ ] iPad: does the pulse read as the thing that locks? Is locking now too slow or too quick for enemies near the nose, since the arc passes them early in each pulse?
+
+## 2026-12-15 · Missile fan grows by layers; volleys fire on a lock · PR #46
+
+- **Asked for (Edward):**
+  - The fan should get wider with missile level: level 2 fires the two inside missiles, level 3 adds an outer layer, and level 4 adds another.
+  - He wants to try missiles firing automatically when a lock is acquired.
+- **Fan (implementation, mine):** `missileVolley` now spaces neighbours by the spread divided over the largest volley (140° / 5 = 28°). Level 1 fires straight ahead, level 2 at ±14°, level 3 adds ±42°, and level 4 adds ±70°. Before, every level spanned the full 140°, so level 2 fired at ±70°.
+- **Fire on lock (implementation, mine):**
+  - New rule `fireOnLock` (on). While the radar holds at least one lock, volleys fire by themselves at the usual 1.5 s rate.
+  - The Y button still fires, so unlocked volleys are still possible by hand.
+  - I read "when a lock is acquired" as "while a lock is held". Firing only once per new lock would leave a locked Warden unanswered after the first volley. Reported to Edward as my reading.
+- **Tool:**
+  - New "Fire by itself while a lock is held" switch (On/Off) under Volley. With it on, the preview fires only while locked. With it off, the preview holds Y as before.
+  - The spread slider's label says it sets the largest volley.
+- [x] Lint, format check, type check, `npm test` (258), build and `npm run tools`, each by exit code.
+- [x] Headless game, full loadout, no input for 1200 frames: 48 missiles fired, all while a lock was held and none without; 10 hits; up to 3 locks; no errors.
+- [x] Headless tool:
+  - headings by level are 0°; ±14°; ±14° and ±42°; ±14°, ±42° and ±70°;
+  - with the radar off and the switch on, nothing fires;
+  - with the switch off, a volley fires;
+  - copy lists the switch;
+  - no errors.
+- [ ] iPad: does auto-fire feel right, or does it take away the choice of when to shoot? Is level 2's narrow ±14° pair useful without a lock?

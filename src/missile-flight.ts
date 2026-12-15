@@ -6,7 +6,7 @@ export type MissileRules = {
   cooldownSeconds: number;
   /** Missiles in a volley at weapon levels 1 to 4. */
   volleyCounts: [number, number, number, number];
-  /** Angle between the outermost missiles of a volley. */
+  /** Angle between the outermost missiles of the largest volley; smaller volleys fire its inner layers. */
   spreadDegrees: number;
   /** Pixels between neighbouring missiles on the fighter's rail. */
   railSpacing: number;
@@ -21,6 +21,8 @@ export type MissileRules = {
   /** Seconds a missile flies straight before it starts to turn toward its target. */
   homingDelaySeconds: number;
   turnDegreesPerSecond: number;
+  /** Whether volleys fire by themselves, at the usual rate, while the radar holds a lock. */
+  fireOnLock: boolean;
   /** Seconds a missile without a lock flies its fan heading before it starts to straighten. */
   straightenDelaySeconds: number;
   /** How fast a missile without a lock turns back to straight ahead. */
@@ -49,6 +51,8 @@ export const missileRules: MissileRules = {
   accelerationSeconds: 0.8,
   homingDelaySeconds: 0.1,
   turnDegreesPerSecond: 360,
+  // Edward asked to try volleys that fire themselves once a lock is acquired (2026-12-15); Y still fires.
+  fireOnLock: true,
   // Unlocked missiles straighten: a starting value for Edward to tune in the weapons tool (2026-12-15).
   straightenDelaySeconds: 0.25,
   straightenDegreesPerSecond: 240,
@@ -66,11 +70,14 @@ const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 export function missileVolley(level: number, rules: MissileRules = missileRules) {
   const counts = rules.volleyCounts;
   const count = counts[Math.min(counts.length, Math.max(1, Math.round(level))) - 1];
-  return Array.from({ length: count }, (_, i) => ({
-    offset: (i - (count - 1) / 2) * rules.railSpacing,
-    // A lone missile has no neighbours to spread from.
-    heading: count > 1 ? (i / (count - 1) - 0.5) * toRadians(rules.spreadDegrees) : 0,
-  }));
+  // Neighbouring missiles are always this far apart, so each level adds an outer layer to the fan
+  // (Edward, 2026-12-15): the largest volley spans the whole spread, smaller ones its middle.
+  const largest = Math.max(...counts);
+  const step = largest > 1 ? toRadians(rules.spreadDegrees) / (largest - 1) : 0;
+  return Array.from({ length: count }, (_, i) => {
+    const slot = i - (count - 1) / 2;
+    return { offset: slot * rules.railSpacing, heading: slot * step };
+  });
 }
 
 /** Speed once a missile has left the rail; `flightSeconds` counts from the end of ignition. */
