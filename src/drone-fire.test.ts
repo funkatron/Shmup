@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beamHeading, droneVolley, droneVolleyInterval } from "./drone-fire";
+import { beamHeading, droneRules, droneVolley, droneVolleyInterval } from "./drone-fire";
 
 // Runs the volley timer at 60 frames per second and records when volleys fire.
 function run(seconds: number, held: (t: number) => boolean, dronesReady: (t: number) => number = () => 4) {
@@ -57,5 +57,15 @@ describe("beam heading", () => {
     expect(rearRight.dx).toBeGreaterThan(0);
     expect(rearRight.dy).toBeGreaterThan(0);
     expect(Math.hypot(rearRight.dx, rearRight.dy)).toBeCloseTo(1);
+  });
+});
+
+describe("drone beam rules", () => {
+  it("fire a beam 70% of the playfield long that travels two playfield heights a second", () => {
+    expect(droneRules).toMatchObject({ volleySeconds: 1, lengthShare: 0.7, speedShare: 2, damage: 1 });
+  });
+
+  it("use the given volley time", () => {
+    expect(droneVolley(0, 1 / 60, true, () => 1, { ...droneRules, volleySeconds: 0.5 })).toBe(0.5);
   });
 });

@@ -1,5 +1,7 @@
-// Weapon editor for Surrender. The missile rules are the game's own (src/missile-flight.ts),
-// flown here with an edited copy of the game's numbers.
+// Weapon editor for Surrender. The missile, cannon and drone laser rules are the game's own
+// (src/missile-flight.ts, src/cannon-fire.ts, src/drone-fire.ts), run here with an edited copy of their numbers.
+import { cannonPods, cannonRules, cannonVolley, type CannonRules } from "../../src/cannon-fire";
+import { droneRules, droneVolley, type DroneRules } from "../../src/drone-fire";
 import {
   missileBearing,
   missileExhaustPower,
@@ -17,6 +19,8 @@ import {
   radarRange,
   radarSweep,
 } from "../../src/missile-radar";
+import { playfieldHeight } from "../../src/resolution";
+import { segmentBoxEntry } from "../../src/rules";
 
 declare const BUILD: string;
 const W = 360,
@@ -48,7 +52,7 @@ const R = (
   unit = "",
 ): Param => ({ key, label, group, def, min, max, step, unit });
 const g = missileRules;
-const params: Param[] = [
+const missileParams: Param[] = [
   R("cooldown", "Time between volleys", "Volley", g.cooldownSeconds, 0.2, 3, 0.02, "s"),
   R("count1", "Missiles in a volley at level 1", "Volley", g.volleyCounts[0], 1, 12, 1),
   R("count2", "Missiles in a volley at level 2", "Volley", g.volleyCounts[1], 1, 12, 1),
@@ -63,13 +67,30 @@ const params: Param[] = [
   R("lifetime", "Burns out after", "Flight", g.lifetimeSeconds, 0.5, 6, 0.01, "s"),
   R("homingDelay", "Straight flight before homing", "Homing", g.homingDelaySeconds, 0, 1.5, 0.02, "s"),
   R("turn", "Turn rate", "Homing", g.turnDegreesPerSecond, 0, 720, 10, "°/s"),
-  R("damage", "Damage per missile (a cannon bolt deals 1)", "Damage", g.damage, 1, 20, 1),
+  R("damage", "Damage per missile", "Damage", g.damage, 1, 20, 1),
   R("trail", "Trail length", "Exhaust", g.trailSeconds, 0, 3, 0.1, "s"),
   R("plume", "Plume length", "Exhaust", g.plumeLength, 4, 40, 1, "px"),
   R("boost", "Extra plume at ignition", "Exhaust", g.ignitionBoost * 100, 0, 400, 10, "%"),
   R("boostFade", "Time for the plume to settle", "Exhaust", g.boostFadeSeconds, 0, 1.5, 0.05, "s"),
 ];
-const rulesFrom = (v: Values): MissileRules => ({
+const k = cannonRules;
+const cannonParams: Param[] = [
+  R("rate", "Bolts a second from each barrel", "Fire", k.shotsPerSecond, 1, 20, 1, "/s"),
+  R("speed", "Bolt speed", "Fire", k.speed, 300, 2400, 50, "px/s"),
+  R("damage", "Damage per bolt", "Damage", k.damage, 1, 10, 1),
+  R("fan", "Spread between the outer bolts", "Barrels", k.fanDegrees, 0, 45, 0.5, "°"),
+  R("twinGap", "Gap between the twin nose barrels (level 4)", "Barrels", k.twinGap, 0, 30, 1, "px"),
+  R("podSpread", "Wing pod distance from the fighter", "Barrels", k.podSpread, 6, 40, 1, "px"),
+  R("length", "Bolt streak length", "Look", k.boltLength, 6, 80, 1, "px"),
+];
+const d = droneRules;
+const droneParams: Param[] = [
+  R("volley", "Time between drone volleys", "Fire", d.volleySeconds, 0.2, 3, 0.05, "s"),
+  R("speed", "Beam speed", "Fire", d.speedShare * playfieldHeight, 240, 2880, 24, "px/s"),
+  R("length", "Beam length", "Fire", d.lengthShare * playfieldHeight, 48, 480, 12, "px"),
+  R("damage", "Damage to each enemy a beam passes through", "Damage", d.damage, 1, 10, 1),
+];
+const missileRulesFrom = (v: Values): MissileRules => ({
   cooldownSeconds: v.cooldown,
   volleyCounts: [v.count1, v.count2, v.count3, v.count4],
   spreadDegrees: v.spread,
@@ -87,9 +108,54 @@ const rulesFrom = (v: Values): MissileRules => ({
   ignitionBoost: v.boost / 100,
   boostFadeSeconds: v.boostFade,
 });
+const cannonRulesFrom = (v: Values): CannonRules => ({
+  ...cannonRules,
+  shotsPerSecond: v.rate,
+  speed: v.speed,
+  damage: v.damage,
+  fanDegrees: v.fan,
+  twinGap: v.twinGap,
+  podSpread: v.podSpread,
+  boltLength: v.length,
+});
+const droneRulesFrom = (v: Values): DroneRules => ({
+  volleySeconds: v.volley,
+  speedShare: v.speed / playfieldHeight,
+  lengthShare: v.length / playfieldHeight,
+  damage: v.damage,
+});
+
+type WeaponId = "missiles" | "cannon" | "drones";
+type Weapon = { id: WeaponId; name: string; intro: string; hint: string; params: Param[] };
+const weapons: Weapon[] = [
+  {
+    id: "missiles",
+    name: "Missiles",
+    intro:
+      "Homing missiles on the Y button. A volley leaves in a fan, and every missile turns toward a target the radar has locked.",
+    hint: "Drag the fighter. Missiles home only on a target the radar line has swept, as in the game.",
+    params: missileParams,
+  },
+  {
+    id: "cannon",
+    name: "Cannon",
+    intro:
+      "The cannon fires while you hold B. Level 2 adds the right wing pod, level 3 the left, and level 4 twin nose barrels. Each barrel fires every shot, fanned slightly.",
+    hint: "Drag the fighter. The cannon fires all the time here, as if B were held.",
+    params: cannonParams,
+  },
+  {
+    id: "drones",
+    name: "Drone lasers",
+    intro:
+      "Each drone fires a laser beam with the cannon. Every drone fires at once, and a beam damages each enemy it passes through once.",
+    hint: "Drag the fighter. Here the drones fly in a fixed row and fire straight ahead; in the game their formation sets where they aim.",
+    params: droneParams,
+  },
+];
 
 // ---------- saved state ----------
-type Saved = { missiles?: Values; level?: number; target?: string };
+type Saved = Partial<Record<WeaponId, Values>> & { level?: number; target?: string; weapon?: string };
 let saved: Saved = {};
 try {
   saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
@@ -103,17 +169,25 @@ const store = () => {
     /* editing still works without storage */
   }
 };
-const read = (): Values =>
+const read = (weapon: Weapon): Values =>
   Object.fromEntries(
-    params.map((q) => {
-      const kept = saved.missiles?.[q.key];
+    weapon.params.map((q) => {
+      const kept = saved[weapon.id]?.[q.key];
       return [q.key, typeof kept === "number" ? clamp(kept, q.min, q.max) : q.def];
     }),
   );
-let p = read(),
-  rules = rulesFrom(p);
-const changed = () => params.filter((q) => p[q.key] !== q.def);
-const noSpace = new Set(["°", "%"]);
+const values = Object.fromEntries(weapons.map((w) => [w.id, read(w)])) as Record<WeaponId, Values>;
+let rules = missileRulesFrom(values.missiles),
+  cannon = cannonRulesFrom(values.cannon),
+  drones = droneRulesFrom(values.drones);
+const refreshRules = () => {
+  rules = missileRulesFrom(values.missiles);
+  cannon = cannonRulesFrom(values.cannon);
+  drones = droneRulesFrom(values.drones);
+};
+let weapon = weapons.find((w) => w.id === saved.weapon) ?? weapons[0];
+const changed = (w: Weapon) => w.params.filter((q) => values[w.id][q.key] !== q.def);
+const noSpace = new Set(["°", "%", "/s"]);
 const show = (q: Param, v: number) => `${+v.toFixed(2)}${q.unit ? (noSpace.has(q.unit) ? "" : " ") + q.unit : ""}`;
 
 // ---------- targets ----------
@@ -144,16 +218,31 @@ type Missile = {
   launched: boolean;
   points: { x: number; y: number; time: number }[];
 };
+type Bolt = { x: number; y: number; angle: number };
+type Beam = { x: number; y: number; distance: number; hit: boolean };
 const respawnSeconds = 1;
+// Drones in the preview fly a fixed row behind the fighter: offsets from its centre, in fly order.
+const droneSlots = [
+  [-20, 22],
+  [20, 22],
+  [-40, 34],
+  [40, 34],
+];
 const sim = {
   ship: { x: 180, y: 420 },
   missiles: [] as Missile[],
+  bolts: [] as Bolt[],
+  beams: [] as Beam[],
   cooldown: 0.4,
+  cannonCooldown: 0,
+  droneCooldown: 0,
   time: 0,
   target: { x: 180, y: restY, hp: 0, alive: false, since: 0, away: 0, flash: 0, hits: 0 },
   locked: false,
   lastKill: null as { seconds: number; hits: number } | null,
 };
+const dronePlaces = () =>
+  droneSlots.slice(0, level).map(([dx, dy]) => ({ x: clamp(sim.ship.x + dx, 4, W - 4), y: sim.ship.y + dy }));
 function spawnTarget() {
   const t = sim.target;
   t.hp = kind.hp;
@@ -165,7 +254,11 @@ function spawnTarget() {
 }
 function restart() {
   sim.missiles = [];
+  sim.bolts = [];
+  sim.beams = [];
   sim.cooldown = 0.4;
+  sim.cannonCooldown = 0;
+  sim.droneCooldown = 0;
   sim.time = 0;
   sim.lastKill = null;
   spawnTarget();
@@ -181,12 +274,25 @@ function moveTarget() {
   t.x = 180 + 130 * Math.sin(phase * 1.1);
   t.y = restY - 90 + 90 * Math.cos(phase * 2.2);
 }
-function step(dt: number) {
-  sim.time += dt;
+/** Deals damage to the target and reports the kill. */
+function strike(damage: number) {
   const t = sim.target;
-  if (t.alive) moveTarget();
-  else if (kind.id !== "none" && (t.away += dt) >= respawnSeconds) spawnTarget();
-  t.flash = Math.max(0, t.flash - dt);
+  t.hp -= damage;
+  t.hits++;
+  t.flash = 0.12;
+  if (t.hp <= 0) {
+    t.alive = false;
+    t.away = 0;
+    sim.lastKill = { seconds: sim.time - t.since, hits: t.hits };
+  }
+}
+/** Whether a path from (x, y) by (dx, dy) passes through the live target. */
+function crossesTarget(x: number, y: number, dx: number, dy: number) {
+  const t = sim.target;
+  return t.alive && segmentBoxEntry(t.x - x, t.y - y, dx, dy, kind.halfWidth, kind.halfHeight) !== undefined;
+}
+function stepMissiles(dt: number) {
+  const t = sim.target;
   // The radar's line locks a target it passes over, and the lock holds until the target is gone.
   const radar = radarForLevel(level),
     from = radarSweep(sim.time - dt, radar).angle,
@@ -234,18 +340,68 @@ function step(dt: number) {
     m.points.push({ x: m.x, y: m.y, time: m.age });
     while (m.points.length && m.points[0].time < m.age - rules.trailSeconds) m.points.shift();
     if (t.alive && Math.abs(m.x - t.x) <= kind.halfWidth && Math.abs(m.y - t.y) <= kind.halfHeight) {
-      t.hp -= rules.damage;
-      t.hits++;
-      t.flash = 0.12;
-      if (t.hp <= 0) {
-        t.alive = false;
-        t.away = 0;
-        sim.lastKill = { seconds: sim.time - t.since, hits: t.hits };
-      }
+      strike(rules.damage);
       return false;
     }
     return !(m.y < -5 || m.x < -12 || m.x > W + 12 || m.y > H + 12 || m.age > rules.lifetimeSeconds);
   });
+}
+function stepCannon(dt: number) {
+  // As in the game, the cannon fires whenever its timer has run out while B is held.
+  sim.cannonCooldown -= dt;
+  if (sim.cannonCooldown <= 0.000001) {
+    sim.cannonCooldown += 1 / cannon.shotsPerSecond;
+    for (const bolt of cannonVolley(level, sim.ship, cannonPods(level, sim.ship, cannon), cannon)) sim.bolts.push(bolt);
+  }
+  sim.bolts = sim.bolts.filter((b) => {
+    const travel = cannon.speed * dt,
+      dx = Math.sin(b.angle) * travel,
+      dy = -Math.cos(b.angle) * travel;
+    const hit = crossesTarget(b.x, b.y, dx, dy);
+    b.x += dx;
+    b.y += dy;
+    if (hit) {
+      strike(cannon.damage);
+      return false;
+    }
+    return !(b.y < -5 || b.x < -12 || b.x > W + 12);
+  });
+}
+function stepDrones(dt: number) {
+  sim.droneCooldown = droneVolley(
+    sim.droneCooldown,
+    dt,
+    true,
+    () => {
+      for (const place of dronePlaces()) sim.beams.push({ ...place, distance: 0, hit: false });
+      return level;
+    },
+    drones,
+  );
+  const length = drones.lengthShare * playfieldHeight,
+    speed = drones.speedShare * playfieldHeight;
+  sim.beams = sim.beams.filter((beam) => {
+    const previous = beam.distance;
+    beam.distance += speed * dt;
+    const tailY = beam.y - Math.max(0, previous - length),
+      headY = beam.y - beam.distance;
+    // A beam damages the target once, however long it plays across it.
+    if (!beam.hit && crossesTarget(beam.x, tailY, 0, headY - tailY)) {
+      beam.hit = true;
+      strike(drones.damage);
+    }
+    return beam.y - (beam.distance - length) > -20;
+  });
+}
+function step(dt: number) {
+  sim.time += dt;
+  const t = sim.target;
+  if (t.alive) moveTarget();
+  else if (kind.id !== "none" && (t.away += dt) >= respawnSeconds) spawnTarget();
+  t.flash = Math.max(0, t.flash - dt);
+  if (weapon.id === "missiles") stepMissiles(dt);
+  else if (weapon.id === "cannon") stepCannon(dt);
+  else stepDrones(dt);
 }
 
 // ---------- drawing ----------
@@ -374,17 +530,59 @@ function drawRadar() {
   segment(nose.x, nose.y, t.x, t.y, 1.5, "#ffae57", 0.8);
   c.setLineDash([]);
 }
+// The game's bolt and drone beam colours (src/main.ts): wide faint glow, then core, then white-hot centre.
+const boltLayers: [number, string, number][] = [
+  [8, "#5cff91", 0.13],
+  [4, "#38d978", 1],
+  [1.5, "#e5ffdf", 1],
+];
+const beamLayers: [number, string, number][] = [
+  [12, "#197bff", 0.18],
+  [7, "#197bff", 0.65],
+  [4, "#5bdcff", 1],
+  [1.5, "#efffff", 1],
+];
+function drawBolt(b: Bolt) {
+  const tailX = b.x - Math.sin(b.angle) * cannon.boltLength,
+    tailY = b.y + Math.cos(b.angle) * cannon.boltLength;
+  for (const [width, color, alpha] of boltLayers) segment(b.x, b.y, tailX, tailY, width, color, alpha);
+}
+function drawBeam(beam: Beam) {
+  const length = drones.lengthShare * playfieldHeight,
+    headY = beam.y - beam.distance,
+    tailY = beam.y - Math.max(0, beam.distance - length);
+  for (const [width, color, alpha] of beamLayers) segment(beam.x, tailY, beam.x, headY, width, color, alpha);
+}
+// Small stand-ins for the wing pods and drones.
+function drawPod(x: number, y: number) {
+  c.strokeStyle = "#62fff4";
+  c.lineWidth = 1.4;
+  line([x, y - 6, x + 3, y + 4, x - 3, y + 4, x, y - 6]);
+}
+function drawDrone(x: number, y: number) {
+  c.strokeStyle = "#5bdcff";
+  c.lineWidth = 1.4;
+  line([x, y - 7, x + 6, y + 5, x, y + 2, x - 6, y + 5, x, y - 7]);
+}
 function frame() {
   c.setTransform(scale, 0, 0, scale, 0, 0);
   c.fillStyle = "#07060f";
   c.fillRect(0, 0, W, H);
   c.lineJoin = c.lineCap = "round";
   drawTarget();
-  for (const m of sim.missiles) drawMissile(m);
+  if (weapon.id === "missiles") for (const m of sim.missiles) drawMissile(m);
+  if (weapon.id === "cannon") {
+    for (const b of sim.bolts) drawBolt(b);
+    for (const pod of cannonPods(level, sim.ship, cannon)) drawPod(pod.x, pod.y);
+  }
+  if (weapon.id === "drones") {
+    for (const beam of sim.beams) drawBeam(beam);
+    for (const place of dronePlaces()) drawDrone(place.x, place.y);
+  }
   c.strokeStyle = "#62fff4";
   c.lineWidth = 1.4;
   for (const trace of fighterTraces) line(trace, sim.ship.x - 16, sim.ship.y - 16);
-  drawRadar();
+  if (weapon.id === "missiles") drawRadar();
 }
 
 // ---------- text ----------
@@ -393,70 +591,115 @@ const text = {
   unlocked: "No lock: missiles fly straight.",
   noTarget: "No target: missiles fly straight.",
   noKill: "No kill yet",
+  unchanged: "As in the game",
+  changedCount: (n: number) => `${n} changed from the game`,
+  reset: (name: string) => `Reset ${name.toLowerCase()}`,
+  resetDone: (name: string) => `${name}: back to the game's values.`,
+  cannonVolley: (bolts: number) => `${bolts} ${bolts === 1 ? "bolt" : "bolts"} a shot`,
+  droneVolley: (count: number) => `${count} ${count === 1 ? "drone" : "drones"}`,
+  missileVolley: (count: number) => `${count} a volley`,
+  damageRate: (perSecond: number) => `up to ${+perSecond.toFixed(1)} damage/s`,
+  canvasLabel: (name: string) =>
+    `Live preview of the fighter firing its ${name.toLowerCase()}. Drag, or use the arrow keys, to move the fighter.`,
 };
-function stats() {
-  const count = missileVolley(level, rules).length,
-    perSecond = (count * rules.damage) / rules.cooldownSeconds;
+function weaponStats() {
+  if (weapon.id === "cannon") {
+    const bolts = cannonVolley(level, sim.ship, cannonPods(level, sim.ship, cannon), cannon).length;
+    return [text.cannonVolley(bolts), text.damageRate(bolts * cannon.shotsPerSecond * cannon.damage)];
+  }
+  if (weapon.id === "drones")
+    return [text.droneVolley(level), text.damageRate((level * drones.damage) / drones.volleySeconds)];
+  const count = missileVolley(level, rules).length;
   const lock = kind.id === "none" ? text.noTarget : sim.locked ? text.locked : text.unlocked;
+  return [text.missileVolley(count), text.damageRate((count * rules.damage) / rules.cooldownSeconds), lock];
+}
+function stats() {
   const kill = sim.lastKill
     ? `Last kill: ${sim.lastKill.seconds.toFixed(1)} s, ${sim.lastKill.hits} hits`
     : kind.id === "none"
       ? ""
       : text.noKill;
-  $("stats").textContent =
-    `${count} a volley · up to ${+perSecond.toFixed(1)} damage/s · ${lock}${kill ? " · " + kill : ""}`;
+  $("stats").textContent = [...weaponStats(), kill].filter(Boolean).join(" · ");
 }
 function mark() {
-  for (const q of params)
+  for (const q of weapon.params)
     $("p-" + q.key)
       .closest(".row")!
-      .classList.toggle("diff", p[q.key] !== q.def);
-  const n = changed().length;
-  $("state").textContent = n ? `${n} changed from the game` : "As in the game";
+      .classList.toggle("diff", values[weapon.id][q.key] !== q.def);
+  const n = changed(weapon).length;
+  $("state").textContent = n ? text.changedCount(n) : text.unchanged;
   ($("reset") as HTMLButtonElement).disabled = !n;
 }
 function controls() {
-  const groups = [...new Set(params.map((q) => q.group))];
+  const v = values[weapon.id];
+  const groups = [...new Set(weapon.params.map((q) => q.group))];
   $("controls").innerHTML = groups
     .map(
       (group) =>
-        `<fieldset><legend>${group}</legend>${params
+        `<fieldset><legend>${group}</legend>${weapon.params
           .filter((q) => q.group === group)
           .map(
             (q) =>
-              `<div class="row"><label for="p-${q.key}">${q.label}</label><output id="o-${q.key}">${show(q, p[q.key])}</output><input type="range" id="p-${q.key}" data-k="${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${p[q.key]}"><span class="game">game: ${show(q, q.def)}</span></div>`,
+              `<div class="row"><label for="p-${q.key}">${q.label}</label><output id="o-${q.key}">${show(q, v[q.key])}</output><input type="range" id="p-${q.key}" data-k="${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v[q.key]}"><span class="game">game: ${show(q, q.def)}</span></div>`,
           )
           .join("")}</fieldset>`,
     )
     .join("");
   mark();
 }
+function showWeapon() {
+  $("weapons").innerHTML = weapons
+    .map((w) => `<button data-weapon="${w.id}" aria-pressed="${w === weapon}">${w.name}</button>`)
+    .join("");
+  $("heading").textContent = weapon.name;
+  $("intro").textContent = weapon.intro;
+  $("hint").textContent = weapon.hint;
+  $("reset").textContent = text.reset(weapon.name);
+  $("view").setAttribute("aria-label", text.canvasLabel(weapon.name));
+  controls();
+}
+$("weapons").onclick = (event) => {
+  const button = (event.target as HTMLElement).closest("[data-weapon]") as HTMLElement | null;
+  const next = weapons.find((w) => w.id === button?.dataset.weapon);
+  if (!next || next === weapon) return;
+  weapon = next;
+  saved.weapon = weapon.id;
+  store();
+  $("status").textContent = "";
+  showWeapon();
+  restart();
+};
 $("controls").addEventListener("input", (event) => {
   const el = event.target as HTMLInputElement,
     key = el.dataset.k;
-  const q = params.find((x) => x.key === key);
+  const q = weapon.params.find((x) => x.key === key);
   if (!key || !q) return;
-  p[key] = +el.value;
-  rules = rulesFrom(p);
-  $("o-" + key).textContent = show(q, p[key]);
-  saved.missiles = Object.fromEntries(changed().map((x) => [x.key, p[x.key]]));
+  values[weapon.id][key] = +el.value;
+  refreshRules();
+  $("o-" + key).textContent = show(q, values[weapon.id][key]);
+  saved[weapon.id] = Object.fromEntries(changed(weapon).map((x) => [x.key, values[weapon.id][x.key]]));
   store();
   mark();
   $("status").textContent = "";
 });
 $("reset").onclick = () => {
-  delete saved.missiles;
+  delete saved[weapon.id];
   store();
-  p = read();
-  rules = rulesFrom(p);
+  values[weapon.id] = read(weapon);
+  refreshRules();
   controls();
   restart();
-  $("status").textContent = "Missiles are back to the game's values.";
+  $("status").textContent = text.resetDone(weapon.name);
 };
 const summary = () => {
   const lines = [`Surrender weapons, build ${BUILD}`];
-  if (!changed().length) return lines.concat("Changed: none").join("\n");
-  lines.push("Missiles:", ...changed().map((q) => `- ${q.label}: ${show(q, p[q.key])} (game ${show(q, q.def)})`));
+  const edited = weapons.filter((w) => changed(w).length);
+  if (!edited.length) return lines.concat("Changed: none").join("\n");
+  for (const w of edited)
+    lines.push(
+      `${w.name}:`,
+      ...changed(w).map((q) => `- ${q.label}: ${show(q, values[w.id][q.key])} (game ${show(q, q.def)})`),
+    );
   return lines.join("\n");
 };
 $("copy").onclick = async () => {
@@ -544,12 +787,12 @@ function tick(now: number) {
 $("play").textContent = playing ? "Pause" : "Play";
 $("build").textContent = BUILD;
 addEventListener("resize", size);
-controls();
+showWeapon();
 levels();
 restart();
 size();
 // The test harness steps the preview without waiting on the clock.
-(window as any).surrenderWeapons = { sim, step };
+(window as any).surrenderWeapons = { sim, step, summary };
 requestAnimationFrame((now) => {
   last = now;
   tick(now);
