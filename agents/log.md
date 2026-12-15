@@ -1059,7 +1059,7 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 - **Unchanged:** damage (1) and the 5° fan.
 - **Pods:** the wing pod sprites move out with the barrels, so the bolts still leave from the pods.
 - **Effect to check (my arithmetic, not a playtest):** best-case cannon damage per second falls by a third, from 6 / 12 / 18 / 24 to 4 / 8 / 12 / 16 by level. Towers (50 HP) take about 3 s at level 4, up from about 2 s.
-- **Docs:** the README's B row said "six" volleys and now says four. That row also says the third chip "increases the firing rate", but the code has never changed the rate by level. Reported to Edward; not changed here.
+- **Docs:** the README's B row said "six" volleys and now says four. That row also says the third chip "increases the firing rate", but the code has never changed the rate by level. Edward chose to fix the README, which now says the rate is the same at every level.
 - [x] Lint, format check, type check, `npm test`, build and `npm run tools`, each by exit code.
 - [x] Headless game with a full loadout, cannon held for about 6 s: 100 bolts from 4 barrels (about 4 shots a second), pods at ±21 px, no errors.
 - [ ] iPad: the cannon's feel at 4 shots a second, and whether the wider pods read well.
