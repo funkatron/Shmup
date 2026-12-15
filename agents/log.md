@@ -940,6 +940,7 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - A volley of one missile now flies straight ahead. The old formula divided by zero there; the game never launches one today.
 - **Seen in the preview at the game's values:** at level 2, the two outer missiles of a volley circle a hovering target 160 px ahead without hitting it, because a 180°/s turn at 400 px/s is a 127 px turning radius. Not checked against the game on a device.
 - [x] Lint, format check, type check, `npm test` (222 tests), build, `npm run tools`.
+- **Copilot (PR #42):** a saved preview level that is not a number (a stale or hand-edited save) stopped the preview firing; it now falls back to level 2. The README said "Both" for three tools.
 - [x] Headless Chromium on the built page, 834 × 1112 and 390 × 844: all four targets, level buttons, two sliders changed, copy, reload and reset; no overflow, no page errors.
 - [x] Headless Chromium on the game with a full loadout: level 4 launches 6 missiles a volley, missiles hit enemies, no page errors. Homing in the game was not observed in this run.
 - [ ] iPad: do missiles launch, home, hit and burn out as before? Does the tool work by touch, and does **Copy changes** reach the clipboard?

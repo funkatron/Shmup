@@ -121,7 +121,9 @@ const targetKinds: TargetKind[] = [
   { id: "none", name: "No target", hp: 0, halfWidth: 0, halfHeight: 0, moves: false },
 ];
 let kind = targetKinds.find((k) => k.id === saved.target) ?? targetKinds[0];
-let level = clamp(Math.round(saved.level ?? 2), 1, 4);
+const defaultLevel = 2;
+// A stale or hand-edited save can hold anything; only a finite number is a level.
+let level = Number.isFinite(saved.level) ? clamp(Math.round(saved.level as number), 1, 4) : defaultLevel;
 
 // ---------- simulation ----------
 type Missile = {
