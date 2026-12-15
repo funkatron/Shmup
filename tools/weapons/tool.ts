@@ -9,7 +9,14 @@ import {
   missileVolley,
   type MissileRules,
 } from "../../src/missile-flight";
-import { radarCrosses, radarHalfAngle, radarNose, radarRange, radarRules, radarSweep } from "../../src/missile-radar";
+import {
+  radarCrosses,
+  radarForLevel,
+  radarHalfAngle,
+  radarNose,
+  radarRange,
+  radarSweep,
+} from "../../src/missile-radar";
 
 declare const BUILD: string;
 const W = 360,
@@ -181,9 +188,10 @@ function step(dt: number) {
   else if (kind.id !== "none" && (t.away += dt) >= respawnSeconds) spawnTarget();
   t.flash = Math.max(0, t.flash - dt);
   // The radar's line locks a target it passes over, and the lock holds until the target is gone.
-  const from = radarSweep(sim.time - dt).angle,
-    to = radarSweep(sim.time).angle;
-  if (t.alive && radarCrosses(radarNose(sim.ship), t, Math.max(kind.halfWidth, kind.halfHeight), from, to))
+  const radar = radarForLevel(level),
+    from = radarSweep(sim.time - dt, radar).angle,
+    to = radarSweep(sim.time, radar).angle;
+  if (t.alive && radarCrosses(radarNose(sim.ship), t, Math.max(kind.halfWidth, kind.halfHeight), from, to, radar))
     sim.locked = true;
   if (!t.alive) sim.locked = false;
 
@@ -328,10 +336,11 @@ function drawTarget() {
 }
 const radarGreen = "#9affdf";
 function drawRadar() {
-  const nose = radarNose(sim.ship),
-    range = radarRange(),
-    half = radarHalfAngle(),
-    sweep = radarSweep(sim.time),
+  const radar = radarForLevel(level),
+    nose = radarNose(sim.ship),
+    range = radarRange(radar),
+    half = radarHalfAngle(radar),
+    sweep = radarSweep(sim.time, radar),
     up = -Math.PI / 2;
   c.beginPath();
   c.moveTo(nose.x, nose.y);
@@ -343,7 +352,7 @@ function drawRadar() {
   c.strokeStyle = radarGreen;
   c.lineWidth = 1;
   c.stroke();
-  const travelled = Math.min(1, sweep.passSeconds / (radarRules.passSeconds * 0.8));
+  const travelled = Math.min(1, sweep.passSeconds / (radar.passSeconds * 0.8));
   c.globalAlpha = 0.8 * (1 - travelled) + 0.1;
   c.lineWidth = 1.5;
   c.beginPath();

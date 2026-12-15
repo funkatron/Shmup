@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { radarCrosses, radarHalfAngle, radarNose, radarRange, radarSweep, splitVolley } from "./missile-radar";
+import {
+  radarCrosses,
+  radarForLevel,
+  radarHalfAngle,
+  radarNose,
+  radarRange,
+  radarSweep,
+  splitVolley,
+} from "./missile-radar";
 
 const nose = { x: 180, y: 400 };
 const half = radarHalfAngle();
@@ -77,5 +85,41 @@ describe("splitting a volley among locks", () => {
 
   it("leaves later locks without a missile when the volley is smaller", () => {
     expect(splitVolley(2, ["a", "b", "c"])).toEqual(["a", "b"]);
+  });
+});
+
+describe("radar by missile level", () => {
+  it("reaches 40, 50, 60 and 70% of the playfield", () => {
+    expect([1, 2, 3, 4].map((level) => radarRange(radarForLevel(level)))).toEqual(
+      [192, 240, 288, 336].map((v) => expect.closeTo(v, 6)),
+    );
+  });
+
+  it("widens from 20 to 50 degrees and sweeps from 1.2 s to 0.6 s", () => {
+    expect([1, 2, 3, 4].map((level) => radarForLevel(level).coneDegrees)).toEqual([20, 30, 40, 50]);
+    expect([1, 2, 3, 4].map((level) => radarForLevel(level).passSeconds)).toEqual([1.2, 1, 0.8, 0.6]);
+  });
+
+  it("holds out-of-range and malformed levels to the table", () => {
+    expect(radarForLevel(0).coneDegrees).toBe(20);
+    expect(radarForLevel(9).coneDegrees).toBe(50);
+    expect(radarForLevel(Number.NaN).coneDegrees).toBe(20);
+  });
+
+  it("keeps the nose offset whatever the level", () => {
+    expect(radarNose({ x: 180, y: 412 }, radarForLevel(4))).toEqual(nose);
+  });
+
+  it("locks a target at level 4 that level 1 cannot reach", () => {
+    const far = { x: 180, y: 400 - 300 };
+    const level1 = radarForLevel(1),
+      level4 = radarForLevel(4);
+    expect(radarCrosses(nose, far, 10, -radarHalfAngle(level1), radarHalfAngle(level1), level1)).toBe(false);
+    expect(radarCrosses(nose, far, 10, -radarHalfAngle(level4), radarHalfAngle(level4), level4)).toBe(true);
+  });
+
+  it("sweeps a full pass in the level's time", () => {
+    const level4 = radarForLevel(4);
+    expect(radarSweep(0.6, level4).angle).toBeCloseTo(radarHalfAngle(level4), 6);
   });
 });
