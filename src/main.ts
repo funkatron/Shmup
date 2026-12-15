@@ -2617,7 +2617,9 @@ class FlightScene extends Phaser.Scene {
     const nose = radarNose(this.ship);
     for (const actor of this.actors) {
       if (this.missileLocks.includes(actor) || !this.isLockable(actor)) continue;
-      if (!radarCrosses(nose, actor, this.halfWidth(actor), from, to)) continue;
+      // The radar treats an enemy as a circle; cover its taller side too, so no part that can be hit is missed.
+      const radius = Math.max(this.halfWidth(actor), actor.displayHeight / 2);
+      if (!radarCrosses(nose, actor, radius, from, to)) continue;
       // The voice calls the first lock only, so a crowd does not talk over itself.
       if (!this.missileLocks.length) this.combatAudio.voice("lock");
       this.missileLocks.push(actor);

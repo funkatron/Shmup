@@ -183,7 +183,8 @@ function step(dt: number) {
   // The radar's line locks a target it passes over, and the lock holds until the target is gone.
   const from = radarSweep(sim.time - dt).angle,
     to = radarSweep(sim.time).angle;
-  if (t.alive && radarCrosses(radarNose(sim.ship), t, kind.halfWidth, from, to)) sim.locked = true;
+  if (t.alive && radarCrosses(radarNose(sim.ship), t, Math.max(kind.halfWidth, kind.halfHeight), from, to))
+    sim.locked = true;
   if (!t.alive) sim.locked = false;
 
   sim.cooldown -= dt;
