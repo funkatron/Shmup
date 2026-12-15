@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surrender enemy behavior</title>
+<meta name="claude:search" content="An enemy behavior editor for the arcade shooter Surrender. It lists every enemy, from scouts to the boss. Opening one shows it flying and firing on a loop in a preview, above sliders for its size, hit points, flight path and attacks; the preview updates as you move a slider. A Copy button gives a text summary of the changes. Dark arcade look. Also called an enemy editor, AI tuner or bullet pattern editor.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0a18;--panel:#16132a;--line:#2e2950;--ink:#ece9ff;--dim:#a9a3cf;--accent:#ffe066;--enemy:#ff6f91}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,legend,.card b{font-family:"Chakra Petch",Inter,sans-serif}
+main{max-width:1240px;margin:auto;padding:16px 16px 48px}
+h1{font-size:34px;line-height:1.05;margin:0 0 4px}
+h2{font-size:26px;line-height:1.1;margin:0}
+.note{color:var(--dim);font-size:14px;margin:4px 0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button:hover{border-color:var(--dim)}button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:#1a1500;border-color:var(--accent);font-weight:600}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.status{color:var(--accent);font-size:14px;min-height:1.4em}
+textarea{width:100%;height:150px;background:#0f0d20;border:1px solid var(--line);border-radius:8px;padding:8px;font:13px ui-monospace,monospace}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.card{display:flex;flex-direction:column;align-items:stretch;text-align:start;padding:0 0 12px;overflow:hidden;height:auto}
+.card canvas{width:100%;height:auto;display:block;border-bottom:1px solid var(--line)}
+.card b{font-size:18px;padding:8px 12px 0}.card span{font-size:14px;color:var(--dim);padding:2px 12px;flex:1}
+.card em{font-style:normal;font-size:13px;padding:4px 12px 0;color:var(--accent)}
+#editor{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#stage{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:8px;border-bottom:1px solid var(--line)}
+#view{display:block;height:min(46vh,480px);aspect-ratio:3/4;margin:0 auto;border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:crosshair;max-width:100%}
+#stage .bar{justify-content:center;margin:8px 0 0}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:6px 14px 12px;margin:0 0 14px;background:var(--panel)}
+legend{font-size:18px;padding:0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{font-size:15px}.row output{font:700 16px "Chakra Petch",sans-serif}
+.row input[type=range],.row select{grid-column:1/-1;width:100%;min-height:44px}
+.row select{background:#0f0d20;border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.row .game{grid-column:1/-1;font-size:13px;color:var(--dim)}
+.row.diff output,.row.diff .game{color:var(--accent)}
+@media(min-width:900px){#editor{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}#stage{top:12px;border:0}#view{height:min(72vh,640px)}}
+</style>
+</head>
+<body>
+<main>
+<section id="gallery">
+<h1>Surrender enemy behavior</h1>
+<p class="note">Every enemy as the game flies it today (build <span id="build"></span>). Choose one to watch it and change how it moves and attacks. Then press <strong>Copy changes</strong> and paste the text in chat. Nothing changes in the game until then.</p>
+<div class="bar"><button id="copy2" class="primary">Copy changes</button><button id="resetAll">Reset every enemy</button><span id="status2" class="status" role="status" aria-live="polite"></span></div>
+<textarea id="out2" readonly hidden aria-label="Your changes as text"></textarea>
+<p class="note" id="total"></p>
+<div id="list"></div>
+</section>
+<section id="editor" hidden>
+<div id="stage">
+<canvas id="view" tabindex="0" role="img" aria-label="Live preview. Drag, or use the arrow keys, to move the stand-in fighter."></canvas>
+<div class="bar"><button id="play">Pause</button><button id="restart">Restart</button><button id="path" aria-pressed="true">Show path</button></div>
+<div class="bar" id="healthRow"><label for="health" class="note" style="margin:0">Health shown</label><input id="health" type="range" min="1" max="100" value="100" style="min-height:44px;flex:1 1 120px;max-width:260px"><output id="healthOut" class="note" style="margin:0">100%</output></div>
+<p class="note" style="text-align:center">Drag the blue fighter to see how the enemy aims.</p>
+</div>
+<div>
+<div class="bar"><button id="back">All enemies</button><button id="copy" class="primary">Copy changes</button><button id="resetOne">Reset this enemy</button></div>
+<h2 id="name"></h2><p class="note" id="blurb"></p>
+<p class="status" role="status" aria-live="polite"><span id="state"></span> <span id="status"></span></p>
+<textarea id="out" readonly hidden aria-label="Your changes as text"></textarea>
+<div id="controls"></div>
+</div>
+</section>
+</main>
+<script>/*JS*/</script>
+</body>
+</html>

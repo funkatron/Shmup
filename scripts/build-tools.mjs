@@ -1,0 +1,126 @@
+// Builds the two design tools as single-file pages in tools/dist, ready to publish in chat:
+//   npm run tools
+// Level timing reads the route's events from the game's own modules, and enemy behavior bundles
+// the game's art, so run this again after the game changes.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { build } from "esbuild";
+import { createServer } from "vite";
+
+const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+// Keeps inlined text from closing the page's script element early.
+const inline = (text) => text.replaceAll("</", "<\\/");
+const write = (tool, html) => {
+  mkdirSync(`tools/dist/${tool}`, { recursive: true });
+  writeFileSync(`tools/dist/${tool}/index.html`, html);
+  console.log(`tools/dist/${tool}/index.html`);
+};
+
+/** Every timed thing on the route: districts and valley terrain, enemy arrivals, and events. */
+async function levelEvents() {
+  // The server only loads modules for Node, so skip the browser dependency scan it would abandon on close.
+  const server = await createServer({
+    server: { middlewareMode: true },
+    appType: "custom",
+    logLevel: "error",
+    optimizeDeps: { noDiscovery: true },
+  });
+  try {
+    const m = await server.ssrLoadModule("/src/meridian.ts");
+    const e = await server.ssrLoadModule("/src/encounters.ts");
+    const v = await server.ssrLoadModule("/src/valley.ts");
+    const events = [];
+    const add = (group, type, t, end, where, note) =>
+      events.push({
+        id: "g" + (events.length + 1),
+        group,
+        type,
+        t: +t.toFixed(2),
+        end: end === null ? null : +end.toFixed(2),
+        where,
+        note,
+      });
+    const districts = m.districtStarts.map((d, i) => ({
+      id: d.id,
+      name: m.districts[d.id].name,
+      start: d.time,
+      end: m.districtStarts[i + 1]?.time ?? m.routeSeconds,
+      color: "#" + d.color.toString(16).padStart(6, "0"),
+    }));
+    for (const d of districts) add("terrain", d.name + " district", d.start, d.end, "", "district scenery");
+    add(
+      "terrain",
+      "Valley descent (fly-in)",
+      m.valleyStart,
+      m.valleyStart + 10,
+      "",
+      "no combat; steering returns 1.5 s before the first roof",
+    );
+    add("terrain", "Valley climb-out", m.valleyEnd - 10, m.valleyEnd, "", "");
+    // An obstacle enters 60 pixels above the playfield and leaves at obstacleExitY.
+    const onScreen = (v.obstacleExitY + 60) / v.scrollSpeed;
+    for (const o of v.valleyObstacles) {
+      const where = o.x < 180 ? "left" : o.x > 180 ? "right" : "center";
+      const name = o.kind[0].toUpperCase() + o.kind.slice(1);
+      add("terrain", name, o.entry, o.entry + onScreen, where, o.kind === "pylon" ? "solid" : "can be shot down");
+    }
+    const valleyPass = m.valleyStart / m.passSeconds;
+    const valleyEndPass = m.valleyEnd / m.passSeconds;
+    m.route.forEach((section, pass) => {
+      const start = pass * m.passSeconds;
+      const roster = e.passRoster(pass);
+      if (roster.scouts !== "none")
+        for (const flight of e.scoutFlights[roster.scouts])
+          add(
+            "enemy",
+            "Scout flight",
+            start + flight.start,
+            null,
+            flight.fromRight ? "right" : "left",
+            flight.count + " scouts",
+          );
+      if (roster.raider) add("enemy", "Raider", start, null, "", "");
+      if (roster.carrier) add("enemy", "Carrier", start, null, "", "drops a chip when destroyed");
+      // The frigate or the Warden patrol starts on the pass's 4-second beat.
+      if (section.patrol) add("enemy", "Warden patrol", start + 4, null, "", "replaces the frigate this pass");
+      else if (roster.frigate) add("enemy", "Frigate", start + 4, null, "", "");
+      if (roster.strikers)
+        add("enemy", "Striker squadron", start, null, "", "relaunches about every 12 s while on the roster");
+      if (roster.stalkers && pass >= valleyPass) add("enemy", "Stalkers", start, null, "", "");
+      if (roster.bastions && pass >= valleyPass && pass < valleyEndPass)
+        add("enemy", "Roof guns", start, null, "", "on side towers in view");
+      if (section.gate >= 0)
+        for (const beat of section.curtainBeats)
+          add("event", "Missile curtain", start + beat, null, "", "warning chevrons 0.85 s before");
+    });
+    for (const arrival of e.reaperArrivals()) {
+      const where = arrival.lane < 0 ? "left" : arrival.lane > 0 ? "right" : "center";
+      add("enemy", "Reaper", arrival.time, null, where, arrival.lane === 0 ? "valley introduction" : "twin");
+    }
+    add("event", "Enemies break away", m.routeSeconds - 3, m.routeSeconds, "", "");
+    add("enemy", "Super Warden", m.routeSeconds, null, "center", "boss");
+    events.sort((a, b) => a.t - b.t);
+    return { routeSeconds: m.routeSeconds, passSeconds: m.passSeconds, districts, events };
+  } finally {
+    await server.close();
+  }
+}
+
+const timing = readFileSync("tools/level-timing/page.html", "utf8");
+const level = inline(JSON.stringify(await levelEvents()));
+write("level-timing", timing.replace("/*DATA*/", () => level).replace("/*BUILD*/", commit));
+
+const bundle = await build({
+  entryPoints: ["tools/enemy-behavior/tool.ts"],
+  bundle: true,
+  format: "iife",
+  minify: true,
+  write: false,
+  define: { BUILD: JSON.stringify(commit) },
+  logLevel: "warning",
+});
+const behavior = readFileSync("tools/enemy-behavior/page.html", "utf8");
+write(
+  "enemy-behavior",
+  behavior.replace("/*JS*/", () => inline(bundle.outputFiles[0].text)),
+);

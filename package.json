@@ -8,9 +8,10 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "format": "prettier --write src vite.config.ts scripts eslint.config.js package.json tsconfig.json .prettierrc.json",
-    "format:check": "prettier --check src vite.config.ts scripts eslint.config.js package.json tsconfig.json .prettierrc.json",
-    "timeline": "node scripts/timeline.mjs"
+    "format": "prettier --write src \"tools/**/*.ts\" vite.config.ts scripts eslint.config.js package.json tsconfig.json .prettierrc.json",
+    "format:check": "prettier --check src \"tools/**/*.ts\" vite.config.ts scripts eslint.config.js package.json tsconfig.json .prettierrc.json",
+    "timeline": "node scripts/timeline.mjs",
+    "tools": "node scripts/build-tools.mjs"
   },
   "keywords": [],
   "author": "",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "esbuild": "0.28.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.2",

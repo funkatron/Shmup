@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surrender level timing</title>
+<meta name="claude:search" content="A level timing editor for the arcade shooter Surrender. It shows the stage's chronology on a scrolling timeline and in a list: when districts and valley buildings enter and leave, and when enemies and missile curtains arrive. You can add, edit and remove entries, undo, and copy a text summary of your changes. Dark arcade look with coloured district bands. Also called a level editor, wave editor or stage timeline.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0a18;--panel:#16132a;--line:#2e2950;--ink:#ece9ff;--dim:#a9a3cf;--terrain:#e3a45c;--enemy:#ff6f91;--event:#62e6da;--accent:#ffe066}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Chakra Petch",Inter,sans-serif}
+header{padding:18px 16px 10px;max-width:1240px;margin:auto}
+h1{font-size:34px;line-height:1.05;margin:0 0 4px}
+header p{margin:0;color:var(--dim);font-size:14px}
+main{max-width:1240px;margin:auto;padding:0 16px 40px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button:hover{border-color:var(--dim)}
+button.primary{background:var(--accent);color:#1a1500;border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.bar .grow{flex:1 1 160px}
+input[type=search],input[type=text],select,textarea{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0f0d20;width:100%}
+#map{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto;position:relative}
+#track{position:relative;height:214px}
+.lane{position:absolute;left:0;right:0;height:44px;border-top:1px solid var(--line)}
+.lane b{position:sticky;left:6px;font:500 12px "Chakra Petch",sans-serif;color:var(--dim);top:2px;display:inline-block;padding:1px 4px;background:#16132acc;border-radius:4px;z-index:2}
+.dist{position:absolute;top:0;height:30px;font:700 13px "Chakra Petch",sans-serif;color:#0c0a18;padding:5px 8px;white-space:nowrap;overflow:hidden}
+.tick{position:absolute;top:30px;bottom:0;border-left:1px solid #ffffff14;font-size:11px;color:var(--dim);padding:0 3px}
+.mark{position:absolute;height:16px;min-width:6px;border-radius:3px;border:0;min-height:0;padding:0;opacity:.9}
+.mark.terrain{background:var(--terrain)}.mark.enemy{background:var(--enemy)}.mark.event{background:var(--event)}
+.mark.sel{outline:3px solid #fff;z-index:3}.mark.user{box-shadow:0 0 0 2px var(--accent)}
+.chips button{min-height:44px;border-radius:22px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th{text-align:start;font:500 13px "Chakra Petch",sans-serif;color:var(--dim);padding:6px 8px;position:sticky;top:0;background:var(--bg)}
+td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:middle}
+tr.pass td{background:#1b1736;font:700 14px "Chakra Petch",sans-serif;padding:8px}
+tr.sel td{background:#2a2450}
+tr.changed td:first-child{box-shadow:inset 3px 0 var(--accent)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px}
+.dot.terrain{background:var(--terrain)}.dot.enemy{background:var(--enemy)}.dot.event{background:var(--event)}
+td.act{white-space:nowrap;text-align:end}
+td.act button{min-width:44px;padding:0 10px}
+.note{color:var(--dim);font-size:14px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(520px,94vw)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 10px;font-size:22px}
+label{display:block;font-size:14px;color:var(--dim);margin-top:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#err{color:#ff9aa9;min-height:1.4em;font-size:14px;margin:8px 0 0}
+#status{color:var(--accent);font-size:14px;min-height:1.4em}
+#out{display:none;height:160px;margin-top:8px;font:13px ui-monospace,monospace}
+@media(max-width:640px){h1{font-size:28px}th:nth-child(n+4):nth-child(-n+5),tr[data-id] td:nth-child(n+4):nth-child(-n+5){display:none}td,th{padding:6px 4px;font-size:14px}td.act{white-space:normal}td.act button{padding:0 8px;margin:2px 0}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>Surrender level timing</h1>
+<p>The stage as the game flies it today (build <span id="build"></span>). Edit it here, then press <strong>Copy changes</strong> and paste the text in chat. Nothing changes in the game until then.</p>
+</header>
+<main>
+<div class="bar">
+  <button id="add" class="primary">Add entry</button>
+  <button id="undo" disabled>Undo</button>
+  <button id="copy">Copy changes</button>
+  <button id="reset">Reset to the game</button>
+  <span id="status" role="status" aria-live="polite"></span>
+</div>
+<textarea id="out" readonly aria-label="Your changes as text"></textarea>
+<div class="bar">
+  <label style="margin:0;display:flex;align-items:center;gap:8px;color:var(--dim)">Zoom <input id="zoom" type="range" min="2" max="24" value="6" style="min-height:44px"></label>
+  <span class="note">Tap a mark to edit it. Yellow outline: changed or added by you.</span>
+</div>
+<div id="map" tabindex="0" aria-label="Timeline map, scrolls sideways"><div id="track"></div></div>
+<div class="bar">
+  <div class="chips bar" style="margin:0" role="group" aria-label="Show">
+    <button data-f="all" aria-pressed="true">All</button>
+    <button data-f="terrain" aria-pressed="false">Terrain</button>
+    <button data-f="enemy" aria-pressed="false">Enemies</button>
+    <button data-f="event" aria-pressed="false">Events</button>
+    <button data-f="mine" aria-pressed="false">My changes</button>
+  </div>
+  <div class="grow"><input id="q" type="search" placeholder="Search, for example Reaper or 3:10" aria-label="Search entries"></div>
+</div>
+<p class="note" id="count"></p>
+<table>
+<thead><tr><th>Enters</th><th>Leaves</th><th>What</th><th>Where</th><th>Note</th><th><span style="position:absolute;left:-999em">Actions</span></th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p class="note">Times inside a pass are exact for scout flights, missile curtains, buildings and Reapers. Raiders, carriers, stalkers and roof guns are listed at the start of their pass, and frigates and Warden patrols 4 seconds in. Enemies have no leave time because they leave when shot down or when their run ends.</p>
+</main>
+<dialog id="dlg" aria-labelledby="dt">
+<form id="form">
+<h2 id="dt">Edit entry</h2>
+<div class="two">
+<div><label for="ft">Enters at (m:ss or seconds)</label><input id="ft" type="text" inputmode="decimal" required></div>
+<div><label for="fe">Leaves at (optional)</label><input id="fe" type="text" inputmode="decimal"></div>
+</div>
+<div class="two">
+<div><label for="fg">Kind</label><select id="fg"><option value="enemy">Enemy</option><option value="terrain">Terrain</option><option value="event">Event</option></select></div>
+<div><label for="fw">Where</label><select id="fw"><option value="">Not set</option><option>left</option><option>center</option><option>right</option></select></div>
+</div>
+<label for="fy">What</label><input id="fy" type="text" list="types" required><datalist id="types"></datalist>
+<label for="fn">Note for Claude (count, behavior, anything)</label><textarea id="fn" rows="2"></textarea>
+<p id="err" role="alert"></p>
+<div class="bar"><button class="primary" type="submit">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" style="margin-inline-start:auto">Remove entry</button></div>
+</form>
+</dialog>
+<script>
+{
+const DATA=/*DATA*/;
+const BUILD="/*BUILD*/",KEY="surrender.levelTiming.v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const base=new Map(DATA.events.map(e=>[e.id,e]));
+const fmt=t=>t==null?"":`${Math.floor(t/60)}:${(t%60<10?"0":"")+(Math.round(t%60*10)/10)}`;
+const parse=s=>{s=s.trim();if(!s)return null;const m=s.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);const v=m?+m[1]*60+ +m[2]:/^\d+(\.\d+)?$/.test(s)?+s:NaN;return v};
+let events=DATA.events.map(e=>({...e})),undo=[],filter="all",sel=null,editing=null,seq=1;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.events)){events=s.events;seq=s.seq||1}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({events,seq}))}catch{}};
+const same=(a,b)=>a.t===b.t&&a.end===b.end&&a.type===b.type&&a.group===b.group&&a.where===b.where&&a.note===b.note;
+const state=e=>!base.has(e.id)?"added":same(e,base.get(e.id))?"":"changed";
+const push=()=>{undo.push(JSON.stringify(events));if(undo.length>60)undo.shift()};
+$("build").textContent=BUILD;
+$("types").innerHTML=[...new Set(DATA.events.map(e=>e.type))].sort().map(t=>`<option value="${esc(t)}">`).join("");
+const lanes=[["terrain","Terrain",32],["enemy","Enemies",92],["event","Events",152]];
+function drawMap(){
+  const z=+$("zoom").value,w=DATA.routeSeconds*z+40,tr=$("track");tr.style.width=w+"px";
+  let h=DATA.districts.map(d=>`<div class="dist" style="left:${d.start*z}px;width:${(d.end-d.start)*z}px;background:${esc(d.color)}">${esc(d.name)}</div>`).join("");
+  for(let t=0;t<=DATA.routeSeconds;t+=z>=8?10:30)h+=`<div class="tick" style="left:${t*z}px">${fmt(t)}</div>`;
+  h+=lanes.map(([g,n,top])=>`<div class="lane" style="top:${top+14}px"><b>${n}</b></div>`).join("");
+  const rowsUsed={};
+  for(const e of [...events].sort((a,b)=>a.t-b.t)){
+    if(e.type.endsWith(" district"))continue;
+    const top=lanes.find(l=>l[0]===e.group)?.[2]??152,x=e.t*z,wd=Math.max(6,((e.end??e.t)-e.t)*z);
+    const used=rowsUsed[e.group]??=[0,0];const r=used[0]<=x?0:used[1]<=x?1:0;used[r]=x+wd+2;
+    h+=`<button class="mark ${e.group}${state(e)?" user":""}${sel===e.id?" sel":""}" data-id="${esc(e.id)}" style="left:${x}px;top:${top+30+r*20}px;width:${wd}px" aria-label="${esc(fmt(e.t)+" "+e.type+(e.where?" "+e.where:""))}" title="${esc(fmt(e.t)+" "+e.type)}"></button>`;
+  }
+  tr.innerHTML=h;
+}
+function drawList(){
+  const q=$("q").value.trim().toLowerCase();
+  const list=[...events].sort((a,b)=>a.t-b.t).filter(e=>(filter==="all"||(filter==="mine"?state(e):e.group===filter))&&(!q||(fmt(e.t)+" "+e.type+" "+e.where+" "+e.note).toLowerCase().includes(q)));
+  let h="",last=-1;
+  for(const e of list){
+    const p=Math.floor(e.t/DATA.passSeconds);
+    if(p!==last){last=p;const d=DATA.districts.find(d=>e.t>=d.start&&e.t<d.end);h+=`<tr class="pass"><td colspan="6">Pass ${p} · ${fmt(p*DATA.passSeconds)} · ${esc(d?d.name:"Super Warden")}</td></tr>`}
+    const s=state(e);
+    h+=`<tr data-id="${esc(e.id)}" class="${s?"changed":""}${sel===e.id?" sel":""}"><td class="num">${fmt(e.t)}</td><td class="num">${fmt(e.end)}</td><td><span class="dot ${e.group}"></span>${esc(e.type)}${s?` <span class="note">(${s})</span>`:""}</td><td>${esc(e.where)}</td><td class="note">${esc(e.note)}</td><td class="act"><button data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.type)} at ${fmt(e.t)}">Edit</button> <button data-rm="${esc(e.id)}" aria-label="Remove ${esc(e.type)} at ${fmt(e.t)}">Remove</button></td></tr>`;
+  }
+  $("rows").innerHTML=h||`<tr><td colspan="6" class="note">Nothing matches. Clear the search or choose All.</td></tr>`;
+  const removed=[...base.keys()].filter(id=>!events.some(e=>e.id===id)).length,ch=events.filter(state).length;
+  $("count").textContent=`${list.length} of ${events.length} entries shown. ${ch+removed?`${ch+removed} unsaved changes to send: ${events.filter(e=>state(e)==="added").length} added, ${events.filter(e=>state(e)==="changed").length} edited, ${removed} removed.`:"No changes yet."}`;
+  $("undo").disabled=!undo.length;
+}
+const draw=()=>{drawMap();drawList();save()};
+function open(e){
+  editing=e;$("dt").textContent=e?"Edit entry":"Add entry";$("err").textContent="";
+  const v=e||{t:sel?events.find(x=>x.id===sel)?.t??0:0,end:null,group:"enemy",where:"",type:"",note:""};
+  $("ft").value=fmt(v.t);$("fe").value=fmt(v.end);$("fg").value=v.group;$("fw").value=v.where;$("fy").value=v.type;$("fn").value=v.note;
+  $("del").hidden=!e;$("dlg").showModal();$("ft").focus();
+}
+function remove(id){push();events=events.filter(e=>e.id!==id);if(sel===id)sel=null;$("status").textContent="Removed. Undo brings it back.";draw()}
+$("form").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const t=parse($("ft").value),end=parse($("fe").value),type=$("fy").value.trim();
+  if(t===null||Number.isNaN(t))return $("err").textContent="Enter the time as minutes:seconds, like 3:10, or as seconds, like 190.";
+  if(t>DATA.routeSeconds+120)return $("err").textContent=`The stage reaches the Super Warden at ${fmt(DATA.routeSeconds)}. Enter a time up to ${fmt(DATA.routeSeconds+120)}.`;
+  if(Number.isNaN(end)||(end!==null&&end<=t))return $("err").textContent="The leave time must be later than the enter time, or left empty.";
+  if(!type)return $("err").textContent="Say what this entry is, for example Raider or Tower.";
+  push();
+  const next={t:Math.round(t*100)/100,end:end===null?null:Math.round(end*100)/100,group:$("fg").value,where:$("fw").value,type,note:$("fn").value.trim()};
+  if(editing)Object.assign(events.find(e=>e.id===editing.id),next);else{const id="u"+seq++;events.push({id,...next});sel=id}
+  $("dlg").close();$("status").textContent=editing?"Saved.":"Added.";draw();
+  document.querySelector(`tr[data-id="${CSS.escape(sel||editing?.id||"")}"]`)?.scrollIntoView({block:"nearest"});
+});
+$("cancel").onclick=()=>$("dlg").close();
+$("del").onclick=()=>{const id=editing.id;$("dlg").close();remove(id)};
+$("add").onclick=()=>open(null);
+$("undo").onclick=()=>{if(undo.length){events=JSON.parse(undo.pop());$("status").textContent="Undone.";draw()}};
+$("reset").onclick=()=>{push();events=DATA.events.map(e=>({...e}));sel=null;$("status").textContent="Back to the game's timing. Undo restores your changes.";draw()};
+$("zoom").oninput=drawMap;$("q").oninput=drawList;
+document.querySelector(".chips").onclick=ev=>{const b=ev.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;for(const x of document.querySelectorAll("[data-f]"))x.setAttribute("aria-pressed",x===b);drawList()};
+$("track").onclick=ev=>{const b=ev.target.closest(".mark");if(!b)return;sel=b.dataset.id;draw();open(events.find(e=>e.id===sel))};
+$("rows").onclick=ev=>{const ed=ev.target.closest("[data-edit]"),rm=ev.target.closest("[data-rm]"),tr=ev.target.closest("tr[data-id]");
+  if(ed){sel=ed.dataset.edit;open(events.find(e=>e.id===sel))}else if(rm)remove(rm.dataset.rm);
+  else if(tr){sel=tr.dataset.id;draw();const m=document.querySelector(`.mark[data-id="${CSS.escape(sel)}"]`);m?.scrollIntoView({inline:"center",block:"nearest"})}};
+const line=e=>`${fmt(e.t)}${e.end!=null?"–"+fmt(e.end):""} ${e.type}${e.where?" ("+e.where+")":""}${e.note?" — "+e.note:""}`;
+function summary(){
+  const added=events.filter(e=>state(e)==="added"),changed=events.filter(e=>state(e)==="changed"),removed=[...base.values()].filter(b=>!events.some(e=>e.id===b.id));
+  const out=[`Surrender level timing, build ${BUILD}`];
+  if(!added.length&&!changed.length&&!removed.length)return out.concat("Changed: none").join("\n");
+  if(added.length)out.push("Added:",...added.sort((a,b)=>a.t-b.t).map(e=>"- "+line(e)));
+  if(changed.length)out.push("Edited:",...changed.sort((a,b)=>a.t-b.t).map(e=>`- ${line(base.get(e.id))}  ->  ${line(e)}`));
+  if(removed.length)out.push("Removed:",...removed.map(e=>"- "+line(e)));
+  return out.join("\n");
+}
+$("copy").onclick=async()=>{const text=summary(),o=$("out");o.value=text;
+  try{await navigator.clipboard.writeText(text);o.style.display="none";$("status").textContent="Copied. Paste it in chat."}
+  catch{o.style.display="block";o.focus();o.select();$("status").textContent="Copying was blocked. Select the text below and copy it."}};
+draw();
+}
+</script>
+</body>
+</html>
