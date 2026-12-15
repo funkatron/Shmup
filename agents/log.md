@@ -1191,3 +1191,17 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Checks run.** Lint, format, compiler check and build passed; 278 tests, three new for the hit radius, limits and drone radii. The headless game loaded with a clean console.
 
 **Not checked.** I could not steer the fighter in the headless run, so the new limits and the larger hit area were not exercised in the running game, only by tests and reading the code. Nothing on the iPad. Open questions: whether 16 px makes dodging too hard, and whether the reduced reach at the edges (the nose cannon can no longer sit within 26 px of a side) leaves edge enemies awkward to hit.
+
+## 2026-12-15 · Review of what the larger fighter touches: cinematics and sprite scale · PR #46
+
+**Request.** Edward asked for a review of anything else the larger fighter affects, "like the cinematics", before merging.
+
+**Found and fixed.**
+- The fighter sprite was drawn at 1.3 times its texture, a multiplier left from the old dart. The new ship therefore showed about 68 px across, not the 52 px picked on the art board, and the rails, pods, nose, hit radius and limits (all placed for 52 px) sat too far in. The multiplier is removed; the sprite now measures 64 × 64 for its 64 px texture.
+- The arrival and the valley fly-in drew a 3D model of the old dart, which would have popped into the lambda wing when the sprite took over. `src/arrival.ts` now models the lambda wing with small canted fins and two engines. Its scale is in pixels per design unit, so the arrival ends exactly at the sprite's size. The close-ups keep roughly the on-screen size the old ones had (about 270 px across at the start of the arrival, about 204 px at the peak of the dive).
+
+**Reviewed, no change needed.** Pickup, hit flash and burst use the ship's centre. The formation strip and its pictograms do not depend on the ship's size. The weapons tool already drew the fighter at its designed size.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 278 tests. Headless Chromium at 834 × 1112: captured the arrival early and late, the first frame of play, and four moments of the valley fly-in. The model matched the sprite where they hand over, the strip was hidden during the fly-in, and the console was clean.
+
+**Not checked.** Nothing on the iPad. The boss collapse and debrief were read in code only, not run.

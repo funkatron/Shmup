@@ -553,7 +553,6 @@ class FlightScene extends Phaser.Scene {
       ...this.scouts.map((s) => s.sprite),
     ];
     this.ship = beam(this, 180, 360, "fighter");
-    this.ship.setScale(this.ship.scaleX * 1.3);
     this.missiles.clear();
     this.cannonInk.clear();
     this.lockColors.clear();
