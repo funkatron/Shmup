@@ -1157,3 +1157,5 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 268 tests. Headless Chromium at 834 × 1112: strip hidden at rest, shown after a change, hidden 2.0 s of game time later; delta offsets as above; console clean.
 
 **Not checked.** Nothing on the iPad. Pylon redesign is tracked as a GitHub issue, linked from the PR.
+
+**Strip during the valley fly-in (Copilot review, PR #46).** The fly-in returns before the normal update, so a strip that was showing when it began stayed on screen for the whole cutscene. `beginValleyFlyIn` now takes it down when it hides the drones. Checked by the compiler and existing tests only; not exercised in a headless run.

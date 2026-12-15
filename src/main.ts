@@ -1118,6 +1118,8 @@ class FlightScene extends Phaser.Scene {
     for (const actor of this.actors) actor.setVisible(false);
     for (const pod of this.pods) pod.setVisible(false);
     for (const drone of this.drones) drone.setVisible(false);
+    // The fly-in skips the normal update, so take the formation strip down with the drones here.
+    this.drawFormationHud(0);
     for (const shot of this.shots) shot.destroy();
     for (const shot of this.enemyShots) shot.sprite.destroy();
     this.enemyMissileInk.clear();
