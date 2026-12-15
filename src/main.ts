@@ -70,12 +70,13 @@ import {
   missileVolley,
 } from "./missile-flight";
 import {
-  radarCrosses,
   radarForLevel,
   radarHalfAngle,
   radarNose,
   radarRange,
-  radarSweep,
+  radarPulse,
+  radarPulseSpan,
+  radarReaches,
   splitVolley,
 } from "./missile-radar";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
@@ -132,12 +133,10 @@ type Reaper = {
 // Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
 const wardenBeamWidth = 70;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
-// Missile radar look, from the art board's B2: a fading wedge behind the line and an arc that travels out.
+// Missile radar look: the cone, and an arc that pulses out from the nose with a fading trail behind it.
 const radarColor = 0x9affdf;
-const radarGlowLines = 10;
-const radarGlowStep = 0.035;
-// The arc reaches the cone's rim after this share of a pass.
-const radarPulseShare = 0.8;
+const radarTrailArcs = 4;
+const radarTrailGap = 6;
 // The dashed line from the fighter to each locked enemy.
 const lockDash = 3;
 const lockGap = 5;
@@ -2609,7 +2608,7 @@ class FlightScene extends Phaser.Scene {
       );
   }
 
-  /** The radar works only once the fighter carries missiles. Its line locks each enemy it passes over. */
+  /** The radar works only once the fighter carries missiles. Its pulse locks each enemy it passes over. */
   private updateMissileLock(seconds: number) {
     this.missileLocks = this.missileLocks.filter((lock) => this.isLockable(lock));
     if (!this.missileLevel) {
@@ -2618,15 +2617,15 @@ class FlightScene extends Phaser.Scene {
       return;
     }
     const rules = radarForLevel(this.missileLevel);
-    const from = radarSweep(this.radarSeconds, rules).angle;
+    const before = this.radarSeconds;
     this.radarSeconds += seconds;
-    const to = radarSweep(this.radarSeconds, rules).angle;
+    const { near, far } = radarPulseSpan(before, this.radarSeconds, rules);
     const nose = radarNose(this.ship);
     for (const actor of this.actors) {
       if (this.missileLocks.includes(actor) || !this.isLockable(actor)) continue;
       // The radar treats an enemy as a circle; cover its taller side too, so no part that can be hit is missed.
       const radius = Math.max(this.halfWidth(actor), actor.displayHeight / 2);
-      if (!radarCrosses(nose, actor, radius, from, to, rules)) continue;
+      if (!radarReaches(nose, actor, radius, near, far, rules)) continue;
       // The voice calls the first lock only, so a crowd does not talk over itself.
       if (!this.missileLocks.length) this.combatAudio.voice("lock");
       this.missileLocks.push(actor);
@@ -2672,39 +2671,34 @@ class FlightScene extends Phaser.Scene {
     return closest;
   }
 
-  /** The cone, the afterglow behind the sweeping line, and an arc that travels out once a pass. */
+  /** The cone, and the arc that pulses out from the nose and locks what it passes over. */
   private drawRadar() {
     const rules = radarForLevel(this.missileLevel),
       ink = this.lockOverlay,
       nose = radarNose(this.ship),
       range = radarRange(rules),
       half = radarHalfAngle(rules),
-      sweep = radarSweep(this.radarSeconds, rules);
+      pulse = radarPulse(this.radarSeconds, rules);
     // Phaser measures arcs clockwise from the +x axis; the radar measures from straight up.
     const up = -Math.PI / 2;
-    const edge = (angle: number) => ({ x: nose.x + Math.sin(angle) * range, y: nose.y - Math.cos(angle) * range });
+    const arc = (radius: number, width: number, alpha: number) => {
+      if (radius <= 0) return;
+      ink.lineStyle(width, radarColor, alpha);
+      ink.beginPath();
+      ink.arc(nose.x, nose.y, radius, up - half, up + half);
+      ink.strokePath();
+    };
     ink.fillStyle(radarColor, 0.05);
     ink.slice(nose.x, nose.y, range, up - half, up + half);
     ink.fillPath();
     ink.lineStyle(1, radarColor, 0.35);
     ink.strokePath();
-    if (!matchMedia(reducedMotionQuery).matches) {
-      for (let i = 1; i <= radarGlowLines; i++) {
-        const angle = sweep.angle - sweep.direction * i * radarGlowStep;
-        if (Math.abs(angle) > half) continue;
-        const tip = edge(angle);
-        ink.lineStyle(5, radarColor, 0.22 * (1 - i / (radarGlowLines + 1)));
-        ink.lineBetween(nose.x, nose.y, tip.x, tip.y);
-      }
-      const travelled = Math.min(1, sweep.passSeconds / (rules.passSeconds * radarPulseShare));
-      ink.lineStyle(1.5, radarColor, 0.8 * (1 - travelled) + 0.1);
-      ink.beginPath();
-      ink.arc(nose.x, nose.y, Math.max(1, range * travelled), up - half, up + half);
-      ink.strokePath();
-    }
-    const tip = edge(sweep.angle);
-    ink.lineStyle(1.8, radarColor, 1);
-    ink.lineBetween(nose.x, nose.y, tip.x, tip.y);
+    // The arc fades as it reaches the rim; the pulse is how locks happen, so it shows even with reduced motion.
+    const strength = 1 - 0.7 * pulse.travelled;
+    if (!matchMedia(reducedMotionQuery).matches)
+      for (let i = 1; i <= radarTrailArcs; i++)
+        arc(pulse.radius - i * radarTrailGap, 4, 0.18 * strength * (1 - i / (radarTrailArcs + 1)));
+    arc(pulse.radius, 2, strength);
   }
 
   private dashedLine(x1: number, y1: number, x2: number, y2: number, color: number) {

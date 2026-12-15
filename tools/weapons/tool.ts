@@ -13,12 +13,13 @@ import {
   type MissileRules,
 } from "../../src/missile-flight";
 import {
-  radarCrosses,
   radarForLevel,
   radarHalfAngle,
   radarNose,
   radarRange,
-  radarSweep,
+  radarPulse,
+  radarPulseSpan,
+  radarReaches,
 } from "../../src/missile-radar";
 import { playfieldHeight } from "../../src/resolution";
 import { segmentBoxEntry } from "../../src/rules";
@@ -147,7 +148,7 @@ const weapons: Weapon[] = [
     name: "Missiles",
     intro:
       "Missiles on the Y button. A volley leaves in a fan. With a lock, every missile turns toward a target the radar has locked; without one, they fan out, then straighten and fly ahead.",
-    hint: "Drag the fighter. Missiles home only on a target the radar line has swept, as in the game. Turn the radar off to see the unlocked mode.",
+    hint: "Drag the fighter. Missiles home only on a target the radar pulse has reached, as in the game. Turn the radar off to see the unlocked mode.",
     params: missileParams,
   },
   {
@@ -314,14 +315,13 @@ function crossesTarget(x: number, y: number, dx: number, dy: number) {
 }
 function stepMissiles(dt: number) {
   const t = sim.target;
-  // The radar's line locks a target it passes over, and the lock holds until the target is gone.
+  // The radar's pulse locks a target it passes over, and the lock holds until the target is gone.
   const radar = radarForLevel(level),
-    from = radarSweep(sim.time - dt, radar).angle,
-    to = radarSweep(sim.time, radar).angle;
+    { near, far } = radarPulseSpan(sim.time - dt, sim.time, radar);
   if (
     !noLock &&
     t.alive &&
-    radarCrosses(radarNose(sim.ship), t, Math.max(kind.halfWidth, kind.halfHeight), from, to, radar)
+    radarReaches(radarNose(sim.ship), t, Math.max(kind.halfWidth, kind.halfHeight), near, far, radar)
   )
     sim.locked = true;
   if (!t.alive) sim.locked = false;
@@ -525,7 +525,7 @@ function drawRadar() {
     nose = radarNose(sim.ship),
     range = radarRange(radar),
     half = radarHalfAngle(radar),
-    sweep = radarSweep(sim.time, radar),
+    pulse = radarPulse(sim.time, radar),
     up = -Math.PI / 2;
   c.beginPath();
   c.moveTo(nose.x, nose.y);
@@ -537,22 +537,19 @@ function drawRadar() {
   c.strokeStyle = radarGreen;
   c.lineWidth = 1;
   c.stroke();
-  const travelled = Math.min(1, sweep.passSeconds / (radar.passSeconds * 0.8));
-  c.globalAlpha = 0.8 * (1 - travelled) + 0.1;
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.arc(nose.x, nose.y, Math.max(1, range * travelled), up - half, up + half);
-  c.stroke();
+  // As in the game: the arc, with a fading trail behind it, dims as it reaches the rim.
+  const strength = 1 - 0.7 * pulse.travelled;
+  const arc = (radius: number, width: number, alpha: number) => {
+    if (radius <= 0) return;
+    c.globalAlpha = alpha;
+    c.lineWidth = width;
+    c.beginPath();
+    c.arc(nose.x, nose.y, radius, up - half, up + half);
+    c.stroke();
+  };
+  for (let i = 1; i <= 4; i++) arc(pulse.radius - i * 6, 4, 0.18 * strength * (1 - i / 5));
+  arc(pulse.radius, 2, strength);
   c.globalAlpha = 1;
-  segment(
-    nose.x,
-    nose.y,
-    nose.x + Math.sin(sweep.angle) * range,
-    nose.y - Math.cos(sweep.angle) * range,
-    1.8,
-    radarGreen,
-    1,
-  );
   const t = sim.target;
   if (!sim.locked || !t.alive) return;
   c.setLineDash([3, 5]);

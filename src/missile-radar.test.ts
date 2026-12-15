@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  radarCrosses,
   radarForLevel,
   radarHalfAngle,
   radarNose,
   radarRange,
-  radarSweep,
+  radarPulse,
+  radarPulseSpan,
+  radarReaches,
   splitVolley,
 } from "./missile-radar";
 
 const nose = { x: 180, y: 400 };
 const half = radarHalfAngle();
-// A whole pass of the line: anything inside the cone is crossed.
-const swept = (target: { x: number; y: number }, radius: number) => radarCrosses(nose, target, radius, -half, half);
+// A whole pulse, from the nose to the rim: anything inside the cone is reached.
+const swept = (target: { x: number; y: number }, radius: number) => radarReaches(nose, target, radius, 0, radarRange());
 
 describe("missile radar cone", () => {
   it("reaches 40% of the playfield's height and spans 35 degrees", () => {
@@ -39,34 +40,38 @@ describe("missile radar cone", () => {
   });
 });
 
-describe("missile radar sweep", () => {
-  it("crosses the cone once a second and comes back", () => {
-    expect(radarSweep(0).angle).toBeCloseTo(-half, 6);
-    expect(radarSweep(0.5).angle).toBeCloseTo(0, 6);
-    expect(radarSweep(1.5).angle).toBeCloseTo(0, 6);
-    expect(radarSweep(0.25).direction).toBe(1);
-    expect(radarSweep(1.25).direction).toBe(-1);
-    expect(radarSweep(1.25).angle).toBeCloseTo(half / 2, 6);
+describe("missile radar pulse", () => {
+  it("travels from the nose to the rim in 80% of a pulse, then rests there", () => {
+    expect(radarPulse(0).radius).toBe(0);
+    expect(radarPulse(0.4).radius).toBeCloseTo(96, 6);
+    expect(radarPulse(0.8).radius).toBeCloseTo(192, 6);
+    expect(radarPulse(0.9).radius).toBeCloseTo(192, 6);
   });
 
-  it("times the pulse from the moment the line leaves an edge", () => {
-    expect(radarSweep(2.3).passSeconds).toBeCloseTo(0.3, 6);
+  it("starts again from the nose every second", () => {
+    expect(radarPulse(1.2).index).toBe(1);
+    expect(radarPulse(1.2).radius).toBeCloseTo(48, 6);
   });
 
-  it("locks a target only when the line passes over it", () => {
+  it("covers the distances it passed during a frame, from the nose when a new pulse starts", () => {
+    expect(radarPulseSpan(0.4, 0.5)).toEqual({ near: expect.closeTo(96, 6), far: expect.closeTo(120, 6) });
+    expect(radarPulseSpan(0.95, 1.05).near).toBe(0);
+  });
+
+  it("locks a target only when the arc passes over it", () => {
     const target = { x: 180, y: 300 };
-    expect(radarCrosses(nose, target, 10, -half, -half + 0.05)).toBe(false);
-    expect(radarCrosses(nose, target, 10, -0.02, 0.02)).toBe(true);
-    expect(radarCrosses(nose, target, 10, 0.02, -0.02)).toBe(true);
+    expect(radarReaches(nose, target, 10, 40, 80)).toBe(false);
+    expect(radarReaches(nose, target, 10, 95, 105)).toBe(true);
+    expect(radarReaches(nose, target, 10, 120, 160)).toBe(false);
   });
 
   it("does not skip a small target between two frames", () => {
-    expect(radarCrosses(nose, { x: 180, y: 250 }, 2, -0.2, 0.2)).toBe(true);
+    expect(radarReaches(nose, { x: 180, y: 250 }, 2, 140, 160)).toBe(true);
   });
 
-  it("never locks a target outside the cone, even when the angles span its bearing", () => {
-    expect(radarCrosses(nose, { x: 180, y: 100 }, 10, -half, half)).toBe(false);
-    expect(radarCrosses(nose, { x: 180, y: 460 }, 10, -half, half)).toBe(false);
+  it("never locks a target outside the cone, even when the arc spans its distance", () => {
+    expect(radarReaches(nose, { x: 290, y: 330 }, 10, 0, 192)).toBe(false);
+    expect(radarReaches(nose, { x: 180, y: 460 }, 10, 0, 192)).toBe(false);
   });
 });
 
@@ -95,9 +100,9 @@ describe("radar by missile level", () => {
     );
   });
 
-  it("widens from 20 to 50 degrees and sweeps from 1.2 s to 0.6 s", () => {
+  it("widens from 20 to 50 degrees and pulses every 1.2 s down to 0.6 s", () => {
     expect([1, 2, 3, 4].map((level) => radarForLevel(level).coneDegrees)).toEqual([20, 30, 40, 50]);
-    expect([1, 2, 3, 4].map((level) => radarForLevel(level).passSeconds)).toEqual([1.2, 1, 0.8, 0.6]);
+    expect([1, 2, 3, 4].map((level) => radarForLevel(level).pulseSeconds)).toEqual([1.2, 1, 0.8, 0.6]);
   });
 
   it("holds out-of-range and malformed levels to the table", () => {
@@ -114,12 +119,13 @@ describe("radar by missile level", () => {
     const far = { x: 180, y: 400 - 300 };
     const level1 = radarForLevel(1),
       level4 = radarForLevel(4);
-    expect(radarCrosses(nose, far, 10, -radarHalfAngle(level1), radarHalfAngle(level1), level1)).toBe(false);
-    expect(radarCrosses(nose, far, 10, -radarHalfAngle(level4), radarHalfAngle(level4), level4)).toBe(true);
+    expect(radarReaches(nose, far, 10, 0, radarRange(level1), level1)).toBe(false);
+    expect(radarReaches(nose, far, 10, 0, radarRange(level4), level4)).toBe(true);
   });
 
-  it("sweeps a full pass in the level's time", () => {
+  it("pulses out to the rim in the level's time", () => {
     const level4 = radarForLevel(4);
-    expect(radarSweep(0.6, level4).angle).toBeCloseTo(radarHalfAngle(level4), 6);
+    expect(radarPulse(0.6 * 0.8, level4).radius).toBeCloseTo(radarRange(level4), 6);
+    expect(radarPulse(0.6, level4).index).toBe(1);
   });
 });

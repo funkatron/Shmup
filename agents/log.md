@@ -1087,3 +1087,24 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 - [x] Headless tool at level 4 with the radar off: missiles leave at ±70°, ±42° and ±14°, then turn in 24° every 0.1 s after the delay. Radar on still locks and kills. Copy lists the new slider. No errors.
 - [x] Headless game, full loadout, one volley with locks cleared: headings ±70/±42/±14°, then ±54/±26/0°, then straight ahead within about 0.6 s of launch; no errors.
 - [ ] iPad: does the unlocked volley feel right, and is 0.25 s then 240°/s the right shape?
+
+## 2026-12-15 · Radar pulse replaces the sweeping line · PR #46
+
+- **Asked for:** Edward was thinking of dropping the sweeping line and letting the arc that comes out of the nose start each lock. He found the line too obvious and an odd mechanic.
+- **Implementation (mine):**
+  - In `src/missile-radar.ts`, `radarPulse`, `radarPulseSpan` and `radarReaches` replace `radarSweep` and `radarCrosses`.
+  - An enemy locks when the arc passes its distance from the nose while it is inside the cone. It still treats the enemy as a circle covering the larger of its half-width and half-height.
+  - Pulse timing per level is the old pass time, renamed `pulseSeconds` (1.2 / 1.0 / 0.8 / 0.6 s). The arc reaches the rim in 80% of that time and rests there until the next pulse.
+  - The game and the weapons tool use the same functions.
+- **Look (mine):**
+  - The line and its afterglow wedge are gone.
+  - The arc is drawn brighter and thicker than before (2 px, full strength), with four fading trail arcs behind it. It dims to 30% as it reaches the rim.
+  - With reduced motion the arc still shows, without the trail, because locks now depend on it.
+- [x] Lint, format check, type check, `npm test` (256), build and `npm run tools`, each by exit code.
+- [x] Headless game with a full loadout:
+  - up to 3 locks at once, and a volley split across 2 targets;
+  - 6 hits of 18 fired;
+  - no radar at missile level 0;
+  - no errors;
+  - one screenshot checked by eye: cone, pulse arc with trail, lock brackets and dashed line.
+- [ ] iPad: does the pulse read as the thing that locks? Is locking now too slow or too quick for enemies near the nose, since the arc passes them early in each pulse?
