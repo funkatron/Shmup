@@ -1,28 +1,29 @@
 // The fighter's cannon: shared by the game and the weapons tool (tools/weapons).
+// Values from Edward's weapons tool paste, build 9a18a99 (agents/log.md).
 import { playfieldWidth } from "./resolution";
 import { maxWeaponLevel } from "./rules";
 
 export const cannonRules = {
   /** Bolts fired each second while the cannon is held. */
-  shotsPerSecond: 6,
+  shotsPerSecond: 4,
   /** Bolt speed in pixels per second. */
-  speed: 1200,
+  speed: 1500,
   /** Damage per bolt. */
   damage: 1,
   /** Angle between the outermost bolts when several barrels fire. */
   fanDegrees: 5,
   /** Gap between the twin nose barrels at the top cannon level. */
-  twinGap: 8,
+  twinGap: 14,
   /** The nose barrels sit this far above the fighter's centre. */
   noseOffset: 15,
   /** Wing pods sit this far to either side of the fighter's centre. */
-  podSpread: 15,
+  podSpread: 21,
   /** Wing pods sit this far below the fighter's centre. */
   podDrop: 3,
   /** Pod barrels sit this far above the pod's centre. */
   podMuzzle: 9,
   /** Length of a bolt's drawn streak. */
-  boltLength: 36,
+  boltLength: 59,
 };
 export type CannonRules = typeof cannonRules;
 
