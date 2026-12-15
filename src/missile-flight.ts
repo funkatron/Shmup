@@ -32,23 +32,24 @@ export type MissileRules = {
   boostFadeSeconds: number;
 };
 
+// Values from Edward's weapons tool run on build d99a2ed (agents/log.md, 2026-12-15).
 export const missileRules: MissileRules = {
-  cooldownSeconds: 0.84,
-  volleyCounts: [2, 3, 4, 6],
-  spreadDegrees: 90,
-  railSpacing: 7,
-  ignitionSeconds: 0.2,
-  speed: 400,
+  cooldownSeconds: 1.5,
+  volleyCounts: [1, 2, 4, 6],
+  spreadDegrees: 140,
+  railSpacing: 2,
+  ignitionSeconds: 0.3,
+  speed: 700,
   launchSpeedShare: 0.25,
-  accelerationSeconds: 0.18,
-  homingDelaySeconds: 0.16,
-  turnDegreesPerSecond: 180,
-  lifetimeSeconds: 2 / 0.7,
+  accelerationSeconds: 0.8,
+  homingDelaySeconds: 0.1,
+  turnDegreesPerSecond: 360,
+  lifetimeSeconds: 2.86,
   damage: 3,
-  trailSeconds: 1.2,
-  plumeLength: 14,
-  ignitionBoost: 1.5,
-  boostFadeSeconds: 0.35,
+  trailSeconds: 0.6,
+  plumeLength: 12,
+  ignitionBoost: 1,
+  boostFadeSeconds: 0.5,
 };
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;

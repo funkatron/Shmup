@@ -965,3 +965,30 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 - [x] Headless Chromium on the weapons page: targets lock by radar; no page errors.
 - [ ] iPad: is the cone readable over the city and the valley, is one second a good lock time, and do split volleys feel right against a crowd and against a single Warden?
 
+## 2026-12-15 · Missile values from the weapons tool
+
+- **Asked for:** Edward's paste from the weapons tool, build d99a2ed. Applied to `missileRules` in `src/missile-flight.ts`:
+
+  | Value | Was | Now |
+  | --- | --- | --- |
+  | Time between volleys | 0.84 s | 1.5 s |
+  | Missiles at level 1 / 2 | 2 / 3 | 1 / 2 |
+  | Spread of the fan | 90° | 140° |
+  | Gap on the fighter | 7 px | 2 px |
+  | Ignition time | 0.2 s | 0.3 s |
+  | Full speed | 400 px/s | 700 px/s |
+  | Time to full speed | 0.18 s | 0.8 s |
+  | Straight flight before homing | 0.16 s | 0.1 s |
+  | Turn rate | 180°/s | 360°/s |
+  | Trail length | 1.2 s | 0.6 s |
+  | Plume length | 14 px | 12 px |
+  | Extra plume at ignition | 150% | 100% |
+  | Plume settle time | 0.35 s | 0.5 s |
+
+- **Unchanged:** levels 3 and 4 (4 and 6 missiles), launch speed share (25%), damage (3).
+- **Burn-out time:** the paste listed "2.86 s (game 2.86 s)". The game's value was 2/0.7 = 2.857 s, which the slider rounded on first touch. It is now 2.86 s exactly so the tool stops reporting it. Implementation choice (mine).
+- **Effect to check (my arithmetic, not a playtest):** damage per second at best falls from 7.1 / 10.7 / 14.3 / 21.4 by level to 2 / 4 / 8 / 12, because volleys are slower and levels 1 and 2 carry fewer missiles. At 700 px/s for up to 2.86 s a missile can now cross the whole playfield.
+- [x] Lint, format check, type check, `npm test`, build, `npm run tools`, each by exit code.
+- [x] Headless Chromium on the game with a full loadout: 6 missiles a volley, missiles hit, no page errors.
+- [ ] iPad: do the new missiles feel right with the radar, and is the lower damage rate what you want against the patrol Warden's 100 HP?
+
