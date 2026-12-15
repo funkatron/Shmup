@@ -2659,13 +2659,13 @@ class FlightScene extends Phaser.Scene {
     const rules = radarForLevel(this.missileLevel);
     const before = this.radarSeconds;
     this.radarSeconds += seconds;
-    const { near, far } = radarPulseSpan(before, this.radarSeconds, rules);
+    const spans = radarPulseSpan(before, this.radarSeconds, rules);
     const nose = radarNose(this.ship);
     for (const actor of this.actors) {
       if (this.missileLocks.includes(actor) || !this.isLockable(actor)) continue;
       // The radar treats an enemy as a circle; cover its taller side too, so no part that can be hit is missed.
       const radius = Math.max(this.halfWidth(actor), actor.displayHeight / 2);
-      if (!radarReaches(nose, actor, radius, near, far, rules)) continue;
+      if (!spans.some(({ near, far }) => radarReaches(nose, actor, radius, near, far, rules))) continue;
       // The voice calls the first lock only, so a crowd does not talk over itself.
       if (!this.missileLocks.length) this.combatAudio.voice("lock");
       this.missileLocks.push(actor);

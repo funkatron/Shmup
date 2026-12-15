@@ -333,11 +333,12 @@ function stepMissiles(dt: number) {
   const t = sim.target;
   // The radar's pulse locks a target it passes over, and the lock holds until the target is gone.
   const radar = radarForLevel(level),
-    { near, far } = radarPulseSpan(sim.time - dt, sim.time, radar);
+    spans = radarPulseSpan(sim.time - dt, sim.time, radar),
+    reach = Math.max(kind.halfWidth, kind.halfHeight);
   if (
     !noLock &&
     t.alive &&
-    radarReaches(radarNose(sim.ship), t, Math.max(kind.halfWidth, kind.halfHeight), near, far, radar)
+    spans.some(({ near, far }) => radarReaches(radarNose(sim.ship), t, reach, near, far, radar))
   )
     sim.locked = true;
   if (!t.alive) sim.locked = false;

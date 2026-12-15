@@ -54,8 +54,20 @@ describe("missile radar pulse", () => {
   });
 
   it("covers the distances it passed during a frame, from the nose when a new pulse starts", () => {
-    expect(radarPulseSpan(0.4, 0.5)).toEqual({ near: expect.closeTo(96, 6), far: expect.closeTo(120, 6) });
-    expect(radarPulseSpan(0.95, 1.05).near).toBe(0);
+    expect(radarPulseSpan(0.4, 0.5)).toEqual([{ near: expect.closeTo(96, 6), far: expect.closeTo(120, 6) }]);
+    expect(radarPulseSpan(0.95, 1.05).at(-1)).toEqual({ near: 0, far: expect.closeTo(12, 6) });
+  });
+
+  it("keeps the old pulse's run to the rim when a frame crosses into a new pulse", () => {
+    // 0.7 s is 168 px out; the rim is 192 px. A target at 180 px is passed by the old pulse only.
+    const spans = radarPulseSpan(0.7, 1.05);
+    expect(spans[0]).toEqual({ near: expect.closeTo(168, 6), far: expect.closeTo(192, 6) });
+    const target = { x: nose.x, y: nose.y - 180 };
+    expect(spans.some(({ near, far }) => radarReaches(nose, target, 2, near, far))).toBe(true);
+  });
+
+  it("covers the whole range when a frame is longer than a pulse", () => {
+    expect(radarPulseSpan(0.5, 2.6)).toEqual([{ near: 0, far: radarRange() }]);
   });
 
   it("locks a target only when the arc passes over it", () => {

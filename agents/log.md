@@ -1141,3 +1141,5 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Checks run (simulated).** Lint, format check, compiler check and the full test suite passed, with four new tests for the strip. Headless Chromium at 834 × 1112 with a full loadout: the strip drew, the lit pictogram followed all six formations, and the console stayed clean.
 
 **Not checked.** Nothing on the iPad. Open questions for the playtest: whether the pictograms read at arm's length, whether the strip gets in the way when flying low, and whether Edward would rather see one larger pictogram than the row of six.
+
+**Radar pulse across a boundary (Copilot review, PR #46).** When one frame crossed from one pulse into the next, the lock check used only the new pulse's run from the nose and dropped the old pulse's run out to the rim. `radarPulseSpan` now returns every stretch the arc covered, and a frame longer than a whole pulse covers the full range. With the arc resting at the rim for the last 20% of each pulse, a normal frame could not hit this, so it mattered for long frames only. Two tests added; 264 pass.

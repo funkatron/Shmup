@@ -46,11 +46,21 @@ export function radarPulse(seconds: number, rules: RadarRules = radarRules) {
   return { index: Math.floor(pulses), travelled, radius: radarRange(rules) * travelled };
 }
 
-/** The distances from the nose the arc covered between two moments; a new pulse starts again from the nose. */
+/**
+ * The stretches of distance from the nose the arc covered between two moments. Within one pulse that is a single
+ * stretch. Across a pulse boundary it is the old pulse's run out to the rim and the new pulse's run from the nose,
+ * and a span longer than a whole pulse covers everything.
+ */
 export function radarPulseSpan(fromSeconds: number, toSeconds: number, rules: RadarRules = radarRules) {
   const before = radarPulse(fromSeconds, rules),
-    after = radarPulse(toSeconds, rules);
-  return { near: after.index === before.index ? before.radius : 0, far: after.radius };
+    after = radarPulse(toSeconds, rules),
+    range = radarRange(rules);
+  if (after.index === before.index) return [{ near: before.radius, far: after.radius }];
+  if (after.index > before.index + 1) return [{ near: 0, far: range }];
+  return [
+    { near: before.radius, far: range },
+    { near: 0, far: after.radius },
+  ];
 }
 
 /** Whether the arc, moving out from `near` to `far`, passed over a target inside the cone. */
