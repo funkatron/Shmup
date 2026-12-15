@@ -1071,3 +1071,19 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 - [x] Lint, format check, type check, `npm test`, build and `npm run tools`, each by exit code.
 - [x] Headless game with a full loadout, cannon held for about 6 s: 100 bolts from 4 barrels (about 4 shots a second), pods at ±21 px, drones still firing once a second, no errors.
 - [ ] iPad: the cannon's feel at 4 shots a second, whether the wider pods read well, and how the faster, shorter drone beams look.
+
+## 2026-12-15 · Missiles: locked and unlocked modes · PR #46
+
+- **Asked for:** Edward wanted missiles to have two modes. With a lock, they home as before. Without one, they fan out as before, then straighten and fly forward after a moment. He wanted the tool to tune it.
+- **Implementation (mine):**
+  - New rules in `missileRules`: `straightenDelaySeconds` and `straightenDegreesPerSecond`.
+  - New function `missileStraighten` turns an unlocked missile back to heading 0 once the delay has passed. The game and the weapons tool both use it.
+  - A missile whose target dies or leaves mid-flight also straightens. My choice, because it has lost its lock.
+- **Starting values (mine, for Edward to tune):** 0.25 s of fan flight, then 240°/s. The outer missiles of a level-4 volley (70°) are straight about 0.3 s after that.
+- **Tool:**
+  - New "Without a lock" sliders. A straightening turn rate of 0 gives the old fan-only flight.
+  - New Radar on/off button for missiles. With the radar off the target is never locked, so the unlocked mode shows against it. The setting is remembered.
+- [x] Lint, format check, type check, `npm test`, build and `npm run tools`, each by exit code.
+- [x] Headless tool at level 4 with the radar off: missiles leave at ±70°, ±42° and ±14°, then turn in 24° every 0.1 s after the delay. Radar on still locks and kills. Copy lists the new slider. No errors.
+- [x] Headless game, full loadout, one volley with locks cleared: headings ±70/±42/±14°, then ±54/±26/0°, then straight ahead within about 0.6 s of launch; no errors.
+- [ ] iPad: does the unlocked volley feel right, and is 0.25 s then 240°/s the right shape?

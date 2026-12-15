@@ -65,6 +65,7 @@ import {
   missileExhaustPower,
   missileRules,
   missileSpeed,
+  missileStraighten,
   missileTurn,
   missileVolley,
 } from "./missile-flight";
@@ -928,8 +929,11 @@ class FlightScene extends Phaser.Scene {
           shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(missile.heading);
         }
         if (missile.target && !this.isLockable(missile.target)) missile.target = undefined;
-        if (flightAge >= missileRules.homingDelaySeconds && missile.target) {
-          shot.rotation = missileTurn(shot.rotation, missileBearing(shot, missile.target), seconds);
+        if (missile.target) {
+          if (flightAge >= missileRules.homingDelaySeconds)
+            shot.rotation = missileTurn(shot.rotation, missileBearing(shot, missile.target), seconds);
+        } else {
+          shot.rotation = missileStraighten(shot.rotation, flightAge, seconds);
         }
       }
       const speed = missile ? missileSpeed(missile.age - missileRules.ignitionSeconds) : cannonRules.speed;

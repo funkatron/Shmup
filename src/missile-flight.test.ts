@@ -4,6 +4,7 @@ import {
   missileExhaustPower,
   missileRules,
   missileSpeed,
+  missileStraighten,
   missileTurn,
   missileVolley,
   type MissileRules,
@@ -79,5 +80,33 @@ describe("missile exhaust", () => {
   it("stays steady when ignition and the fade take no time", () => {
     const instant: MissileRules = { ...missileRules, ignitionSeconds: 0, boostFadeSeconds: 0 };
     expect(missileExhaustPower(0, instant)).toBe(1);
+  });
+});
+
+describe("missiles without a lock", () => {
+  const outer = degrees(70);
+
+  it("keep their fan heading until the straighten delay", () => {
+    expect(missileStraighten(outer, 0.1, 1 / 60)).toBe(outer);
+  });
+
+  it("then turn back toward straight ahead at the straighten rate", () => {
+    expect(missileStraighten(outer, 0.3, 0.1)).toBeCloseTo(degrees(70 - 24), 6);
+    expect(missileStraighten(-outer, 0.3, 0.1)).toBeCloseTo(-degrees(70 - 24), 6);
+  });
+
+  it("fly straight ahead once turned, without overshooting", () => {
+    expect(missileStraighten(degrees(1), 0.5, 0.1)).toBeCloseTo(0, 6);
+  });
+
+  it("straighten a whole 70 degree fan in about 0.3 s after the delay", () => {
+    let rotation = outer;
+    for (let t = 0; t < 0.25 + 0.35; t += 1 / 60) rotation = missileStraighten(rotation, t, 1 / 60);
+    expect(rotation).toBeCloseTo(0, 6);
+  });
+
+  it("keep fanning out when straightening is turned off", () => {
+    const fanOnly: MissileRules = { ...missileRules, straightenDegreesPerSecond: 0 };
+    expect(missileStraighten(outer, 2, 0.1, fanOnly)).toBe(outer);
   });
 });

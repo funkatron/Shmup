@@ -1,4 +1,5 @@
 // The fighter's homing missiles: every number that shapes a volley, and the rules that use them.
+// Two modes: a missile with a lock homes on it; one without fans out, then straightens to fly ahead.
 // The game flies `missileRules`; the weapons tool (tools/weapons) flies an edited copy of it.
 export type MissileRules = {
   /** Seconds between volleys while the trigger is held. */
@@ -20,6 +21,10 @@ export type MissileRules = {
   /** Seconds a missile flies straight before it starts to turn toward its target. */
   homingDelaySeconds: number;
   turnDegreesPerSecond: number;
+  /** Seconds a missile without a lock flies its fan heading before it starts to straighten. */
+  straightenDelaySeconds: number;
+  /** How fast a missile without a lock turns back to straight ahead. */
+  straightenDegreesPerSecond: number;
   /** Seconds from launch, ignition included, until a missile that hit nothing burns out. */
   lifetimeSeconds: number;
   damage: number;
@@ -44,6 +49,9 @@ export const missileRules: MissileRules = {
   accelerationSeconds: 0.8,
   homingDelaySeconds: 0.1,
   turnDegreesPerSecond: 360,
+  // Unlocked missiles straighten: a starting value for Edward to tune in the weapons tool (2026-12-15).
+  straightenDelaySeconds: 0.25,
+  straightenDegreesPerSecond: 240,
   lifetimeSeconds: 2.86,
   damage: 3,
   trailSeconds: 0.6,
@@ -82,6 +90,20 @@ export function missileTurn(rotation: number, bearing: number, seconds: number, 
   const difference = Math.atan2(Math.sin(bearing - rotation), Math.cos(bearing - rotation));
   const limit = toRadians(rules.turnDegreesPerSecond) * seconds;
   return rotation + Math.min(limit, Math.max(-limit, difference));
+}
+
+/**
+ * A heading for a missile with no lock: it keeps its fan heading for the straighten delay, then turns
+ * back to straight ahead at the straighten rate. `flightSeconds` counts from the end of ignition.
+ */
+export function missileStraighten(
+  rotation: number,
+  flightSeconds: number,
+  seconds: number,
+  rules: MissileRules = missileRules,
+) {
+  if (flightSeconds < rules.straightenDelaySeconds) return rotation;
+  return missileTurn(rotation, 0, seconds, { ...rules, turnDegreesPerSecond: rules.straightenDegreesPerSecond });
 }
 
 /** Plume size as a multiple of the steady plume; `age` counts from launch, ignition included. */
