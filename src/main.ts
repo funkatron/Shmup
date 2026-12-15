@@ -42,6 +42,7 @@ import {
 } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
+import { formationHud, formationHudCentres, formationIcons, formationNames } from "./formation-hud";
 import { beamHeading, droneRules, droneVolley } from "./drone-fire";
 import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import {
@@ -184,7 +185,12 @@ const lessons = [
   "Hold Y · homing missiles",
   "Tap X · cycle drone formations",
 ];
-const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread", "Trailing"] as const;
+const formations = formationNames;
+// The formation strip: the fighter, drones and drone beams in their game colours. The current one is lit and underlined.
+const formationShipColor = 0x62fff4;
+const formationDroneColor = 0xe1bfff;
+const formationBeamColor = 0x5bdcff;
+const formationDimAlpha = 0.3;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
@@ -241,6 +247,9 @@ class FlightScene extends Phaser.Scene {
     }
   >();
   private lockOverlay!: Phaser.GameObjects.Graphics;
+  private formationInk!: Phaser.GameObjects.Graphics;
+  // What the formation strip last drew, so it redraws only when that changes.
+  private formationDrawn = "";
   private lockColors = new Map<Phaser.GameObjects.Image, number>();
   private nextHue = 0.44;
   private cannonLevel = 1;
@@ -532,6 +541,8 @@ class FlightScene extends Phaser.Scene {
     this.frigateIgnition = 0;
     this.frigateEncounter = false;
     this.lockOverlay = this.add.graphics().setDepth(0.5);
+    this.formationInk = this.add.graphics().setDepth(0.45);
+    this.formationDrawn = "";
     this.missileCooldown = 0;
     this.cannonLevel = 1;
     this.missileLevel = 0;
@@ -1006,6 +1017,7 @@ class FlightScene extends Phaser.Scene {
     this.updateBastions(seconds);
     this.drawExpansionAirframes();
     this.updateMissileLock(seconds);
+    this.drawFormationHud();
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.raiderCooldown -= seconds;
@@ -1217,6 +1229,34 @@ class FlightScene extends Phaser.Scene {
         this.cycleFormation();
       }
     }
+  }
+
+  /** The strip of formation pictograms at the foot of the playfield; shown once a drone is flying. */
+  private drawFormationHud() {
+    const shown = this.drones.some((drone) => drone.visible);
+    const state = shown ? String(this.formation) : "hidden";
+    if (state === this.formationDrawn) return;
+    this.formationDrawn = state;
+    const ink = this.formationInk;
+    ink.clear();
+    if (!shown) return;
+    const half = formationHud.box / 2;
+    formationHudCentres().forEach((centre, index) => {
+      const icon = formationIcons[formations[index]],
+        current = index === this.formation,
+        alpha = current ? 1 : formationDimAlpha;
+      const at = (point: { x: number; y: number }) => ({ x: centre.x + point.x, y: centre.y + point.y });
+      ink.lineStyle(1, formationBeamColor, alpha * 0.7);
+      for (const mark of icon.marks) ink.strokePoints(mark.map(at), false);
+      ink.fillStyle(formationDroneColor, alpha);
+      for (const pip of icon.pips.map(at)) ink.fillCircle(pip.x, pip.y, 1.3);
+      const ship = at(icon.ship);
+      ink.lineStyle(1.2, formationShipColor, alpha);
+      ink.strokeTriangle(ship.x, ship.y - 3, ship.x + 2.5, ship.y + 2, ship.x - 2.5, ship.y + 2);
+      if (!current) return;
+      ink.lineStyle(1.5, formationDroneColor, 1);
+      ink.lineBetween(centre.x - half + 2, centre.y + half + 1, centre.x + half - 2, centre.y + half + 1);
+    });
   }
 
   private cycleFormation() {

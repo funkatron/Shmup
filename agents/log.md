@@ -1131,3 +1131,13 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - copy lists the switch;
   - no errors.
 - [ ] iPad: does auto-fire feel right, or does it take away the choice of when to shoot? Is level 2's narrow ±14° pair useful without a lock?
+
+## 2026-12-15 · Drone formation strip · PR #46
+
+**Request.** Edward: "having some kind of UI element that shows the current formation of the drones. I would prefer that it shows up towards the bottom and is drawn in the style of the game." Until now the only display was the name on the touch deck's X button, which a controller player never sees.
+
+**Implementation choices (mine, open to change).** A strip of six pictograms, 20 px boxes with 6 px gaps, centred 14 px above the foot of the 360 × 480 playfield. They are in cycle order so the strip also shows what the next press of X gives. Each draws the fighter, four drone pips, and one distinguishing mark: aim ticks for Ahead and Spread, a target for Free, a shield arc for Defensive, orbit arcs for Roll, and a tail for Trailing. The current one is at full strength with a lilac underline, so it is not marked by brightness alone. The others are at 30%. The strip appears only while a drone is flying and redraws only when the formation or that visibility changes. Layouts are in `src/formation-hud.ts`. The deck label and the voice cue are unchanged.
+
+**Checks run (simulated).** Lint, format check, compiler check and the full test suite passed, with four new tests for the strip. Headless Chromium at 834 × 1112 with a full loadout: the strip drew, the lit pictogram followed all six formations, and the console stayed clean.
+
+**Not checked.** Nothing on the iPad. Open questions for the playtest: whether the pictograms read at arm's length, whether the strip gets in the way when flying low, and whether Edward would rather see one larger pictogram than the row of six.
