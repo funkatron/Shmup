@@ -42,6 +42,14 @@ import {
 } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
+import {
+  deltaSlots,
+  formationHud,
+  formationHudAlpha,
+  formationHudCentres,
+  formationIcons,
+  formationNames,
+} from "./formation-hud";
 import { beamHeading, droneRules, droneVolley } from "./drone-fire";
 import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import {
@@ -65,20 +73,31 @@ import {
   missileExhaustPower,
   missileRules,
   missileSpeed,
+  missileStraighten,
   missileTurn,
   missileVolley,
 } from "./missile-flight";
 import {
-  radarCrosses,
   radarForLevel,
   radarHalfAngle,
   radarNose,
   radarRange,
-  radarSweep,
+  radarPulse,
+  radarPulseSpan,
+  radarReaches,
   splitVolley,
 } from "./missile-radar";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
+import {
+  droneGuardRadius,
+  droneHitRadius,
+  fighterHitRadius,
+  fighterLimits,
+  fighterPickupReach,
+  fighterTail,
+  trailingSamples,
+} from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 
@@ -131,12 +150,10 @@ type Reaper = {
 // Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
 const wardenBeamWidth = 70;
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
-// Missile radar look, from the art board's B2: a fading wedge behind the line and an arc that travels out.
+// Missile radar look: the cone, and an arc that pulses out from the nose with a fading trail behind it.
 const radarColor = 0x9affdf;
-const radarGlowLines = 10;
-const radarGlowStep = 0.035;
-// The arc reaches the cone's rim after this share of a pass.
-const radarPulseShare = 0.8;
+const radarTrailArcs = 4;
+const radarTrailGap = 6;
 // The dashed line from the fighter to each locked enemy.
 const lockDash = 3;
 const lockGap = 5;
@@ -184,7 +201,16 @@ const lessons = [
   "Hold Y · homing missiles",
   "Tap X · cycle drone formations",
 ];
-const formations = ["Ahead", "Free", "Defensive", "Roll", "Spread", "Trailing"] as const;
+const formations = formationNames;
+// How far drones hold from the fighter's centre, so they clear its nose and wings (it doubled in size on
+// 2026-12-15; the old distances were 30, 32 and 27).
+const droneOrbit = { ahead: 44, roll: 46, spread: 44 };
+const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
+// The formation strip: the fighter, drones and drone beams in their game colours. The current one is lit and underlined.
+const formationShipColor = 0x62fff4;
+const formationDroneColor = 0xe1bfff;
+const formationBeamColor = 0x5bdcff;
+const formationDimAlpha = 0.3;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
@@ -234,13 +260,20 @@ class FlightScene extends Phaser.Scene {
       age: number;
       target?: Phaser.GameObjects.Image;
       trail: Phaser.GameObjects.Graphics;
-      offset: number;
+      rail: { x: number; y: number };
       heading: number;
       exhaust: Phaser.GameObjects.Graphics;
       points: { x: number; y: number; time: number }[];
     }
   >();
   private lockOverlay!: Phaser.GameObjects.Graphics;
+  private formationInk!: Phaser.GameObjects.Graphics;
+  // What the formation strip last drew, so it redraws only when that changes.
+  private formationDrawn = "";
+  // The strip shows for a moment after the formation or the number of drones changes, then hides.
+  private formationShowSeconds = 0;
+  private missileSide: 1 | -1 = -1;
+  private formationDroneCount = 0;
   private lockColors = new Map<Phaser.GameObjects.Image, number>();
   private nextHue = 0.44;
   private cannonLevel = 1;
@@ -520,7 +553,6 @@ class FlightScene extends Phaser.Scene {
       ...this.scouts.map((s) => s.sprite),
     ];
     this.ship = beam(this, 180, 360, "fighter");
-    this.ship.setScale(this.ship.scaleX * 1.3);
     this.missiles.clear();
     this.cannonInk.clear();
     this.lockColors.clear();
@@ -532,6 +564,10 @@ class FlightScene extends Phaser.Scene {
     this.frigateIgnition = 0;
     this.frigateEncounter = false;
     this.lockOverlay = this.add.graphics().setDepth(0.5);
+    this.formationInk = this.add.graphics().setDepth(0.45);
+    this.formationDrawn = "";
+    this.formationShowSeconds = 0;
+    this.formationDroneCount = 0;
     this.missileCooldown = 0;
     this.cannonLevel = 1;
     this.missileLevel = 0;
@@ -877,7 +913,7 @@ class FlightScene extends Phaser.Scene {
     if (this.chip.visible) {
       this.chip.x += this.chipDrift * seconds;
       this.chip.y += 68 * seconds;
-      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= pickupRadius) {
+      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= pickupRadius + fighterPickupReach) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
         this.addScore(50);
@@ -919,17 +955,20 @@ class FlightScene extends Phaser.Scene {
       if (missile) {
         missile.age += seconds;
         if (missile.age < missileRules.ignitionSeconds) {
-          shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(0);
+          shot.setPosition(this.ship.x + missile.rail.x, this.ship.y + missile.rail.y).setRotation(0);
           this.drawMissileExhaust(shot, missile.exhaust, missileExhaustPower(missile.age));
           continue;
         }
         const flightAge = missile.age - missileRules.ignitionSeconds;
         if (flightAge <= seconds) {
-          shot.setPosition(this.ship.x + missile.offset, this.ship.y - 6).setRotation(missile.heading);
+          shot.setPosition(this.ship.x + missile.rail.x, this.ship.y + missile.rail.y).setRotation(missile.heading);
         }
         if (missile.target && !this.isLockable(missile.target)) missile.target = undefined;
-        if (flightAge >= missileRules.homingDelaySeconds && missile.target) {
-          shot.rotation = missileTurn(shot.rotation, missileBearing(shot, missile.target), seconds);
+        if (missile.target) {
+          if (flightAge >= missileRules.homingDelaySeconds)
+            shot.rotation = missileTurn(shot.rotation, missileBearing(shot, missile.target), seconds);
+        } else {
+          shot.rotation = missileStraighten(shot.rotation, flightAge, seconds);
         }
       }
       const speed = missile ? missileSpeed(missile.age - missileRules.ignitionSeconds) : cannonRules.speed;
@@ -1003,6 +1042,7 @@ class FlightScene extends Phaser.Scene {
     this.updateBastions(seconds);
     this.drawExpansionAirframes();
     this.updateMissileLock(seconds);
+    this.drawFormationHud(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.raiderCooldown -= seconds;
@@ -1069,14 +1109,14 @@ class FlightScene extends Phaser.Scene {
       this.combatAudio.projectile("bolt");
       this.fireCooldown += 1 / cannonRules.shotsPerSecond;
     }
-    if (
-      ((this.demo && this.lesson === 2) ||
-        this.pointer ||
-        this.touchFiring("missile-trigger") ||
-        pad?.buttons[2]?.pressed) &&
-      this.missileLevel &&
-      this.missileCooldown <= 0
-    ) {
+    const missileHeld =
+      (this.demo && this.lesson === 2) ||
+      this.pointer ||
+      this.touchFiring("missile-trigger") ||
+      pad?.buttons[2]?.pressed;
+    // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
+    const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
+    if ((missileHeld || lockHeld) && this.missileLevel && this.missileCooldown <= 0) {
       this.launchMissiles(this.missileLevel);
       this.combatAudio.projectile("missiles");
       this.missileCooldown = missileRules.cooldownSeconds;
@@ -1091,6 +1131,8 @@ class FlightScene extends Phaser.Scene {
     for (const actor of this.actors) actor.setVisible(false);
     for (const pod of this.pods) pod.setVisible(false);
     for (const drone of this.drones) drone.setVisible(false);
+    // The fly-in skips the normal update, so take the formation strip down with the drones here.
+    this.drawFormationHud(0);
     for (const shot of this.shots) shot.destroy();
     for (const shot of this.enemyShots) shot.sprite.destroy();
     this.enemyMissileInk.clear();
@@ -1160,8 +1202,8 @@ class FlightScene extends Phaser.Scene {
     const length = Math.hypot(x, y);
     if (length) {
       const distance = flightSpeed * seconds * Math.min(1, length);
-      this.ship.x = Phaser.Math.Clamp(this.ship.x + (distance * x) / length, 10, 350);
-      this.ship.y = Phaser.Math.Clamp(this.ship.y + (distance * y) / length, 10, 470);
+      this.ship.x = Phaser.Math.Clamp(this.ship.x + (distance * x) / length, shipLimits.left, shipLimits.right);
+      this.ship.y = Phaser.Math.Clamp(this.ship.y + (distance * y) / length, shipLimits.top, shipLimits.bottom);
     }
 
     // Keep the wing pods out of the cinematic composition until combat resumes.
@@ -1216,8 +1258,44 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
+  /** The strip of formation pictograms at the foot of the playfield; up briefly after a change, then hidden. */
+  private drawFormationHud(seconds: number) {
+    const flying = this.drones.filter((drone) => drone.visible).length;
+    if (flying !== this.formationDroneCount) {
+      this.formationDroneCount = flying;
+      this.formationShowSeconds = formationHud.showSeconds;
+    }
+    const ink = this.formationInk;
+    const alpha = flying ? formationHudAlpha(this.formationShowSeconds, matchMedia(reducedMotionQuery).matches) : 0;
+    this.formationShowSeconds = Math.max(0, this.formationShowSeconds - seconds);
+    ink.setAlpha(alpha);
+    const state = alpha > 0 ? String(this.formation) : "hidden";
+    if (state === this.formationDrawn) return;
+    this.formationDrawn = state;
+    ink.clear();
+    if (!alpha) return;
+    const half = formationHud.box / 2;
+    formationHudCentres().forEach((centre, index) => {
+      const icon = formationIcons[formations[index]],
+        current = index === this.formation,
+        alpha = current ? 1 : formationDimAlpha;
+      const at = (point: { x: number; y: number }) => ({ x: centre.x + point.x, y: centre.y + point.y });
+      ink.lineStyle(1, formationBeamColor, alpha * 0.7);
+      for (const mark of icon.marks) ink.strokePoints(mark.map(at), false);
+      ink.fillStyle(formationDroneColor, alpha);
+      for (const pip of icon.pips.map(at)) ink.fillCircle(pip.x, pip.y, 1.3);
+      const ship = at(icon.ship);
+      ink.lineStyle(1.2, formationShipColor, alpha);
+      ink.strokeTriangle(ship.x, ship.y - 3, ship.x + 2.5, ship.y + 2, ship.x - 2.5, ship.y + 2);
+      if (!current) return;
+      ink.lineStyle(1.5, formationDroneColor, 1);
+      ink.lineBetween(centre.x - half + 2, centre.y + half + 1, centre.x + half - 2, centre.y + half + 1);
+    });
+  }
+
   private cycleFormation() {
     this.formation = (this.formation + 1) % formations.length;
+    this.formationShowSeconds = formationHud.showSeconds;
     document.getElementById("formation-name")!.textContent = formations[this.formation];
     this.combatAudio.voice(formationVoice[formations[this.formation]]);
   }
@@ -1694,7 +1772,7 @@ class FlightScene extends Phaser.Scene {
       const drone = this.drones[i];
       const lane = i - (count - 1) / 2;
       let x = this.ship.x + lane * 18,
-        y = this.ship.y - 30,
+        y = this.ship.y - droneOrbit.ahead,
         angle = 0;
       const target = this.droneLocks.get(drone);
       if (mode === "Free" && target) {
@@ -1702,20 +1780,21 @@ class FlightScene extends Phaser.Scene {
         y = target.y + 44;
         angle = Math.atan2(target.x - drone.x, drone.y - target.y);
       } else if (mode === "Defensive") {
-        x = this.ship.x + lane * 20;
-        y = this.ship.y - 17;
+        const slot = deltaSlots(count)[i];
+        x = this.ship.x + slot.x;
+        y = this.ship.y + slot.y;
       } else if (mode === "Trailing") {
-        const p = this.shipHistory[Math.min(this.shipHistory.length - 1, (i + 1) * 8)];
+        const p = this.shipHistory[Math.min(this.shipHistory.length - 1, (i + 1) * trailingSamples)];
         x = p?.x ?? this.ship.x;
-        y = p?.y ?? this.ship.y + (i + 1) * 12;
+        y = p?.y ?? this.ship.y + fighterTail + (i + 1) * 12;
       } else if (mode === "Roll") {
         angle = this.orbit + (i * 2 * Math.PI) / count;
-        x = this.ship.x + Math.sin(angle) * 32;
-        y = this.ship.y - Math.cos(angle) * 32;
+        x = this.ship.x + Math.sin(angle) * droneOrbit.roll;
+        y = this.ship.y - Math.cos(angle) * droneOrbit.roll;
       } else if (mode === "Spread") {
         angle = ([-1, 1, -3, 3][i] * Math.PI) / 4;
-        x = this.ship.x + 27 * Math.sin(angle);
-        y = this.ship.y - 27 * Math.cos(angle);
+        x = this.ship.x + droneOrbit.spread * Math.sin(angle);
+        y = this.ship.y - droneOrbit.spread * Math.cos(angle);
       }
       const dx = Phaser.Math.Clamp(x, 5, 355) - drone.x,
         dy = Phaser.Math.Clamp(y, 5, 475) - drone.y;
@@ -2250,20 +2329,22 @@ class FlightScene extends Phaser.Scene {
   }
 
   private launchMissiles(level: number) {
-    const volley = missileVolley(level);
+    // A lone missile alternates wings from one volley to the next.
+    this.missileSide = this.missileSide === 1 ? -1 : 1;
+    const volley = missileVolley(level, missileRules, this.missileSide);
     this.stats.missiles.fired += volley.length;
     const targets = splitVolley(
       volley.length,
       this.missileLocks.filter((lock) => this.isLockable(lock)),
     );
-    for (const [i, { heading, offset }] of volley.entries()) {
+    for (const [i, { heading, rail }] of volley.entries()) {
       const target = targets[i];
-      const shot = beam(this, this.ship.x + offset, this.ship.y - 6, "missile");
+      const shot = beam(this, this.ship.x + rail.x, this.ship.y + rail.y, "missile");
       this.shots.push(shot);
       this.missiles.set(shot, {
         age: 0,
         target,
-        offset,
+        rail,
         heading,
         trail: this.add.graphics().setDepth(-1),
         exhaust: this.add.graphics().setDepth(-0.5),
@@ -2605,7 +2686,7 @@ class FlightScene extends Phaser.Scene {
       );
   }
 
-  /** The radar works only once the fighter carries missiles. Its line locks each enemy it passes over. */
+  /** The radar works only once the fighter carries missiles. Its pulse locks each enemy it passes over. */
   private updateMissileLock(seconds: number) {
     this.missileLocks = this.missileLocks.filter((lock) => this.isLockable(lock));
     if (!this.missileLevel) {
@@ -2614,15 +2695,15 @@ class FlightScene extends Phaser.Scene {
       return;
     }
     const rules = radarForLevel(this.missileLevel);
-    const from = radarSweep(this.radarSeconds, rules).angle;
+    const before = this.radarSeconds;
     this.radarSeconds += seconds;
-    const to = radarSweep(this.radarSeconds, rules).angle;
+    const spans = radarPulseSpan(before, this.radarSeconds, rules);
     const nose = radarNose(this.ship);
     for (const actor of this.actors) {
       if (this.missileLocks.includes(actor) || !this.isLockable(actor)) continue;
       // The radar treats an enemy as a circle; cover its taller side too, so no part that can be hit is missed.
       const radius = Math.max(this.halfWidth(actor), actor.displayHeight / 2);
-      if (!radarCrosses(nose, actor, radius, from, to, rules)) continue;
+      if (!spans.some(({ near, far }) => radarReaches(nose, actor, radius, near, far, rules))) continue;
       // The voice calls the first lock only, so a crowd does not talk over itself.
       if (!this.missileLocks.length) this.combatAudio.voice("lock");
       this.missileLocks.push(actor);
@@ -2668,39 +2749,34 @@ class FlightScene extends Phaser.Scene {
     return closest;
   }
 
-  /** The cone, the afterglow behind the sweeping line, and an arc that travels out once a pass. */
+  /** The cone, and the arc that pulses out from the nose and locks what it passes over. */
   private drawRadar() {
     const rules = radarForLevel(this.missileLevel),
       ink = this.lockOverlay,
       nose = radarNose(this.ship),
       range = radarRange(rules),
       half = radarHalfAngle(rules),
-      sweep = radarSweep(this.radarSeconds, rules);
+      pulse = radarPulse(this.radarSeconds, rules);
     // Phaser measures arcs clockwise from the +x axis; the radar measures from straight up.
     const up = -Math.PI / 2;
-    const edge = (angle: number) => ({ x: nose.x + Math.sin(angle) * range, y: nose.y - Math.cos(angle) * range });
+    const arc = (radius: number, width: number, alpha: number) => {
+      if (radius <= 0) return;
+      ink.lineStyle(width, radarColor, alpha);
+      ink.beginPath();
+      ink.arc(nose.x, nose.y, radius, up - half, up + half);
+      ink.strokePath();
+    };
     ink.fillStyle(radarColor, 0.05);
     ink.slice(nose.x, nose.y, range, up - half, up + half);
     ink.fillPath();
     ink.lineStyle(1, radarColor, 0.35);
     ink.strokePath();
-    if (!matchMedia(reducedMotionQuery).matches) {
-      for (let i = 1; i <= radarGlowLines; i++) {
-        const angle = sweep.angle - sweep.direction * i * radarGlowStep;
-        if (Math.abs(angle) > half) continue;
-        const tip = edge(angle);
-        ink.lineStyle(5, radarColor, 0.22 * (1 - i / (radarGlowLines + 1)));
-        ink.lineBetween(nose.x, nose.y, tip.x, tip.y);
-      }
-      const travelled = Math.min(1, sweep.passSeconds / (rules.passSeconds * radarPulseShare));
-      ink.lineStyle(1.5, radarColor, 0.8 * (1 - travelled) + 0.1);
-      ink.beginPath();
-      ink.arc(nose.x, nose.y, Math.max(1, range * travelled), up - half, up + half);
-      ink.strokePath();
-    }
-    const tip = edge(sweep.angle);
-    ink.lineStyle(1.8, radarColor, 1);
-    ink.lineBetween(nose.x, nose.y, tip.x, tip.y);
+    // The arc fades as it reaches the rim; the pulse is how locks happen, so it shows even with reduced motion.
+    const strength = 1 - 0.7 * pulse.travelled;
+    if (!matchMedia(reducedMotionQuery).matches)
+      for (let i = 1; i <= radarTrailArcs; i++)
+        arc(pulse.radius - i * radarTrailGap, 4, 0.18 * strength * (1 - i / (radarTrailArcs + 1)));
+    arc(pulse.radius, 2, strength);
   }
 
   private dashedLine(x1: number, y1: number, x2: number, y2: number, color: number) {
@@ -2868,7 +2944,7 @@ class FlightScene extends Phaser.Scene {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const radius = formations[this.formation] === "Defensive" ? 15 : 7;
+      const radius = formations[this.formation] === "Defensive" ? droneGuardRadius : droneHitRadius;
       const intercept = this.drones.findIndex((d) => Math.hypot(d.x - sprite.x, d.y - sprite.y) <= radius);
       if (intercept >= 0) {
         this.damageDrone(intercept);
@@ -2876,7 +2952,7 @@ class FlightScene extends Phaser.Scene {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const hit = Math.hypot(sprite.x - this.ship.x, sprite.y - this.ship.y) <= 8;
+      const hit = Math.hypot(sprite.x - this.ship.x, sprite.y - this.ship.y) <= fighterHitRadius;
       if (hit) {
         this.stats.hitsTaken++;
         playerHit = true;

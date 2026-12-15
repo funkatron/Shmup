@@ -61,8 +61,8 @@ describe("beam heading", () => {
 });
 
 describe("drone beam rules", () => {
-  it("fire a beam 70% of the playfield long that travels two playfield heights a second", () => {
-    expect(droneRules).toMatchObject({ volleySeconds: 1, lengthShare: 0.7, speedShare: 2, damage: 1 });
+  it("fire a 240 px beam that travels 1800 px a second", () => {
+    expect(droneRules).toMatchObject({ volleySeconds: 1, lengthShare: 0.5, speedShare: 3.75, damage: 1 });
   });
 
   it("use the given volley time", () => {

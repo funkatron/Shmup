@@ -1,13 +1,14 @@
 // The fighter's homing missiles: every number that shapes a volley, and the rules that use them.
+// Two modes: a missile with a lock homes on it; one without fans out, then straightens to fly ahead.
 // The game flies `missileRules`; the weapons tool (tools/weapons) flies an edited copy of it.
 export type MissileRules = {
   /** Seconds between volleys while the trigger is held. */
   cooldownSeconds: number;
   /** Missiles in a volley at weapon levels 1 to 4. */
   volleyCounts: [number, number, number, number];
-  /** Angle between the outermost missiles of a volley. */
+  /** Angle between the outermost missiles of the largest volley; smaller volleys fire its inner layers. */
   spreadDegrees: number;
-  /** Pixels between neighbouring missiles on the fighter's rail. */
+  /** Pixels between neighbouring missile rails under each wing. */
   railSpacing: number;
   /** Seconds a missile rides the fighter with its motor lit before it leaves. */
   ignitionSeconds: number;
@@ -20,6 +21,12 @@ export type MissileRules = {
   /** Seconds a missile flies straight before it starts to turn toward its target. */
   homingDelaySeconds: number;
   turnDegreesPerSecond: number;
+  /** Whether volleys fire by themselves, at the usual rate, while the radar holds a lock. */
+  fireOnLock: boolean;
+  /** Seconds a missile without a lock flies its fan heading before it starts to straighten. */
+  straightenDelaySeconds: number;
+  /** How fast a missile without a lock turns back to straight ahead. */
+  straightenDegreesPerSecond: number;
   /** Seconds from launch, ignition included, until a missile that hit nothing burns out. */
   lifetimeSeconds: number;
   damage: number;
@@ -37,13 +44,18 @@ export const missileRules: MissileRules = {
   cooldownSeconds: 1.5,
   volleyCounts: [1, 2, 4, 6],
   spreadDegrees: 140,
-  railSpacing: 2,
+  railSpacing: 5,
   ignitionSeconds: 0.3,
   speed: 700,
   launchSpeedShare: 0.25,
   accelerationSeconds: 0.8,
   homingDelaySeconds: 0.1,
   turnDegreesPerSecond: 360,
+  // Edward asked to try volleys that fire themselves once a lock is acquired (2026-12-15); Y still fires.
+  fireOnLock: true,
+  // Unlocked missiles straighten: a starting value for Edward to tune in the weapons tool (2026-12-15).
+  straightenDelaySeconds: 0.25,
+  straightenDegreesPerSecond: 240,
   lifetimeSeconds: 2.86,
   damage: 3,
   trailSeconds: 0.6,
@@ -54,15 +66,36 @@ export const missileRules: MissileRules = {
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
-/** Where each missile of a volley sits on the rail and which way it leaves; heading 0 is straight up. */
-export function missileVolley(level: number, rules: MissileRules = missileRules) {
+/** The wing rails: where the innermost one sits, and how far the wing's sweep drops each rail further out. */
+export const wingRails = {
+  /** The innermost rail's distance to either side of the fighter's centre. */
+  inner: 13,
+  /** The innermost rail's distance below the fighter's centre. */
+  drop: 1,
+  /** Pixels a rail sits further back for each pixel further out, following the leading edge. */
+  sweep: 0.9,
+};
+
+/**
+ * Where each missile of a volley sits under the wings and which way it leaves; heading 0 is straight up.
+ * Missiles fill the rails from the inside out, so the middle of the fan leaves from nearest the body.
+ * A lone or middle missile has no side of its own and takes `side` (1 right, -1 left).
+ */
+export function missileVolley(level: number, rules: MissileRules = missileRules, side: 1 | -1 = 1) {
   const counts = rules.volleyCounts;
   const count = counts[Math.min(counts.length, Math.max(1, Math.round(level))) - 1];
-  return Array.from({ length: count }, (_, i) => ({
-    offset: (i - (count - 1) / 2) * rules.railSpacing,
-    // A lone missile has no neighbours to spread from.
-    heading: count > 1 ? (i / (count - 1) - 0.5) * toRadians(rules.spreadDegrees) : 0,
-  }));
+  // Neighbouring missiles are always this far apart, so each level adds an outer layer to the fan
+  // (Edward, 2026-12-15): the largest volley spans the whole spread, smaller ones its middle.
+  const largest = Math.max(...counts);
+  const step = largest > 1 ? toRadians(rules.spreadDegrees) / (largest - 1) : 0;
+  return Array.from({ length: count }, (_, i) => {
+    const slot = i - (count - 1) / 2;
+    const rail = Math.floor(Math.abs(slot)) * rules.railSpacing;
+    return {
+      rail: { x: (Math.sign(slot) || side) * (wingRails.inner + rail), y: wingRails.drop + rail * wingRails.sweep },
+      heading: slot * step,
+    };
+  });
 }
 
 /** Speed once a missile has left the rail; `flightSeconds` counts from the end of ignition. */
@@ -82,6 +115,20 @@ export function missileTurn(rotation: number, bearing: number, seconds: number, 
   const difference = Math.atan2(Math.sin(bearing - rotation), Math.cos(bearing - rotation));
   const limit = toRadians(rules.turnDegreesPerSecond) * seconds;
   return rotation + Math.min(limit, Math.max(-limit, difference));
+}
+
+/**
+ * A heading for a missile with no lock: it keeps its fan heading for the straighten delay, then turns
+ * back to straight ahead at the straighten rate. `flightSeconds` counts from the end of ignition.
+ */
+export function missileStraighten(
+  rotation: number,
+  flightSeconds: number,
+  seconds: number,
+  rules: MissileRules = missileRules,
+) {
+  if (flightSeconds < rules.straightenDelaySeconds) return rotation;
+  return missileTurn(rotation, 0, seconds, { ...rules, turnDegreesPerSecond: rules.straightenDegreesPerSecond });
 }
 
 /** Plume size as a multiple of the steady plume; `age` counts from launch, ignition included. */

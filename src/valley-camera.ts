@@ -31,7 +31,9 @@ export function valleyFlightPose(time: number) {
     noseDown,
     thrust,
     roll: (-0.2 + 0.43 * orbit) * dive,
-    scale: 0.96 + 9.25 * dive ** 1.6,
+    // Pixels per unit of the fighter model (src/arrival.ts): just under the sprite's size as the dive starts,
+    // up to a close-up about 204 px across, the size the old fighter's close-up had.
+    scale: 1.48 + 6.37 * dive ** 1.6,
     x: 180 + (28 - 56 * orbit) * dive,
     y: 250 + 42 * orbit * dive,
   };

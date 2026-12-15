@@ -6,18 +6,22 @@ const volley = (level: number) => cannonVolley(level, ship, cannonPods(level, sh
 const degrees = (radians: number) => (radians * 180) / Math.PI;
 
 describe("cannon", () => {
-  it("fires six bolts a second at 1200 px/s, each dealing 1 damage", () => {
-    expect(cannonRules.shotsPerSecond).toBe(6);
-    expect(cannonRules.speed).toBe(1200);
+  it("fires four bolts a second at 1500 px/s, each dealing 1 damage", () => {
+    expect(cannonRules.shotsPerSecond).toBe(4);
+    expect(cannonRules.speed).toBe(1500);
     expect(cannonRules.damage).toBe(1);
+  });
+
+  it("draws each bolt as a 59 px streak", () => {
+    expect(cannonRules.boltLength).toBe(59);
   });
 
   it("adds a barrel at each level: nose, right pod, left pod, then twin nose barrels", () => {
     expect([1, 2, 3, 4].map((level) => volley(level).length)).toEqual([1, 2, 3, 4]);
-    expect(volley(1)[0]).toEqual({ x: 180, y: 385, angle: 0 });
-    expect(volley(2).map((bolt) => bolt.x)).toEqual([180, 195]);
-    expect(volley(3).map((bolt) => bolt.x)).toEqual([165, 180, 195]);
-    expect(volley(4).map((bolt) => bolt.x)).toEqual([165, 176, 184, 195]);
+    expect(volley(1)[0]).toEqual({ x: 180, y: 372, angle: 0 });
+    expect(volley(2).map((bolt) => bolt.x)).toEqual([180, 212]);
+    expect(volley(3).map((bolt) => bolt.x)).toEqual([148, 180, 212]);
+    expect(volley(4).map((bolt) => bolt.x)).toEqual([148, 173, 187, 212]);
   });
 
   it("fans the bolts 5 degrees from left to right", () => {
@@ -33,8 +37,8 @@ describe("cannon", () => {
   });
 
   it("keeps a pod on the playfield when the fighter hugs an edge", () => {
-    expect(cannonPod({ x: 352, y: 400 }, 1).x).toBe(356);
-    expect(cannonPod({ x: 6, y: 400 }, -1).x).toBe(4);
+    expect(cannonPod({ x: 346, y: 400 }, 1).x).toBe(356);
+    expect(cannonPod({ x: 14, y: 400 }, -1).x).toBe(4);
   });
 
   it("fires only from the nose when the pods are hidden", () => {

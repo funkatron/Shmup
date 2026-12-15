@@ -1043,3 +1043,165 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
   - pods at ±15 px, 3 px below the fighter;
   - no errors.
 - [ ] iPad: the cannon and drone tabs by touch.
+
+## 2026-12-15 · Cannon and drone laser values from the weapons tool · PR #46
+
+- **Asked for:** Edward's paste from the weapons tool, build 9a18a99. Applied to `cannonRules` in `src/cannon-fire.ts`:
+
+  | Value | Was | Now |
+  | --- | --- | --- |
+  | Shots a second | 6 | 4 |
+  | Bolt speed | 1200 px/s | 1500 px/s |
+  | Gap between the twin nose barrels (level 4) | 8 px | 14 px |
+  | Wing pod distance from the fighter | 15 px | 21 px |
+  | Bolt streak length | 36 px | 59 px |
+
+- **Drone lasers,** from Edward's second paste of the same build. Applied to `droneRules` in `src/drone-fire.ts`:
+
+  | Value | Was | Now |
+  | --- | --- | --- |
+  | Beam speed | 960 px/s | 1800 px/s |
+  | Beam length | 336 px | 240 px |
+
+- **Unchanged:** cannon damage (1) and the 5° fan; drone volley time (1 s) and beam damage (1).
+- **Drone effect (my reading, not a playtest):** a beam now reaches the top of the screen from the fighter's usual height in about 0.23 s instead of 0.44 s. It is shorter on screen, so it vanishes sooner after it passes.
+- **Pods:** the wing pod sprites move out with the barrels, so the bolts still leave from the pods.
+- **Effect to check (my arithmetic, not a playtest):** best-case cannon damage per second falls by a third, from 6 / 12 / 18 / 24 to 4 / 8 / 12 / 16 by level. Towers (50 HP) take about 3 s at level 4, up from about 2 s.
+- **Docs:** the README's B row said "six" volleys and now says four. That row also says the third chip "increases the firing rate", but the code has never changed the rate by level. Edward chose to fix the README, which now says the rate is the same at every level.
+- [x] Lint, format check, type check, `npm test`, build and `npm run tools`, each by exit code.
+- [x] Headless game with a full loadout, cannon held for about 6 s: 100 bolts from 4 barrels (about 4 shots a second), pods at ±21 px, drones still firing once a second, no errors.
+- [ ] iPad: the cannon's feel at 4 shots a second, whether the wider pods read well, and how the faster, shorter drone beams look.
+
+## 2026-12-15 · Missiles: locked and unlocked modes · PR #46
+
+- **Asked for:** Edward wanted missiles to have two modes. With a lock, they home as before. Without one, they fan out as before, then straighten and fly forward after a moment. He wanted the tool to tune it.
+- **Implementation (mine):**
+  - New rules in `missileRules`: `straightenDelaySeconds` and `straightenDegreesPerSecond`.
+  - New function `missileStraighten` turns an unlocked missile back to heading 0 once the delay has passed. The game and the weapons tool both use it.
+  - A missile whose target dies or leaves mid-flight also straightens. My choice, because it has lost its lock.
+- **Starting values (mine, for Edward to tune):** 0.25 s of fan flight, then 240°/s. The outer missiles of a level-4 volley (70°) are straight about 0.3 s after that.
+- **Tool:**
+  - New "Without a lock" sliders. A straightening turn rate of 0 gives the old fan-only flight.
+  - New Radar on/off button for missiles. With the radar off the target is never locked, so the unlocked mode shows against it. The setting is remembered.
+- [x] Lint, format check, type check, `npm test`, build and `npm run tools`, each by exit code.
+- [x] Headless tool at level 4 with the radar off: missiles leave at ±70°, ±42° and ±14°, then turn in 24° every 0.1 s after the delay. Radar on still locks and kills. Copy lists the new slider. No errors.
+- [x] Headless game, full loadout, one volley with locks cleared: headings ±70/±42/±14°, then ±54/±26/0°, then straight ahead within about 0.6 s of launch; no errors.
+- [ ] iPad: does the unlocked volley feel right, and is 0.25 s then 240°/s the right shape?
+
+## 2026-12-15 · Radar pulse replaces the sweeping line · PR #46
+
+- **Asked for:** Edward was thinking of dropping the sweeping line and letting the arc that comes out of the nose start each lock. He found the line too obvious and an odd mechanic.
+- **Implementation (mine):**
+  - In `src/missile-radar.ts`, `radarPulse`, `radarPulseSpan` and `radarReaches` replace `radarSweep` and `radarCrosses`.
+  - An enemy locks when the arc passes its distance from the nose while it is inside the cone. It still treats the enemy as a circle covering the larger of its half-width and half-height.
+  - Pulse timing per level is the old pass time, renamed `pulseSeconds` (1.2 / 1.0 / 0.8 / 0.6 s). The arc reaches the rim in 80% of that time and rests there until the next pulse.
+  - The game and the weapons tool use the same functions.
+- **Look (mine):**
+  - The line and its afterglow wedge are gone.
+  - The arc is drawn brighter and thicker than before (2 px, full strength), with four fading trail arcs behind it. It dims to 30% as it reaches the rim.
+  - With reduced motion the arc still shows, without the trail, because locks now depend on it.
+- [x] Lint, format check, type check, `npm test` (256), build and `npm run tools`, each by exit code.
+- [x] Headless game with a full loadout:
+  - up to 3 locks at once, and a volley split across 2 targets;
+  - 6 hits of 18 fired;
+  - no radar at missile level 0;
+  - no errors;
+  - one screenshot checked by eye: cone, pulse arc with trail, lock brackets and dashed line.
+- [ ] iPad: does the pulse read as the thing that locks? Is locking now too slow or too quick for enemies near the nose, since the arc passes them early in each pulse?
+
+## 2026-12-15 · Missile fan grows by layers; volleys fire on a lock · PR #46
+
+- **Asked for (Edward):**
+  - The fan should get wider with missile level: level 2 fires the two inside missiles, level 3 adds an outer layer, and level 4 adds another.
+  - He wants to try missiles firing automatically when a lock is acquired.
+- **Fan (implementation, mine):** `missileVolley` now spaces neighbours by the spread divided over the largest volley (140° / 5 = 28°). Level 1 fires straight ahead, level 2 at ±14°, level 3 adds ±42°, and level 4 adds ±70°. Before, every level spanned the full 140°, so level 2 fired at ±70°.
+- **Fire on lock (implementation, mine):**
+  - New rule `fireOnLock` (on). While the radar holds at least one lock, volleys fire by themselves at the usual 1.5 s rate.
+  - The Y button still fires, so unlocked volleys are still possible by hand.
+  - I read "when a lock is acquired" as "while a lock is held". Firing only once per new lock would leave a locked Warden unanswered after the first volley. Reported to Edward as my reading.
+- **Tool:**
+  - New "Fire by itself while a lock is held" switch (On/Off) under Volley. With it on, the preview fires only while locked. With it off, the preview holds Y as before.
+  - The spread slider's label says it sets the largest volley.
+- [x] Lint, format check, type check, `npm test` (258), build and `npm run tools`, each by exit code.
+- [x] Headless game, full loadout, no input for 1200 frames: 48 missiles fired, all while a lock was held and none without; 10 hits; up to 3 locks; no errors.
+- [x] Headless tool:
+  - headings by level are 0°; ±14°; ±14° and ±42°; ±14°, ±42° and ±70°;
+  - with the radar off and the switch on, nothing fires;
+  - with the switch off, a volley fires;
+  - copy lists the switch;
+  - no errors.
+- [ ] iPad: does auto-fire feel right, or does it take away the choice of when to shoot? Is level 2's narrow ±14° pair useful without a lock?
+
+## 2026-12-15 · Drone formation strip · PR #46
+
+**Request.** Edward: "having some kind of UI element that shows the current formation of the drones. I would prefer that it shows up towards the bottom and is drawn in the style of the game." Until now the only display was the name on the touch deck's X button, which a controller player never sees.
+
+**Implementation choices (mine, open to change).** A strip of six pictograms, 20 px boxes with 6 px gaps, centred 14 px above the foot of the 360 × 480 playfield. They are in cycle order so the strip also shows what the next press of X gives. Each draws the fighter, four drone pips, and one distinguishing mark: aim ticks for Ahead and Spread, a target for Free, a shield arc for Defensive, orbit arcs for Roll, and a tail for Trailing. The current one is at full strength with a lilac underline, so it is not marked by brightness alone. The others are at 30%. The strip appears only while a drone is flying and redraws only when the formation or that visibility changes. Layouts are in `src/formation-hud.ts`. The deck label and the voice cue are unchanged.
+
+**Checks run (simulated).** Lint, format check, compiler check and the full test suite passed, with four new tests for the strip. Headless Chromium at 834 × 1112 with a full loadout: the strip drew, the lit pictogram followed all six formations, and the console stayed clean.
+
+**Not checked.** Nothing on the iPad. Open questions for the playtest: whether the pictograms read at arm's length, whether the strip gets in the way when flying low, and whether Edward would rather see one larger pictogram than the row of six.
+
+**Radar pulse across a boundary (Copilot review, PR #46).** When one frame crossed from one pulse into the next, the lock check used only the new pulse's run from the nose and dropped the old pulse's run out to the rim. `radarPulseSpan` now returns every stretch the arc covered, and a frame longer than a whole pulse covers the full range. With the arc resting at the rim for the last 20% of each pulse, a normal frame could not hit this, so it mattered for long frames only. Two tests added; 264 pass.
+
+## 2026-12-15 · Timed formation strip, Defensive delta, unlocked fire in the tool · PR #46
+
+**Requests (Edward).** "have that strip of formations show and hide only when we change things. Show it for, say, 2 seconds until no input is received." "with defensive formation, have them form a delta in front of the fighter." "we should still be able to fire missiles when the radar has not locked onto anything."
+
+**Strip.** It now appears for 2 s after a formation change, and restarts on each press. My addition: it also appears when the number of flying drones changes, so picking up or losing a drone shows the formation. It fades over the last 0.3 s, or cuts with reduced motion.
+
+**Delta.** Defensive used a flat row 17 px ahead. It is now a wedge with the point forward (`deltaSlots` in `src/formation-hud.ts`): 14 px between neighbours, each rank 10 px ahead of the one outside it. Four drones sit at (±7, −27) and (±21, −17) from the fighter. The spacing values are mine. The strip's Defensive pictogram matches.
+
+**Unlocked fire.** In the game, holding Y already fired without a lock; a headless run confirmed 6 missiles fired on a held button with no lock possible. The weapons tool was the place it could not happen: with "Fire by itself" on, its preview fired only while locked, so the unlocked fan could not be seen. With the radar switched off the preview now fires on every cooldown. If Edward saw this in the game on the iPad rather than in the tool, that needs a reproduction.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 268 tests. Headless Chromium at 834 × 1112: strip hidden at rest, shown after a change, hidden 2.0 s of game time later; delta offsets as above; console clean.
+
+**Not checked.** Nothing on the iPad. Pylon redesign is tracked as a GitHub issue, linked from the PR.
+
+**Strip during the valley fly-in (Copilot review, PR #46).** The fly-in returns before the normal update, so a strip that was showing when it began stayed on screen for the whole cutscene. `beginValleyFlyIn` now takes it down when it hides the drones. Checked by the compiler and existing tests only; not exercised in a headless run.
+
+## 2026-12-15 · Larger lambda wing fighter, X-47B drones, wing rail launches · PR #46
+
+**Request and picks.** Edward: "experiment with making the fighter larger and possibly do a redesign"; "have the missiles shoot from its wings or underbelly and not seem to come out of the nose"; "make the drones look like the X-47[B]. And the fighter would look more like a modern 6th or imagine 7th generation fighter." From the [art board](https://claude.ai/artifact/8uumUuWmSZFpdb1k4uHt9R) he picked A3 B3 C1 D3 D5: twice the size, lambda wing, wing rails, simplified X-47B drones at one and a half times. Reference: the [X-47B](https://en.wikipedia.org/wiki/Northrop_Grumman_X-47B) planform.
+
+**Built.** `src/fighter-shape.ts` holds both outlines for the game and the weapons tool. `missileVolley` now returns a rail position under a wing for each missile instead of an offset along the nose.
+
+**Implementation choices (mine, not Edward's numbers).**
+- Hit area (8 px radius) and the movement clamp are unchanged, so the bigger ship is no easier to hit; its wingtips can hang 16 px off the side of the playfield at the edges.
+- Cannon nose offset 15 → 28 and radar nose offset 12 → 28, to the new nose tip. Wing pod distance 21 → 32, just outside the 26 px wingtips; Edward tuned 21 for the old ship, so this needs his eye.
+- Rails at 13, 18 and 23 px; the tool's gap slider now sets the 5 px between rails.
+- Drone hold distances raised to clear the ship: Ahead 30 → 44, Roll 32 → 46, Spread 27 → 44, delta gap 14 → 18 and rear rank 17 → 36. Trailing is unchanged and its first drone may overlap the tail.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 275 tests, including new outline and rail tests. Headless Chromium at 834 × 1112: the level 4 volley sat on the rails at (±13, 1), (±18, 6), (±23, 10), pods at ±32, console clean; screenshots of Ahead, Defensive, Roll and Spread looked right.
+
+**Not checked.** Nothing on the iPad. Open questions: whether twice is too big in a 360 px lane, pod distance, drone readability at 15 px, and whether the wingtips leaving the screen at the edges bothers him.
+
+## 2026-12-15 · Hit areas, limits and formations for the larger fighter · PR #46
+
+**Request.** Edward: "update things like the hitbox and drone formations to accommodate the larger size of the fighter." This replaces my earlier choice to leave the hit area alone.
+
+**Values (mine, scaled from the old ones; all in `src/fighter-shape.ts`).**
+- Fighter hit radius 8 → 16 px, for enemy fire and terrain. This makes the ship twice as wide a target, which is the biggest feel change here.
+- Movement limits: the centre was held 10 px from every edge; it is now 26 px from the sides, 28 px from the top and 26 px from the bottom, so no part of the outline leaves the playfield.
+- Pickup reach 22 → 30 px.
+- Drone hit radius 7 → 10 px, and the Defensive catch radius 15 → 20 px.
+- Trailing drones follow 12 path samples apart instead of 8, and line up behind the tail when there is no path yet.
+- Ahead, Roll, Spread and the delta were already moved out in the previous entry.
+
+**Checks run.** Lint, format, compiler check and build passed; 278 tests, three new for the hit radius, limits and drone radii. The headless game loaded with a clean console.
+
+**Not checked.** I could not steer the fighter in the headless run, so the new limits and the larger hit area were not exercised in the running game, only by tests and reading the code. Nothing on the iPad. Open questions: whether 16 px makes dodging too hard, and whether the reduced reach at the edges (the nose cannon can no longer sit within 26 px of a side) leaves edge enemies awkward to hit.
+
+## 2026-12-15 · Review of what the larger fighter touches: cinematics and sprite scale · PR #46
+
+**Request.** Edward asked for a review of anything else the larger fighter affects, "like the cinematics", before merging.
+
+**Found and fixed.**
+- The fighter sprite was drawn at 1.3 times its texture, a multiplier left from the old dart. The new ship therefore showed about 68 px across, not the 52 px picked on the art board, and the rails, pods, nose, hit radius and limits (all placed for 52 px) sat too far in. The multiplier is removed; the sprite now measures 64 × 64 for its 64 px texture.
+- The arrival and the valley fly-in drew a 3D model of the old dart, which would have popped into the lambda wing when the sprite took over. `src/arrival.ts` now models the lambda wing with small canted fins and two engines. Its scale is in pixels per design unit, so the arrival ends exactly at the sprite's size. The close-ups keep roughly the on-screen size the old ones had (about 270 px across at the start of the arrival, about 204 px at the peak of the dive).
+
+**Reviewed, no change needed.** Pickup, hit flash and burst use the ship's centre. The formation strip and its pictograms do not depend on the ship's size. The weapons tool already drew the fighter at its designed size.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 278 tests. Headless Chromium at 834 × 1112: captured the arrival early and late, the first frame of play, and four moments of the valley fly-in. The model matched the sprite where they hand over, the strip was hidden during the fly-in, and the console was clean.
+
+**Not checked.** Nothing on the iPad. The boss collapse and debrief were read in code only, not run.

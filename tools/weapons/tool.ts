@@ -2,22 +2,25 @@
 // (src/missile-flight.ts, src/cannon-fire.ts, src/drone-fire.ts), run here with an edited copy of their numbers.
 import { cannonPods, cannonRules, cannonVolley, type CannonRules } from "../../src/cannon-fire";
 import { droneRules, droneVolley, type DroneRules } from "../../src/drone-fire";
+import { droneBox, droneTraces, fighterBox, fighterTraces } from "../../src/fighter-shape";
 import {
   missileBearing,
   missileExhaustPower,
   missileRules,
   missileSpeed,
+  missileStraighten,
   missileTurn,
   missileVolley,
   type MissileRules,
 } from "../../src/missile-flight";
 import {
-  radarCrosses,
   radarForLevel,
   radarHalfAngle,
   radarNose,
   radarRange,
-  radarSweep,
+  radarPulse,
+  radarPulseSpan,
+  radarReaches,
 } from "../../src/missile-radar";
 import { playfieldHeight } from "../../src/resolution";
 import { segmentBoxEntry } from "../../src/rules";
@@ -58,8 +61,18 @@ const missileParams: Param[] = [
   R("count2", "Missiles in a volley at level 2", "Volley", g.volleyCounts[1], 1, 12, 1),
   R("count3", "Missiles in a volley at level 3", "Volley", g.volleyCounts[2], 1, 12, 1),
   R("count4", "Missiles in a volley at level 4", "Volley", g.volleyCounts[3], 1, 12, 1),
-  R("spread", "Spread of the fan", "Volley", g.spreadDegrees, 0, 180, 5, "°"),
-  R("spacing", "Gap between missiles on the fighter", "Volley", g.railSpacing, 0, 20, 1, "px"),
+  R("fireOnLock", "Fire by itself while a lock is held", "Volley", g.fireOnLock ? 1 : 0, 0, 1, 1, "onoff"),
+  R(
+    "spread",
+    "Spread of the fan at the largest volley (smaller volleys fire its middle)",
+    "Volley",
+    g.spreadDegrees,
+    0,
+    180,
+    5,
+    "°",
+  ),
+  R("spacing", "Gap between missile rails under the wing", "Volley", g.railSpacing, 0, 20, 1, "px"),
   R("ignition", "Ignition time before leaving the fighter", "Flight", g.ignitionSeconds, 0, 1, 0.02, "s"),
   R("speed", "Full speed", "Flight", g.speed, 100, 1000, 10, "px/s"),
   R("launchShare", "Speed on leaving the fighter", "Flight", g.launchSpeedShare * 100, 0, 100, 5, "%"),
@@ -67,6 +80,17 @@ const missileParams: Param[] = [
   R("lifetime", "Burns out after", "Flight", g.lifetimeSeconds, 0.5, 6, 0.01, "s"),
   R("homingDelay", "Straight flight before homing", "Homing", g.homingDelaySeconds, 0, 1.5, 0.02, "s"),
   R("turn", "Turn rate", "Homing", g.turnDegreesPerSecond, 0, 720, 10, "°/s"),
+  R("straightenDelay", "Fan flight before straightening", "Without a lock", g.straightenDelaySeconds, 0, 2, 0.05, "s"),
+  R(
+    "straighten",
+    "Straightening turn rate (0 keeps the fan)",
+    "Without a lock",
+    g.straightenDegreesPerSecond,
+    0,
+    720,
+    10,
+    "°/s",
+  ),
   R("damage", "Damage per missile", "Damage", g.damage, 1, 20, 1),
   R("trail", "Trail length", "Exhaust", g.trailSeconds, 0, 3, 0.1, "s"),
   R("plume", "Plume length", "Exhaust", g.plumeLength, 4, 40, 1, "px"),
@@ -94,6 +118,7 @@ const missileRulesFrom = (v: Values): MissileRules => ({
   cooldownSeconds: v.cooldown,
   volleyCounts: [v.count1, v.count2, v.count3, v.count4],
   spreadDegrees: v.spread,
+  fireOnLock: v.fireOnLock === 1,
   railSpacing: v.spacing,
   ignitionSeconds: v.ignition,
   speed: v.speed,
@@ -101,6 +126,8 @@ const missileRulesFrom = (v: Values): MissileRules => ({
   accelerationSeconds: v.acceleration,
   homingDelaySeconds: v.homingDelay,
   turnDegreesPerSecond: v.turn,
+  straightenDelaySeconds: v.straightenDelay,
+  straightenDegreesPerSecond: v.straighten,
   lifetimeSeconds: v.lifetime,
   damage: v.damage,
   trailSeconds: v.trail,
@@ -132,8 +159,8 @@ const weapons: Weapon[] = [
     id: "missiles",
     name: "Missiles",
     intro:
-      "Homing missiles on the Y button. A volley leaves in a fan, and every missile turns toward a target the radar has locked.",
-    hint: "Drag the fighter. Missiles home only on a target the radar line has swept, as in the game.",
+      "Missiles on the Y button. A volley leaves in a fan. With a lock, every missile turns toward a target the radar has locked; without one, they fan out, then straighten and fly ahead.",
+    hint: "Drag the fighter. Missiles home only on a target the radar pulse has reached, as in the game. With the radar on and Fire by itself on, the preview fires only while locked. Turn the radar off and the preview holds Y, so you see the unlocked mode whatever that switch says.",
     params: missileParams,
   },
   {
@@ -155,7 +182,12 @@ const weapons: Weapon[] = [
 ];
 
 // ---------- saved state ----------
-type Saved = Partial<Record<WeaponId, Values>> & { level?: number; target?: string; weapon?: string };
+type Saved = Partial<Record<WeaponId, Values>> & {
+  level?: number;
+  target?: string;
+  weapon?: string;
+  noLock?: boolean;
+};
 let saved: Saved = {};
 try {
   saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
@@ -188,7 +220,12 @@ const refreshRules = () => {
 let weapon = weapons.find((w) => w.id === saved.weapon) ?? weapons[0];
 const changed = (w: Weapon) => w.params.filter((q) => values[w.id][q.key] !== q.def);
 const noSpace = new Set(["°", "%", "/s"]);
-const show = (q: Param, v: number) => `${+v.toFixed(2)}${q.unit ? (noSpace.has(q.unit) ? "" : " ") + q.unit : ""}`;
+const show = (q: Param, v: number) =>
+  q.unit === "onoff"
+    ? v
+      ? "On"
+      : "Off"
+    : `${+v.toFixed(2)}${q.unit ? (noSpace.has(q.unit) ? "" : " ") + q.unit : ""}`;
 
 // ---------- targets ----------
 type TargetKind = { id: string; name: string; hp: number; halfWidth: number; halfHeight: number; moves: boolean };
@@ -212,7 +249,7 @@ type Missile = {
   y: number;
   rotation: number;
   age: number;
-  offset: number;
+  rail: { x: number; y: number };
   heading: number;
   homing: boolean;
   launched: boolean;
@@ -221,12 +258,14 @@ type Missile = {
 type Bolt = { x: number; y: number; angle: number };
 type Beam = { x: number; y: number; distance: number; hit: boolean };
 const respawnSeconds = 1;
+// The preview can hold the radar off, to show the unlocked mode against a target.
+let noLock = saved.noLock === true;
 // Drones in the preview fly a fixed row behind the fighter: offsets from its centre, in fly order.
 const droneSlots = [
-  [-20, 22],
-  [20, 22],
-  [-40, 34],
-  [40, 34],
+  [-20, 36],
+  [20, 36],
+  [-40, 46],
+  [40, 46],
 ];
 const sim = {
   ship: { x: 180, y: 420 },
@@ -240,6 +279,8 @@ const sim = {
   target: { x: 180, y: restY, hp: 0, alive: false, since: 0, away: 0, flash: 0, hits: 0 },
   locked: false,
   lastKill: null as { seconds: number; hits: number } | null,
+  // The wing a lone missile leaves from; it alternates each volley.
+  side: -1 as 1 | -1,
 };
 const dronePlaces = () =>
   droneSlots.slice(0, level).map(([dx, dy]) => ({ x: clamp(sim.ship.x + dx, 4, W - 4), y: sim.ship.y + dy }));
@@ -293,24 +334,31 @@ function crossesTarget(x: number, y: number, dx: number, dy: number) {
 }
 function stepMissiles(dt: number) {
   const t = sim.target;
-  // The radar's line locks a target it passes over, and the lock holds until the target is gone.
+  // The radar's pulse locks a target it passes over, and the lock holds until the target is gone.
   const radar = radarForLevel(level),
-    from = radarSweep(sim.time - dt, radar).angle,
-    to = radarSweep(sim.time, radar).angle;
-  if (t.alive && radarCrosses(radarNose(sim.ship), t, Math.max(kind.halfWidth, kind.halfHeight), from, to, radar))
+    spans = radarPulseSpan(sim.time - dt, sim.time, radar),
+    reach = Math.max(kind.halfWidth, kind.halfHeight);
+  if (
+    !noLock &&
+    t.alive &&
+    spans.some(({ near, far }) => radarReaches(radarNose(sim.ship), t, reach, near, far, radar))
+  )
     sim.locked = true;
   if (!t.alive) sim.locked = false;
 
-  sim.cooldown -= dt;
-  if (sim.cooldown <= 0) {
+  // With fire on lock, the preview leaves Y alone and volleys fire only while locked; otherwise Y is held.
+  sim.cooldown = Math.max(0, sim.cooldown - dt);
+  // With the radar off the preview holds the missile button, so the unlocked fan can be tuned.
+  if (sim.cooldown <= 0 && (noLock || !rules.fireOnLock || sim.locked)) {
     sim.cooldown = rules.cooldownSeconds;
-    for (const { offset, heading } of missileVolley(level, rules))
+    sim.side = sim.side === 1 ? -1 : 1;
+    for (const { rail, heading } of missileVolley(level, rules, sim.side))
       sim.missiles.push({
-        x: sim.ship.x + offset,
-        y: sim.ship.y - 6,
+        x: sim.ship.x + rail.x,
+        y: sim.ship.y + rail.y,
         rotation: 0,
         age: 0,
-        offset,
+        rail,
         heading,
         homing: sim.locked,
         launched: false,
@@ -320,20 +368,24 @@ function stepMissiles(dt: number) {
   sim.missiles = sim.missiles.filter((m) => {
     m.age += dt;
     if (m.age < rules.ignitionSeconds) {
-      m.x = sim.ship.x + m.offset;
-      m.y = sim.ship.y - 6;
+      m.x = sim.ship.x + m.rail.x;
+      m.y = sim.ship.y + m.rail.y;
       return true;
     }
     const flight = m.age - rules.ignitionSeconds;
     if (!m.launched) {
       m.launched = true;
-      m.x = sim.ship.x + m.offset;
-      m.y = sim.ship.y - 6;
+      m.x = sim.ship.x + m.rail.x;
+      m.y = sim.ship.y + m.rail.y;
       m.rotation = m.heading;
     }
     if (!t.alive) m.homing = false;
-    if (m.homing && flight >= rules.homingDelaySeconds)
-      m.rotation = missileTurn(m.rotation, missileBearing(m, t), dt, rules);
+    // Two modes, as in the game: a locked missile homes; an unlocked one fans out, then straightens.
+    if (m.homing) {
+      if (flight >= rules.homingDelaySeconds) m.rotation = missileTurn(m.rotation, missileBearing(m, t), dt, rules);
+    } else {
+      m.rotation = missileStraighten(m.rotation, flight, dt, rules);
+    }
     const travel = missileSpeed(flight, rules) * dt;
     m.x += Math.sin(m.rotation) * travel;
     m.y -= Math.cos(m.rotation) * travel;
@@ -432,14 +484,7 @@ const segment = (x1: number, y1: number, x2: number, y2: number, width: number, 
   c.stroke();
   c.globalAlpha = 1;
 };
-// The fighter and missile outlines, as traced in src/beam.ts (32 × 32 and 10 × 16 boxes).
-const fighterTraces = [
-  [16, 5, 20, 15, 26, 23, 20, 21, 17, 18, 15, 18, 12, 21, 6, 23, 12, 15, 16, 5],
-  [12, 15, 11, 20],
-  [20, 15, 21, 20],
-  [16, 10, 18, 16, 14, 16, 16, 10],
-  [13, 21, 16, 26, 19, 21],
-];
+// The missile outline, as traced in src/beam.ts (a 10 × 16 box). The fighter and drone come from src/fighter-shape.ts.
 const missileTrace = [5, 2, 7, 11, 5, 9, 3, 11, 5, 2];
 const plumeLayers: [number, string, number, number][] = [
   [7, "#ff521b", 0.3, 1],
@@ -496,7 +541,7 @@ function drawRadar() {
     nose = radarNose(sim.ship),
     range = radarRange(radar),
     half = radarHalfAngle(radar),
-    sweep = radarSweep(sim.time, radar),
+    pulse = radarPulse(sim.time, radar),
     up = -Math.PI / 2;
   c.beginPath();
   c.moveTo(nose.x, nose.y);
@@ -508,22 +553,19 @@ function drawRadar() {
   c.strokeStyle = radarGreen;
   c.lineWidth = 1;
   c.stroke();
-  const travelled = Math.min(1, sweep.passSeconds / (radar.passSeconds * 0.8));
-  c.globalAlpha = 0.8 * (1 - travelled) + 0.1;
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.arc(nose.x, nose.y, Math.max(1, range * travelled), up - half, up + half);
-  c.stroke();
+  // As in the game: the arc, with a fading trail behind it, dims as it reaches the rim.
+  const strength = 1 - 0.7 * pulse.travelled;
+  const arc = (radius: number, width: number, alpha: number) => {
+    if (radius <= 0) return;
+    c.globalAlpha = alpha;
+    c.lineWidth = width;
+    c.beginPath();
+    c.arc(nose.x, nose.y, radius, up - half, up + half);
+    c.stroke();
+  };
+  for (let i = 1; i <= 4; i++) arc(pulse.radius - i * 6, 4, 0.18 * strength * (1 - i / 5));
+  arc(pulse.radius, 2, strength);
   c.globalAlpha = 1;
-  segment(
-    nose.x,
-    nose.y,
-    nose.x + Math.sin(sweep.angle) * range,
-    nose.y - Math.cos(sweep.angle) * range,
-    1.8,
-    radarGreen,
-    1,
-  );
   const t = sim.target;
   if (!sim.locked || !t.alive) return;
   c.setLineDash([3, 5]);
@@ -560,9 +602,9 @@ function drawPod(x: number, y: number) {
   line([x, y - 6, x + 3, y + 4, x - 3, y + 4, x, y - 6]);
 }
 function drawDrone(x: number, y: number) {
-  c.strokeStyle = "#5bdcff";
-  c.lineWidth = 1.4;
-  line([x, y - 7, x + 6, y + 5, x, y + 2, x - 6, y + 5, x, y - 7]);
+  c.strokeStyle = "#c499ff";
+  c.lineWidth = 1.2;
+  for (const trace of droneTraces) line(trace, x - droneBox.w / 2, y - droneBox.h / 2);
 }
 function frame() {
   c.setTransform(scale, 0, 0, scale, 0, 0);
@@ -581,15 +623,17 @@ function frame() {
   }
   c.strokeStyle = "#62fff4";
   c.lineWidth = 1.4;
-  for (const trace of fighterTraces) line(trace, sim.ship.x - 16, sim.ship.y - 16);
-  if (weapon.id === "missiles") drawRadar();
+  for (const trace of fighterTraces) line(trace, sim.ship.x - fighterBox.w / 2, sim.ship.y - fighterBox.h / 2);
+  if (weapon.id === "missiles" && !noLock) drawRadar();
 }
 
 // ---------- text ----------
 const text = {
   locked: "Locked: missiles home.",
-  unlocked: "No lock: missiles fly straight.",
-  noTarget: "No target: missiles fly straight.",
+  unlocked: "No lock: missiles fan out, then straighten.",
+  noTarget: "No target: missiles fan out, then straighten.",
+  radarOff: "Radar off",
+  radarOn: "Radar on",
   noKill: "No kill yet",
   unchanged: "As in the game",
   changedCount: (n: number) => `${n} changed from the game`,
@@ -655,6 +699,9 @@ function showWeapon() {
   $("intro").textContent = weapon.intro;
   $("hint").textContent = weapon.hint;
   $("reset").textContent = text.reset(weapon.name);
+  $("nolock").hidden = weapon.id !== "missiles";
+  $("nolock").textContent = noLock ? text.radarOff : text.radarOn;
+  $("nolock").setAttribute("aria-pressed", String(!noLock));
   $("view").setAttribute("aria-label", text.canvasLabel(weapon.name));
   controls();
 }
@@ -666,6 +713,13 @@ $("weapons").onclick = (event) => {
   saved.weapon = weapon.id;
   store();
   $("status").textContent = "";
+  showWeapon();
+  restart();
+};
+$("nolock").onclick = () => {
+  noLock = !noLock;
+  saved.noLock = noLock;
+  store();
   showWeapon();
   restart();
 };
