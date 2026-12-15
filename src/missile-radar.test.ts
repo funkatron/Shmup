@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  radarCrosses,
-  radarHalfAngle,
-  radarNose,
-  radarRange,
-  radarSweep,
-  splitVolley,
-} from "./missile-radar";
+import { radarCrosses, radarHalfAngle, radarNose, radarRange, radarSweep, splitVolley } from "./missile-radar";
 
 const nose = { x: 180, y: 400 };
 const half = radarHalfAngle();
