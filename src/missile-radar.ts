@@ -1,5 +1,6 @@
 // The missile radar: a cone ahead of the fighter, swept by a line that locks what it crosses.
 // Chosen by Edward on the missile radar art board, 2026-12-15: A2, B2, C2, D1 + D3, E1 (agents/log.md).
+// How it grows with missile level was chosen on the radar power-up art board, 2026-12-15: A2, B3, C1.
 const playfieldHeight = 480;
 
 export const radarRules = {
@@ -13,6 +14,20 @@ export const radarRules = {
   noseOffset: 12,
 };
 export type RadarRules = typeof radarRules;
+
+/** The radar at missile levels 1 to 4: it reaches further, spreads wider and sweeps faster as missiles power up. */
+export const radarLevels = [
+  { rangeShare: 0.4, coneDegrees: 20, passSeconds: 1.2 },
+  { rangeShare: 0.5, coneDegrees: 30, passSeconds: 1 },
+  { rangeShare: 0.6, coneDegrees: 40, passSeconds: 0.8 },
+  { rangeShare: 0.7, coneDegrees: 50, passSeconds: 0.6 },
+] as const;
+
+/** The radar rules for a missile level, held to the levels the table covers. */
+export function radarForLevel(level: number, rules: RadarRules = radarRules): RadarRules {
+  const index = Math.min(radarLevels.length, Math.max(1, Math.floor(level) || 1)) - 1;
+  return { ...rules, ...radarLevels[index] };
+}
 
 type Point = { x: number; y: number };
 

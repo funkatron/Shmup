@@ -993,3 +993,28 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 - [x] Headless Chromium on the game with a full loadout: 6 missiles a volley, missiles hit, no page errors.
 - [ ] iPad: do the new missiles feel right with the radar, and is the lower damage rate what you want against the patrol Warden's 100 HP?
 
+
+## 2026-12-15 · Missile radar grows with missile level · PR (this branch)
+
+- **Asked for:** Edward wanted the radar to get stronger as missiles power up. He suggested more range and width, and set the starting width at 20°. He picked A2 B3 C1 on the [radar power-up art board](https://claude.ai/artifact/MiENf9r1jsA1yvjz8AT1MN).
+
+  | Missile level | Cone width | Reach (share of screen height) | One sweep |
+  | --- | --- | --- | --- |
+  | 1 | 20° | 40% (192 px) | 1.2 s |
+  | 2 | 30° | 50% (240 px) | 1.0 s |
+  | 3 | 40° | 60% (288 px) | 0.8 s |
+  | 4 | 50° | 70% (336 px) | 0.6 s |
+
+- **C1:** locks still hold until the enemy dies or leaves the screen, at every level, as before.
+- **Implementation (mine):**
+  - `radarLevels` and `radarForLevel(level)` in `src/missile-radar.ts`. The game and the weapons tool both read them, so the tool's level buttons now change the radar too.
+  - Out-of-range or malformed levels fall back to level 1 or level 4.
+  - A level-up can make the sweep line jump, because its position comes from elapsed time and the new pass time.
+- **Was:** 35° and 40% at every level, 1 s a sweep.
+- [x] Lint, format check, type check, `npm test` (241), build and `npm run tools`, each by exit code.
+- [x] Headless Chromium at 834 × 1112 with a full loadout:
+  - the level-4 cone is drawn at 50° and 70%;
+  - up to 3 locks at once, and a volley split across 2 targets;
+  - no radar at missile level 0;
+  - no page errors.
+- [ ] iPad: does each chip feel like a radar upgrade? Is level 1's narrow 20° cone too hard to lock with? Does the 0.6 s sweep at level 4 read clearly?

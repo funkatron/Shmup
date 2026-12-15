@@ -69,10 +69,10 @@ import {
 } from "./missile-flight";
 import {
   radarCrosses,
+  radarForLevel,
   radarHalfAngle,
   radarNose,
   radarRange,
-  radarRules,
   radarSweep,
   splitVolley,
 } from "./missile-radar";
@@ -2611,15 +2611,16 @@ class FlightScene extends Phaser.Scene {
       this.radarSeconds = 0;
       return;
     }
-    const from = radarSweep(this.radarSeconds).angle;
+    const rules = radarForLevel(this.missileLevel);
+    const from = radarSweep(this.radarSeconds, rules).angle;
     this.radarSeconds += seconds;
-    const to = radarSweep(this.radarSeconds).angle;
+    const to = radarSweep(this.radarSeconds, rules).angle;
     const nose = radarNose(this.ship);
     for (const actor of this.actors) {
       if (this.missileLocks.includes(actor) || !this.isLockable(actor)) continue;
       // The radar treats an enemy as a circle; cover its taller side too, so no part that can be hit is missed.
       const radius = Math.max(this.halfWidth(actor), actor.displayHeight / 2);
-      if (!radarCrosses(nose, actor, radius, from, to)) continue;
+      if (!radarCrosses(nose, actor, radius, from, to, rules)) continue;
       // The voice calls the first lock only, so a crowd does not talk over itself.
       if (!this.missileLocks.length) this.combatAudio.voice("lock");
       this.missileLocks.push(actor);
@@ -2667,11 +2668,12 @@ class FlightScene extends Phaser.Scene {
 
   /** The cone, the afterglow behind the sweeping line, and an arc that travels out once a pass. */
   private drawRadar() {
-    const ink = this.lockOverlay,
+    const rules = radarForLevel(this.missileLevel),
+      ink = this.lockOverlay,
       nose = radarNose(this.ship),
-      range = radarRange(),
-      half = radarHalfAngle(),
-      sweep = radarSweep(this.radarSeconds);
+      range = radarRange(rules),
+      half = radarHalfAngle(rules),
+      sweep = radarSweep(this.radarSeconds, rules);
     // Phaser measures arcs clockwise from the +x axis; the radar measures from straight up.
     const up = -Math.PI / 2;
     const edge = (angle: number) => ({ x: nose.x + Math.sin(angle) * range, y: nose.y - Math.cos(angle) * range });
@@ -2688,7 +2690,7 @@ class FlightScene extends Phaser.Scene {
         ink.lineStyle(5, radarColor, 0.22 * (1 - i / (radarGlowLines + 1)));
         ink.lineBetween(nose.x, nose.y, tip.x, tip.y);
       }
-      const travelled = Math.min(1, sweep.passSeconds / (radarRules.passSeconds * radarPulseShare));
+      const travelled = Math.min(1, sweep.passSeconds / (rules.passSeconds * radarPulseShare));
       ink.lineStyle(1.5, radarColor, 0.8 * (1 - travelled) + 0.1);
       ink.beginPath();
       ink.arc(nose.x, nose.y, Math.max(1, range * travelled), up - half, up + half);
