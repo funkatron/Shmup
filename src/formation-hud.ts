@@ -99,7 +99,7 @@ export const formationHud = {
   footOffset: 14,
   /** How long the strip stays up after the formation or the drones change. */
   showSeconds: 2,
-  /** The fade at the end of that time; skipped with reduced motion. */
+  /** The fade at the end of that time. */
   fadeSeconds: 0.3,
 };
 
@@ -114,7 +114,7 @@ export function formationHudCentres(count: number = formationNames.length): Poin
 }
 
 /** How strongly the strip shows with `remaining` seconds left on its timer. */
-export function formationHudAlpha(remaining: number, reducedMotion: boolean, rules = formationHud): number {
+export function formationHudAlpha(remaining: number, rules = formationHud): number {
   if (!(remaining > 0)) return 0;
-  return reducedMotion ? 1 : Math.min(1, remaining / rules.fadeSeconds);
+  return Math.min(1, remaining / rules.fadeSeconds);
 }

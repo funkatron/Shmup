@@ -38,13 +38,12 @@ describe("formation strip", () => {
     expect(centres[0].x - formationHud.box / 2).toBeGreaterThanOrEqual(0);
   });
 
-  it("stays up for two seconds, fades at the end, and cuts instead with reduced motion", () => {
+  it("stays up for two seconds and fades at the end", () => {
     expect(formationHud.showSeconds).toBe(2);
-    expect(formationHudAlpha(2, false)).toBe(1);
-    expect(formationHudAlpha(0.15, false)).toBeCloseTo(0.5, 6);
-    expect(formationHudAlpha(0.15, true)).toBe(1);
-    expect(formationHudAlpha(0, false)).toBe(0);
-    expect(formationHudAlpha(-1, true)).toBe(0);
+    expect(formationHudAlpha(2)).toBe(1);
+    expect(formationHudAlpha(0.15)).toBeCloseTo(0.5, 6);
+    expect(formationHudAlpha(0)).toBe(0);
+    expect(formationHudAlpha(-1)).toBe(0);
   });
 });
 

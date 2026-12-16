@@ -1235,3 +1235,19 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Not checked.** Nothing on the iPad.
 
 **Next question.** Do the gates read as impassable at speed, and are the spires tall enough?
+
+## 2026-12-16 · Gate lightning, spire perspective, reduced motion dropped
+
+**Feedback (Edward, after playing the valley).** "The spires don't move correctly in 3d." "I want the electrical field to look like a dangerous electrical field with complex arcing."
+
+**Decision (Edward).** "I want you to ignore the reduce motion setting. This is a chaotic game with constant movement and complex visuals." Recorded in `AGENTS.md` under the accessibility target. Removed from the game: the gate's steady state, the formation strip's cut, the radar pulse's missing trail, the skipped camera shake when a building falls, and the debrief's untyped report. The design tools in `tools/` still start paused under that setting; they were not part of this request.
+
+**Spires.** Cause: each spire's base was projected as if the gate sat 240 high, so its foot slid across the street far more than the buildings beside it. `valleyCamera` now has `atHeight`, which places any height on the one vertical world line through a point. The base stands on the street under the gate plane (54 high, the old pylon's height), and the tip is on the same line at 110, just above the rooftops (my value; 170 splayed too far because the camera is only about 317 above the street).
+
+**Lightning.** `pylonBolts` strikes three jagged arcs between the emitters by midpoint displacement, each with three short forks, and a new set every 0.07 s. The set is seeded by time and gate, so it is repeatable and each gate differs. Every point stays inside the footprint. The violet field and outline remain, since the whole footprint hits. The slow one second pulse still scales the brightness.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 292 tests. Headless Chromium at 834 × 1112: side and centre gates captured at two moments each with the fighter moved between; no console errors.
+
+**Not checked.** Nothing on the iPad. Motion was judged from stills, not video.
+
+**Next question.** Do the spires now sit right as you sweep, and is the arcing dangerous enough?

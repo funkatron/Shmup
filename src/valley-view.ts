@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import type { valleyCamera } from "./valley-camera";
 import { activeObstacles, aftermath, collapse, collapseSeconds, obstacleY, type ValleyBuildings } from "./valley";
-import { pylonArc, pylonPulse, pylonRules } from "./pylon";
+import { pylonBolts, pylonPulse, pylonRules } from "./pylon";
 
 type Point = { x: number; y: number };
 const lerp = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -141,7 +141,7 @@ function drawCrumble(ink: Phaser.GameObjects.Graphics, top: Point[], base: Point
   }
 }
 
-// An energy gate: an emitter spire at each end and a live arc between them across the collision footprint.
+// An energy gate: an emitter spire at each end and forking arcs striking between them across the collision footprint.
 function drawPylon(
   ink: Phaser.GameObjects.Graphics,
   left: number,
@@ -149,32 +149,30 @@ function drawPylon(
   centerY: number,
   depth: number,
   camera: ReturnType<typeof valleyCamera>,
-  pulse: number,
+  time: number,
+  gate: number,
 ) {
-  const { emitterInset, emitterRadius, emitterHeight, arcSwing, arcMargin, bright, shadow, fill } = pylonRules;
+  const pulse = pylonPulse(time);
+  const { emitterInset, emitterRadius, emitterHeight, gateHeight, bright, shadow, fill } = pylonRules;
   // The field covers exactly the footprint that hits the fighter, so no gap between the arcs looks safe.
   ink.fillStyle(shadow, pylonRules.fieldAlpha * pulse).fillRect(left, centerY - depth / 2, right - left, depth);
   ink.lineStyle(1, shadow, pylonRules.fieldEdgeAlpha).strokeRect(left, centerY - depth / 2, right - left, depth);
   const emitters = [left + emitterInset, right - emitterInset];
-  const edge = depth / 2 - arcMargin - arcSwing;
-  ink.lineStyle(5, bright, 0.14 * pulse).lineBetween(emitters[0], centerY, emitters[1], centerY);
-  for (const [offset, swing, width] of [
-    [-edge, arcSwing, 1],
-    [edge, arcSwing, 1],
-    [0, 0, 1.5],
-  ]) {
-    ink.lineStyle(width, bright, (offset ? 0.85 : 1) * pulse);
-    ink.strokePoints(pylonArc(emitters[0], emitters[1], centerY + offset, swing));
+  for (const bolt of pylonBolts(emitters[0], emitters[1], centerY, depth / 2, time, gate)) {
+    const alpha = bolt.strength * pulse;
+    ink.lineStyle(bolt.fork ? 3 : 5, shadow, 0.3 * alpha).strokePoints(bolt.points);
+    ink.lineStyle(bolt.fork ? 1 : 1.6, bright, alpha).strokePoints(bolt.points);
   }
   for (const x of emitters) {
-    // The spire's tip is at flight level, where it meets the arc; its base stands on the street below.
-    const tip = { x, y: centerY };
+    // One vertical spire: its base on the street, its tip above the arcs, all on the world line through the
+    // emitter, so it leans with the camera exactly as the buildings beside it do.
+    const tip = camera.atHeight(x, centerY, gateHeight, emitterHeight);
     const base = [
       [-emitterRadius, 0],
       [0, -emitterRadius],
       [emitterRadius, 0],
       [0, emitterRadius],
-    ].map(([dx, dy]) => camera.streetBelow(x + dx, centerY + dy, emitterHeight));
+    ].map(([dx, dy]) => camera.streetBelow(x + dx, centerY + dy, gateHeight));
     for (let side = 0; side < base.length; side++) {
       const next = base[(side + 1) % base.length];
       ink.fillStyle(fill, 0.96).fillPoints([base[side], next, tip], true);
@@ -192,7 +190,6 @@ export function drawValleyObstacles(
   shift: number,
   camera: ReturnType<typeof valleyCamera>,
   buildings?: ValleyBuildings,
-  reducedMotion = false,
 ) {
   ink.clear();
   for (const obstacle of activeObstacles(time).reverse()) {
@@ -203,7 +200,7 @@ export function drawValleyObstacles(
     const roofTop = centerY - obstacle.depth / 2;
     const bottom = centerY + obstacle.depth / 2;
     if (obstacle.kind === "pylon") {
-      drawPylon(ink, left, right, centerY, obstacle.depth, camera, pylonPulse(time, reducedMotion));
+      drawPylon(ink, left, right, centerY, obstacle.depth, camera, time, obstacle.entry);
       continue;
     }
     const height = obstacle.kind === "tower" ? 86 : 39;

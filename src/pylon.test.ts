@@ -1,39 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { pylonArc, pylonPulse, pylonRules } from "./pylon";
+import { pylonBolts, pylonPulse, pylonRules } from "./pylon";
 
 describe("the pylon's arc", () => {
   it("pulses between its floor and full brightness once per cycle", () => {
-    expect(pylonPulse(0, false)).toBeCloseTo(pylonRules.pulseFloor);
-    expect(pylonPulse(pylonRules.pulseSeconds / 2, false)).toBeCloseTo(1);
-    expect(pylonPulse(pylonRules.pulseSeconds, false)).toBeCloseTo(pylonRules.pulseFloor);
+    expect(pylonPulse(0)).toBeCloseTo(pylonRules.pulseFloor);
+    expect(pylonPulse(pylonRules.pulseSeconds / 2)).toBeCloseTo(1);
+    expect(pylonPulse(pylonRules.pulseSeconds)).toBeCloseTo(pylonRules.pulseFloor);
     for (let time = 0; time < 3; time += 0.07) {
-      const level = pylonPulse(time, false);
+      const level = pylonPulse(time);
       expect(level).toBeGreaterThanOrEqual(pylonRules.pulseFloor - 1e-9);
       expect(level).toBeLessThanOrEqual(1 + 1e-9);
     }
   });
 
-  it("holds steady at full brightness for reduced motion", () => {
-    for (const time of [0, 0.25, 0.5, 7.3]) expect(pylonPulse(time, true)).toBe(1);
+  const at = (time: number, gate = 12.3) => pylonBolts(137, 223, 100, 16, time, gate);
+
+  it("strikes main arcs from one emitter to the other, each with forks", () => {
+    const bolts = at(1);
+    const mains = bolts.filter((bolt) => !bolt.fork);
+    expect(mains).toHaveLength(pylonRules.mainBolts);
+    for (const main of mains) {
+      expect(main.points[0]).toEqual({ x: 137, y: 100 });
+      expect(main.points.at(-1)).toEqual({ x: 223, y: 100 });
+      expect(main.points.some((point) => Math.abs(point.y - 100) > 2)).toBe(true);
+    }
+    expect(bolts.filter((bolt) => bolt.fork)).toHaveLength(pylonRules.mainBolts * pylonRules.forksPerBolt);
   });
 
-  it("runs from one emitter to the other and stays within its swing", () => {
-    for (const [left, right] of [
-      [0, 170],
-      [137, 223],
-    ]) {
-      const arc = pylonArc(left, right, 100, 4);
-      expect(arc[0]).toEqual({ x: left, y: 100 });
-      expect(arc.at(-1)).toEqual({ x: right, y: 100 });
-      for (const point of arc) expect(Math.abs(point.y - 100)).toBeLessThanOrEqual(4);
-      expect(arc.some((point) => point.y < 100) && arc.some((point) => point.y > 100)).toBe(true);
+  it("keeps every arc inside the footprint that hits the fighter", () => {
+    for (let time = 0; time < 2; time += 0.05) {
+      for (const bolt of at(time)) {
+        for (const point of bolt.points) {
+          expect(Math.abs(point.y - 100)).toBeLessThanOrEqual(16);
+          expect(point.x).toBeGreaterThanOrEqual(137);
+          expect(point.x).toBeLessThanOrEqual(223);
+        }
+      }
     }
   });
 
-  it("keeps the outer arcs inside the 32 px deep footprint", () => {
-    const half = 32 / 2;
-    expect(half - pylonRules.arcMargin).toBeGreaterThan(0);
-    expect(pylonRules.arcMargin).toBeGreaterThanOrEqual(0);
-    expect(pylonRules.arcSwing).toBeLessThanOrEqual(half - pylonRules.arcMargin);
+  it("holds one set of arcs for a flicker, then strikes a different set", () => {
+    const flicker = pylonRules.flickerSeconds;
+    expect(at(flicker * 10.2)).toEqual(at(flicker * 10.8));
+    expect(at(flicker * 10.2)).not.toEqual(at(flicker * 11.2));
+  });
+
+  it("arcs differently on each gate", () => {
+    expect(at(1, 12.3)).not.toEqual(at(1, 15.1));
   });
 });
