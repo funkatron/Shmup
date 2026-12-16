@@ -8,6 +8,7 @@ import {
   activeObstacles,
   obstacleY,
   hitsObstacle,
+  obstacleFootprint,
   obstacleField,
   obstacleShift,
   buildingPoints,
@@ -100,6 +101,7 @@ import {
 } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
+import { keyBelongsToPage, keyboardHint, keyboardInput, keyRole } from "./keyboard";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -112,6 +114,7 @@ const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
 const playtest = {
   loadout: startingLoadout(new URLSearchParams(location.search).get("loadout"), tuning),
   invulnerable: tuning.invulnerable,
+  hitAreas: tuning.hitAreas,
 };
 // Set by the running flight, so a tune panel change reaches the fighter at once.
 let applyPlaytest: (() => void) | undefined;
@@ -124,6 +127,19 @@ const patrolWidth = 120;
 const superWardenWidth = 300;
 // The Reaper's hit area, unchanged by the hull redesign: an 80-pixel box at the former Warden's
 // proportions (58 high for every 104 wide).
+// The hit area overlay sits above everything in the playfield. Its colours follow the game: cyan for the
+// player's side, green for pickups, red for enemies, gold for their shots, white for terrain.
+const hitAreaInk = {
+  depth: 20,
+  width: 1,
+  own: 0x79fff3,
+  reach: 0x7dff9a,
+  foe: 0xff5a6e,
+  shot: 0xffe27a,
+  terrain: 0xffffff,
+  limit: 0x8fa3ad,
+  shotMark: 3,
+};
 const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
 const reaperMaxHp = 50;
 // Seconds after arrival before a Reaper's first volley; the second twin waits a little longer.
@@ -268,6 +284,7 @@ class FlightScene extends Phaser.Scene {
   >();
   private lockOverlay!: Phaser.GameObjects.Graphics;
   private formationInk!: Phaser.GameObjects.Graphics;
+  private hitInk!: Phaser.GameObjects.Graphics;
   // What the formation strip last drew, so it redraws only when that changes.
   private formationDrawn = "";
   // The strip shows for a moment after the formation or the number of drones changes, then hides.
@@ -395,6 +412,8 @@ class FlightScene extends Phaser.Scene {
   private pointer?: { id: number; originX: number; originY: number; x: number; y: number };
   private paused = false;
   private startWasHeld = false;
+  private keysHeld = new Set<string>();
+  private keyboardUsed = false;
   private mirrored = false;
   private ledges: Phaser.GameObjects.Image[] = [];
   private ledgeScroll = 0;
@@ -565,6 +584,7 @@ class FlightScene extends Phaser.Scene {
     this.frigateEncounter = false;
     this.lockOverlay = this.add.graphics().setDepth(0.5);
     this.formationInk = this.add.graphics().setDepth(0.45);
+    this.hitInk = this.add.graphics().setDepth(hitAreaInk.depth);
     this.formationDrawn = "";
     this.formationShowSeconds = 0;
     this.formationDroneCount = 0;
@@ -642,7 +662,9 @@ class FlightScene extends Phaser.Scene {
           : "Brace for rooftops · Steer"
         : pad
           ? "Controller detected"
-          : "Hold to fire · Drag to steer";
+          : this.keyboardUsed
+            ? keyboardHint
+            : "Hold to fire · Drag to steer";
     if (message !== this.status.textContent) this.status.textContent = message;
     if (this.paused) return;
     // Paused frames are not flight time, so they stay out of the meter.
@@ -1045,6 +1067,7 @@ class FlightScene extends Phaser.Scene {
     this.drawFormationHud(seconds);
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
+    this.drawHitAreas(terrain.obstacles, elapsed, shift);
     this.raiderCooldown -= seconds;
     if (this.untilBoss > 3 && this.target.visible && this.raiderAge >= 0.65 && this.raiderCooldown <= 0) {
       this.raiderCooldown += 1 / 0.75;
@@ -1061,6 +1084,7 @@ class FlightScene extends Phaser.Scene {
       (this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.chip.visible))) ||
       this.pointer ||
       this.touchFiring("cannon-trigger") ||
+      keyboardInput(this.keysHeld).cannon ||
       pad?.buttons[0]?.pressed,
     );
     if (cannonHeld) {
@@ -1113,6 +1137,7 @@ class FlightScene extends Phaser.Scene {
       (this.demo && this.lesson === 2) ||
       this.pointer ||
       this.touchFiring("missile-trigger") ||
+      keyboardInput(this.keysHeld).missiles ||
       pad?.buttons[2]?.pressed;
     // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
     const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
@@ -1181,6 +1206,11 @@ class FlightScene extends Phaser.Scene {
         x = Math.round(Math.cos(angle));
         y = Math.round(Math.sin(angle));
       }
+    }
+    const keys = keyboardInput(this.keysHeld);
+    if (keys.x || keys.y) {
+      x = keys.x;
+      y = keys.y;
     }
     if (this.touchX || this.touchY) {
       x = this.touchX;
@@ -1298,6 +1328,43 @@ class FlightScene extends Phaser.Scene {
     this.formationShowSeconds = formationHud.showSeconds;
     document.getElementById("formation-name")!.textContent = formations[this.formation];
     this.combatAudio.voice(formationVoice[formations[this.formation]]);
+  }
+
+  /** The ?tune "Show hit areas" overlay: every shape the collision code tests, drawn where it tests it. */
+  private drawHitAreas(obstacles: readonly Obstacle[], elapsed: number, shift: number) {
+    const ink = this.hitInk.clear();
+    if (!playtest.hitAreas) return;
+    const { own, reach, foe, shot, terrain, limit, width } = hitAreaInk;
+    ink.lineStyle(width, limit, 0.7);
+    ink.strokeRect(
+      shipLimits.left,
+      shipLimits.top,
+      shipLimits.right - shipLimits.left,
+      shipLimits.bottom - shipLimits.top,
+    );
+    ink.lineStyle(width, terrain, 1);
+    for (const obstacle of obstacles) {
+      const box = obstacleFootprint(obstacle, elapsed, shift);
+      ink.strokeRect(box.x, box.y, box.width, box.height);
+    }
+    ink.lineStyle(width, foe, 1);
+    for (const actor of new Set([...this.actors, ...this.stalkers.map((stalker) => stalker.sprite)])) {
+      if (!actor.visible) continue;
+      const halfWidth = this.halfWidth(actor);
+      const halfHeight = this.halfHeight(actor);
+      ink.strokeRect(actor.x - halfWidth, actor.y - halfHeight, halfWidth * 2, halfHeight * 2);
+    }
+    ink.lineStyle(width, shot, 1);
+    for (const { sprite } of this.enemyShots) ink.strokeCircle(sprite.x, sprite.y, hitAreaInk.shotMark);
+    if (this.valleyFlyIn || !this.ship.visible) return;
+    ink.lineStyle(width, own, 1);
+    ink.strokeCircle(this.ship.x, this.ship.y, fighterHitRadius);
+    const droneRadius = formations[this.formation] === "Defensive" ? droneGuardRadius : droneHitRadius;
+    for (const drone of this.drones) if (drone.visible) ink.strokeCircle(drone.x, drone.y, droneRadius);
+    if (this.chip.visible) {
+      ink.lineStyle(width, reach, 1);
+      ink.strokeCircle(this.chip.x, this.chip.y, pickupRadius + fighterPickupReach);
+    }
   }
 
   /** Feeds the ?tune frame meter with the unsmoothed frame time. */
@@ -2378,6 +2445,7 @@ class FlightScene extends Phaser.Scene {
     const pause = document.getElementById("pause")!;
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
+    this.bindKeyboard(options);
     document.getElementById("controls-toggle")!.addEventListener(
       "click",
       () => {
@@ -2475,6 +2543,31 @@ class FlightScene extends Phaser.Scene {
       this.clearTouchControls();
       this.pointer = undefined;
     });
+  }
+
+  private bindKeyboard(options: AddEventListenerOptions) {
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        const role = keyRole(event.code);
+        if (!role || event.ctrlKey || event.metaKey || event.altKey) return;
+        const focused = event.target instanceof HTMLElement ? event.target : undefined;
+        if (keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code)) return;
+        // Arrows and Space would otherwise scroll the page under the playfield.
+        event.preventDefault();
+        this.keyboardUsed = true;
+        if (event.repeat) return;
+        if (role === "pause") this.togglePause();
+        else if (role === "formation" && !this.paused && !this.cleared) this.cycleFormation();
+        else this.keysHeld.add(event.code);
+      },
+      options,
+    );
+    window.addEventListener("keyup", (event) => this.keysHeld.delete(event.code), options);
+    // A key released while the window is elsewhere never sends keyup, so nothing stays held.
+    const release = () => this.keysHeld.clear();
+    window.addEventListener("blur", release, options);
+    document.addEventListener("visibilitychange", release, options);
   }
 
   private togglePause() {
@@ -2976,6 +3069,9 @@ const tunePanel = frameMeter
       invulnerable: (on) => {
         playtest.invulnerable = on;
         applyPlaytest?.();
+      },
+      hitAreas: (on) => {
+        playtest.hitAreas = on;
       },
     })
   : undefined;
