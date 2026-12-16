@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { raiderPosition, strikerPosition } from "../../src/enemy-flight";
 import { frigatePosition } from "../../src/frigate-flight";
-import { frigateXY, raiderXY, stalkerXY, strikerXY } from "./paths";
+import { frigateXY, raiderXY, strikerXY } from "./paths";
 
 // The tool's defaults for each path, as set in tool.ts, with the speed multiplier at 1.
 const raider = { speed: 1, pace: 1.5, sweep: 90, top: 65, dive: 210, duration: 7 };
@@ -54,15 +54,5 @@ describe("enemy behavior tool paths at their defaults", () => {
     const game = raiderPosition(3, false);
     expect(fast.x).toBeCloseTo(game.x, 6);
     expect(fast.y).toBeCloseTo(game.y, 6);
-  });
-
-  it("starts the stalkers on the game's first-wave sides and mirrors the next wave", () => {
-    const stalker = { speed: 1, duration: 8, approach: 1.5, spread: 85, weave: 25, stack: 25 };
-    // In the game the first wave is wave 1, so stalker 0 flies on the right: (0 + 1) % 2 is odd.
-    expect(stalkerXY(stalker, 3, 0).side).toBe(1);
-    expect(stalkerXY(stalker, 3, 1).side).toBe(-1);
-    expect(stalkerXY(stalker, 3, 0, 2).side).toBe(-1);
-    // Only the offset from the centre flips; the weave is shared. Risen stalkers sit 15 + spread away.
-    expect(stalkerXY(stalker, 3, 0).x - stalkerXY(stalker, 3, 0, 2).x).toBeCloseTo(2 * (15 + stalker.spread), 6);
   });
 });

@@ -91,6 +91,16 @@ import {
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { applyWeaponValues } from "./weapon-tuning";
+import { applyEnemyValues } from "./enemy-tuning";
+import {
+  stalkerFanAngles,
+  stalkerFirstCooldown,
+  stalkerMuzzleDrop,
+  stalkerPosition,
+  stalkerRules,
+  stalkerStartScale,
+  stalkerWaveSeconds,
+} from "./stalker";
 import {
   droneGuardRadius,
   droneHitRadius,
@@ -109,6 +119,7 @@ const missileSpeedScale = 0.7;
 const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
 if (tuneMode) applyWeaponValues(tuning.weapons);
+if (tuneMode) applyEnemyValues(tuning.enemies);
 const frameMeter = tuneMode ? new FrameMeter() : undefined;
 const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
 // The fighter's playtest settings. `?loadout=max` works without ?tune; the tune panel changes
@@ -559,7 +570,7 @@ class FlightScene extends Phaser.Scene {
     }));
     this.bastions.clear();
     this.stalkerAge = this.stalkerWave = 0;
-    this.stalkers = Array.from({ length: 3 }, () => ({
+    this.stalkers = Array.from({ length: stalkerRules.count }, () => ({
       sprite: beam(this, 180, -100, "raider").setVisible(false),
       hp: 0,
       cooldown: 0,
@@ -1921,7 +1932,11 @@ class FlightScene extends Phaser.Scene {
         );
     }
     for (const s of this.stalkers) {
-      const alpha = 0.45 + 0.55 * Math.max(0, Math.min(1, (s.sprite.displayWidth / enemyWidths.stalker - 0.16) / 0.84));
+      const unfold = Math.max(
+        0,
+        Math.min(1, (s.sprite.displayWidth / enemyWidths.stalker - stalkerStartScale) / (1 - stalkerStartScale)),
+      );
+      const alpha = 0.45 + 0.55 * unfold;
       // Preserve the simulation's ascent scale and use it to unfold the airframe.
       const width = s.sprite.displayWidth;
       s.sprite.setAlpha(0);
@@ -1933,8 +1948,8 @@ class FlightScene extends Phaser.Scene {
           s.sprite.y,
           width,
           0,
-          Math.max(0, Math.min(1, (width / enemyWidths.stalker - 0.16) / 0.84)),
-          s.hp / 8,
+          unfold,
+          s.hp / stalkerRules.hp,
           time,
           this.flashes.has(s.sprite),
           alpha,
@@ -2183,15 +2198,15 @@ class FlightScene extends Phaser.Scene {
     }
     const previous = this.stalkerAge;
     this.stalkerAge += seconds;
-    if (previous === 0 || this.stalkerAge >= 12) {
+    if (previous === 0 || this.stalkerAge >= stalkerWaveSeconds(enemySpeeds.stalker)) {
       this.stalkerAge = seconds;
       this.stalkerWave++;
       this.actors = this.actors.filter((a) => !this.stalkers.some((s) => s.sprite === a));
       // A wave the roster leaves out stays hidden: a stalker with no HP is skipped below.
       const wave = this.roster().stalkers;
       this.stalkers.forEach((s, i) => {
-        s.hp = wave ? 8 : 0;
-        s.cooldown = 0.4 + i * 0.35;
+        s.hp = wave ? stalkerRules.hp : 0;
+        s.cooldown = stalkerFirstCooldown(i);
         s.ready = false;
         this.invalidateTarget(s.sprite);
         this.flashes.delete(s.sprite);
@@ -2199,31 +2214,21 @@ class FlightScene extends Phaser.Scene {
       });
     }
     for (const [i, s] of this.stalkers.entries()) {
-      const age = (this.stalkerAge - i * 0.5) * enemySpeeds.stalker;
-      if (age < 0 || age >= 8 || s.hp <= 0) {
+      const { x, y, z, exit, side, age } = stalkerPosition(this.stalkerAge, i, this.stalkerWave, enemySpeeds.stalker);
+      if (age < 0 || age >= stalkerRules.duration || s.hp <= 0) {
         s.sprite.setVisible(false);
         continue;
       }
-      const z = Math.min(1, age / 1.5) ** 2;
-      const side = (i + this.stalkerWave) % 2 ? 1 : -1;
-      const p = Math.max(0, age - 1.5);
-      const exit = Math.max(0, (age - 7.35) / 0.65);
-      const x = 180 + side * (15 + 85 * z) + 25 * Math.sin(p * 2) + side * exit * 200;
-      const y = 70 + i * 25 + 55 * z + 12 * Math.sin(p * 3);
+      const scale = stalkerStartScale + (1 - stalkerStartScale) * z;
       s.sprite
         .setVisible(true)
         .setPosition(x, y)
-        .setScale((enemyWidths.stalker / s.sprite.width) * (0.16 + 0.84 * z))
+        .setScale((enemyWidths.stalker / s.sprite.width) * scale)
         .setAlpha(0.45 + 0.55 * z);
       this.stageInk
         .fillStyle(0x000000, 0.25)
-        .fillEllipse(
-          x + side * (1 - z) * 25,
-          y + 25 + z * 30,
-          enemyWidths.stalker * (0.16 + 0.84 * z),
-          12 * (0.16 + 0.84 * z),
-        );
-      if (age < 1.5) continue;
+        .fillEllipse(x + side * (1 - z) * 25, y + 25 + z * 30, enemyWidths.stalker * scale, 12 * scale);
+      if (age < stalkerRules.approach) continue;
       if (!s.ready) {
         s.ready = true;
         this.actors.push(s.sprite);
@@ -2231,16 +2236,15 @@ class FlightScene extends Phaser.Scene {
       s.cooldown -= seconds;
       if (s.cooldown <= 0 && x > 0 && x < 360 && exit === 0) {
         const aim = Math.atan2(this.ship.y - y, this.ship.x - x);
-        for (let j = -1; j <= 1; j++) {
-          const a = aim + (j * Math.PI) / 18;
+        for (const a of stalkerFanAngles(aim)) {
           this.enemyShots.push({
-            sprite: beam(this, x, y + 12, "incoming"),
-            vx: 220 * Math.cos(a),
-            vy: 220 * Math.sin(a),
+            sprite: beam(this, x, y + stalkerMuzzleDrop, "incoming"),
+            vx: stalkerRules.shotSpeed * Math.cos(a),
+            vy: stalkerRules.shotSpeed * Math.sin(a),
           });
         }
         this.combatAudio.projectile("incoming");
-        s.cooldown = 2;
+        s.cooldown = stalkerRules.interval;
       }
     }
   }
