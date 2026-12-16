@@ -1261,3 +1261,5 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 292 tests. Not run in a browser.
 
 **Not checked.** Nothing on the iPad.
+
+**Drone lasers (Edward's weapons tool paste, same day).** Damage to each enemy a beam passes through 2 (was 1). The same value is what a beam does to a valley building, so buildings also fall to drone beams twice as fast.

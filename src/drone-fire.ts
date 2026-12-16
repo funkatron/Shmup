@@ -8,8 +8,8 @@ export const droneRules = {
   lengthShare: 0.5,
   /** How fast a beam's head travels, in playfield heights per second. */
   speedShare: 3.75,
-  /** Damage a beam deals each enemy it passes through. */
-  damage: 1,
+  /** Damage a beam deals each enemy it passes through (Edward's weapons tool paste, 2026-12-16; was 1). */
+  damage: 2,
 };
 export type DroneRules = typeof droneRules;
 
