@@ -149,29 +149,6 @@ export function reaperArrivals(joins: Joins = defaultJoins): ReaperArrival[] {
   ];
 }
 
-// Drift centre and swing for each lane, and the band it keeps to when it closes in to strike.
-const reaperLanes: Record<ReaperLane, { center: number; swing: number; min: number; max: number }> = {
-  [-1]: { center: 90, swing: 50, min: 40, max: 140 },
-  0: { center: 180, swing: 100, min: 40, max: 320 },
-  1: { center: 270, swing: 50, min: 220, max: 320 },
-};
-
-/** A Reaper's drift target between attacks, for its lane and flight phase. The right twin mirrors the left. */
-export function reaperDrift(lane: ReaperLane, phase: number) {
-  const { center, swing } = reaperLanes[lane];
-  const mirror = lane === 1 ? -1 : 1;
-  return {
-    x: center + mirror * swing * Math.sin(phase * 1.1),
-    y: 120 + 125 * (0.5 - 0.5 * Math.cos(phase * 0.9)),
-  };
-}
-
-/** The x a Reaper closes to while it strikes: over the ship, but within its lane. */
-export function reaperAttackX(lane: ReaperLane, shipX: number) {
-  const { min, max } = reaperLanes[lane];
-  return Math.min(max, Math.max(min, shipX));
-}
-
 /**
  * Displayed width of each enemy, in playfield pixels. Every non-scout is at least twice a scout,
  * except strikers: they stay small and fast, pending their interceptor redesign.

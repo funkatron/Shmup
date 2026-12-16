@@ -39,6 +39,17 @@ import {
   frigateSalvoAngles,
 } from "../../src/frigate";
 import {
+  reaperBladeAngle,
+  reaperBladeCone,
+  reaperBladeDeploy,
+  reaperDrift,
+  reaperEntryOffset,
+  reaperMuzzleDrop,
+  reaperParams,
+  reaperRulesFrom,
+  stepReaper,
+} from "../../src/reaper";
+import {
   scoutFanAngles,
   scoutOnScreen,
   scoutParams,
@@ -596,95 +607,38 @@ const defs: Def[] = [
     loop: () => 20,
     rage: true,
     params: [
+      // The width is the tool's own: the game draws every Reaper 80 px wide.
       R("width", "Size (drawn width)", "Body", 80, 40, 140, 4, "px"),
-      R("hp", "Hit points", "Body", 50, 10, 200, 5),
-      R("sweep", "Side-to-side reach", "Flight", 100, 0, 160, 5, "px"),
-      R("top", "Highest point", "Flight", 120, 40, 240, 5, "px"),
-      R("dive", "Dive depth", "Flight", 125, 0, 240, 5, "px"),
-      R("pace", "Drift pace", "Flight", 0.9, 0.2, 3, 0.1),
-      R("rage", "Extra speed when nearly destroyed", "Flight", 50, 0, 200, 5, "%"),
-      R("firstShot", "First attack after", "Attack", 1.5, 0.3, 5, 0.1, "s"),
-      R("interval", "Time between fans", "Attack", 1, 0.3, 5, 0.1, "s"),
-      R("shots", "Shots in a fan", "Attack", 5, 1, 13, 1),
-      R("fanSpread", "Fan spread", "Attack", 45, 0, 180, 5, "°"),
-      R("shotSpeed", "Shot speed", "Attack", 220, 60, 500, 10, "px/s"),
-      R("bladeEvery", "Blade on every nth attack (0 for never)", "Attack", 3, 0, 6, 1),
-      R("bladeAim", "Blade warning time", "Attack", 0.75, 0.1, 2.5, 0.05, "s"),
-      R("bladeSweep", "Blade sweep time", "Attack", 0.5, 0.1, 2, 0.05, "s"),
-      R("bladeArc", "Blade sweep arc", "Attack", 75, 10, 180, 5, "°"),
-      R("bladeLength", "Blade length", "Attack", 130, 40, 260, 5, "px"),
-      R("bladeFold", "Rest after the blade", "Attack", 1.25, 0.2, 4, 0.05, "s"),
+      ...(reaperParams as Param[]),
     ],
-    init: () => ({ age: 0, phase: 0, cd: -1, attack: 0, aa: 0, volley: 0, aim: 0, x: 180, y: -100 }),
+    // The lone valley Reaper flies the middle lane; `s.attack` and friends follow src/reaper.ts.
+    init: () => ({ age: 0, phase: 0, cooldown: -1, attack: 0, attackAge: 0, volley: 0, aim: 0, x: 180, y: -100 }),
     pos(s, p, age) {
-      const ph = age * p.pace;
-      return [
-        {
-          x: 180 + p.sweep * Math.sin(ph * 1.1),
-          y: p.top + p.dive * (0.5 - 0.5 * Math.cos(ph * 0.9)) - 190 * (1 - Math.min(1, age / 1.5)),
-        },
-      ];
+      const rules = reaperRulesFrom(p);
+      const drift = reaperDrift(0, age * rules.pace, rules);
+      return [{ x: drift.x, y: drift.y - reaperEntryOffset(age) }];
     },
     step(s, dt, p, sim) {
-      if (s.cd < 0) s.cd = p.firstShot;
-      const boost = 1 + ((1 - sim.health) * p.rage) / 100;
-      s.age += dt;
-      s.phase += dt * p.pace * boost;
-      const entry = 190 * (1 - Math.min(1, s.age / 1.5));
-      let tx = 180 + p.sweep * Math.sin(s.phase * 1.1),
-        ty = p.top + p.dive * (0.5 - 0.5 * Math.cos(s.phase * 0.9));
-      if (s.attack === 1 || s.attack === 2) {
-        tx = clamp(sim.ship.x, 40, 320);
-        ty = clamp(sim.ship.y - p.bladeLength * 0.78, 40, 340);
-      }
-      s.x += (tx - s.x) * Math.min(1, dt * (s.attack === 1 ? 3 : 5));
-      s.y += (ty - entry - s.y) * Math.min(1, dt * 4);
-      if (s.attack === 0) {
-        s.cd -= dt * boost;
-        if (s.cd <= 0) {
-          const aim = aimAt(sim, s.x, s.y);
-          if (p.bladeEvery > 0 && s.volley++ % p.bladeEvery === p.bladeEvery - 1) {
-            s.attack = 1;
-            s.aa = 0;
-            s.aim = aim;
-          } else {
-            fan(sim, s.x, s.y + 24, aim, p.shots, p.fanSpread, p.shotSpeed);
-            s.cd = p.interval;
-          }
-        }
-      } else {
-        s.aa += dt;
-        if (s.attack === 1) {
-          s.aim = aimAt(sim, s.x, s.y);
-          if (s.aa >= p.bladeAim) {
-            s.attack = 2;
-            s.aa = 0;
-          }
-        } else if (s.attack === 2) {
-          if (s.aa >= p.bladeSweep) {
-            s.attack = 3;
-            s.aa = 0;
-          }
-        } else if (s.aa >= p.bladeFold) {
-          s.attack = 0;
-          s.cd = 0.5;
-        }
-      }
+      const rules = reaperRulesFrom(p);
+      if (s.cooldown < 0) s.cooldown = rules.firstShot;
+      const step = stepReaper(s, s, dt, 0, sim.health, sim.ship, rules);
+      for (const a of step.fan ?? []) sim.fire(s.x, s.y + reaperMuzzleDrop, a, rules.shotSpeed);
     },
     draw(c, ink, s, p, sim, t) {
-      const arc = rad(p.bladeArc);
+      const rules = reaperRulesFrom(p);
       if (s.attack === 1) {
+        const [a, b] = reaperBladeCone(s.aim, rules);
         const pts = [
           { x: s.x, y: s.y },
           ...Array.from({ length: 17 }, (_, i) => ({
-            x: s.x + p.bladeLength * Math.cos(s.aim - arc / 2 + (arc * i) / 16),
-            y: s.y + p.bladeLength * Math.sin(s.aim - arc / 2 + (arc * i) / 16),
+            x: s.x + rules.bladeLength * Math.cos(a + ((b - a) * i) / 16),
+            y: s.y + rules.bladeLength * Math.sin(a + ((b - a) * i) / 16),
           })),
         ];
         ink.fillStyle(0xff7437, 0.15).fillPoints(pts, true);
         ink.lineStyle(1, 0xffa36c, 0.8).strokePoints(pts, true);
       }
-      const sweepA = s.aim + (Math.min(1, s.aa / p.bladeSweep) - 0.5) * arc;
+      const sweepA = reaperBladeAngle(s.aim, s.attackAge, rules);
       if (s.attack === 2)
         for (const [w, col, al] of [
           [26, 0xff5a2a, 0.35],
@@ -698,21 +652,14 @@ const defs: Def[] = [
           ink.fillStyle(col, al).fillPoints(
             [
               { x: s.x + nx * w * 0.2, y: s.y + ny * w * 0.2 },
-              { x: s.x + dx * p.bladeLength + (nx * w) / 2, y: s.y + dy * p.bladeLength + (ny * w) / 2 },
-              { x: s.x + dx * p.bladeLength - (nx * w) / 2, y: s.y + dy * p.bladeLength - (ny * w) / 2 },
+              { x: s.x + dx * rules.bladeLength + (nx * w) / 2, y: s.y + dy * rules.bladeLength + (ny * w) / 2 },
+              { x: s.x + dx * rules.bladeLength - (nx * w) / 2, y: s.y + dy * rules.bladeLength - (ny * w) / 2 },
               { x: s.x - nx * w * 0.2, y: s.y - ny * w * 0.2 },
             ],
             true,
           );
         }
-      const deploy =
-        s.attack === 1
-          ? Math.min(1, s.aa / p.bladeAim)
-          : s.attack === 2
-            ? 1
-            : s.attack === 3
-              ? Math.max(0, 1 - s.aa / p.bladeFold)
-              : 0;
+      const deploy = reaperBladeDeploy(s, rules);
       drawAirframe(
         ink as any,
         "reaper",
