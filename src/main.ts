@@ -1,6 +1,14 @@
 import { retreatY } from "./enemy-flight";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
-import { frigateDuration, frigatePosition } from "./frigate-flight";
+import {
+  frigateFlareSeconds,
+  frigateLauncherDrop,
+  frigateLauncherOffsets,
+  frigatePosition,
+  frigateReadyToFire,
+  frigateRules,
+  frigateSalvoAngles,
+} from "./frigate";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
@@ -146,7 +154,7 @@ let redrawHitAreas: (() => void) | undefined;
 const carrierEntryX = 360 + enemyWidths.carrier / 2 + 2;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
 const raiderLifetime = raiderRules.duration / enemySpeeds.raider;
-const frigateLifetime = frigateDuration / enemySpeeds.frigate;
+const frigateLifetime = frigateRules.duration / enemySpeeds.frigate;
 // Drawn hull widths of the Warden patrol and the Super Warden, in playfield pixels.
 const patrolWidth = 120;
 const superWardenWidth = 300;
@@ -396,9 +404,9 @@ class FlightScene extends Phaser.Scene {
   private patrolAge = 0;
   private patrolPhase = 0;
   private patrolCooldown = 1.5;
-  private frigateHp = 10;
+  private frigateHp = frigateRules.hp;
   private frigateAge = 0;
-  private frigateCooldown = 1.2;
+  private frigateCooldown = frigateRules.firstSalvo;
   private frigateIgnition = 0;
   private frigateAim = 0;
   private frigateMirror = false;
@@ -603,9 +611,9 @@ class FlightScene extends Phaser.Scene {
     this.lockColors.clear();
     this.flashes.clear();
     this.patrolHp = 0;
-    this.frigateHp = 10;
+    this.frigateHp = frigateRules.hp;
     this.frigateAge = 0;
-    this.frigateCooldown = 1.2;
+    this.frigateCooldown = frigateRules.firstSalvo;
     this.frigateIgnition = 0;
     this.frigateEncounter = false;
     this.lockOverlay = this.add.graphics().setDepth(0.5);
@@ -854,9 +862,9 @@ class FlightScene extends Phaser.Scene {
       const newFrigate = roster.frigate && !section.patrol && !this.frigateEncounter && encounterBeat;
       if (newFrigate) {
         this.invalidateTarget(this.frigate);
-        this.frigateHp = 10;
+        this.frigateHp = frigateRules.hp;
         this.frigateAge = 0;
-        this.frigateCooldown = 1.2;
+        this.frigateCooldown = frigateRules.firstSalvo;
         this.frigateIgnition = 0;
         this.frigateMirror = this.mirrored;
         this.frigateEncounter = true;
@@ -2342,24 +2350,25 @@ class FlightScene extends Phaser.Scene {
       this.frigateIgnition -= seconds;
       if (this.frigateIgnition <= 0) {
         this.combatAudio.projectile("incoming");
-        for (let i = 0; i < 4; i++) {
-          const heading = this.frigateAim + ((i / 3 - 0.5) * Math.PI) / 3;
-          const x = this.frigate.x + (i - 1.5) * 10;
-          const y = this.frigate.y + 13;
+        const offsets = frigateLauncherOffsets();
+        frigateSalvoAngles(this.frigateAim).forEach((heading, i) => {
+          const x = this.frigate.x + offsets[i];
+          const y = this.frigate.y + frigateLauncherDrop;
           const sprite = beam(this, x, y, "enemy-missile").setRotation(heading + Math.PI / 2);
-          this.enemyShots.push({ sprite, vx: 240 * Math.cos(heading), vy: 240 * Math.sin(heading), missileAge: 0 });
-        }
+          const speed = frigateRules.missileSpeed;
+          this.enemyShots.push({ sprite, vx: speed * Math.cos(heading), vy: speed * Math.sin(heading), missileAge: 0 });
+        });
       }
     }
-    if (this.frigateCooldown <= 0 && this.frigateAge >= 1.2) {
-      this.frigateCooldown += 2;
-      this.frigateIgnition = 0.4;
+    if (this.frigateCooldown <= 0 && frigateReadyToFire(this.frigateAge)) {
+      this.frigateCooldown += frigateRules.interval;
+      this.frigateIgnition = frigateFlareSeconds();
       this.frigateAim = Math.atan2(this.ship.y - this.frigate.y, this.ship.x - this.frigate.x);
     }
     if (this.frigateIgnition > 0) {
-      for (let i = 0; i < 4; i++) {
-        const x = this.frigate.x + (i - 1.5) * 10;
-        const y = this.frigate.y + 13;
+      for (const offset of frigateLauncherOffsets()) {
+        const x = this.frigate.x + offset;
+        const y = this.frigate.y + frigateLauncherDrop;
         this.stageInk.fillStyle(0xffa43a, 0.8);
         this.stageInk.fillTriangle(x - 3, y, x + 3, y, x, y - 12);
         this.stageInk.fillStyle(0xfff4bf, 1);

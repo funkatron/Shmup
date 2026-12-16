@@ -27,7 +27,17 @@ import {
   strikerWaveSeconds,
 } from "../../src/striker";
 import { raiderEntrySeconds, raiderParams, raiderPosition, raiderRulesFrom, raiderShotAngles } from "../../src/raider";
-import { clamp, frigateXY, scoutXY, type P } from "./paths";
+import {
+  frigateFlareSeconds,
+  frigateLauncherDrop,
+  frigateLauncherOffsets,
+  frigateParams,
+  frigatePosition,
+  frigateReadyToFire,
+  frigateRulesFrom,
+  frigateSalvoAngles,
+} from "../../src/frigate";
+import { clamp, scoutXY, type P } from "./paths";
 
 declare const BUILD: string;
 const W = 360,
@@ -311,50 +321,41 @@ const defs: Def[] = [
     blurb: "Patrols the top of the screen and launches salvos of missiles.",
     loop: (p) => p.duration / p.speed,
     params: [
-      ...body("frigate", 10, 60),
-      R("duration", "Time on screen", "Flight", 12, 4, 20, 0.5, "s"),
-      R("transition", "Entry and exit time", "Flight", 1.2, 0.4, 3, 0.1, "s"),
-      R("sweep", "Side-to-side reach", "Flight", 120, 0, 160, 5, "px"),
-      R("pace", "Patrol pace", "Flight", 70, 20, 200, 5),
-      R("height", "Patrol height", "Flight", 95, 40, 240, 5, "px"),
-      R("firstSalvo", "First salvo after", "Attack", 1.2, 0.2, 5, 0.1, "s"),
-      R("interval", "Time between salvos", "Attack", 2, 0.5, 6, 0.1, "s"),
-      R("ignition", "Warning flare before launch", "Attack", 0.4, 0, 1.5, 0.05, "s"),
-      R("missiles", "Missiles in a salvo", "Attack", 4, 1, 8, 1),
-      R("spread", "Salvo spread", "Attack", 60, 0, 150, 5, "°"),
-      R("missileSpeed", "Missile speed", "Attack", 240, 60, 400, 10, "px/s"),
+      // Size and speed come from the game's encounter table; the rest are the frigate's own rules.
+      ...body("frigate", 0).filter((q) => q.key !== "hp"),
+      ...(frigateParams as Param[]),
     ],
     init: () => ({ age: 0, cd: -1, ign: 0, aim: 0 }),
-    pos: (s, p, age) => [frigateXY(p, age)],
+    pos: (s, p, age) => [frigatePosition(age * p.speed, false, frigateRulesFrom(p))],
     step(s, dt, p, sim) {
-      if (s.cd < 0) s.cd = p.firstSalvo;
+      const rules = frigateRulesFrom(p);
+      if (s.cd < 0) s.cd = rules.firstSalvo;
       s.age += dt;
       s.cd -= dt;
-      const q = frigateXY(p, s.age);
+      const q = frigatePosition(s.age * p.speed, false, rules);
       if (s.ign > 0) {
         s.ign -= dt;
-        if (s.ign <= 0)
-          for (let i = 0; i < p.missiles; i++)
-            sim.fire(
-              q.x + (i - (p.missiles - 1) / 2) * 10,
-              q.y + 13,
-              s.aim + (p.missiles > 1 ? (i / (p.missiles - 1) - 0.5) * rad(p.spread) : 0),
-              p.missileSpeed,
-              true,
-            );
+        if (s.ign <= 0) {
+          const offsets = frigateLauncherOffsets(rules);
+          frigateSalvoAngles(s.aim, rules).forEach((a, i) =>
+            sim.fire(q.x + offsets[i], q.y + frigateLauncherDrop, a, rules.missileSpeed, true),
+          );
+        }
       }
-      if (s.cd <= 0) {
-        s.cd += p.interval;
-        s.ign = Math.max(0.001, p.ignition);
+      // As in the game, the frigate holds fire until it has finished entering.
+      if (s.cd <= 0 && frigateReadyToFire(s.age, rules)) {
+        s.cd += rules.interval;
+        s.ign = frigateFlareSeconds(rules);
         s.aim = aimAt(sim, q.x, q.y);
       }
     },
     draw(c, ink, s, p) {
-      const q = frigateXY(p, s.age);
+      const rules = frigateRulesFrom(p);
+      const q = frigatePosition(s.age * p.speed, false, rules);
       hull(c, "frigate", p.width, q.x, q.y);
       if (s.ign > 0)
-        for (let i = 0; i < p.missiles; i++)
-          ink.fillStyle(0xffa43a, 0.9).fillCircle(q.x + (i - (p.missiles - 1) / 2) * 10, q.y + 13, 3);
+        for (const offset of frigateLauncherOffsets(rules))
+          ink.fillStyle(0xffa43a, 0.9).fillCircle(q.x + offset, q.y + frigateLauncherDrop, 3);
     },
   },
   {
