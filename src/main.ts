@@ -828,8 +828,9 @@ class FlightScene extends Phaser.Scene {
         this.invalidateTarget(this.carrier);
         for (const scout of this.scouts) this.invalidateTarget(scout.sprite);
         this.mirrored = !this.mirrored;
-        this.carrier.setVisible(roster.carrier);
         this.carrierHp = carrierRules.hp;
+        this.flashes.delete(this.carrier);
+        this.carrier.setTexture("carrier").setVisible(roster.carrier);
         for (const scout of this.scouts) scout.down = false;
       }
       this.raiderAge += seconds;

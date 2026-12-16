@@ -30,7 +30,9 @@ export const carrierX = (age: number, width: number, rules: CarrierRules = carri
 /** The carrier sliders shown by the enemy behavior tool and the ?tune panel. */
 export const carrierParams: SliderParam[] = [
   sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", carrierRules.hp, 1, 20, 1),
-  sliderParam("rate", "Base speed", "Flight", carrierRules.rate, 20, 240, 2, "px/s"),
+  // Each pass restarts the carrier, so even the slowest, widest carrier Tune allows (×0.75, 96 px)
+  // must cross in one 10 s pass: 62 px/s × 0.75 × 10 s = 465 px, past the 458 px it needs.
+  sliderParam("rate", "Base speed", "Flight", carrierRules.rate, 62, 240, 2, "px/s"),
   sliderParam("height", "Height on screen", "Flight", carrierRules.height, 40, 400, 5, "px"),
 ];
 

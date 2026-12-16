@@ -1366,6 +1366,8 @@ The fifth step of breaking up `src/main.ts`, behavior kept exactly as before.
 
 **Hit points now count in the game.** The tool always had a hit-point slider for the carrier, but the game destroyed it on any hit. The game now keeps the carrier's hit points like the other enemies'. It ships with 1, and every weapon deals at least 1 (the damage sliders start at 1), so play is unchanged. A carrier tuned tougher flashes white when hit, like the raider and frigate; that flash texture is now drawn at load (`src/beam.ts`).
 
+**Copilot on PR #62.** Two real problems, both fixed. A carrier slower than 62 px/s could not cross before the next pass restarted it, so it jumped back to the edge; the slider now starts at 62 px/s, enough at the slowest speed (×0.75) and widest size (96 px), and a test checks it. A carrier hit late in a pass started the next pass still white; the wave reset now clears its flash, as the raider's and frigate's do.
+
 **How "as before" was checked.**
 - `src/carrier.test.ts` keeps the old crossing formula verbatim and compares it with the new one at five speeds.
 - A trace drove the whole game update with fixed 1/60 s steps for 40 s on `?encounter=yard`, with `Math.random` seeded, printing the carrier's position, texture and the pass clock every 10 frames, the chip, the score, and two kills (one with a chip drop). Run twice before the change to confirm it repeats, then after: identical, line for line, with and without the new flash texture.
