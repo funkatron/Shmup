@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   firstStalkerWave,
+  stalkerWaveSeconds,
   stalkerFanAngles,
   stalkerFirstCooldown,
   stalkerParams,
@@ -9,6 +10,7 @@ import {
   stalkerRulesFrom,
 } from "./stalker";
 import { sliderDefaults } from "./slider-param";
+import { tuningLimits } from "./tuning";
 
 // The stalker path exactly as src/main.ts wrote it before it moved here (build e828dc5),
 // kept as the reference the shared module must match.
@@ -75,5 +77,18 @@ describe("stalkers", () => {
       expect(q.def).toBeGreaterThanOrEqual(q.min);
       expect(q.def).toBeLessThanOrEqual(q.max);
     }
+  });
+
+  it("keep the game's 12-second waves with the shipped values at every tunable speed", () => {
+    for (const speed of [tuningLimits.speed.min, 1, tuningLimits.speed.max]) expect(stalkerWaveSeconds(speed)).toBe(12);
+  });
+
+  it("hold the next wave until a tuned wave's last stalker has left", () => {
+    const rules = { ...stalkerRules, duration: 16, count: 5 };
+    const last = rules.count - 1;
+    const wave = stalkerWaveSeconds(0.75, rules);
+    // The last stalker is still on screen just before the next wave, and gone at it.
+    expect(stalkerPosition(wave - 0.01, last, 1, 0.75, rules).age).toBeLessThan(rules.duration);
+    expect(stalkerPosition(wave, last, 1, 0.75, rules).age).toBeCloseTo(rules.duration, 9);
   });
 });

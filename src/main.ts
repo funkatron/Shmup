@@ -2198,7 +2198,7 @@ class FlightScene extends Phaser.Scene {
     }
     const previous = this.stalkerAge;
     this.stalkerAge += seconds;
-    if (previous === 0 || this.stalkerAge >= stalkerWaveSeconds) {
+    if (previous === 0 || this.stalkerAge >= stalkerWaveSeconds(enemySpeeds.stalker)) {
       this.stalkerAge = seconds;
       this.stalkerWave++;
       this.actors = this.actors.filter((a) => !this.stalkers.some((s) => s.sprite === a));

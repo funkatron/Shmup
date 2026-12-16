@@ -33,10 +33,18 @@ export const stalkerRules = {
 };
 export type StalkerRules = typeof stalkerRules;
 
-/** Seconds from one wave to the next. */
-export const stalkerWaveSeconds = 12;
 /** Each stalker in a wave arrives this many seconds after the one before. */
 export const stalkerEntryGap = 0.5;
+/** Seconds from one wave to the next, unless the wave is still on screen. */
+export const stalkerMinWaveSeconds = 12;
+
+/**
+ * Seconds from one wave to the next: 12, or longer when the last stalker of a wave would still be
+ * flying, so a tuned "Time on screen" is never cut short by the next wave. With the shipped
+ * values the last stalker leaves within 12 s at every tunable speed, so the waves keep their pace.
+ */
+export const stalkerWaveSeconds = (speed: number, rules: StalkerRules = stalkerRules) =>
+  Math.max(stalkerMinWaveSeconds, (rules.count - 1) * stalkerEntryGap + rules.duration / speed);
 /** The game counts its first stalker wave as wave 1 and mirrors the formation on each wave after it. */
 export const firstStalkerWave = 1;
 /** A stalker starts this small, as a share of its full width, while still down in the street. */

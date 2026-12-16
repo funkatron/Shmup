@@ -1294,7 +1294,7 @@ Edward agreed to break `src/main.ts` (3,104 lines, nearly all one scene class) i
 - `src/stalker.test.ts` keeps the old in-game formula verbatim and compares it with the new module every 0.05 s over 12 s, for 3 stalkers, 3 waves and 4 speeds.
 - A trace script drove the real game's stalker update with fixed 1/60 s steps from a fixed state for 26 s, twice, and printed every stalker's position, size, fade, HP, readiness and cooldown, every shot fired (108), and a hit and a kill. The output before and after the change is identical, line for line.
 
-**Known limit (not new).** The next wave starts every 12 s. A "Time on screen" over about 11 s is cut short by the next wave, in the game as before; the tool's preview does not show this.
+**Wave pace (Copilot on PR #56).** The game started a new wave every 12 s and reset the stalkers, so a tuned "Time on screen" over about 11 s was cut short. The next wave now waits until the last stalker of a wave has left: 12 s, or longer when the wave is still flying. With the shipped values the last stalker leaves within 12 s at every tunable speed (0.75 to 2), so default play keeps its pace; a test checks this.
 
 **Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 312 tests. In headless Chromium with `?tune`: setting 5 stalkers and 5 shots, then restarting, gave waves of 5 and fans of 5; Copy values listed both. The built enemy tool shows the stalkers with the same values and reports "As in the game". No console errors.
 
