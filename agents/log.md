@@ -1219,3 +1219,5 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Not checked.** Nothing on the iPad or with a physical keyboard. No screen reader pass on the new switch.
 
 **Next question.** Are these the right keys, and what else should the overlay show?
+
+**Pylon redesign ([#47](https://github.com/funkatron/Shmup/issues/47)).** No game code changed. A private [art board](https://claude.ai/artifact/FAg1vND2WzwFkFemrr7RJU) shows five forms (today's block, spear row, spear and blades, energy gate, crystal ridge), three colour schemes and three motion choices, each beside a destructible tower and the fighter. The area that hits the fighter is the same in every option. Building waits for Edward's picks.
