@@ -2,21 +2,24 @@
 // behavior tool (tools/enemy-behavior). Enemies move here one kind at a time as their rules leave
 // src/main.ts; size and speed stay in the panel's own width and speed groups.
 import { changedSliders, sliderDefaults, type SliderValues } from "./slider-param";
+import { carrierParams, carrierRules, carrierRulesFrom } from "./carrier";
 import { frigateParams, frigateRules, frigateRulesFrom } from "./frigate";
 import { raiderParams, raiderRules, raiderRulesFrom } from "./raider";
 import { stalkerParams, stalkerRules, stalkerRulesFrom } from "./stalker";
 import { strikerParams, strikerRules, strikerRulesFrom } from "./striker";
 
-export type EnemyBehaviorId = "raider" | "frigate" | "striker" | "stalker";
-export const enemyBehaviorIds: EnemyBehaviorId[] = ["raider", "frigate", "striker", "stalker"];
+export type EnemyBehaviorId = "raider" | "carrier" | "frigate" | "striker" | "stalker";
+export const enemyBehaviorIds: EnemyBehaviorId[] = ["raider", "carrier", "frigate", "striker", "stalker"];
 export const enemyBehaviorParams = {
   raider: raiderParams,
+  carrier: carrierParams,
   frigate: frigateParams,
   striker: strikerParams,
   stalker: stalkerParams,
 };
 export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   raider: "Raider",
+  carrier: "Carrier",
   frigate: "Frigate",
   striker: "Striker squadron",
   stalker: "Stalkers",
@@ -25,6 +28,7 @@ export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
 /** Every enemy behavior value as the game ships it. */
 export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => ({
   raider: sliderDefaults(raiderParams),
+  carrier: sliderDefaults(carrierParams),
   frigate: sliderDefaults(frigateParams),
   striker: sliderDefaults(strikerParams),
   stalker: sliderDefaults(stalkerParams),
@@ -36,6 +40,7 @@ export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => (
  */
 export function applyEnemyValues(values: Record<EnemyBehaviorId, SliderValues>) {
   Object.assign(raiderRules, raiderRulesFrom(values.raider));
+  Object.assign(carrierRules, carrierRulesFrom(values.carrier));
   Object.assign(frigateRules, frigateRulesFrom(values.frigate));
   Object.assign(strikerRules, strikerRulesFrom(values.striker));
   Object.assign(stalkerRules, stalkerRulesFrom(values.stalker));

@@ -1357,3 +1357,23 @@ The fourth step of breaking up `src/main.ts`, behavior kept exactly as before.
 **Not checked.** Nothing on the iPad.
 
 **Next.** The carrier, then the other enemy kinds, one PR each.
+
+## 2026-12-16 · Carrier moves out of main.ts
+
+The fifth step of breaking up `src/main.ts`, behavior kept exactly as before.
+
+**Decision.** `src/carrier.ts` holds the carrier's numbers (`carrierRules`: hit points, crossing speed, height), where it enters and where it is along its crossing. The wave clock that also times the scouts and curtains stays in `src/main.ts`, since it is the pass's clock rather than the carrier's. The enemy behavior tool uses the same module. The Tune panel's **Enemy behavior** section gains the Carrier (3 sliders), applied on restart.
+
+**Hit points now count in the game.** The tool always had a hit-point slider for the carrier, but the game destroyed it on any hit. The game now keeps the carrier's hit points like the other enemies'. It ships with 1, and every weapon deals at least 1 (the damage sliders start at 1), so play is unchanged. A carrier tuned tougher flashes white when hit, like the raider and frigate; that flash texture is now drawn at load (`src/beam.ts`).
+
+**Copilot on PR #62.** Two real problems, both fixed. A carrier slower than 62 px/s could not cross before the next pass restarted it, so it jumped back to the edge; the slider now starts at 62 px/s, enough at the slowest speed (×0.75) and widest size (96 px), and a test checks it. A carrier hit late in a pass started the next pass still white; the wave reset now clears its flash, as the raider's and frigate's do.
+
+**How "as before" was checked.**
+- `src/carrier.test.ts` keeps the old crossing formula verbatim and compares it with the new one at five speeds.
+- A trace drove the whole game update with fixed 1/60 s steps for 40 s on `?encounter=yard`, with `Math.random` seeded, printing the carrier's position, texture and the pass clock every 10 frames, the chip, the score, and two kills (one with a chip drop). Run twice before the change to confirm it repeats, then after: identical, line for line, with and without the new flash texture.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 331 tests. In headless Chromium with `?tune`: 3 hit points and a height of 200 px, then restart: the carrier crossed at 200 px, survived a hit with a white flash, and was destroyed on the third hit, scoring 500 and dropping its chip. The built enemy tool shows the carrier with the shared sliders. No console errors.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** The scouts, then the Reapers, Bastion roof guns and Wardens, one PR each.

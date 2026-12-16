@@ -27,6 +27,7 @@ import {
   strikerWaveSeconds,
 } from "../../src/striker";
 import { raiderEntrySeconds, raiderParams, raiderPosition, raiderRulesFrom, raiderShotAngles } from "../../src/raider";
+import { carrierParams, carrierRulesFrom, carrierX } from "../../src/carrier";
 import {
   frigateFlareSeconds,
   frigateLauncherDrop,
@@ -293,19 +294,18 @@ const defs: Def[] = [
     id: "carrier",
     name: "Carrier",
     blurb: "Crosses the screen once without firing. It drops a weapon chip when destroyed.",
-    loop: (p) => 460 / (p.rate * p.speed),
+    loop: (p) => 460 / (carrierRulesFrom(p).rate * p.speed),
     params: [
-      R("width", "Size (drawn width)", "Body", enemyWidths.carrier, 12, 96, 2, "px"),
-      R("hp", "Hit points", "Body", 1, 1, 20, 1),
-      R("speed", "Flight speed multiplier", "Flight", defaultSpeeds.carrier, 0.5, 2.5, 0.05, "×"),
-      R("rate", "Base speed", "Flight", 76, 20, 240, 2, "px/s"),
-      R("height", "Height on screen", "Flight", 180, 40, 400, 5, "px"),
+      // Size and speed come from the game's encounter table; the rest are the carrier's own rules.
+      ...body("carrier", 0).filter((q) => q.key !== "hp"),
+      ...(carrierParams as Param[]),
       { ...R("side", "Enters from", "Flight", 1, 0, 1, 1), choices: ["Left", "Right"] },
     ],
     init: () => ({ age: 0 }),
     pos: (s, p, age) => {
-      const x = 360 + p.width / 2 + 2 - p.rate * p.speed * age;
-      return [{ x: p.side === 1 ? x : 360 - x, y: p.height }];
+      const rules = carrierRulesFrom(p);
+      const x = carrierX(age * p.speed, p.width, rules);
+      return [{ x: p.side === 1 ? x : 360 - x, y: rules.height }];
     },
     step(s, dt) {
       s.age += dt;
