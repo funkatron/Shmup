@@ -18,6 +18,8 @@ export type Tuning = {
   loadout: Loadout;
   /** Hits still flash and count, but cost the fighter nothing. */
   invulnerable: boolean;
+  /** Draws the hit areas over the flight, for checking collisions by eye (issue #48). */
+  hitAreas: boolean;
 };
 
 export const enemyKinds = Object.keys(enemyWidths) as EnemyKind[];
@@ -36,6 +38,7 @@ export const defaultTuning: Tuning = {
   joins: { ...defaultJoins },
   loadout: { ...defaultLoadout },
   invulnerable: false,
+  hitAreas: false,
 };
 
 // Speeds stay at or above 0.75 so the slowest stalker wave and striker squadron still leave the
@@ -100,6 +103,7 @@ export function readTuning(text: string | null): Tuning {
     joins: readGroup(record.joins, defaultTuning.joins, joinLimits, Math.round),
     loadout: readGroup(record.loadout, defaultTuning.loadout, loadoutLimits, Math.round),
     invulnerable: record.invulnerable === true,
+    hitAreas: record.hitAreas === true,
   };
 }
 
@@ -136,6 +140,7 @@ export function tuningSummary(tuning: Tuning, commit: string) {
       .filter((key) => tuning.loadout[key] !== defaultTuning.loadout[key])
       .map((key) => `${loadoutNames[key]} ${tuning.loadout[key]} (default ${defaultTuning.loadout[key]})`),
     ...(tuning.invulnerable ? ["invulnerable on (default off)"] : []),
+    ...(tuning.hitAreas ? ["hit areas shown (default hidden)"] : []),
   ];
   const heading = changes.length ? "Changed:" : "Changed: none";
   return [`Surrender tuning, build ${commit}`, heading, ...changes.map((change) => `- ${change}`)].join("\n");

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { valleyStart } from "./meridian";
-import { obstacleField, obstacleShift, terrainHitCost, valleyHitPenalty, valleyObstacles } from "./valley";
+import {
+  obstacleField,
+  obstacleFootprint,
+  obstacleShift,
+  obstacleY,
+  terrainHitCost,
+  valleyHitPenalty,
+  valleyObstacles,
+} from "./valley";
 import {
   isValleyFlyIn,
   valleyCamera,
@@ -95,5 +103,16 @@ describe("terrain hits", () => {
 
   it("cost nothing while invulnerable", () => {
     expect(terrainHitCost(10000, true)).toBe(0);
+  });
+});
+
+describe("an obstacle's footprint", () => {
+  it("is centred on the obstacle and follows the sideways shift", () => {
+    const obstacle = valleyObstacles[0];
+    const time = obstacle.entry + 2;
+    const box = obstacleFootprint(obstacle, time, 7);
+    expect(box.x + box.width / 2).toBeCloseTo(obstacle.x + 7);
+    expect(box.y + box.height / 2).toBeCloseTo(obstacleY(obstacle, time));
+    expect(box).toMatchObject({ width: obstacle.width, height: obstacle.depth });
   });
 });

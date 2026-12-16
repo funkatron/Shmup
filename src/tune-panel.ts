@@ -27,6 +27,7 @@ const strings = {
     "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
   fighter: "Your fighter",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
+  hitAreas: "Show hit areas: outlines what can hit and be hit",
   sizes: "Enemy size (pixels wide)",
   speeds: "Enemy speed (× designed speed)",
   opening: "Opening: pass each type joins",
@@ -150,6 +151,7 @@ type Slider = {
 export type FighterChanges = {
   loadout: (loadout: Loadout) => void;
   invulnerable: (on: boolean) => void;
+  hitAreas: (on: boolean) => void;
 };
 
 /** Adds the Tune button and its dialog, opening it at once for `?tune=open`. Call only in tune mode. */
@@ -221,21 +223,21 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
 
   const fighter = fieldset(strings.fighter);
   for (const key of loadoutKeys) addSlider(fighter, "loadout", key, strings.loadout[key], loadoutLimits(key));
-  const invulnerableRow = Object.assign(document.createElement("div"), { className: "tune-row tune-check" });
-  const invulnerable = Object.assign(document.createElement("input"), { id: "tune-invulnerable", type: "checkbox" });
-  const showInvulnerable = () => (invulnerable.checked = tuning.invulnerable);
-  invulnerable.addEventListener("change", () => {
-    tuning = { ...tuning, invulnerable: invulnerable.checked };
-    fallback.hidden = true;
-    status.textContent = saveTuning(tuning) ? "" : strings.storageBlocked;
-    fighterChanged.invulnerable(tuning.invulnerable);
+  const switches = (["invulnerable", "hitAreas"] as const).map((key) => {
+    const row = Object.assign(document.createElement("div"), { className: "tune-row tune-check" });
+    const box = Object.assign(document.createElement("input"), { id: `tune-${key}`, type: "checkbox" });
+    const show = () => (box.checked = tuning[key]);
+    box.addEventListener("change", () => {
+      tuning = { ...tuning, [key]: box.checked };
+      fallback.hidden = true;
+      status.textContent = saveTuning(tuning) ? "" : strings.storageBlocked;
+      fighterChanged[key](tuning[key]);
+    });
+    row.append(box, Object.assign(document.createElement("label"), { htmlFor: box.id, textContent: strings[key] }));
+    fighter.append(row);
+    show();
+    return { key, show };
   });
-  invulnerableRow.append(
-    invulnerable,
-    Object.assign(document.createElement("label"), { htmlFor: invulnerable.id, textContent: strings.invulnerable }),
-  );
-  fighter.append(invulnerableRow);
-  showInvulnerable();
 
   const sizes = fieldset(strings.sizes);
   const speeds = fieldset(strings.speeds);
@@ -273,9 +275,11 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     button(strings.reset, () => {
       tuning = readTuning(null);
       sliders.forEach(show);
-      showInvulnerable();
       fighterChanged.loadout(tuning.loadout);
-      fighterChanged.invulnerable(tuning.invulnerable);
+      for (const { key, show } of switches) {
+        show();
+        fighterChanged[key](tuning[key]);
+      }
       fallback.hidden = true;
       status.textContent = clearTuning() ? strings.resetDone : strings.storageBlocked;
     }),

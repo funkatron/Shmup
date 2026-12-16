@@ -111,6 +111,16 @@ describe("the fighter's loadout and invulnerability", () => {
       expect(readTuning(JSON.stringify({ invulnerable: saved })).invulnerable).toBe(false);
   });
 
+  it("shows hit areas only for a saved true", () => {
+    expect(defaultTuning.hitAreas).toBe(false);
+    expect(readTuning(JSON.stringify({ hitAreas: true })).hitAreas).toBe(true);
+    for (const saved of [1, "true", null]) expect(readTuning(JSON.stringify({ hitAreas: saved })).hitAreas).toBe(false);
+    expect(tuningSummary({ ...defaultTuning, hitAreas: true }, "abc1234")).toContain(
+      "hit areas shown (default hidden)",
+    );
+    expect(tuningSummary(defaultTuning, "abc1234")).not.toContain("hit areas");
+  });
+
   it("starts with everything at the top level with ?loadout=max, whatever is tuned", () => {
     expect(startingLoadout("max", defaultTuning)).toEqual({
       cannon: maxWeaponLevel,

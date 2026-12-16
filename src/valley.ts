@@ -106,6 +106,16 @@ export function hitsObstacle(
   return obstacleEntry(obstacle, from, to, start, end, shipRadius, shipRadius, startShift, endShift) !== undefined;
 }
 
+/** Where an obstacle's footprint sits on the playfield: the box the fighter's hit circle must stay out of. */
+export function obstacleFootprint(obstacle: Obstacle, time: number, shift = 0) {
+  return {
+    x: obstacle.x + shift - obstacle.width / 2,
+    y: obstacleY(obstacle, time) - obstacle.depth / 2,
+    width: obstacle.width,
+    height: obstacle.depth,
+  };
+}
+
 export function obstacleShift(shipX: number) {
   return (180 - shipX) * 0.18;
 }
