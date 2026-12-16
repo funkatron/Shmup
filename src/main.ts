@@ -2552,7 +2552,8 @@ class FlightScene extends Phaser.Scene {
         const role = keyRole(event.code);
         if (!role || event.ctrlKey || event.metaKey || event.altKey) return;
         const focused = event.target instanceof HTMLElement ? event.target : undefined;
-        if (keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code)) return;
+        const dialogOpen = Boolean(document.querySelector("dialog[open]"));
+        if (keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen)) return;
         // Arrows and Space would otherwise scroll the page under the playfield.
         event.preventDefault();
         this.keyboardUsed = true;

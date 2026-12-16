@@ -140,6 +140,7 @@ export function tuningSummary(tuning: Tuning, commit: string) {
       .filter((key) => tuning.loadout[key] !== defaultTuning.loadout[key])
       .map((key) => `${loadoutNames[key]} ${tuning.loadout[key]} (default ${defaultTuning.loadout[key]})`),
     ...(tuning.invulnerable ? ["invulnerable on (default off)"] : []),
+    ...(tuning.hitAreas ? ["hit areas shown (default hidden)"] : []),
   ];
   const heading = changes.length ? "Changed:" : "Changed: none";
   return [`Surrender tuning, build ${commit}`, heading, ...changes.map((change) => `- ${change}`)].join("\n");

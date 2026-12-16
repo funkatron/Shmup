@@ -36,4 +36,9 @@ describe("keyboard play", () => {
     expect(keyBelongsToPage("BODY", false, "Space")).toBe(false);
     expect(keyBelongsToPage(undefined, false, "KeyZ")).toBe(false);
   });
+
+  it("leaves every key to an open dialog, so Escape closes it", () => {
+    expect(keyBelongsToPage("BODY", false, "Escape", true)).toBe(true);
+    expect(keyBelongsToPage("INPUT", false, "ArrowLeft", true)).toBe(true);
+  });
 });

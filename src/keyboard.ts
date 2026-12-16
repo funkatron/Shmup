@@ -34,7 +34,9 @@ export function keyboardInput(held: ReadonlySet<string>) {
 }
 
 /** Typing in a field, or pressing a focused button or link, belongs to the page and not to the game. */
-export function keyBelongsToPage(tagName: string | undefined, editable: boolean, code: string) {
+export function keyBelongsToPage(tagName: string | undefined, editable: boolean, code: string, dialogOpen = false) {
+  // An open dialog owns every key, so Escape closes it and does not pause the flight underneath.
+  if (dialogOpen) return true;
   const tag = tagName?.toLowerCase();
   if (editable || tag === "input" || tag === "textarea" || tag === "select") return true;
   // Space and Enter press a focused button or follow a focused link; every other key still flies the ship.
