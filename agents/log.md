@@ -1437,3 +1437,25 @@ The eighth step of breaking up `src/main.ts`, behavior kept exactly as before.
 **Not checked.** Nothing on the iPad.
 
 **Next.** The patrol Warden, then the Super Warden.
+
+## 2026-12-16 · Warden patrol moves out of main.ts
+
+The ninth step of breaking up `src/main.ts`, behavior kept exactly as before.
+
+**Decision.** `src/patrol-warden.ts` holds the patrol's numbers (`patrolRules`), what its remaining hit points mean for its bar, pace and hull (`patrolCondition`, moved from `src/rules.ts` with its tests), its figure of eight (`patrolPosition`), its fan (`patrolFanAngles`) and `stepPatrol`: one step of flying and, once it has dropped in, firing. `src/main.ts` keeps the sprite, health bar, damage, score and sound. The enemy behavior tool calls the same step, and its own fan helper, now unused, is gone. The Tune panel's **Enemy behavior** section gains the **Warden patrol** (11 sliders), applied on restart. Hit points, rage and the cracked hull now follow a tuned hit point total: the hull cracks at 24% of it, as at 24 of 100 today.
+
+**Tool preview, now matching the game.**
+- The preview fired as soon as "First fan after" ran out; the game also waits for the 1.5 s drop-in to finish. That only shows when the first fan is tuned under 1.5 s.
+- Fans now leave the hull 30% of its drawn height below its middle, as in the game (25.2 px at the game's size), not 20% of its width (24 px).
+
+**How "as before" was checked.**
+- `src/patrol-warden.test.ts` keeps the old update and condition verbatim (without the drawing) and steps both side by side for 30 s against a moving fighter while the Warden loses hit points, so its rage grows. Clock, figure-of-eight phase, timer, position, every fan heading and the bar, pace and hull state match at every frame.
+- Traces drove the whole game update with fixed 1/60 s steps for 70 s, with `Math.random` seeded, in the Freight Yard and the Reactor, printing the patrol's hit points, clock, phase, timer, position and texture every 5 frames and on every fan, all enemy shots, and a hit of 4 every second until it died for 400 points. Each repeated before the change and is identical after it, line for line.
+
+**Checks run (simulated).** Lint, format, compiler checks for the game and the tool, build and tools build passed; 352 tests. In headless Chromium with `?tune`: 150 hit points and nine shots per fan, then restart in the Freight Yard, gave a 150-point patrol firing fans of nine. The built enemy tool shows the patrol with the shared sliders, flying its figure of eight and firing. No console errors.
+
+**Size of main.ts.** 3,078 lines before this step, 3,066 after.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** The Super Warden.

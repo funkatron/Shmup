@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import {
+  newPatrolState,
+  patrolCondition,
+  patrolFanAngles,
+  patrolParams,
+  patrolRules,
+  patrolRulesFrom,
+  stepPatrol,
+} from "./patrol-warden";
+import { sliderDefaults } from "./slider-param";
+
+// The game's patrol update and condition before they moved here (build 3523b8d), kept verbatim
+// without the drawing; `drop` stands for `this.patrol.displayHeight * 0.3`.
+function oldCondition(hp: number) {
+  const health = Math.min(1, Math.max(0, hp / 100));
+  return { health, pace: 1 + (1 - health) * 0.7, cracked: hp <= 24 };
+}
+function oldUpdate(
+  old: { age: number; phase: number; cooldown: number; x: number; y: number },
+  hp: number,
+  seconds: number,
+  ship: { x: number; y: number },
+  drop: number,
+) {
+  const boost = oldCondition(hp).pace;
+  old.age += seconds;
+  old.phase += seconds * 70 * boost;
+  old.x = 180 + 108 * Math.sin(old.phase / 120);
+  old.y = 140 + 55 * Math.sin(old.phase / 60) - 180 * (1 - Math.min(1, old.age / 1.5));
+  old.cooldown -= seconds * boost;
+  if (old.age >= 1.5 && old.cooldown <= 0) {
+    old.cooldown = 1 / 0.75;
+    const x = old.x,
+      y = old.y + drop;
+    const aim = Math.atan2(ship.y - y, ship.x - x);
+    return Array.from({ length: 5 }, (_, i) => aim + ((i / 4 - 0.5) * 70 * Math.PI) / 180);
+  }
+  return undefined;
+}
+
+describe("Warden patrol", () => {
+  it("flies, rages and fires exactly as before while it takes damage", () => {
+    const drop = 25.208423515647848;
+    const now = newPatrolState();
+    const before = { age: 0, phase: 0, cooldown: 1.5, x: 180, y: -40 };
+    let fans = 0;
+    for (let frame = 0; frame < 60 * 30; frame++) {
+      const hp = Math.max(0, 100 - Math.floor(frame / 20));
+      const ship = { x: 180 + 150 * Math.sin(frame / 71), y: 470 - 40 * Math.cos(frame / 37) };
+      const step = stepPatrol(now, 1 / 60, patrolCondition(hp).health, ship, drop);
+      const fan = oldUpdate(before, hp, 1 / 60, ship, drop);
+      expect(now).toEqual({ age: before.age, phase: before.phase, cooldown: before.cooldown });
+      expect([step.x, step.y]).toEqual([before.x, before.y]);
+      expect(step.fan).toEqual(fan);
+      expect(patrolCondition(hp)).toEqual(oldCondition(hp));
+      if (fan) fans++;
+    }
+    expect(fans).toBeGreaterThan(15);
+  });
+
+  it("holds fire until it has dropped in, however short its first wait", () => {
+    const rules = { ...patrolRules, firstShot: 0.3 };
+    const state = newPatrolState(rules);
+    const ship = { x: 180, y: 470 };
+    const fired: number[] = [];
+    for (let frame = 1; frame <= 120; frame++) if (stepPatrol(state, 1 / 60, 1, ship, 25, rules).fan) fired.push(frame);
+    // One fan, on the frame its 1.5 s drop-in ends (90 steps of 1/60 s add up to a hair under 1.5).
+    expect(fired).toHaveLength(1);
+    expect(fired[0]).toBeGreaterThanOrEqual(90);
+    expect(fired[0]).toBeLessThanOrEqual(91);
+  });
+
+  it("shows a fresh Warden a full bar, an even pace and a whole hull", () => {
+    expect(patrolCondition(100)).toEqual({ health: 1, pace: 1, cracked: false });
+  });
+
+  it("halves the bar and quickens the pace at 50 HP, the old maximum", () => {
+    const half = patrolCondition(50);
+    expect(half.health).toBeCloseTo(0.5, 6);
+    expect(half.pace).toBeCloseTo(1.35, 6);
+    expect(half.cracked).toBe(false);
+  });
+
+  it("cracks the hull at 24 HP and not at 25", () => {
+    expect(patrolCondition(25).cracked).toBe(false);
+    expect(patrolCondition(24).cracked).toBe(true);
+  });
+
+  it("empties the bar and reaches the fastest pace at 0 HP", () => {
+    const spent = patrolCondition(0);
+    expect(spent.health).toBe(0);
+    expect(spent.pace).toBeCloseTo(1.7, 6);
+  });
+
+  it("measures health, rage and cracks against tuned hit points", () => {
+    const rules = { ...patrolRules, hp: 200, rage: 100 };
+    expect(patrolCondition(100, rules)).toMatchObject({ health: 0.5, pace: 1.5, cracked: false });
+    expect(patrolCondition(48, rules).cracked).toBe(true);
+  });
+
+  it("fires a single shot straight at the fighter when tuned to one", () => {
+    expect(patrolFanAngles(1, { ...patrolRules, shots: 1 })).toEqual([1]);
+  });
+
+  it("rebuilds the game's rules from the slider defaults", () => {
+    expect(patrolRulesFrom(sliderDefaults(patrolParams))).toEqual(patrolRules);
+  });
+});
