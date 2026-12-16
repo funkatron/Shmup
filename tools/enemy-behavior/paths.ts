@@ -9,14 +9,6 @@ export const scoutXY = (p: P, age: number) => {
   const arc = p.bend * Math.sin((p.arcs * Math.PI * progress) / 360);
   return { x: right ? 360 - progress : progress, y: p.depth + (right ? 300 - 24 * arc : 211 + 42 * arc), progress };
 };
-export const raiderXY = (p: P, a: number) => {
-  const age = a * p.speed,
-    phase = age * p.pace,
-    x = 180 + p.sweep * Math.sin(phase * 0.75);
-  const retreat = clamp((age - (p.duration - 1.2)) / 1.2, 0, 1);
-  const y = p.top + p.dive * (0.5 - 0.5 * Math.cos(phase * 0.9)) - 140 * (1 - Math.min(1, age / 0.65));
-  return { x, y: y + (-55 - y) * retreat * retreat };
-};
 export const frigateXY = (p: P, a: number) => {
   const t = clamp(a * p.speed, 0, p.duration),
     entry = Math.min(1, t / p.transition),

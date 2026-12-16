@@ -1317,3 +1317,23 @@ The second step of breaking up `src/main.ts`, behavior kept exactly as before.
 **Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 318 tests. In headless Chromium with `?tune`: 9 ships and 300 px/s shots, then restart, gave squadrons of 9 firing at 300 px/s. No console errors.
 
 **Not checked.** Nothing on the iPad.
+
+## 2026-12-16 · Raider moves out of main.ts
+
+The third step of breaking up `src/main.ts`, behavior kept exactly as before.
+
+**Decision.** `src/raider.ts` holds the raider's numbers (`raiderRules`), its path (`raiderPosition`, moved from `src/enemy-flight.ts`), the 0.65 s it holds fire while dropping in, and its shot angles. `src/main.ts` keeps the sprite, shots and sound; a fan of shots now goes through the same code path as the single shot it fires today. The enemy behavior tool uses the same module, replacing its own copy of the path in `tools/enemy-behavior/paths.ts`. The Tune panel's **Enemy behavior** section gains the Raider (11 sliders), applied on restart.
+
+**Tool preview, now matching the game.** The preview fired as soon as "First shot after" ran out; the game also holds fire for the first 0.65 s. The preview now does the same, which only shows when the first shot is tuned under 0.65 s.
+
+**Slider note.** The game's time between shots is 1/0.75 s (1.333…). The slider moves in 0.01 s steps, so it shows 1.33 s; the exact value is kept until the slider is moved.
+
+**How "as before" was checked.**
+- `src/raider.test.ts` keeps the old path formula verbatim and compares it with the new one every 0.01 s on both sides of the screen.
+- A trace drove the whole game update with fixed 1/60 s steps for 40 s on `?encounter=port`, with `Math.random` seeded, printing the raider's state, every shot (38), the score, and a hit and a kill. Run twice before the change to confirm it repeats, then once after: identical, line for line.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 322 tests. In headless Chromium with `?tune`: 3 shots with a 30° spread, then restart, gave the raider 3-shot fans at ±15° on the same frames as its single shots before. The built enemy tool shows the raider with the shared sliders. No console errors.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** The frigate, then the other enemy kinds, one PR each.

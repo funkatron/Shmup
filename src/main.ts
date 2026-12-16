@@ -1,4 +1,5 @@
-import { raiderDuration, raiderPosition, retreatY } from "./enemy-flight";
+import { retreatY } from "./enemy-flight";
+import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
 import { frigateDuration, frigatePosition } from "./frigate-flight";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
@@ -144,7 +145,7 @@ let applyPlaytest: (() => void) | undefined;
 let redrawHitAreas: (() => void) | undefined;
 const carrierEntryX = 360 + enemyWidths.carrier / 2 + 2;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
-const raiderLifetime = raiderDuration / enemySpeeds.raider;
+const raiderLifetime = raiderRules.duration / enemySpeeds.raider;
 const frigateLifetime = frigateDuration / enemySpeeds.frigate;
 // Drawn hull widths of the Warden patrol and the Super Warden, in playfield pixels.
 const patrolWidth = 120;
@@ -402,11 +403,11 @@ class FlightScene extends Phaser.Scene {
   private frigateAim = 0;
   private frigateMirror = false;
   private frigateEncounter = false;
-  private raiderHp = 6;
+  private raiderHp = raiderRules.hp;
   private raiderAge = 0;
   private raiderMirror = false;
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
-  private raiderCooldown = 0.8;
+  private raiderCooldown = raiderRules.firstShot;
   private flashes = new Map<Phaser.GameObjects.Image, number>();
   private bossHp = 0;
   private bossAge = 0;
@@ -518,11 +519,11 @@ class FlightScene extends Phaser.Scene {
     this.patrol.setScale(hullScale(this.patrol.width, "warden", patrolWidth));
     this.target = beam(this, 180, -75, "raider");
     this.target.setScale(hullScale(this.target.width, "raider", enemyWidths.raider));
-    this.raiderHp = 6;
+    this.raiderHp = raiderRules.hp;
     this.raiderAge = 0;
     this.raiderMirror = false;
     this.retreatOrigins.clear();
-    this.raiderCooldown = 0.8;
+    this.raiderCooldown = raiderRules.firstShot;
     this.boss = beam(this, 180, -30, "warden").setVisible(false);
     this.bossMeter = this.add.graphics().setDepth(1);
     // Just below the Warden, so its beam comes out from under the hull.
@@ -826,8 +827,8 @@ class FlightScene extends Phaser.Scene {
         this.invalidateTarget(this.target);
         this.raiderAge -= raiderLifetime;
         this.raiderMirror = this.mirrored;
-        this.raiderHp = 6;
-        this.raiderCooldown = 0.8;
+        this.raiderHp = raiderRules.hp;
+        this.raiderCooldown = raiderRules.firstShot;
         this.flashes.delete(this.target);
         this.target.setTexture("raider").setVisible(roster.raider);
       }
@@ -1099,15 +1100,16 @@ class FlightScene extends Phaser.Scene {
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.hitAreaTerrain = { obstacles: terrain.obstacles, elapsed, shift };
     this.raiderCooldown -= seconds;
-    if (this.untilBoss > 3 && this.target.visible && this.raiderAge >= 0.65 && this.raiderCooldown <= 0) {
-      this.raiderCooldown += 1 / 0.75;
-      const angle = Math.atan2(this.ship.y - this.target.y, this.ship.x - this.target.x);
+    if (this.untilBoss > 3 && this.target.visible && this.raiderAge >= raiderEntrySeconds && this.raiderCooldown <= 0) {
+      this.raiderCooldown += raiderRules.interval;
+      const aim = Math.atan2(this.ship.y - this.target.y, this.ship.x - this.target.x);
       this.combatAudio.projectile("incoming");
-      this.enemyShots.push({
-        sprite: beam(this, this.target.x, this.target.y, "incoming"),
-        vx: 350 * Math.cos(angle),
-        vy: 350 * Math.sin(angle),
-      });
+      for (const angle of raiderShotAngles(aim))
+        this.enemyShots.push({
+          sprite: beam(this, this.target.x, this.target.y, "incoming"),
+          vx: raiderRules.shotSpeed * Math.cos(angle),
+          vy: raiderRules.shotSpeed * Math.sin(angle),
+        });
     }
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
     const cannonHeld = Boolean(
