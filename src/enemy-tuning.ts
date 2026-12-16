@@ -2,16 +2,18 @@
 // behavior tool (tools/enemy-behavior). Enemies move here one kind at a time as their rules leave
 // src/main.ts; size and speed stay in the panel's own width and speed groups.
 import { changedSliders, sliderDefaults, type SliderValues } from "./slider-param";
+import { scoutParams, scoutRules, scoutRulesFrom } from "./scout";
 import { carrierParams, carrierRules, carrierRulesFrom } from "./carrier";
 import { frigateParams, frigateRules, frigateRulesFrom } from "./frigate";
 import { raiderParams, raiderRules, raiderRulesFrom } from "./raider";
 import { stalkerParams, stalkerRules, stalkerRulesFrom } from "./stalker";
 import { strikerParams, strikerRules, strikerRulesFrom } from "./striker";
 
-export type EnemyBehaviorId = "raider" | "carrier" | "frigate" | "striker" | "stalker";
-export const enemyBehaviorIds: EnemyBehaviorId[] = ["raider", "carrier", "frigate", "striker", "stalker"];
+export type EnemyBehaviorId = "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker";
+export const enemyBehaviorIds: EnemyBehaviorId[] = ["scout", "raider", "carrier", "frigate", "striker", "stalker"];
 export const enemyBehaviorParams = {
   raider: raiderParams,
+  scout: scoutParams,
   carrier: carrierParams,
   frigate: frigateParams,
   striker: strikerParams,
@@ -19,6 +21,7 @@ export const enemyBehaviorParams = {
 };
 export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   raider: "Raider",
+  scout: "Scout flights",
   carrier: "Carrier",
   frigate: "Frigate",
   striker: "Striker squadron",
@@ -28,6 +31,7 @@ export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
 /** Every enemy behavior value as the game ships it. */
 export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => ({
   raider: sliderDefaults(raiderParams),
+  scout: sliderDefaults(scoutParams),
   carrier: sliderDefaults(carrierParams),
   frigate: sliderDefaults(frigateParams),
   striker: sliderDefaults(strikerParams),
@@ -40,6 +44,7 @@ export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => (
  */
 export function applyEnemyValues(values: Record<EnemyBehaviorId, SliderValues>) {
   Object.assign(raiderRules, raiderRulesFrom(values.raider));
+  Object.assign(scoutRules, scoutRulesFrom(values.scout));
   Object.assign(carrierRules, carrierRulesFrom(values.carrier));
   Object.assign(frigateRules, frigateRulesFrom(values.frigate));
   Object.assign(strikerRules, strikerRulesFrom(values.striker));

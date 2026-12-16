@@ -1,5 +1,6 @@
 import { retreatY } from "./enemy-flight";
 import { carrierEntryX, carrierRules, carrierX } from "./carrier";
+import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules } from "./scout";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
 import {
   frigateFlareSeconds,
@@ -926,20 +927,13 @@ class FlightScene extends Phaser.Scene {
         const { set, sprite, down, entry, fromRight, altitude, leader } = scout;
         const entering = newWave || !sprite.visible;
         const age = this.carrierTime - entry;
-        const progress = -16 + (fromRight ? 148 : 102) * enemySpeeds.scout * age;
-        sprite.setVisible(set === roster.scouts && !down && age >= 0 && progress <= 376);
+        const progress = scoutProgress(age * enemySpeeds.scout, fromRight);
+        sprite.setVisible(set === roster.scouts && !down && age >= 0 && scoutOnScreen(progress));
         if (!sprite.visible) return;
-        const arc = section.bend * Math.sin((section.scoutArcs * Math.PI * progress) / 360);
         sprite.setFlipX(fromRight !== this.mirrored);
-        this.moveEnemy(
-          sprite,
-          {
-            x: fieldX(fromRight ? 360 - progress : progress),
-            y: section.depth + altitude + (fromRight ? 300 - 24 * arc : 211 + 42 * arc),
-          },
-          entering,
-          terrain.firstContact,
-        );
+        const course = { bend: section.bend, arcs: section.scoutArcs, depth: section.depth };
+        const { x, y } = scoutPosition(progress, fromRight, course, altitude);
+        this.moveEnemy(sprite, { x: fieldX(x), y }, entering, terrain.firstContact);
         if (!sprite.visible) {
           scout.down = true;
           return;
@@ -947,17 +941,18 @@ class FlightScene extends Phaser.Scene {
         // One fan per formation. A close pass gives the fighter room to escape.
         if (
           leader &&
-          age >= 1.2 &&
-          lastWaveTime < entry + 1.2 &&
-          Math.hypot(sprite.x - this.ship.x, sprite.y - this.ship.y) >= 90
+          age >= scoutRules.fanDelay &&
+          lastWaveTime < entry + scoutRules.fanDelay &&
+          Math.hypot(sprite.x - this.ship.x, sprite.y - this.ship.y) >= scoutRules.safe
         ) {
           const aim = Math.atan2(this.ship.y - sprite.y, this.ship.x - sprite.x);
-          this.combatAudio.projectile("incoming");
-          for (const offset of [-0.34, 0, 0.34]) {
+          const angles = scoutFanAngles(aim);
+          if (angles.length > 0) this.combatAudio.projectile("incoming");
+          for (const angle of angles) {
             this.enemyShots.push({
               sprite: beam(this, sprite.x, sprite.y, "incoming"),
-              vx: 120 * Math.cos(aim + offset),
-              vy: 120 * Math.sin(aim + offset),
+              vx: scoutRules.shotSpeed * Math.cos(angle),
+              vy: scoutRules.shotSpeed * Math.sin(angle),
             });
           }
         }

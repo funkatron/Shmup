@@ -38,7 +38,16 @@ import {
   frigateRulesFrom,
   frigateSalvoAngles,
 } from "../../src/frigate";
-import { clamp, scoutXY, type P } from "./paths";
+import {
+  scoutFanAngles,
+  scoutOnScreen,
+  scoutParams,
+  scoutPosition,
+  scoutProgress,
+  scoutRulesFrom,
+  scoutEntryProgress,
+} from "../../src/scout";
+import { clamp, type P } from "./paths";
 
 declare const BUILD: string;
 const W = 360,
@@ -225,36 +234,42 @@ const defs: Def[] = [
     id: "scout",
     name: "Scout flight",
     blurb: "Small fighters that cross the screen in a line. The leader fires one fan.",
-    loop: (p) => 400 / (Math.min(p.rateLeft, p.rateRight) * p.speed) + p.count * p.spacing + 1,
+    loop: (p) => {
+      const rules = scoutRulesFrom(p);
+      return 400 / (Math.min(rules.rateLeft, rules.rateRight) * p.speed) + p.count * p.spacing + 1;
+    },
     params: [
+      // Size, speed, the flight and the district's bend belong to the encounter table and the route;
+      // the rest are the scouts' own rules, shared with the game.
       R("width", "Size (drawn width)", "Body", enemyWidths.scout, 12, 96, 2, "px"),
       R("count", "Ships in the flight", "Body", 5, 1, 8, 1),
       { ...R("side", "Enters from", "Flight", 0, 0, 1, 1), choices: ["Left", "Right"] },
       R("speed", "Flight speed multiplier", "Flight", defaultSpeeds.scout, 0.5, 2.5, 0.05, "×"),
       R("spacing", "Gap between ships", "Flight", 0.3, 0.1, 1, 0.02, "s"),
-      R("rateLeft", "Base speed from the left", "Flight", 102, 40, 260, 2, "px/s"),
-      R("rateRight", "Base speed from the right", "Flight", 148, 40, 260, 2, "px/s"),
       R("bend", "Curve of the path (district sets 1 to 1.9)", "Flight", 1.4, -2.5, 2.5, 0.1),
       R("arcs", "Waves in the path", "Flight", 1, 1, 3, 1),
       R("depth", "Height on screen (district sets 0 to -66)", "Flight", -24, -80, 60, 2, "px"),
-      R("fanDelay", "Leader fires after", "Attack", 1.2, 0.2, 4, 0.1, "s"),
-      R("fanShots", "Shots in the fan", "Attack", 3, 0, 9, 1),
-      R("fanSpread", "Fan spread", "Attack", 39, 0, 120, 1, "°"),
-      R("shotSpeed", "Shot speed", "Attack", 120, 60, 400, 10, "px/s"),
-      R("safe", "Holds fire when the fighter is closer than", "Attack", 90, 0, 200, 5, "px"),
+      ...(scoutParams as Param[]),
     ],
     init: () => ({ age: 0, fired: false }),
-    pos: (s, p, age) =>
-      Array.from({ length: p.count }, (_, i) => scoutXY(p, age - i * p.spacing)).filter(
-        (q) => q.progress >= -16 && q.progress <= 376,
-      ),
+    pos(s, p, age) {
+      const rules = scoutRulesFrom(p);
+      const fromRight = p.side === 1;
+      const course = { bend: p.bend, arcs: p.arcs, depth: p.depth };
+      return Array.from({ length: p.count }, (_, i) => scoutProgress((age - i * p.spacing) * p.speed, fromRight, rules))
+        .filter((progress) => progress >= scoutEntryProgress && scoutOnScreen(progress))
+        .map((progress) => scoutPosition(progress, fromRight, course));
+    },
     step(s, dt, p, sim) {
+      const rules = scoutRulesFrom(p);
+      const fromRight = p.side === 1;
       s.age += dt;
-      const l = scoutXY(p, s.age);
-      if (!s.fired && s.age >= p.fanDelay && l.progress <= 376) {
+      const progress = scoutProgress(s.age * p.speed, fromRight, rules);
+      const l = scoutPosition(progress, fromRight, { bend: p.bend, arcs: p.arcs, depth: p.depth });
+      if (!s.fired && s.age >= rules.fanDelay && scoutOnScreen(progress)) {
         s.fired = true;
-        if (Math.hypot(l.x - sim.ship.x, l.y - sim.ship.y) >= p.safe)
-          fan(sim, l.x, l.y, aimAt(sim, l.x, l.y), p.fanShots, p.fanSpread, p.shotSpeed);
+        if (Math.hypot(l.x - sim.ship.x, l.y - sim.ship.y) >= rules.safe)
+          for (const a of scoutFanAngles(aimAt(sim, l.x, l.y), rules)) sim.fire(l.x, l.y, a, rules.shotSpeed);
       }
     },
     draw(c, ink, s, p) {

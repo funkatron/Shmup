@@ -1377,3 +1377,23 @@ The fifth step of breaking up `src/main.ts`, behavior kept exactly as before.
 **Not checked.** Nothing on the iPad.
 
 **Next.** The scouts, then the Reapers, Bastion roof guns and Wardens, one PR each.
+
+## 2026-12-16 · Scouts move out of main.ts
+
+The sixth step of breaking up `src/main.ts`, behavior kept exactly as before.
+
+**Decision.** `src/scout.ts` holds the scouts' own rules (`scoutRules`: crossing speed from each side, when the leader fires, its fan and the distance at which it holds fire), how far along its crossing a scout is, where that puts it on a district's path, and the fan's headings. What stays elsewhere: the flights (count, side, start, spacing, altitude) in `scoutFlights` (`src/encounters.ts`) and each district's bend, arcs and depth in `src/meridian.ts`. The enemy behavior tool uses the same module; its copied path (`scoutXY`) is gone, so `tools/enemy-behavior/paths.ts` now holds only two helpers. The Tune panel's **Enemy behavior** section gains Scout flights (7 sliders), applied on restart.
+
+**Fan spread.** The game fans its shots ±0.34 radians, which is 38.96°; the tool showed 39°. The shared value is the game's exact one, and the slider shows 38.96°.
+
+**Known limit, unchanged.** Every pass is 10 s and the last flight enters at 6.45 s, so at the shipped speed its last scout leaves at about 9.98 s. Slower scouts (the existing speed slider already goes to ×0.75, and now the base speeds too) vanish where they are when the next pass starts. This is part of the pacing work in #57.
+
+**How "as before" was checked.**
+- `src/scout.test.ts` keeps the old path and fan verbatim and compares them from both sides, at three speeds, three district bends and two altitudes.
+- Traces drove the whole game update with fixed 1/60 s steps for 40 s, with `Math.random` seeded, printing every visible scout's position and facing every 6 frames, every enemy shot, the score, two kills, and a fighter move that brings it inside a leader's hold distance. Three districts: the Neon Port (light flights), the Switchyard (full flights) and the Arc Reactor (two arcs). Each repeated identically before the change, and each is identical after it, line for line.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 337 tests. In headless Chromium with `?tune`: 5 shots at 200 px/s, then restart on the Switchyard, gave each of the four leaders one fan of 5 at 200 px/s. The built enemy tool shows the scouts with the shared sliders, crossing and firing. No console errors.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** The Reapers, the Bastion roof guns and the Wardens, one PR each.
