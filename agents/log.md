@@ -1263,3 +1263,15 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Not checked.** Nothing on the iPad.
 
 **Drone lasers (Edward's weapons tool paste, same day).** Damage to each enemy a beam passes through 2 (was 1). The same value is what a beam does to a valley building, so buildings also fall to drone beams twice as fast.
+
+## 2026-12-16 · Weapon sliders in the Tune panel
+
+Edward asked for every property the design tools can change to be changeable in tune mode. This is the first part: the weapons tool's 33 values.
+
+**Decision.** The slider list, ranges, labels and unit conversions moved from `tools/weapons/tool.ts` into `src/weapon-tuning.ts`, which the tool and the `?tune` panel both read, so the two cannot drift. The panel gets a **Weapons** section with Missiles, Cannon and Drone lasers folded shut. Values are saved under `weapons` in the existing `shmup.tuning` key, clamped on read, and listed in **Copy values**. They apply at once: tune mode writes them onto `missileRules`, `cannonRules` and `droneRules`, which the game reads each frame. Without `?tune` nothing is written, so normal play flies the shipped numbers.
+
+**Not included yet (my assessment).** The enemy behavior tool has about 130 sliders. Most mirror numbers written directly in `src/main.ts`, so the game must first read them from shared rules; that is a larger change and comes next as its own PR. The level timing tool edits marks on the timeline, not slider values; the panel already has its join passes.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 302 tests. In headless Chromium at 834 × 1112 with `?tune=open&loadout=max`: raising the cannon rate slider changed `cannonRules.shotsPerSecond` from 8 to 12 at once, turning off fire-on-lock changed `missileRules.fireOnLock`, both survived a reload, and **Reset to defaults** restored them. No new console errors.
+
+**Not checked.** Nothing on the iPad: slider feel by touch, and whether the long panel is comfortable to scroll.

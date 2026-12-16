@@ -1,17 +1,15 @@
 // Weapon editor for Surrender. The missile, cannon and drone laser rules are the game's own
 // (src/missile-flight.ts, src/cannon-fire.ts, src/drone-fire.ts), run here with an edited copy of their numbers.
-import { cannonPods, cannonRules, cannonVolley, type CannonRules } from "../../src/cannon-fire";
-import { droneRules, droneVolley, type DroneRules } from "../../src/drone-fire";
+import { cannonPods, cannonVolley } from "../../src/cannon-fire";
+import { droneVolley } from "../../src/drone-fire";
 import { droneBox, droneTraces, fighterBox, fighterTraces } from "../../src/fighter-shape";
 import {
   missileBearing,
   missileExhaustPower,
-  missileRules,
   missileSpeed,
   missileStraighten,
   missileTurn,
   missileVolley,
-  type MissileRules,
 } from "../../src/missile-flight";
 import {
   radarForLevel,
@@ -24,6 +22,16 @@ import {
 } from "../../src/missile-radar";
 import { playfieldHeight } from "../../src/resolution";
 import { segmentBoxEntry } from "../../src/rules";
+import {
+  cannonRulesFrom,
+  droneRulesFrom,
+  missileRulesFrom,
+  weaponParams,
+  weaponValueText,
+  type WeaponId,
+  type WeaponParam,
+  type WeaponValues,
+} from "../../src/weapon-tuning";
 
 declare const BUILD: string;
 const W = 360,
@@ -33,126 +41,9 @@ const W = 360,
 const $ = (id: string) => document.getElementById(id)!;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-type Values = Record<string, number>;
-type Param = {
-  key: string;
-  label: string;
-  group: string;
-  def: number;
-  min: number;
-  max: number;
-  step: number;
-  unit: string;
-};
-const R = (
-  key: string,
-  label: string,
-  group: string,
-  def: number,
-  min: number,
-  max: number,
-  step: number,
-  unit = "",
-): Param => ({ key, label, group, def, min, max, step, unit });
-const g = missileRules;
-const missileParams: Param[] = [
-  R("cooldown", "Time between volleys", "Volley", g.cooldownSeconds, 0.2, 3, 0.02, "s"),
-  R("count1", "Missiles in a volley at level 1", "Volley", g.volleyCounts[0], 1, 12, 1),
-  R("count2", "Missiles in a volley at level 2", "Volley", g.volleyCounts[1], 1, 12, 1),
-  R("count3", "Missiles in a volley at level 3", "Volley", g.volleyCounts[2], 1, 12, 1),
-  R("count4", "Missiles in a volley at level 4", "Volley", g.volleyCounts[3], 1, 12, 1),
-  R("fireOnLock", "Fire by itself while a lock is held", "Volley", g.fireOnLock ? 1 : 0, 0, 1, 1, "onoff"),
-  R(
-    "spread",
-    "Spread of the fan at the largest volley (smaller volleys fire its middle)",
-    "Volley",
-    g.spreadDegrees,
-    0,
-    180,
-    5,
-    "°",
-  ),
-  R("spacing", "Gap between missile rails under the wing", "Volley", g.railSpacing, 0, 20, 1, "px"),
-  R("ignition", "Ignition time before leaving the fighter", "Flight", g.ignitionSeconds, 0, 1, 0.02, "s"),
-  R("speed", "Full speed", "Flight", g.speed, 100, 1000, 10, "px/s"),
-  R("launchShare", "Speed on leaving the fighter", "Flight", g.launchSpeedShare * 100, 0, 100, 5, "%"),
-  R("acceleration", "Time to reach full speed", "Flight", g.accelerationSeconds, 0, 1.5, 0.02, "s"),
-  R("lifetime", "Burns out after", "Flight", g.lifetimeSeconds, 0.5, 6, 0.01, "s"),
-  R("homingDelay", "Straight flight before homing", "Homing", g.homingDelaySeconds, 0, 1.5, 0.02, "s"),
-  R("turn", "Turn rate", "Homing", g.turnDegreesPerSecond, 0, 720, 10, "°/s"),
-  R("straightenDelay", "Fan flight before straightening", "Without a lock", g.straightenDelaySeconds, 0, 2, 0.05, "s"),
-  R(
-    "straighten",
-    "Straightening turn rate (0 keeps the fan)",
-    "Without a lock",
-    g.straightenDegreesPerSecond,
-    0,
-    720,
-    10,
-    "°/s",
-  ),
-  R("damage", "Damage per missile", "Damage", g.damage, 1, 20, 1),
-  R("trail", "Trail length", "Exhaust", g.trailSeconds, 0, 3, 0.1, "s"),
-  R("plume", "Plume length", "Exhaust", g.plumeLength, 4, 40, 1, "px"),
-  R("boost", "Extra plume at ignition", "Exhaust", g.ignitionBoost * 100, 0, 400, 10, "%"),
-  R("boostFade", "Time for the plume to settle", "Exhaust", g.boostFadeSeconds, 0, 1.5, 0.05, "s"),
-];
-const k = cannonRules;
-const cannonParams: Param[] = [
-  R("rate", "Bolts a second from each barrel", "Fire", k.shotsPerSecond, 1, 20, 1, "/s"),
-  R("speed", "Bolt speed", "Fire", k.speed, 300, 2400, 50, "px/s"),
-  R("damage", "Damage per bolt", "Damage", k.damage, 1, 10, 1),
-  R("fan", "Spread between the outer bolts", "Barrels", k.fanDegrees, 0, 45, 0.5, "°"),
-  R("twinGap", "Gap between the twin nose barrels (level 4)", "Barrels", k.twinGap, 0, 30, 1, "px"),
-  R("podSpread", "Wing pod distance from the fighter", "Barrels", k.podSpread, 6, 40, 1, "px"),
-  R("length", "Bolt streak length", "Look", k.boltLength, 6, 80, 1, "px"),
-];
-const d = droneRules;
-const droneParams: Param[] = [
-  R("volley", "Time between drone volleys", "Fire", d.volleySeconds, 0.2, 3, 0.05, "s"),
-  R("speed", "Beam speed", "Fire", d.speedShare * playfieldHeight, 240, 2880, 24, "px/s"),
-  R("length", "Beam length", "Fire", d.lengthShare * playfieldHeight, 48, 480, 12, "px"),
-  R("damage", "Damage to each enemy a beam passes through", "Damage", d.damage, 1, 10, 1),
-];
-const missileRulesFrom = (v: Values): MissileRules => ({
-  cooldownSeconds: v.cooldown,
-  volleyCounts: [v.count1, v.count2, v.count3, v.count4],
-  spreadDegrees: v.spread,
-  fireOnLock: v.fireOnLock === 1,
-  railSpacing: v.spacing,
-  ignitionSeconds: v.ignition,
-  speed: v.speed,
-  launchSpeedShare: v.launchShare / 100,
-  accelerationSeconds: v.acceleration,
-  homingDelaySeconds: v.homingDelay,
-  turnDegreesPerSecond: v.turn,
-  straightenDelaySeconds: v.straightenDelay,
-  straightenDegreesPerSecond: v.straighten,
-  lifetimeSeconds: v.lifetime,
-  damage: v.damage,
-  trailSeconds: v.trail,
-  plumeLength: v.plume,
-  ignitionBoost: v.boost / 100,
-  boostFadeSeconds: v.boostFade,
-});
-const cannonRulesFrom = (v: Values): CannonRules => ({
-  ...cannonRules,
-  shotsPerSecond: v.rate,
-  speed: v.speed,
-  damage: v.damage,
-  fanDegrees: v.fan,
-  twinGap: v.twinGap,
-  podSpread: v.podSpread,
-  boltLength: v.length,
-});
-const droneRulesFrom = (v: Values): DroneRules => ({
-  volleySeconds: v.volley,
-  speedShare: v.speed / playfieldHeight,
-  lengthShare: v.length / playfieldHeight,
-  damage: v.damage,
-});
+type Values = WeaponValues;
+type Param = WeaponParam;
 
-type WeaponId = "missiles" | "cannon" | "drones";
 type Weapon = { id: WeaponId; name: string; intro: string; hint: string; params: Param[] };
 const weapons: Weapon[] = [
   {
@@ -161,7 +52,7 @@ const weapons: Weapon[] = [
     intro:
       "Missiles on the Y button. A volley leaves in a fan. With a lock, every missile turns toward a target the radar has locked; without one, they fan out, then straighten and fly ahead.",
     hint: "Drag the fighter. Missiles home only on a target the radar pulse has reached, as in the game. With the radar on and Fire by itself on, the preview fires only while locked. Turn the radar off and the preview holds Y, so you see the unlocked mode whatever that switch says.",
-    params: missileParams,
+    params: weaponParams.missiles,
   },
   {
     id: "cannon",
@@ -169,7 +60,7 @@ const weapons: Weapon[] = [
     intro:
       "The cannon fires while you hold B. Level 2 adds the right wing pod, level 3 the left, and level 4 twin nose barrels. Each barrel fires every shot, fanned slightly.",
     hint: "Drag the fighter. The cannon fires all the time here, as if B were held.",
-    params: cannonParams,
+    params: weaponParams.cannon,
   },
   {
     id: "drones",
@@ -177,7 +68,7 @@ const weapons: Weapon[] = [
     intro:
       "Each drone fires a laser beam with the cannon. Every drone fires at once, and a beam damages each enemy it passes through once.",
     hint: "Drag the fighter. Here the drones fly in a fixed row and fire straight ahead; in the game their formation sets where they aim.",
-    params: droneParams,
+    params: weaponParams.drones,
   },
 ];
 
@@ -219,13 +110,7 @@ const refreshRules = () => {
 };
 let weapon = weapons.find((w) => w.id === saved.weapon) ?? weapons[0];
 const changed = (w: Weapon) => w.params.filter((q) => values[w.id][q.key] !== q.def);
-const noSpace = new Set(["°", "%", "/s"]);
-const show = (q: Param, v: number) =>
-  q.unit === "onoff"
-    ? v
-      ? "On"
-      : "Off"
-    : `${+v.toFixed(2)}${q.unit ? (noSpace.has(q.unit) ? "" : " ") + q.unit : ""}`;
+const show = weaponValueText;
 
 // ---------- targets ----------
 type TargetKind = { id: string; name: string; hp: number; halfWidth: number; halfHeight: number; moves: boolean };
