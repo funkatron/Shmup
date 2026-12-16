@@ -1469,6 +1469,7 @@ The tenth step of breaking up `src/main.ts`, behavior kept as before. With it, e
 **Tool preview, now matching the game.**
 - The beam starts at the Warden's core under the hull and flares from the core's width to full width 120 px past the nose, drawn with the game's outline and edges. The preview drew its own shape from 20 px above the fan muzzle.
 - Fans and curtains leave the hull 38% of its drawn height below its middle, as in the game, not 20% of its width.
+- The gallery's card frames the boss at its position, which the first version of this change stopped recording, so the card showed an unscaled, off-centre crop. The preview records it again (found by Copilot's review of PR #67; checked by rendering the card before and after).
 
 **How "as before" was checked.**
 - `src/super-warden.test.ts` keeps the old update verbatim (without its drawing, sound and hit test, which it reports instead) and steps both side by side for 70 s against a moving fighter while the boss loses all 600 hit points, through fans, curtains and beams. Every field of state, the position, stage, charge, beam angle, age and width, warning lines and shots match at every frame. A second test checks the stage at every eighth of a hit point from 0 to 600.

@@ -659,8 +659,9 @@ const defs: Def[] = [
       R("width", "Size (drawn width)", "Body", 300, 160, 340, 10, "px"),
       ...(superWardenParams as Param[]),
     ],
-    // `s` follows src/super-warden.ts, plus the last step, which the drawing shows.
-    init: () => ({ ...newSuperWardenState(), last: null as any }),
+    // `s` follows src/super-warden.ts, plus where the boss is (the gallery frames it there) and
+    // the last step, which the drawing shows.
+    init: () => ({ ...newSuperWardenState(), x: 180, y: -90, last: null as any }),
     pos(s, p, age) {
       const rules = superWardenRulesFrom(p);
       return [superWardenPosition(age * rules.pace, age, rules)];
@@ -674,6 +675,8 @@ const defs: Def[] = [
       };
       const step = stepSuperWarden(s, dt, sim.health, sim.ship, geometry, rules);
       s.last = step;
+      s.x = step.x;
+      s.y = step.y;
       if (step.fire) for (const shot of step.volley ?? []) sim.fire(shot.x, step.muzzle.y, shot.angle, rules.shotSpeed);
     },
     draw(c, ink, s, p, sim) {
