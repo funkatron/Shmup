@@ -89,5 +89,5 @@ These come from Edward's playtests and do not wait on the phases above. Each is 
 ## Controls and tools
 
 - Keyboard controls ([#49](https://github.com/funkatron/Shmup/issues/49)): a first key map is built (arrows or WASD, Z/X/C or J/K/L, P to pause). Edward has not yet agreed the keys.
-- Pylon redesign ([#47](https://github.com/funkatron/Shmup/issues/47)): make the indestructible pylons read as something other than a building, such as a spear into the sky. Options are on an art board awaiting Edward's pick.
+- Pylon redesign ([#47](https://github.com/funkatron/Shmup/issues/47)): make the indestructible pylons read as something other than a building, such as a spear into the sky. Built as Edward's picks (energy gate, cold white, slow pulse); awaiting his playtest.
 - Debug overlay in tune mode ([#48](https://github.com/funkatron/Shmup/issues/48)): a first "Show hit areas" switch is built. Still open: muzzle and rail positions, radar range, and labels.

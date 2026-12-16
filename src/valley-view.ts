@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import type { valleyCamera } from "./valley-camera";
 import { activeObstacles, aftermath, collapse, collapseSeconds, obstacleY, type ValleyBuildings } from "./valley";
+import { pylonArc, pylonPulse, pylonRules } from "./pylon";
 
 type Point = { x: number; y: number };
 const lerp = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -140,6 +141,50 @@ function drawCrumble(ink: Phaser.GameObjects.Graphics, top: Point[], base: Point
   }
 }
 
+// An energy gate: an emitter spire at each end and a live arc between them across the collision footprint.
+function drawPylon(
+  ink: Phaser.GameObjects.Graphics,
+  left: number,
+  right: number,
+  centerY: number,
+  depth: number,
+  camera: ReturnType<typeof valleyCamera>,
+  pulse: number,
+) {
+  const { emitterInset, emitterRadius, emitterHeight, arcSwing, arcMargin, bright, shadow, fill } = pylonRules;
+  // The field covers exactly the footprint that hits the fighter, so no gap between the arcs looks safe.
+  ink.fillStyle(shadow, pylonRules.fieldAlpha * pulse).fillRect(left, centerY - depth / 2, right - left, depth);
+  ink.lineStyle(1, shadow, pylonRules.fieldEdgeAlpha).strokeRect(left, centerY - depth / 2, right - left, depth);
+  const emitters = [left + emitterInset, right - emitterInset];
+  const edge = depth / 2 - arcMargin - arcSwing;
+  ink.lineStyle(5, bright, 0.14 * pulse).lineBetween(emitters[0], centerY, emitters[1], centerY);
+  for (const [offset, swing, width] of [
+    [-edge, arcSwing, 1],
+    [edge, arcSwing, 1],
+    [0, 0, 1.5],
+  ]) {
+    ink.lineStyle(width, bright, (offset ? 0.85 : 1) * pulse);
+    ink.strokePoints(pylonArc(emitters[0], emitters[1], centerY + offset, swing));
+  }
+  for (const x of emitters) {
+    // The spire's tip is at flight level, where it meets the arc; its base stands on the street below.
+    const tip = { x, y: centerY };
+    const base = [
+      [-emitterRadius, 0],
+      [0, -emitterRadius],
+      [emitterRadius, 0],
+      [0, emitterRadius],
+    ].map(([dx, dy]) => camera.streetBelow(x + dx, centerY + dy, emitterHeight));
+    for (let side = 0; side < base.length; side++) {
+      const next = base[(side + 1) % base.length];
+      ink.fillStyle(fill, 0.96).fillPoints([base[side], next, tip], true);
+      ink.lineStyle(1, side % 2 ? shadow : bright, 0.9).strokePoints([base[side], tip, next]);
+    }
+    ink.lineStyle(1, shadow, 0.8).strokePoints(base, true);
+    ink.fillStyle(bright, pulse).fillCircle(x, centerY, 2.5);
+  }
+}
+
 // The amber roof is the collision footprint. Dimmer walls anchor it to the street.
 export function drawValleyObstacles(
   ink: Phaser.GameObjects.Graphics,
@@ -147,6 +192,7 @@ export function drawValleyObstacles(
   shift: number,
   camera: ReturnType<typeof valleyCamera>,
   buildings?: ValleyBuildings,
+  reducedMotion = false,
 ) {
   ink.clear();
   for (const obstacle of activeObstacles(time).reverse()) {
@@ -156,7 +202,11 @@ export function drawValleyObstacles(
     const right = centerX + obstacle.width / 2;
     const roofTop = centerY - obstacle.depth / 2;
     const bottom = centerY + obstacle.depth / 2;
-    const height = obstacle.kind === "tower" ? 86 : obstacle.kind === "hangar" ? 39 : 54;
+    if (obstacle.kind === "pylon") {
+      drawPylon(ink, left, right, centerY, obstacle.depth, camera, pylonPulse(time, reducedMotion));
+      continue;
+    }
+    const height = obstacle.kind === "tower" ? 86 : 39;
     const roof = [
       { x: left, y: roofTop },
       { x: right, y: roofTop },
@@ -216,14 +266,9 @@ export function drawValleyObstacles(
         .strokeRect(x - 27, roofTop + 10, 54, 28)
         .strokeRect(x - 16, roofTop + 15, 32, 18)
         .lineBetween(x - 16, roofTop + 24, x + 16, roofTop + 24);
-    } else if (obstacle.kind === "hangar") {
+    } else {
       ink.lineStyle(1, 0xdd97af, 0.72);
       for (let y = roofTop + 12; y < bottom - 8; y += 10) ink.lineBetween(left + 12, y, right - 12, y);
-    } else {
-      ink.lineStyle(1, 0xdd97af, 0.78);
-      for (let x = left + 15; x < right - 12; x += 18) {
-        ink.lineBetween(x - 5, roofTop + 9, x + 5, bottom - 9).lineBetween(x + 5, roofTop + 9, x - 5, bottom - 9);
-      }
     }
   }
 }

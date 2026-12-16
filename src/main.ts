@@ -702,7 +702,14 @@ class FlightScene extends Phaser.Scene {
     this.marks.forEach((mark) => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75) * flatTerrain));
     this.ledges.forEach((ledge) => ledge.setAlpha(0.55 * (1 - descent) * flatTerrain));
     this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent) * flatTerrain * overhead);
-    drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera, this.buildings);
+    drawValleyObstacles(
+      this.valleyInk,
+      elapsed,
+      this.valleyShift,
+      camera,
+      this.buildings,
+      matchMedia(reducedMotionQuery).matches,
+    );
     this.diveInk.clear();
     const modelBlend = Math.min(1, camera.dive * 2);
     this.ship.setAlpha(1 - modelBlend);

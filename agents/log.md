@@ -1221,3 +1221,17 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Next question.** Are these the right keys, and what else should the overlay show?
 
 **Pylon redesign ([#47](https://github.com/funkatron/Shmup/issues/47)).** No game code changed. A private [art board](https://claude.ai/artifact/FAg1vND2WzwFkFemrr7RJU) shows five forms (today's block, spear row, spear and blades, energy gate, crystal ridge), three colour schemes and three motion choices, each beside a destructible tower and the fighter. The area that hits the fighter is the same in every option. Building waits for Edward's picks.
+
+## 2026-12-16 · Pylons become energy gates · issue #47
+
+**Request.** Edward picked from the pylon board: "Pylon board picks: A4 B2 C2" (energy gate, cold white, slow pulse).
+
+**Built.** `src/pylon.ts` holds the gate's rules; `src/valley-view.ts` draws it. Each pylon is now two white emitter spires standing on the street with three arcs strung between them at flight level, with no roof or walls. The arcs brighten and dim once a second between half and full brightness, and hold at full when reduced motion is on. The collision footprint, positions and indestructibility are unchanged, and a translucent violet field with an outline now covers exactly that footprint behind the arcs (added after Copilot noted the gaps between thin arcs looked passable).
+
+**Implementation choices (mine).** Spire height 240 and radius 8, three arcs (a straight core and two zigzags), pulse floor 0.5, colours 0xf4f1ff and 0x8f86c9. The spires came out shorter on screen than on the board's sketch because the valley camera looks almost straight down.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 290 tests. Headless Chromium at 834 × 1112: captured a side gate and a centre gate in the running valley; no console errors. Reduced motion was checked in the unit test only, not in a browser.
+
+**Not checked.** Nothing on the iPad.
+
+**Next question.** Do the gates read as impassable at speed, and are the spires tall enough?

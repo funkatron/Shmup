@@ -127,7 +127,7 @@ The route lasts **6:40 before the Super Warden**. It builds up: the first two pa
 |---|---|---|
 | 0:00–1:20 | Neon Port | Magenta dock cranes and moored ferries. Collect carrier chips to build your loadout. |
 | 1:20–2:40 | Switchyard | Crossed rails mark the first missile curtains. Amber-pink chevrons announce occupied lanes 850 ms before launch. |
-| 2:40–4:00 | Lower Valley | Descend for ten seconds, weave between towers, hangars, and service pylons, then climb out. Enemy flights break up if they strike a roof. |
+| 2:40–4:00 | Lower Valley | Descend for ten seconds, weave between towers, hangars, and energy gates, then climb out. A gate is two white spires with a pulsing field and arcs between them; it cannot be destroyed, and the whole glowing field hits you. Enemy flights break up if they strike a roof. |
 | 4:00–5:20 | Arc Reactor | Concentric cyan reactor rings pass beneath double-arc scout runs. Three curtains per pass move the opening across the screen. |
 | 5:20–6:40 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. At 6:10 two Reapers arrive together, one on each side, and strike in turn. Ships break away for the final three seconds. |
 | 6:40 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. The last third brings ten-shot fans and faster volleys. |
