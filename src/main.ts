@@ -1,4 +1,5 @@
 import { retreatY } from "./enemy-flight";
+import { bastionGunOffset, bastionMuzzle, bastionRecoil, bastionRules, newBastionGun, stepBastionGun } from "./bastion";
 import { carrierEntryX, carrierRules, carrierX } from "./carrier";
 import {
   reaperBladeAngle,
@@ -54,7 +55,6 @@ import { hullFit, hullHit, type HullKind } from "./hull-art";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
 import {
-  bastionGunHp,
   cityRouteTime,
   maxWeaponLevel,
   nextChip,
@@ -2099,10 +2099,10 @@ class FlightScene extends Phaser.Scene {
       if (!b && !this.roster().bastions) continue;
       if (!b) {
         b = {
-          guns: Array.from({ length: 2 }, (_, i) => {
+          guns: Array.from({ length: bastionRules.guns }, (_, i) => {
             const sprite = beam(this, 0, -100, "raider").setAlpha(0);
             this.actors.push(sprite);
-            return { sprite, hp: bastionGunHp, angle: Math.PI / 2, cooldown: 0.8 + i * 0.35, charge: -1 };
+            return { sprite, ...newBastionGun(i) };
           }),
         };
         this.bastions.set(roof.entry, b);
@@ -2113,54 +2113,43 @@ class FlightScene extends Phaser.Scene {
       const alive = b.guns.some((g) => g.hp > 0);
       drawBastionBase(ink, x, y, alive);
       for (const [i, g] of b.guns.entries()) {
-        const gx = x + (i === 0 ? -23.56 : 23.56);
+        const gx = x + bastionGunOffset(i);
         g.sprite.setPosition(gx, y).setVisible(g.hp > 0);
         if (g.hp <= 0) {
           drawBastionTurret(ink, gx, y, g.angle, 0, -1, 0);
           continue;
         }
-        if (y > 15 && y < this.ship.y - 25) {
-          const aim = Math.atan2(this.ship.y - y, this.ship.x - gx);
-          if (g.charge < 0) {
-            const delta = Math.atan2(Math.sin(aim - g.angle), Math.cos(aim - g.angle));
-            g.angle += Phaser.Math.Clamp(delta, (-Math.PI / 3) * seconds, (Math.PI / 3) * seconds);
-            g.cooldown -= seconds;
-            if (g.cooldown <= 0) g.charge = 0.5;
+        const step = stepBastionGun(g, gx, y, seconds, this.ship);
+        if (step.charging)
+          ink
+            .lineStyle(1, 0xff9850, 0.45)
+            .lineBetween(gx, y, gx + 500 * Math.cos(g.angle), y + 500 * Math.sin(g.angle));
+        if (step.fan) {
+          for (const a of step.fan) {
+            this.enemyShots.push({
+              sprite: beam(
+                this,
+                gx + bastionMuzzle * Math.cos(g.angle),
+                y + bastionMuzzle * Math.sin(g.angle),
+                "incoming",
+              ),
+              vx: bastionRules.shotSpeed * Math.cos(a),
+              vy: bastionRules.shotSpeed * Math.sin(a),
+            });
           }
-          if (g.charge >= 0) {
-            g.charge -= seconds;
-            ink
-              .lineStyle(1, 0xff9850, 0.45)
-              .lineBetween(gx, y, gx + 500 * Math.cos(g.angle), y + 500 * Math.sin(g.angle));
-            if (g.charge <= 0) {
-              for (let j = -1; j <= 1; j++) {
-                const a = g.angle + (j * 25 * Math.PI) / 360;
-                this.enemyShots.push({
-                  sprite: beam(this, gx + 22 * Math.cos(g.angle), y + 22 * Math.sin(g.angle), "incoming"),
-                  vx: 200 * Math.cos(a),
-                  vy: 200 * Math.sin(a),
-                });
-              }
-              this.combatAudio.projectile("incoming");
-              g.charge = -1;
-              g.cooldown = 1.5;
-            }
-          }
+          this.combatAudio.projectile("incoming");
         }
-        drawBastionTurret(
-          ink,
-          gx,
-          y,
-          g.angle,
-          g.hp,
-          g.charge,
-          Math.max(0, 1 - (1.5 - g.cooldown) / 0.12) * 5 * (g.charge < 0 ? 1 : 0),
-        );
+        drawBastionTurret(ink, gx, y, g.angle, g.hp, g.charge, bastionRecoil(g));
       }
       ink.fillStyle(0x382d30, 1).fillRect(x - 38, y - 19, 76, 3);
       ink
         .fillStyle(0xe5a269, 1)
-        .fillRect(x - 38, y - 19, (76 * b.guns.reduce((sum, g) => sum + g.hp, 0)) / (bastionGunHp * b.guns.length), 3);
+        .fillRect(
+          x - 38,
+          y - 19,
+          (76 * b.guns.reduce((sum, g) => sum + g.hp, 0)) / (bastionRules.hp * b.guns.length),
+          3,
+        );
     }
   }
 
