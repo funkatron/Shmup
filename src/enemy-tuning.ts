@@ -3,6 +3,7 @@
 // src/main.ts; size and speed stay in the panel's own width and speed groups.
 import { changedSliders, sliderDefaults, type SliderValues } from "./slider-param";
 import { reaperParams, reaperRules, reaperRulesFrom } from "./reaper";
+import { bastionParams, bastionRules, bastionRulesFrom } from "./bastion";
 import { scoutParams, scoutRules, scoutRulesFrom } from "./scout";
 import { carrierParams, carrierRules, carrierRulesFrom } from "./carrier";
 import { frigateParams, frigateRules, frigateRulesFrom } from "./frigate";
@@ -10,7 +11,7 @@ import { raiderParams, raiderRules, raiderRulesFrom } from "./raider";
 import { stalkerParams, stalkerRules, stalkerRulesFrom } from "./stalker";
 import { strikerParams, strikerRules, strikerRulesFrom } from "./striker";
 
-export type EnemyBehaviorId = "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker" | "reaper";
+export type EnemyBehaviorId = "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker" | "reaper" | "bastion";
 export const enemyBehaviorIds: EnemyBehaviorId[] = [
   "scout",
   "raider",
@@ -19,6 +20,7 @@ export const enemyBehaviorIds: EnemyBehaviorId[] = [
   "striker",
   "stalker",
   "reaper",
+  "bastion",
 ];
 export const enemyBehaviorParams = {
   raider: raiderParams,
@@ -28,6 +30,7 @@ export const enemyBehaviorParams = {
   striker: strikerParams,
   stalker: stalkerParams,
   reaper: reaperParams,
+  bastion: bastionParams,
 };
 export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   raider: "Raider",
@@ -37,6 +40,7 @@ export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   striker: "Striker squadron",
   stalker: "Stalkers",
   reaper: "Reapers",
+  bastion: "Roof guns",
 };
 
 /** Every enemy behavior value as the game ships it. */
@@ -48,6 +52,7 @@ export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => (
   striker: sliderDefaults(strikerParams),
   stalker: sliderDefaults(stalkerParams),
   reaper: sliderDefaults(reaperParams),
+  bastion: sliderDefaults(bastionParams),
 });
 
 /**
@@ -62,6 +67,7 @@ export function applyEnemyValues(values: Record<EnemyBehaviorId, SliderValues>) 
   Object.assign(strikerRules, strikerRulesFrom(values.striker));
   Object.assign(stalkerRules, stalkerRulesFrom(values.stalker));
   Object.assign(reaperRules, reaperRulesFrom(values.reaper));
+  Object.assign(bastionRules, bastionRulesFrom(values.bastion));
 }
 
 /** The values of one enemy that differ from the game's own. */

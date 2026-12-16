@@ -1417,3 +1417,23 @@ The seventh step of breaking up `src/main.ts`, behavior kept exactly as before.
 **Not checked.** Nothing on the iPad.
 
 **Next.** The Bastion roof guns, then the Wardens.
+
+## 2026-12-16 · Bastion roof guns move out of main.ts
+
+The eighth step of breaking up `src/main.ts`, behavior kept exactly as before.
+
+**Decision.** `src/bastion.ts` holds the roof guns' numbers (`bastionRules`: hit points, guns on a roof, turn rate, first shot, stagger, interval, charge, shots, spread and shot speed), each gun's starting state (`newBastionGun`), its place on the roof (`bastionGunOffset`), its recoil (`bastionRecoil`), and `stepBastionGun`: one step of turning toward the fighter, counting down, charging and firing. It updates the gun and says whether it is charging (to draw the aim line) and, on the frame it fires, the fan's headings. `src/main.ts` keeps the sprites, the drawing, the damage and score, and sound. The enemy behavior tool calls the same step. The Tune panel's **Enemy behavior** section gains the **Roof guns** (10 sliders), applied on restart.
+
+**Tool preview, now matching the game.** The preview's turrets now recoil after each fan, as in the game. A charge time of 0 behaves the same as before: the gun fires on the frame it is ready.
+
+**How "as before" was checked.**
+- `src/bastion.test.ts` keeps the old gun update (without its drawing) verbatim and steps both guns side by side for 8 s as the roof scrolls past a moving fighter. Angle, countdown, charge, the charging flag, every fan heading and the recoil match at every frame.
+- A trace drove the whole game update with fixed 1/60 s steps for 70 s in the Lower Valley, with `Math.random` seeded, printing every gun's hit points, angle, timers and position every 5 frames, all enemy shots, hits on a gun and a whole roof destroyed for 400 points. It repeated before the change and is identical after it, line for line. No roof guns appear in the other districts.
+
+**Checks run (simulated).** Lint, format, compiler checks for the game and the tool, build and tools build passed; 348 tests. In headless Chromium with `?tune`: one gun per roof and five shots in a fan, then restart in the valley, gave one gun on every roof, firing fans of five. The built enemy tool shows the roof guns with the shared sliders, aiming, charging and firing. No console errors.
+
+**Size of main.ts.** 3,089 lines before this step, 3,078 after.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** The patrol Warden, then the Super Warden.

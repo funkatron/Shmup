@@ -3,7 +3,7 @@
 import { hullDesign, hullBox, textureFrame, paintHull, type HullKind } from "../../src/hull-art";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "../../src/enemy-art";
 import { enemyWidths, defaultSpeeds } from "../../src/encounters";
-import { superWardenMaxHp, bastionGunHp, patrolWardenMaxHp } from "../../src/rules";
+import { superWardenMaxHp, patrolWardenMaxHp } from "../../src/rules";
 import {
   firstStalkerWave,
   stalkerFanAngles,
@@ -27,6 +27,15 @@ import {
   strikerWaveSeconds,
 } from "../../src/striker";
 import { raiderEntrySeconds, raiderParams, raiderPosition, raiderRulesFrom, raiderShotAngles } from "../../src/raider";
+import {
+  bastionGunOffset,
+  bastionMuzzle,
+  bastionParams,
+  bastionRecoil,
+  bastionRulesFrom,
+  newBastionGun,
+  stepBastionGun,
+} from "../../src/bastion";
 import { carrierParams, carrierRulesFrom, carrierX } from "../../src/carrier";
 import {
   frigateFlareSeconds,
@@ -483,50 +492,22 @@ const defs: Def[] = [
     blurb: "Twin turrets on valley towers. They turn toward you, charge, then fire a fan.",
     loop: (p) => (p.scroll > 0 ? Math.min(12, 520 / p.scroll) : 12),
     params: [
-      R("hp", "Hit points per gun", "Body", bastionGunHp, 1, 20, 1),
-      R("guns", "Guns on a roof", "Body", 2, 1, 2, 1),
+      // The scroll speed is the tool's own: in the game the roof moves with the valley.
       R("scroll", "Base speed (the roof scrolls down the screen)", "Flight", 104, 0, 208, 4, "px/s"),
-      R("turn", "Turn rate", "Attack", 60, 10, 360, 5, "°/s"),
-      R("firstShot", "First shot after", "Attack", 0.8, 0, 3, 0.1, "s"),
-      R("stagger", "Delay between the guns", "Attack", 0.35, 0, 1.5, 0.05, "s"),
-      R("interval", "Time between fans", "Attack", 1.5, 0.3, 6, 0.1, "s"),
-      R("charge", "Charge time (aim line shown)", "Attack", 0.5, 0, 2, 0.05, "s"),
-      R("shots", "Shots in a fan", "Attack", 3, 1, 9, 1),
-      R("fanSpread", "Fan spread", "Attack", 25, 0, 120, 1, "°"),
-      R("shotSpeed", "Shot speed", "Attack", 200, 60, 500, 10, "px/s"),
+      ...(bastionParams as Param[]),
     ],
     init: () => ({ age: 0, g: null as any }),
     pos: (s, p, age) => [{ x: 180, y: -20 + p.scroll * age }],
     step(s, dt, p, sim) {
-      s.g ??= [0, 1].map((i) => ({ angle: Math.PI / 2, cd: p.firstShot + i * p.stagger, charge: -1 }));
+      const rules = bastionRulesFrom(p);
+      s.g ??= [0, 1].map((i) => newBastionGun(i, rules));
       s.age += dt;
       const y = -20 + p.scroll * s.age;
-      s.g.slice(0, p.guns).forEach((g: any, i: number) => {
-        const gx = 180 + (p.guns === 1 ? 0 : i === 0 ? -23.56 : 23.56);
-        if (!(y > 15 && y < sim.ship.y - 25)) return;
-        const aim = Math.atan2(sim.ship.y - y, sim.ship.x - gx);
-        if (g.charge < 0) {
-          const d = Math.atan2(Math.sin(aim - g.angle), Math.cos(aim - g.angle));
-          g.angle += clamp(d, -rad(p.turn) * dt, rad(p.turn) * dt);
-          g.cd -= dt;
-          if (g.cd <= 0) g.charge = Math.max(0.001, p.charge);
-        }
-        if (g.charge >= 0) {
-          g.charge -= dt;
-          if (g.charge <= 0) {
-            fan(
-              sim,
-              gx + 22 * Math.cos(g.angle),
-              y + 22 * Math.sin(g.angle),
-              g.angle,
-              p.shots,
-              p.fanSpread,
-              p.shotSpeed,
-            );
-            g.charge = -1;
-            g.cd = p.interval;
-          }
-        }
+      s.g.slice(0, rules.guns).forEach((g: any, i: number) => {
+        const gx = 180 + bastionGunOffset(i, rules);
+        const step = stepBastionGun(g, gx, y, dt, sim.ship, rules);
+        for (const a of step.fan ?? [])
+          sim.fire(gx + bastionMuzzle * Math.cos(g.angle), y + bastionMuzzle * Math.sin(g.angle), a, rules.shotSpeed);
       });
     },
     draw(c, ink, s, p) {
@@ -537,13 +518,14 @@ const defs: Def[] = [
       c.fillRect(86, y - 60, 188, 48);
       c.strokeRect(86, y - 60, 188, 48);
       drawBastionBase(ink as any, 180, y, true);
-      (s.g ?? []).slice(0, p.guns).forEach((g: any, i: number) => {
-        const gx = 180 + (p.guns === 1 ? 0 : i === 0 ? -23.56 : 23.56);
+      const rules = bastionRulesFrom(p);
+      (s.g ?? []).slice(0, rules.guns).forEach((g: any, i: number) => {
+        const gx = 180 + bastionGunOffset(i, rules);
         if (g.charge >= 0)
           ink
             .lineStyle(1, 0xff9850, 0.45)
             .lineBetween(gx, y, gx + 500 * Math.cos(g.angle), y + 500 * Math.sin(g.angle));
-        drawBastionTurret(ink as any, gx, y, g.angle, 1, g.charge, 0);
+        drawBastionTurret(ink as any, gx, y, g.angle, 1, g.charge, bastionRecoil(g, rules));
       });
     },
   },
