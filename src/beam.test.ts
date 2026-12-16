@@ -27,7 +27,15 @@ function prepare() {
 
 it("generates normal and damage flash textures with matching dimensions for durable hulls", () => {
   const sizes = prepare();
-  for (const key of ["frigate", "raider", "warden", "warden-cracked", "warden-breached", "warden-critical"]) {
+  for (const key of [
+    "carrier",
+    "frigate",
+    "raider",
+    "warden",
+    "warden-cracked",
+    "warden-breached",
+    "warden-critical",
+  ]) {
     expect(sizes.get(key)).toBeDefined();
     expect(sizes.get(key + "-flash")).toEqual(sizes.get(key));
   }

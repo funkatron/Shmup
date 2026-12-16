@@ -1,4 +1,5 @@
 import { retreatY } from "./enemy-flight";
+import { carrierEntryX, carrierRules, carrierX } from "./carrier";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
 import {
   frigateFlareSeconds,
@@ -151,7 +152,6 @@ const playtest = {
 // Set by the running flight, so a tune panel change reaches the fighter at once.
 let applyPlaytest: (() => void) | undefined;
 let redrawHitAreas: (() => void) | undefined;
-const carrierEntryX = 360 + enemyWidths.carrier / 2 + 2;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
 const raiderLifetime = raiderRules.duration / enemySpeeds.raider;
 const frigateLifetime = frigateRules.duration / enemySpeeds.frigate;
@@ -441,6 +441,7 @@ class FlightScene extends Phaser.Scene {
   private enemyArtInk!: Phaser.GameObjects.Graphics;
   private stageInk!: Phaser.GameObjects.Graphics;
   private carrierTime = 0;
+  private carrierHp = carrierRules.hp;
   private chipDrift = 0;
   private stats = newFlightStats();
   private pointer?: { id: number; originX: number; originY: number; x: number; y: number };
@@ -557,7 +558,8 @@ class FlightScene extends Phaser.Scene {
     this.enemyMissileInk = this.add.graphics().setDepth(-0.5);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
-    this.carrier = beam(this, carrierEntryX, 180, "carrier");
+    this.carrierHp = carrierRules.hp;
+    this.carrier = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
     this.carrier.setScale(hullScale(this.carrier.width, "carrier", enemyWidths.carrier));
     this.carrier.setVisible(this.roster().carrier);
     this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
@@ -827,6 +829,7 @@ class FlightScene extends Phaser.Scene {
         for (const scout of this.scouts) this.invalidateTarget(scout.sprite);
         this.mirrored = !this.mirrored;
         this.carrier.setVisible(roster.carrier);
+        this.carrierHp = carrierRules.hp;
         for (const scout of this.scouts) scout.down = false;
       }
       this.raiderAge += seconds;
@@ -889,7 +892,7 @@ class FlightScene extends Phaser.Scene {
       );
       this.moveEnemy(
         this.carrier,
-        { x: fieldX(carrierEntryX - 76 * enemySpeeds.carrier * this.carrierTime), y: this.carrier.y },
+        { x: fieldX(carrierX(this.carrierTime * enemySpeeds.carrier, enemyWidths.carrier)), y: this.carrier.y },
         newWave,
         terrain.firstContact,
       );
@@ -1617,6 +1620,11 @@ class FlightScene extends Phaser.Scene {
         });
       }
     } else if (actor === this.carrier) {
+      this.carrierHp = Math.max(0, this.carrierHp - damage);
+      if (this.carrierHp > 0) {
+        this.flashHull(actor, "carrier");
+        return;
+      }
       this.addScore(500);
       this.carrier.setVisible(false);
       this.invalidateTarget(actor);

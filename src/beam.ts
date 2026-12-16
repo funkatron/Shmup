@@ -50,7 +50,7 @@ function traceTexture(
 const hullTextures: { kind: HullKind; pixels: number; drawnWidth: number; flash: boolean }[] = [
   { kind: "scout", pixels: 160, drawnWidth: 24, flash: false },
   { kind: "raider", pixels: 320, drawnWidth: 60, flash: true },
-  { kind: "carrier", pixels: 256, drawnWidth: 48, flash: false },
+  { kind: "carrier", pixels: 256, drawnWidth: 48, flash: true },
   { kind: "frigate", pixels: 320, drawnWidth: 72, flash: true },
   { kind: "warden", pixels: 768, drawnWidth: 120, flash: true },
 ];
