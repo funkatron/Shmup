@@ -1301,3 +1301,19 @@ Edward agreed to break `src/main.ts` (3,104 lines, nearly all one scene class) i
 **Not checked.** Nothing on the iPad.
 
 **Next.** The other enemy kinds, one PR each.
+
+## 2026-12-16 · Strikers move out of main.ts
+
+The second step of breaking up `src/main.ts`, behavior kept exactly as before.
+
+**Decision.** `src/striker.ts` holds the strikers' numbers (`strikerRules`), path (`strikerPosition`, moved from `src/enemy-flight.ts`), lanes, first-shot timing and squadron timing. `src/main.ts` keeps the sprites, banking, shots and sound. The enemy behavior tool uses the same module, replacing its own copy of the path in `tools/enemy-behavior/paths.ts`. The Tune panel's **Enemy behavior** section gains the Striker squadron (14 sliders). As with the stalkers, the next squadron now waits until a tuned squadron has left; with the shipped values that is still 12 s at every tunable speed.
+
+**Tool preview, now matching the game.** The preview's squadrons always left to the right and restarted every 6 s. They now alternate sides starting to the left, and launch every 12 s, as in the game.
+
+**How "as before" was checked.**
+- `src/striker.test.ts` keeps the old path formula verbatim and compares it with the new one every 0.02 s, for all 7 lanes and both exit sides.
+- A trace drove the real game's striker update with fixed 1/60 s steps for 30 s from two passes with strikers (three launches each), printing every ship's visibility, position, banking, scale, HP and cooldown, all 42 shots, and a hit and a kill. Identical before and after, line for line.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 318 tests. In headless Chromium with `?tune`: 9 ships and 300 px/s shots, then restart, gave squadrons of 9 firing at 300 px/s. No console errors.
+
+**Not checked.** Nothing on the iPad.

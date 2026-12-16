@@ -3,14 +3,19 @@
 // src/main.ts; size and speed stay in the panel's own width and speed groups.
 import { changedSliders, sliderDefaults, type SliderValues } from "./slider-param";
 import { stalkerParams, stalkerRules, stalkerRulesFrom } from "./stalker";
+import { strikerParams, strikerRules, strikerRulesFrom } from "./striker";
 
-export type EnemyBehaviorId = "stalker";
-export const enemyBehaviorIds: EnemyBehaviorId[] = ["stalker"];
-export const enemyBehaviorParams = { stalker: stalkerParams };
-export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = { stalker: "Stalkers" };
+export type EnemyBehaviorId = "striker" | "stalker";
+export const enemyBehaviorIds: EnemyBehaviorId[] = ["striker", "stalker"];
+export const enemyBehaviorParams = { striker: strikerParams, stalker: stalkerParams };
+export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
+  striker: "Striker squadron",
+  stalker: "Stalkers",
+};
 
 /** Every enemy behavior value as the game ships it. */
 export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => ({
+  striker: sliderDefaults(strikerParams),
   stalker: sliderDefaults(stalkerParams),
 });
 
@@ -19,6 +24,7 @@ export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => (
  * this once as the page loads, before the flight starts, so a wave never changes size mid-flight.
  */
 export function applyEnemyValues(values: Record<EnemyBehaviorId, SliderValues>) {
+  Object.assign(strikerRules, strikerRulesFrom(values.striker));
   Object.assign(stalkerRules, stalkerRulesFrom(values.stalker));
 }
 

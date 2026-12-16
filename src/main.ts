@@ -1,4 +1,4 @@
-import { raiderDuration, raiderPosition, strikerPosition, retreatY } from "./enemy-flight";
+import { raiderDuration, raiderPosition, retreatY } from "./enemy-flight";
 import { frigateDuration, frigatePosition } from "./frigate-flight";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
@@ -101,6 +101,16 @@ import {
   stalkerStartScale,
   stalkerWaveSeconds,
 } from "./stalker";
+import {
+  strikerFireFloor,
+  strikerFirstCooldown,
+  strikerLane,
+  strikerLaunchDelay,
+  strikerMuzzleDrop,
+  strikerPosition,
+  strikerRules,
+  strikerWaveSeconds,
+} from "./striker";
 import {
   droneGuardRadius,
   droneHitRadius,
@@ -546,7 +556,7 @@ class FlightScene extends Phaser.Scene {
     this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerAge = 0;
     this.strikerMirror = 1;
-    this.strikers = Array.from({ length: 7 }, () => ({
+    this.strikers = Array.from({ length: strikerRules.count }, () => ({
       sprite: beam(this, 180, -100, "raider").setVisible(false),
       hp: 0,
       cooldown: 0,
@@ -1926,7 +1936,7 @@ class FlightScene extends Phaser.Scene {
           enemyWidths.striker,
           s.sprite.rotation,
           1,
-          s.hp / 2,
+          s.hp / strikerRules.hp,
           time,
           this.flashes.has(s.sprite),
         );
@@ -2256,40 +2266,41 @@ class FlightScene extends Phaser.Scene {
     }
     const previous = this.strikerAge;
     this.strikerAge += seconds;
-    if ((previous < 2 && this.strikerAge >= 2) || this.strikerAge >= 14) {
-      this.strikerAge = 2;
+    const launchAgain = strikerLaunchDelay + strikerWaveSeconds(enemySpeeds.striker);
+    if ((previous < strikerLaunchDelay && this.strikerAge >= strikerLaunchDelay) || this.strikerAge >= launchAgain) {
+      this.strikerAge = strikerLaunchDelay;
       this.strikerMirror *= -1;
       const squadron = this.roster().strikers;
       this.strikers.forEach((s, i) => {
-        s.hp = 2;
-        s.cooldown = 1.2 + i * 0.16;
+        s.hp = strikerRules.hp;
+        s.cooldown = strikerFirstCooldown(i);
         this.invalidateTarget(s.sprite);
         this.flashes.delete(s.sprite);
         s.sprite.setTexture("raider").setPosition(180, -100).setVisible(squadron);
         s.sprite.setScale(enemyWidths.striker / s.sprite.width);
       });
     }
-    const age = (this.strikerAge - 2) * enemySpeeds.striker;
+    const age = (this.strikerAge - strikerLaunchDelay) * enemySpeeds.striker;
     if (age < 0) return;
     for (const [i, s] of this.strikers.entries()) {
       if (!s.sprite.visible) continue;
-      if (age >= 6) {
+      if (age >= strikerRules.duration) {
         s.sprite.setVisible(false);
         this.invalidateTarget(s.sprite);
         continue;
       }
-      const { x, y, entry, exit } = strikerPosition(age, i - 3, this.strikerMirror);
+      const { x, y, entry, exit } = strikerPosition(age, strikerLane(i), this.strikerMirror);
       s.sprite.setRotation(Phaser.Math.Clamp((x - s.sprite.x) * 0.055, -0.55, 0.55)).setPosition(x, y);
       s.cooldown -= seconds;
-      if (s.cooldown <= 0 && entry >= 1 && x > 0 && x < 360 && y > 0 && y < 380 && exit === 0) {
+      if (s.cooldown <= 0 && entry >= 1 && x > 0 && x < 360 && y > 0 && y < strikerFireFloor && exit === 0) {
         const a = Math.atan2(this.ship.y - y, this.ship.x - x);
         this.enemyShots.push({
-          sprite: beam(this, x, y + 12, "incoming"),
-          vx: 240 * Math.cos(a),
-          vy: 240 * Math.sin(a),
+          sprite: beam(this, x, y + strikerMuzzleDrop, "incoming"),
+          vx: strikerRules.shotSpeed * Math.cos(a),
+          vy: strikerRules.shotSpeed * Math.sin(a),
         });
         this.combatAudio.projectile("incoming");
-        s.cooldown = 4;
+        s.cooldown = strikerRules.interval;
       }
     }
   }

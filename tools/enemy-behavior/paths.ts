@@ -23,17 +23,3 @@ export const frigateXY = (p: P, a: number) => {
     exit = Math.max(0, (t - (p.duration - p.transition)) / p.transition);
   return { x: 180 + p.sweep * Math.sin((t * p.pace) / 120), y: p.height - 150 * (1 - entry + exit * exit) };
 };
-export const strikerXY = (p: P, a: number, lane: number) => {
-  const age = a * p.speed,
-    progress = age * p.pace,
-    entry = Math.min(1, progress / 1.1),
-    q = Math.max(0, progress - 1.1);
-  const exit = clamp((age - (p.duration - 0.7)) / 0.7, 0, 1);
-  const x = 180 + lane * p.lane + p.weave * Math.sin(q * p.weaveRate + lane * 0.8);
-  return {
-    x: x + (390 - x) * exit,
-    y: p.height - Math.abs(lane) * p.vee - 190 * (1 - entry) + q * p.descent,
-    entry,
-    exit,
-  };
-};
