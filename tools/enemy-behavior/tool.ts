@@ -13,6 +13,7 @@ import {
   stalkerPosition,
   stalkerRulesFrom,
   stalkerStartScale,
+  stalkerWaveSeconds,
 } from "../../src/stalker";
 import { clamp, frigateXY, raiderXY, scoutXY, strikerXY, type P } from "./paths";
 
@@ -392,7 +393,8 @@ const defs: Def[] = [
     id: "stalker",
     name: "Stalkers",
     blurb: "Valley hunters that rise from the street, hold beside you and fire tight fans.",
-    loop: (p) => (p.duration + p.count * 0.5) / p.speed,
+    // The game's own wave timing, so the preview never cuts a wave short or plays it longer than the game.
+    loop: (p) => stalkerWaveSeconds(p.speed, stalkerRulesFrom(p)),
     params: [
       // Size and speed come from the game's encounter table; the rest are the stalker's own rules.
       ...body("stalker", 0).filter((q) => q.key !== "hp"),
