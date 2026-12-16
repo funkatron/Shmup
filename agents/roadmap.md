@@ -85,6 +85,7 @@ These come from Edward's playtests and do not wait on the phases above. Each is 
 - Missile lock ([#22](https://github.com/funkatron/Shmup/issues/22)): the small crosshair rarely locks a target before the cannon destroys it. Settle how locks are acquired before multi-lock ([#16](https://github.com/funkatron/Shmup/issues/16)).
 - Strikers ([#23](https://github.com/funkatron/Shmup/issues/23)): small, fast interceptor craft, possibly with new art.
 - Destructible buildings ([#26](https://github.com/funkatron/Shmup/issues/26)): valley towers, hangars and pylons take 50 HP and collapse with an animation. Decide which kinds break, what they leave behind, and whether their Bastion guns fall with them.
+- Pacing ([#57](https://github.com/funkatron/Shmup/issues/57)): sometimes too many waves arrive at once, and Surrender should not become a bullet-hell shooter. Space them out. Edward's ideas: other enemies avoid a Warden on screen out of fear, and a somewhat longer route is fine. Also weigh a limit on what can be on screen at once, and keeping heavy types out of the same pass. Measure the busiest moments first.
 
 ## Controls and tools
 
