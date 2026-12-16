@@ -2,7 +2,6 @@ import { crownStart } from "./meridian";
 
 export const maxWeaponLevel = 4;
 // Approved durabilities (agents/gameplay-specification.md).
-export const superWardenMaxHp = 600;
 export const bastionGunHp = 4;
 export const chipOrder = ["cannon", "missile", "double"] as const;
 export type ChipKind = (typeof chipOrder)[number];

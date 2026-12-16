@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import {
+  newSuperWardenState,
+  stepSuperWarden,
+  superWardenHealth,
+  superWardenParams,
+  superWardenRules,
+  superWardenRulesFrom,
+  superWardenStage,
+  superWardenVolley,
+} from "./super-warden";
+import { sliderDefaults } from "./slider-param";
+
+type Old = {
+  bossAge: number;
+  bossPhase: number;
+  nextFan: number;
+  bossAttack: "fan" | "barrage" | "beam";
+  beamStarted: number;
+  aim: number;
+  warned: boolean;
+  salvo: number;
+  x: number;
+  y: number;
+};
+type OldEvents = {
+  phase: number;
+  charge: boolean;
+  beam?: { angle: number; age: number; core: { x: number; y: number }; width?: number };
+  lines: { x: number; angle: number }[];
+  fire: boolean;
+};
+
+// The game's boss update before it moved here (build 1f53f94), kept verbatim without its drawing,
+// sound and beam hit test, which it reports instead. `drop` stands for the hull's drawn height × 0.38
+// and `coreRise` for the core's depth behind the nose.
+function oldUpdate(
+  o: Old,
+  hp: number,
+  seconds: number,
+  ship: { x: number; y: number },
+  drop: number,
+  coreRise: number,
+) {
+  const events: OldEvents = { phase: 0, charge: false, lines: [], fire: false };
+  o.bossAge += seconds;
+  const fraction = Math.max(0, hp / 600);
+  const boost = 2 - fraction;
+  const phase = fraction > 2 / 3 ? 0 : fraction > 1 / 3 ? 1 : 2;
+  events.phase = phase;
+  o.bossPhase += seconds * 40 * boost;
+  o.x = 180 + 22 * Math.sin(o.bossPhase / 100);
+  o.y = 110 - 200 * (1 - Math.min(1, o.bossAge / 1.8));
+  const x = o.x,
+    y = o.y + drop;
+  if (o.beamStarted >= 0) {
+    const age = o.bossAge - o.beamStarted;
+    const core = { x, y: y - coreRise };
+    if (age < 2) {
+      o.aim = Math.atan2(ship.y - core.y, ship.x - core.x);
+      events.beam = { angle: o.aim, age, core };
+    } else if (age < 5) {
+      const p = (age - 2) / 3;
+      const a = o.aim + ((p - 0.5) * Math.PI) / 6;
+      const w = 70 * Math.max(0.08, Math.min(1, p * 25, (1 - p) * 25));
+      events.beam = { angle: a, age, core, width: w };
+    } else if (age >= 8) {
+      o.beamStarted = -1;
+      o.nextFan = o.bossAge + 1;
+    }
+    return events;
+  }
+  if (o.bossAge < o.nextFan - 1) return events;
+  if (!o.warned) {
+    o.bossAttack =
+      phase === 0
+        ? "fan"
+        : phase === 1
+          ? o.salvo % 2
+            ? "barrage"
+            : "fan"
+          : (["fan", "barrage", "beam"] as const)[o.salvo % 3];
+    o.aim = Math.atan2(ship.y - y, ship.x - x);
+    events.charge = true;
+    o.warned = true;
+    if (o.bossAttack === "beam") {
+      o.beamStarted = o.bossAge;
+      o.warned = false;
+      o.salvo++;
+      return events;
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    const k = i / 9 - 0.5;
+    const a = o.bossAttack === "barrage" ? Math.PI / 2 : o.aim + (k * 130 * Math.PI) / 180;
+    const sx = o.bossAttack === "barrage" ? x + k * 270 : x;
+    events.lines.push({ x: sx, angle: a });
+  }
+  if (o.bossAge >= o.nextFan) {
+    events.fire = true;
+    o.salvo++;
+    o.nextFan = o.bossAge + Math.max(1, 1 / (0.75 * boost));
+    o.warned = false;
+  }
+  return events;
+}
+
+describe("Super Warden", () => {
+  it("sways, warns, fires and sweeps its beam exactly as before through all three stages", () => {
+    const drop = 95.4;
+    const coreRise = (300 * 25) / 104;
+    const now = newSuperWardenState();
+    const before: Old = {
+      bossAge: 0,
+      bossPhase: 0,
+      nextFan: 2.8,
+      bossAttack: "fan",
+      beamStarted: -1,
+      aim: 0,
+      warned: false,
+      salvo: 0,
+      x: 0,
+      y: 0,
+    };
+    const seen = { fires: 0, barrages: 0, beams: 0, sweeps: 0 };
+    for (let frame = 0; frame < 60 * 70; frame++) {
+      const hp = Math.max(0, 600 - frame / 6);
+      const ship = { x: 180 + 150 * Math.sin(frame / 71), y: 470 - 40 * Math.cos(frame / 37) };
+      const step = stepSuperWarden(now, 1 / 60, superWardenHealth(hp), ship, { muzzleDrop: drop, coreRise });
+      const old = oldUpdate(before, hp, 1 / 60, ship, drop, coreRise);
+      expect(now).toEqual({
+        age: before.bossAge,
+        phase: before.bossPhase,
+        next: before.nextFan,
+        attack: before.bossAttack,
+        warned: before.warned,
+        beamStarted: before.beamStarted,
+        aim: before.aim,
+        salvo: before.salvo,
+      });
+      expect([step.x, step.y, step.stage]).toEqual([before.x, before.y, old.phase]);
+      expect(step.muzzle).toEqual({ x: before.x, y: before.y + drop });
+      expect(step.charge ?? false).toBe(old.charge);
+      expect(step.beam).toEqual(old.beam);
+      expect(step.volley ?? []).toEqual(old.lines);
+      expect(step.fire ?? false).toBe(old.fire);
+      if (old.fire) seen.fires++;
+      if (old.fire && before.bossAttack === "barrage") seen.barrages++;
+      if (step.beamStarted) seen.beams++;
+      if (old.beam?.width) seen.sweeps++;
+    }
+    expect(seen.fires).toBeGreaterThan(20);
+    expect(seen.barrages).toBeGreaterThan(3);
+    expect(seen.beams).toBeGreaterThan(1);
+    expect(seen.sweeps).toBeGreaterThan(100);
+  });
+
+  it("changes stage at the same hit points as before", () => {
+    for (let hp = 0; hp <= 600; hp += 0.125) {
+      const fraction = Math.max(0, hp / 600);
+      expect(superWardenStage(superWardenHealth(hp))).toBe(fraction > 2 / 3 ? 0 : fraction > 1 / 3 ? 1 : 2);
+    }
+  });
+
+  it("holds its beam on its last aim when tuned to no sweep arc", () => {
+    const rules = { ...superWardenRules, stage2: 100, stage3: 100, firstShot: 1 };
+    const state = { ...newSuperWardenState(rules), salvo: 2 };
+    const angles = new Set<number>();
+    for (let frame = 0; frame < 60 * 6; frame++) {
+      const step = stepSuperWarden(
+        state,
+        1 / 60,
+        0.5,
+        { x: 200, y: 470 },
+        { muzzleDrop: 95, coreRise: 72 },
+        {
+          ...rules,
+          beamArc: 0,
+        },
+      );
+      if (step.beam?.width !== undefined) angles.add(step.beam.angle);
+    }
+    expect(angles.size).toBe(1);
+  });
+
+  it("spreads a curtain evenly across its width, straight down", () => {
+    const shots = superWardenVolley("barrage", 180, 0, { ...superWardenRules, shots: 3, curtainWidth: 100 });
+    expect(shots).toEqual([
+      { x: 130, angle: Math.PI / 2 },
+      { x: 180, angle: Math.PI / 2 },
+      { x: 230, angle: Math.PI / 2 },
+    ]);
+  });
+
+  it("rebuilds the game's rules from the slider defaults", () => {
+    expect(superWardenRulesFrom(sliderDefaults(superWardenParams))).toEqual(superWardenRules);
+  });
+});

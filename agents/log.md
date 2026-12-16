@@ -1459,3 +1459,25 @@ The ninth step of breaking up `src/main.ts`, behavior kept exactly as before.
 **Not checked.** Nothing on the iPad.
 
 **Next.** The Super Warden.
+
+## 2026-12-16 · Super Warden moves out of main.ts
+
+The tenth step of breaking up `src/main.ts`, behavior kept as before. With it, every enemy's rules live in their own module.
+
+**Decision.** `src/super-warden.ts` holds the boss's numbers (`superWardenRules`, including its hit points, moved from `src/rules.ts`), its stages and attack order, its sway, its fans and curtains (`superWardenVolley`), and `stepSuperWarden`: one step of swaying, warning of and firing an attack, or aiming and sweeping the beam. It reports what happened (the charge, the warning lines, the shots, the beam's angle and width) for the caller to draw, fire, sound and hit-test. `src/main.ts` keeps the sprite, health bar, damage stages, the beam's drawing and hit test, and sound; the beam's width now comes from the shared rules, so a tuned width also sets its flare. The enemy behavior tool calls the same step, and its own `rad` helper, now unused, is gone. The Tune panel's **Enemy behavior** section gains the **Super Warden** (18 sliders), applied on restart. The stage thresholds keep the game's exact two thirds and one third as defaults, so the sliders open at 66.67% and 33.33%.
+
+**Tool preview, now matching the game.**
+- The beam starts at the Warden's core under the hull and flares from the core's width to full width 120 px past the nose, drawn with the game's outline and edges. The preview drew its own shape from 20 px above the fan muzzle.
+- Fans and curtains leave the hull 38% of its drawn height below its middle, as in the game, not 20% of its width.
+
+**How "as before" was checked.**
+- `src/super-warden.test.ts` keeps the old update verbatim (without its drawing, sound and hit test, which it reports instead) and steps both side by side for 70 s against a moving fighter while the boss loses all 600 hit points, through fans, curtains and beams. Every field of state, the position, stage, charge, beam angle, age and width, warning lines and shots match at every frame. A second test checks the stage at every eighth of a hit point from 0 to 600.
+- A trace drove the whole game update with fixed 1/60 s steps for 75 s in boss practice, with `Math.random` seeded, printing the boss's hit points, every field of its state, position, texture, beam hit and hits taken every 5 frames and on every beam frame, all enemy shots, and a hit of 5 every half second through a kill and the practice respawn. It repeated before the change. After it, it is identical except in one place: on the respawn, the old code kept the last fight's attack ("beam") and aim until the first warning set them again; the new boss starts from a fresh state ("fan", 0). Those values are not read before they are set, and with those two columns masked the traces are identical, line for line.
+
+**Checks run (simulated).** Lint, format, compiler checks for the game and the tool, build and tools build passed; 357 tests. In headless Chromium with `?tune`: 1000 hit points, curtains below 100% and the beam below 95%, then restart in boss practice and one hit of 100, gave a 1000-point boss starting its beam at 900. The built enemy tool shows the boss with the shared sliders through fans, curtains, the aiming band and the sweep. No console errors.
+
+**Size of main.ts.** 3,066 lines before this step, 3,026 after. Every enemy's rules and formulas are now in their own module; the Phaser code that draws and fires them is still in `src/main.ts`. Splitting that (drawing, input, the encounter loop) is the next, larger step.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** Edward's call: split the drawing, input and encounter loop out of `src/main.ts`, or return to the roadmap (#57, #58).
