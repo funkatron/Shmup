@@ -1,0 +1,235 @@
+// The Reaper: drifts in its lane firing fans at the fighter, and on every third attack closes in,
+// aims and sweeps a blade, then folds it away. One arrives in the valley and twins arrive near the
+// end of the route (`reaperArrivals` in src/encounters.ts). Shared by the game (src/main.ts) and the
+// enemy behavior tool (tools/enemy-behavior). Values are the game's as of build d559eca.
+import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
+import type { ReaperLane } from "./encounters";
+
+export const reaperRules = {
+  /** Hit points. */
+  hp: 50,
+  /** How far the lone Reaper drifts to either side of the centre line; twins drift half as far. */
+  sweep: 100,
+  /** The highest point of its drift, from the top of the playfield. */
+  top: 120,
+  /** How far down the screen its drift reaches below the top. */
+  dive: 125,
+  /** How fast it drifts. */
+  pace: 0.9,
+  /** Percent faster it drifts and attacks when nearly destroyed. */
+  rage: 50,
+  /** Seconds after arrival before its first attack; the right twin waits `reaperTwinStagger` longer. */
+  firstShot: 1.5,
+  /** Seconds between fans. */
+  interval: 1,
+  /** Shots in a fan. */
+  shots: 5,
+  /** Degrees between the outermost shots of a fan. */
+  fanSpread: 45,
+  /** Shot speed in pixels per second. */
+  shotSpeed: 220,
+  /** The blade comes out on every nth attack; 0 for never. */
+  bladeEvery: 3,
+  /** Seconds it aims the blade, showing its reach, before sweeping. */
+  bladeAim: 0.75,
+  /** Seconds a sweep takes. */
+  bladeSweep: 0.5,
+  /** Degrees the blade sweeps across. */
+  bladeArc: 75,
+  /** The blade's length in pixels. */
+  bladeLength: 130,
+  /** Seconds it takes to fold the blade away before drifting again. */
+  bladeFold: 1.25,
+};
+export type ReaperRules = typeof reaperRules;
+
+/** One Reaper's flight and attack state. `attack` is 0 drifting, 1 aiming, 2 sweeping, 3 folding. */
+export type ReaperState = {
+  age: number;
+  phase: number;
+  cooldown: number;
+  attack: number;
+  attackAge: number;
+  volley: number;
+  aim: number;
+};
+
+/** Seconds a Reaper takes to drop in from above; it holds its first attack until then. */
+export const reaperEntrySeconds = 1.5;
+/** How far above its drift a Reaper starts its drop. */
+const entryDrop = 190;
+/** Extra seconds the right twin waits before its first attack, so the twins do not fire together. */
+export const reaperTwinStagger = 0.5;
+/** Seconds after folding its blade before its next fan. */
+const bladeRecovery = 0.5;
+/** Fan shots leave from below the hull. */
+export const reaperMuzzleDrop = 24;
+/** While striking it hovers this share of a blade's length above the fighter, within these heights. */
+const strikeHeightShare = 0.78;
+const strikeTop = 40;
+const strikeBottom = 340;
+/** How quickly it closes on its target each second: drifting, aiming, and vertically. */
+const driftCatchUp = 5;
+const aimCatchUp = 3;
+const verticalCatchUp = 4;
+/** At this share of its hit points or below, its hull shows cracks. */
+export const reaperCrackedShare = 16 / 50;
+/** Drift sway and bob rates against its phase. */
+const swayRate = 1.1;
+const bobRate = 0.9;
+
+// Drift centre and swing for each lane, and the band it keeps to when it closes in to strike.
+const reaperLanes: Record<ReaperLane, { center: number; swingShare: number; min: number; max: number }> = {
+  [-1]: { center: 90, swingShare: 0.5, min: 40, max: 140 },
+  0: { center: 180, swingShare: 1, min: 40, max: 320 },
+  1: { center: 270, swingShare: 0.5, min: 220, max: 320 },
+};
+
+/** Where a Reaper drifts at `phase`. Twins mirror each other. */
+export function reaperDrift(lane: ReaperLane, phase: number, rules: ReaperRules = reaperRules) {
+  const { center, swingShare } = reaperLanes[lane];
+  const mirror = lane === 1 ? -1 : 1;
+  return {
+    x: center + mirror * rules.sweep * swingShare * Math.sin(phase * swayRate),
+    y: rules.top + rules.dive * (0.5 - 0.5 * Math.cos(phase * bobRate)),
+  };
+}
+
+/** The x a Reaper closes to while it strikes: over the ship, but within its lane. */
+export function reaperAttackX(lane: ReaperLane, shipX: number) {
+  const { min, max } = reaperLanes[lane];
+  return Math.min(max, Math.max(min, shipX));
+}
+
+/** How far above its drift a Reaper still is `age` seconds after arriving. */
+export const reaperEntryOffset = (age: number) => entryDrop * (1 - Math.min(1, age / reaperEntrySeconds));
+
+/** Seconds before a newly arrived Reaper's first attack. */
+export const reaperFirstCooldown = (lane: ReaperLane, rules: ReaperRules = reaperRules) =>
+  rules.firstShot + (lane === 1 ? reaperTwinStagger : 0);
+
+/** How much faster a Reaper drifts and attacks with `hpShare` of its hit points left. */
+export const reaperBoost = (hpShare: number, rules: ReaperRules = reaperRules) =>
+  1 + (1 - hpShare) * (rules.rage / 100);
+
+/** The heading of each shot of a fan aimed along `aim` radians. */
+export function reaperFanAngles(aim: number, rules: ReaperRules = reaperRules) {
+  const spread = (rules.fanSpread * Math.PI) / 180;
+  return Array.from({ length: rules.shots }, (_, i) =>
+    rules.shots > 1 ? aim + (i / (rules.shots - 1) - 0.5) * spread : aim,
+  );
+}
+
+/** The edges of the cone the blade will sweep, while the Reaper aims along `aim`. */
+export const reaperBladeCone = (aim: number, rules: ReaperRules = reaperRules) =>
+  [aim - (rules.bladeArc * Math.PI) / 360, aim + (rules.bladeArc * Math.PI) / 360] as const;
+
+/** The blade's heading `attackAge` seconds into its sweep. */
+export const reaperBladeAngle = (aim: number, attackAge: number, rules: ReaperRules = reaperRules) =>
+  aim + ((Math.min(1, attackAge / rules.bladeSweep) - 0.5) * rules.bladeArc * Math.PI) / 180;
+
+/** How far the blade is unfolded, from 0 stowed to 1 out, for drawing the hull. */
+export function reaperBladeDeploy(state: ReaperState, rules: ReaperRules = reaperRules) {
+  if (state.attack === 1) return Math.min(1, state.attackAge / rules.bladeAim);
+  if (state.attack === 2) return 1;
+  if (state.attack === 3) return Math.max(0, 1 - state.attackAge / rules.bladeFold);
+  return 0;
+}
+
+/** What a Reaper did in one step, for the caller to draw, sound and test against the fighter. */
+export type ReaperStep = {
+  /** Headings of a fan fired from below the hull this step. */
+  fan?: number[];
+  /** Set on the step it starts aiming a new blade attack. */
+  bladeStarted?: boolean;
+  /** Set while aiming: the heading the blade's cone is centred on. */
+  aiming?: number;
+  /** Set while sweeping: the blade's heading this step. */
+  sweeping?: number;
+};
+
+/**
+ * Advances a Reaper by `seconds`: drifts or closes in on the fighter, then fires, aims, sweeps
+ * or folds. `body` is its position, moved in place. Fans and blades are returned, not fired.
+ */
+export function stepReaper(
+  state: ReaperState,
+  body: { x: number; y: number },
+  seconds: number,
+  lane: ReaperLane,
+  hpShare: number,
+  ship: { x: number; y: number },
+  rules: ReaperRules = reaperRules,
+): ReaperStep {
+  const boost = reaperBoost(hpShare, rules);
+  state.age += seconds;
+  state.phase += seconds * rules.pace * boost;
+  const entry = reaperEntryOffset(state.age);
+  let { x: tx, y: ty } = reaperDrift(lane, state.phase, rules);
+  if (state.attack === 1 || state.attack === 2) {
+    tx = reaperAttackX(lane, ship.x);
+    ty = Math.min(strikeBottom, Math.max(strikeTop, ship.y - rules.bladeLength * strikeHeightShare));
+  }
+  body.x += (tx - body.x) * Math.min(1, seconds * (state.attack === 1 ? aimCatchUp : driftCatchUp));
+  body.y += (ty - entry - body.y) * Math.min(1, seconds * verticalCatchUp);
+  const step: ReaperStep = {};
+  if (state.attack === 0) {
+    state.cooldown -= seconds * boost;
+    if (state.cooldown <= 0 && state.age >= reaperEntrySeconds) {
+      const aim = Math.atan2(ship.y - body.y, ship.x - body.x);
+      if (rules.bladeEvery > 0 && state.volley++ % rules.bladeEvery === rules.bladeEvery - 1) {
+        state.attack = 1;
+        state.attackAge = 0;
+        state.aim = aim;
+        step.bladeStarted = true;
+      } else {
+        step.fan = reaperFanAngles(aim, rules);
+        state.cooldown = rules.interval;
+      }
+    }
+    return step;
+  }
+  state.attackAge += seconds;
+  if (state.attack === 1) {
+    state.aim = Math.atan2(ship.y - body.y, ship.x - body.x);
+    step.aiming = state.aim;
+    if (state.attackAge >= rules.bladeAim) {
+      state.attack = 2;
+      state.attackAge = 0;
+    }
+  } else if (state.attack === 2) {
+    step.sweeping = reaperBladeAngle(state.aim, state.attackAge, rules);
+    if (state.attackAge >= rules.bladeSweep) {
+      state.attack = 3;
+      state.attackAge = 0;
+    }
+  } else if (state.attackAge >= rules.bladeFold) {
+    state.attack = 0;
+    state.cooldown = bladeRecovery;
+  }
+  return step;
+}
+
+/** The Reaper sliders shown by the enemy behavior tool and the ?tune panel. */
+export const reaperParams: SliderParam[] = [
+  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", reaperRules.hp, 10, 200, 5),
+  sliderParam("sweep", "Side-to-side reach", "Flight", reaperRules.sweep, 0, 160, 5, "px"),
+  sliderParam("top", "Highest point", "Flight", reaperRules.top, 40, 240, 5, "px"),
+  sliderParam("dive", "Dive depth", "Flight", reaperRules.dive, 0, 240, 5, "px"),
+  sliderParam("pace", "Drift pace", "Flight", reaperRules.pace, 0.2, 3, 0.1),
+  sliderParam("rage", "Extra speed when nearly destroyed", "Flight", reaperRules.rage, 0, 200, 5, "%"),
+  sliderParam("firstShot", "First attack after", "Attack", reaperRules.firstShot, 0.3, 5, 0.1, "s"),
+  sliderParam("interval", "Time between fans", "Attack", reaperRules.interval, 0.3, 5, 0.1, "s"),
+  sliderParam("shots", "Shots in a fan", "Attack", reaperRules.shots, 1, 13, 1),
+  sliderParam("fanSpread", "Fan spread", "Attack", reaperRules.fanSpread, 0, 180, 5, "°"),
+  sliderParam("shotSpeed", "Shot speed", "Attack", reaperRules.shotSpeed, 60, 500, 10, "px/s"),
+  sliderParam("bladeEvery", "Blade on every nth attack (0 for never)", "Attack", reaperRules.bladeEvery, 0, 6, 1),
+  sliderParam("bladeAim", "Blade warning time", "Attack", reaperRules.bladeAim, 0.1, 2.5, 0.05, "s"),
+  sliderParam("bladeSweep", "Blade sweep time", "Attack", reaperRules.bladeSweep, 0.1, 2, 0.05, "s"),
+  sliderParam("bladeArc", "Blade sweep arc", "Attack", reaperRules.bladeArc, 10, 180, 5, "°"),
+  sliderParam("bladeLength", "Blade length", "Attack", reaperRules.bladeLength, 40, 260, 5, "px"),
+  sliderParam("bladeFold", "Rest after the blade", "Attack", reaperRules.bladeFold, 0.2, 4, 0.05, "s"),
+];
+
+/** Reaper rules from slider values; the slider keys are the rule names. */
+export const reaperRulesFrom = (values: SliderValues): ReaperRules => ({ ...reaperRules, ...values });

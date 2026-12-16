@@ -1,5 +1,17 @@
 import { retreatY } from "./enemy-flight";
 import { carrierEntryX, carrierRules, carrierX } from "./carrier";
+import {
+  reaperBladeAngle,
+  reaperBladeCone,
+  reaperBladeDeploy,
+  reaperCrackedShare,
+  reaperDrift,
+  reaperFirstCooldown,
+  reaperMuzzleDrop,
+  reaperRules,
+  stepReaper,
+  type ReaperState,
+} from "./reaper";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules } from "./scout";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
 import {
@@ -71,8 +83,6 @@ import {
   hitHalfWidth,
   passRoster,
   reaperArrivals,
-  reaperAttackX,
-  reaperDrift,
   type ReaperLane,
   scoutFlights,
   type EnemyKind,
@@ -175,26 +185,15 @@ const hitAreaInk = {
   shotMark: 3,
 };
 const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
-const reaperMaxHp = 50;
-// Seconds after arrival before a Reaper's first volley; the second twin waits a little longer.
-const reaperFirstCooldown = 1.5;
-const reaperTwinStagger = 0.5;
 
-/** One Reaper's flight and attack state. `attack` is 0 drifting, 1 aiming, 2 sweeping, 3 folding. */
-type Reaper = {
+/** One Reaper: its sprite and arrival, with its flight and attack state from src/reaper.ts. */
+type Reaper = ReaperState & {
   sprite: Phaser.GameObjects.Image;
   arrives: number;
   lane: ReaperLane;
   firstCooldown: number;
   spawned: boolean;
   hp: number;
-  age: number;
-  phase: number;
-  cooldown: number;
-  attack: number;
-  attackAge: number;
-  volley: number;
-  aim: number;
   bladeHit: boolean;
 };
 // Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
@@ -218,7 +217,6 @@ const reaperBladeLayers = [
   [3, 0xfff7db, 1],
 ] as const;
 const reaperBladeWidth = reaperBladeLayers[0][0];
-const reaperBladeLength = 130;
 // How far outside the blade's drawn edge the Reaper's sweep still catches the ship.
 const reaperBladeReach = 5.5;
 // The blade starts under the hull, so its flare runs past the nose (34 pixels out) to show.
@@ -578,9 +576,9 @@ class FlightScene extends Phaser.Scene {
       arrives: time,
       lane,
       // The second twin opens half a second after the first, so their volleys alternate.
-      firstCooldown: reaperFirstCooldown + (lane === 1 ? reaperTwinStagger : 0),
+      firstCooldown: reaperFirstCooldown(lane),
       spawned: false,
-      hp: reaperMaxHp,
+      hp: reaperRules.hp,
       age: 0,
       phase: 0,
       cooldown: 0,
@@ -1483,7 +1481,8 @@ class FlightScene extends Phaser.Scene {
     const reaper = this.reaperOf(actor);
     if (reaper) {
       reaper.hp = Math.max(0, reaper.hp - damage);
-      if (reaper.hp > 0) this.flashHull(actor, reaper.hp <= 16 ? "warden-cracked" : "warden");
+      if (reaper.hp > 0)
+        this.flashHull(actor, reaper.hp / reaperRules.hp <= reaperCrackedShare ? "warden-cracked" : "warden");
       else {
         actor.setVisible(false);
         this.addScore(750);
@@ -1983,17 +1982,10 @@ class FlightScene extends Phaser.Scene {
       const r = reaper.sprite;
       r.setAlpha(0);
       if (!r.visible) continue;
-      const deploy =
-        reaper.attack === 1
-          ? Math.min(1, reaper.attackAge / 0.75)
-          : reaper.attack === 2
-            ? 1
-            : reaper.attack === 3
-              ? Math.max(0, 1 - reaper.attackAge / 1.25)
-              : 0;
+      const deploy = reaperBladeDeploy(reaper);
       const angle =
         reaper.attack === 2
-          ? reaper.aim + ((Math.min(1, reaper.attackAge / 0.5) - 0.5) * 75 * Math.PI) / 180
+          ? reaperBladeAngle(reaper.aim, reaper.attackAge)
           : reaper.attack === 1
             ? reaper.aim
             : undefined;
@@ -2005,7 +1997,7 @@ class FlightScene extends Phaser.Scene {
         80,
         0,
         deploy,
-        reaper.hp / reaperMaxHp,
+        reaper.hp / reaperRules.hp,
         time,
         this.flashes.has(r),
         1,
@@ -2023,7 +2015,7 @@ class FlightScene extends Phaser.Scene {
     const r = reaper.sprite;
     if (!reaper.spawned && elapsed >= reaper.arrives && this.untilBoss > 3) {
       reaper.spawned = true;
-      reaper.hp = reaperMaxHp;
+      reaper.hp = reaperRules.hp;
       reaper.age = reaper.phase = reaper.attack = reaper.attackAge = reaper.volley = 0;
       reaper.cooldown = reaper.firstCooldown;
       const { x } = reaperDrift(reaper.lane, 0);
@@ -2035,92 +2027,55 @@ class FlightScene extends Phaser.Scene {
       if (reaper.lane !== 1) this.combatAudio.cue("wardenGrowl");
     }
     if (!r.visible) return;
-    const boost = 1 + (1 - reaper.hp / reaperMaxHp) * 0.5;
-    reaper.age += seconds;
-    reaper.phase += seconds * 0.9 * boost;
-    const entry = 190 * (1 - Math.min(1, reaper.age / 1.5));
-    let { x: tx, y: ty } = reaperDrift(reaper.lane, reaper.phase);
-    if (reaper.attack === 1 || reaper.attack === 2) {
-      tx = reaperAttackX(reaper.lane, this.ship.x);
-      ty = Phaser.Math.Clamp(this.ship.y - 130 * 0.78, 40, 340);
-    }
-    r.x += (tx - r.x) * Math.min(1, seconds * (reaper.attack === 1 ? 3 : 5));
-    r.y += (ty - entry - r.y) * Math.min(1, seconds * 4);
-    if (reaper.attack === 0) {
-      reaper.cooldown -= seconds * boost;
-      if (reaper.cooldown <= 0 && reaper.age >= 1.5) {
-        const aim = Math.atan2(this.ship.y - r.y, this.ship.x - r.x);
-        if (reaper.volley++ % 3 === 2) {
-          reaper.attack = 1;
-          reaper.attackAge = 0;
-          reaper.aim = aim;
-          reaper.bladeHit = false;
-        } else {
-          for (let j = -2; j <= 2; j++) {
-            const a = aim + (j * Math.PI) / 16;
-            this.enemyShots.push({
-              sprite: beam(this, r.x, r.y + 24, "incoming"),
-              vx: 220 * Math.cos(a),
-              vy: 220 * Math.sin(a),
-            });
-          }
-          this.combatAudio.projectile("incoming");
-          reaper.cooldown = 1;
-        }
+    const step = stepReaper(reaper, r, seconds, reaper.lane, reaper.hp / reaperRules.hp, this.ship);
+    if (step.fan) {
+      for (const a of step.fan) {
+        this.enemyShots.push({
+          sprite: beam(this, r.x, r.y + reaperMuzzleDrop, "incoming"),
+          vx: reaperRules.shotSpeed * Math.cos(a),
+          vy: reaperRules.shotSpeed * Math.sin(a),
+        });
       }
-    } else {
-      reaper.attackAge += seconds;
-      const ink = this.stageInk;
-      if (reaper.attack === 1) {
-        reaper.aim = Math.atan2(this.ship.y - r.y, this.ship.x - r.x);
-        const a = reaper.aim - (75 * Math.PI) / 360,
-          b = reaper.aim + (75 * Math.PI) / 360;
-        const points = [
-          { x: r.x, y: r.y },
-          ...Array.from({ length: 17 }, (_, i) => ({
-            x: r.x + 130 * Math.cos(a + ((b - a) * i) / 16),
-            y: r.y + 130 * Math.sin(a + ((b - a) * i) / 16),
-          })),
-        ];
-        ink.fillStyle(0xff7437, 0.15).fillPoints(points, true);
-        ink.lineStyle(1, 0xffa36c, 0.8).strokePoints(points, true);
-        if (reaper.attackAge >= 0.75) {
-          reaper.attack = 2;
-          reaper.attackAge = 0;
-        }
-      } else if (reaper.attack === 2) {
-        const p = Math.min(1, reaper.attackAge / 0.5),
-          a = reaper.aim + ((p - 0.5) * 75 * Math.PI) / 180;
-        for (const [width, color, alpha] of reaperBladeLayers) {
-          const blade = beamOutline(r, Math.cos(a), Math.sin(a), 0, reaperBladeLength, width, reaperBladeDelta);
-          ink.fillStyle(color, alpha).fillPoints(blade, true);
-        }
-        const dx = this.ship.x - r.x,
-          dy = this.ship.y - r.y;
-        const along = dx * Math.cos(a) + dy * Math.sin(a),
-          perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
-        if (
-          !reaper.bladeHit &&
-          along >= 0 &&
-          along <= reaperBladeLength + 8 &&
-          perp < beamWidthAt(along, reaperBladeWidth, reaperBladeDelta) / 2 + reaperBladeReach
-        ) {
-          reaper.bladeHit = true;
-          this.stats.hitsTaken++;
-          this.burst(this.ship.x, this.ship.y);
-          this.combatAudio.cue("playerHit");
-        }
-        if (p >= 1) {
-          reaper.attack = 3;
-          reaper.attackAge = 0;
-        }
-      } else if (reaper.attackAge >= 1.25) {
-        reaper.attack = 0;
-        reaper.cooldown = 0.5;
+      this.combatAudio.projectile("incoming");
+    }
+    if (step.bladeStarted) reaper.bladeHit = false;
+    const ink = this.stageInk;
+    if (step.aiming !== undefined) {
+      const [a, b] = reaperBladeCone(step.aiming);
+      const points = [
+        { x: r.x, y: r.y },
+        ...Array.from({ length: 17 }, (_, i) => ({
+          x: r.x + reaperRules.bladeLength * Math.cos(a + ((b - a) * i) / 16),
+          y: r.y + reaperRules.bladeLength * Math.sin(a + ((b - a) * i) / 16),
+        })),
+      ];
+      ink.fillStyle(0xff7437, 0.15).fillPoints(points, true);
+      ink.lineStyle(1, 0xffa36c, 0.8).strokePoints(points, true);
+    }
+    if (step.sweeping !== undefined) {
+      const a = step.sweeping;
+      for (const [width, color, alpha] of reaperBladeLayers) {
+        const blade = beamOutline(r, Math.cos(a), Math.sin(a), 0, reaperRules.bladeLength, width, reaperBladeDelta);
+        ink.fillStyle(color, alpha).fillPoints(blade, true);
+      }
+      const dx = this.ship.x - r.x,
+        dy = this.ship.y - r.y;
+      const along = dx * Math.cos(a) + dy * Math.sin(a),
+        perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
+      if (
+        !reaper.bladeHit &&
+        along >= 0 &&
+        along <= reaperRules.bladeLength + 8 &&
+        perp < beamWidthAt(along, reaperBladeWidth, reaperBladeDelta) / 2 + reaperBladeReach
+      ) {
+        reaper.bladeHit = true;
+        this.stats.hitsTaken++;
+        this.burst(this.ship.x, this.ship.y);
+        this.combatAudio.cue("playerHit");
       }
     }
     this.stageInk.fillStyle(0x452e34, 1).fillRect(r.x - 40, r.y - 48, 80, 4);
-    this.stageInk.fillStyle(0xdba17b, 1).fillRect(r.x - 40, r.y - 48, (80 * reaper.hp) / reaperMaxHp, 4);
+    this.stageInk.fillStyle(0xdba17b, 1).fillRect(r.x - 40, r.y - 48, (80 * reaper.hp) / reaperRules.hp, 4);
   }
 
   private updateBastions(seconds: number) {

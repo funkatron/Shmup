@@ -1397,3 +1397,23 @@ The sixth step of breaking up `src/main.ts`, behavior kept exactly as before.
 **Not checked.** Nothing on the iPad.
 
 **Next.** The Reapers, the Bastion roof guns and the Wardens, one PR each.
+
+## 2026-12-16 · Reapers move out of main.ts
+
+The seventh step of breaking up `src/main.ts`, behavior kept exactly as before.
+
+**Decision.** `src/reaper.ts` holds the Reapers' numbers (`reaperRules`), their lane drift and strike positions (`reaperDrift` and `reaperAttackX`, moved from `src/encounters.ts`, which keeps their arrival times), and `stepReaper`: one step of the drift, fan, aim, sweep and fold cycle. It moves the Reaper and returns what happened (a fan's headings, the blade's aim or sweep angle) for the caller to fire, draw and test. `src/main.ts` keeps the sprites, the blade's drawing and hit test, sound and the health bar. The enemy behavior tool calls the same step. The Tune panel's **Enemy behavior** section gains the Reapers (17 sliders), applied on restart.
+
+**Tool preview, now matching the game.** The preview attacked as soon as "First attack after" ran out; the game also waits for the 1.5 s drop-in to finish. That only shows when the first attack is tuned under 1.5 s.
+
+**How "as before" was checked.**
+- `src/reaper.test.ts` keeps the old drift and the old update (without its drawing) verbatim, and steps both side by side for 40 s in every lane against a moving fighter, with the Reaper losing hit points so its rage grows. Position, state, every fan heading, every aim and every sweep angle match at every frame.
+- Traces drove the whole game update with fixed 1/60 s steps for 70 s, with `Math.random` seeded, in the Lower Valley (the lone Reaper) and at Crown Gate (the twins), printing every Reaper's position, hit points, timers, attack state, aim and texture every 5 frames and on every sweep frame, all enemy shots, blade hits taken, and damage up to the cracked hull. Each repeated before the change and is identical after it, line for line.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 343 tests. In headless Chromium with `?tune`: 100 hit points and a blade on every 2nd attack, then restart in the valley, gave a 100-point Reaper alternating fan, blade, fan, blade. The built enemy tool shows the Reaper with the shared sliders. No console errors.
+
+**Size of main.ts.** 3,134 lines before this step, 3,089 after. The enemy steps so far moved each kind's rules and formulas out; the Phaser code that draws and fires them is still in `src/main.ts`. Splitting that (drawing, input, the encounter loop) is the larger remaining step.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** The Bastion roof guns, then the Wardens.

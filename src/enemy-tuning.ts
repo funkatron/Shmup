@@ -2,6 +2,7 @@
 // behavior tool (tools/enemy-behavior). Enemies move here one kind at a time as their rules leave
 // src/main.ts; size and speed stay in the panel's own width and speed groups.
 import { changedSliders, sliderDefaults, type SliderValues } from "./slider-param";
+import { reaperParams, reaperRules, reaperRulesFrom } from "./reaper";
 import { scoutParams, scoutRules, scoutRulesFrom } from "./scout";
 import { carrierParams, carrierRules, carrierRulesFrom } from "./carrier";
 import { frigateParams, frigateRules, frigateRulesFrom } from "./frigate";
@@ -9,8 +10,16 @@ import { raiderParams, raiderRules, raiderRulesFrom } from "./raider";
 import { stalkerParams, stalkerRules, stalkerRulesFrom } from "./stalker";
 import { strikerParams, strikerRules, strikerRulesFrom } from "./striker";
 
-export type EnemyBehaviorId = "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker";
-export const enemyBehaviorIds: EnemyBehaviorId[] = ["scout", "raider", "carrier", "frigate", "striker", "stalker"];
+export type EnemyBehaviorId = "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker" | "reaper";
+export const enemyBehaviorIds: EnemyBehaviorId[] = [
+  "scout",
+  "raider",
+  "carrier",
+  "frigate",
+  "striker",
+  "stalker",
+  "reaper",
+];
 export const enemyBehaviorParams = {
   raider: raiderParams,
   scout: scoutParams,
@@ -18,6 +27,7 @@ export const enemyBehaviorParams = {
   frigate: frigateParams,
   striker: strikerParams,
   stalker: stalkerParams,
+  reaper: reaperParams,
 };
 export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   raider: "Raider",
@@ -26,6 +36,7 @@ export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   frigate: "Frigate",
   striker: "Striker squadron",
   stalker: "Stalkers",
+  reaper: "Reapers",
 };
 
 /** Every enemy behavior value as the game ships it. */
@@ -36,6 +47,7 @@ export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => (
   frigate: sliderDefaults(frigateParams),
   striker: sliderDefaults(strikerParams),
   stalker: sliderDefaults(stalkerParams),
+  reaper: sliderDefaults(reaperParams),
 });
 
 /**
@@ -49,6 +61,7 @@ export function applyEnemyValues(values: Record<EnemyBehaviorId, SliderValues>) 
   Object.assign(frigateRules, frigateRulesFrom(values.frigate));
   Object.assign(strikerRules, strikerRulesFrom(values.striker));
   Object.assign(stalkerRules, stalkerRulesFrom(values.stalker));
+  Object.assign(reaperRules, reaperRulesFrom(values.reaper));
 }
 
 /** The values of one enemy that differ from the game's own. */

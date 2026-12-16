@@ -7,14 +7,13 @@ import {
   hitHalfWidth,
   passRoster,
   reaperArrivals,
-  reaperAttackX,
-  reaperDrift,
   reaperTime,
   twinReaperLead,
   scoutFlights,
   defaultJoins,
 } from "./encounters";
 import { hullFit } from "./hull-art";
+import { reaperAttackX, reaperDrift } from "./reaper";
 import { passSeconds, routeSeconds, valleyStart } from "./meridian";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
