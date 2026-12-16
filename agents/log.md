@@ -1251,3 +1251,13 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Not checked.** Nothing on the iPad. Motion was judged from stills, not video.
 
 **Next question.** Do the spires now sit right as you sweep, and is the arcing dangerous enough?
+
+## 2026-12-16 · Cannon values from the weapons tool
+
+**Edward's values (weapons tool paste, build 3881d80).** Bolts a second from each barrel 8 (was 4). Gap between the twin nose barrels 9 px (was 14). Wing pod distance 12 px (was 32). Bolt streak 41 px (was 59). Applied as given in `src/cannon-fire.ts`.
+
+**Consequences to judge in play (my notes, not changes).** The cannon's damage per second doubles, and nothing else was rebalanced. The pods now sit under the wings, 12 px from the centre, beside the innermost missile rail at 13 px; the fighter's wingtips are 26 px out. Drone lasers still fire once a second.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 292 tests. Not run in a browser.
+
+**Not checked.** Nothing on the iPad.

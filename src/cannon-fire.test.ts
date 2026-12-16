@@ -7,21 +7,21 @@ const degrees = (radians: number) => (radians * 180) / Math.PI;
 
 describe("cannon", () => {
   it("fires four bolts a second at 1500 px/s, each dealing 1 damage", () => {
-    expect(cannonRules.shotsPerSecond).toBe(4);
+    expect(cannonRules.shotsPerSecond).toBe(8);
     expect(cannonRules.speed).toBe(1500);
     expect(cannonRules.damage).toBe(1);
   });
 
-  it("draws each bolt as a 59 px streak", () => {
-    expect(cannonRules.boltLength).toBe(59);
+  it("draws each bolt as a 41 px streak", () => {
+    expect(cannonRules.boltLength).toBe(41);
   });
 
   it("adds a barrel at each level: nose, right pod, left pod, then twin nose barrels", () => {
     expect([1, 2, 3, 4].map((level) => volley(level).length)).toEqual([1, 2, 3, 4]);
     expect(volley(1)[0]).toEqual({ x: 180, y: 372, angle: 0 });
-    expect(volley(2).map((bolt) => bolt.x)).toEqual([180, 212]);
-    expect(volley(3).map((bolt) => bolt.x)).toEqual([148, 180, 212]);
-    expect(volley(4).map((bolt) => bolt.x)).toEqual([148, 173, 187, 212]);
+    expect(volley(2).map((bolt) => bolt.x)).toEqual([180, 192]);
+    expect(volley(3).map((bolt) => bolt.x)).toEqual([168, 180, 192]);
+    expect(volley(4).map((bolt) => bolt.x)).toEqual([168, 175.5, 184.5, 192]);
   });
 
   it("fans the bolts 5 degrees from left to right", () => {

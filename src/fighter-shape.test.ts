@@ -42,9 +42,8 @@ describe("fighter outline", () => {
     expect(radarRules.noseOffset).toBe(fighterNose);
   });
 
-  it("keeps every missile rail under a wing and the pods outside the wingtips", () => {
+  it("keeps every missile rail under a wing", () => {
     for (const { rail } of missileVolley(4)) expect(Math.abs(rail.x)).toBeLessThan(fighterHalfSpan);
-    expect(cannonRules.podSpread).toBeGreaterThan(fighterHalfSpan);
   });
 });
 
