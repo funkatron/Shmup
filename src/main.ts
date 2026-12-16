@@ -1,6 +1,13 @@
 import { retreatY } from "./enemy-flight";
 import { bastionGunOffset, bastionMuzzle, bastionRecoil, bastionRules, newBastionGun, stepBastionGun } from "./bastion";
 import { carrierEntryX, carrierRules, carrierX } from "./carrier";
+import {
+  newSuperWardenState,
+  stepSuperWarden,
+  superWardenHealth,
+  superWardenMuzzleShare,
+  superWardenRules,
+} from "./super-warden";
 import { newPatrolState, patrolCondition, patrolMuzzleShare, patrolRules, stepPatrol } from "./patrol-warden";
 import {
   reaperBladeAngle,
@@ -55,7 +62,7 @@ import { prepareTraces, beam } from "./beam";
 import { hullFit, hullHit, type HullKind } from "./hull-art";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
-import { cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
+import { cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
 import {
@@ -188,8 +195,6 @@ type Reaper = ReaperState & {
   hp: number;
   bladeHit: boolean;
 };
-// Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
-const wardenBeamWidth = 70;
 // Missile radar look: the cone, and an arc that pulses out from the nose with a fading trail behind it.
 const radarColor = 0x9affdf;
 const radarTrailArcs = 4;
@@ -202,7 +207,12 @@ const towerFallShake = [260, 0.008] as const;
 const hangarFallShake = [180, 0.005] as const;
 // The Super Warden's beam starts at its core, under the hull, and flares out until 120 pixels past its nose.
 const wardenCoreBehindNose = superWardenWidth * wardenNoseDepth;
-const wardenBeamDelta = beamDelta(superWardenWidth * wardenCoreShare, wardenBeamWidth, wardenCoreBehindNose + 120);
+// Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
+const wardenBeamDelta = beamDelta(
+  superWardenWidth * wardenCoreShare,
+  superWardenRules.beamWidth,
+  wardenCoreBehindNose + 120,
+);
 const reaperBladeLayers = [
   [19, 0xff481a, 0.35],
   [10, 0xff8548, 1],
@@ -407,14 +417,8 @@ class FlightScene extends Phaser.Scene {
   private raiderCooldown = raiderRules.firstShot;
   private flashes = new Map<Phaser.GameObjects.Image, number>();
   private bossHp = 0;
-  private bossAge = 0;
-  private nextFan = 0;
-  private bossPhase = 0;
-  private bossAttack: "fan" | "barrage" | "beam" = "fan";
-  private beamStarted = -1;
+  private bossState = newSuperWardenState();
   private beamHit = false;
-  private aim = 0;
-  private warned = false;
   private untilBoss = routeSeconds;
   private startTime = 0;
   private valleyShift = 0;
@@ -426,7 +430,6 @@ class FlightScene extends Phaser.Scene {
   private bossPractice = false;
   private simRemainder = 0;
   private cleared = false;
-  private salvo = 0;
   private enemyArtInk!: Phaser.GameObjects.Graphics;
   private stageInk!: Phaser.GameObjects.Graphics;
   private carrierTime = 0;
@@ -542,7 +545,7 @@ class FlightScene extends Phaser.Scene {
       : routeSection(this.startTime).sector;
     this.simRemainder = 0;
     this.cleared = false;
-    this.salvo = 0;
+    this.bossState = newSuperWardenState();
     this.stageInk = this.add.graphics().setDepth(-0.5);
     this.enemyMissileInk = this.add.graphics().setDepth(-0.5);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
@@ -1530,7 +1533,7 @@ class FlightScene extends Phaser.Scene {
     } else if (actor === this.boss) {
       this.bossHp -= damage;
       if (this.bossHp > 0) {
-        const stage = Math.floor(4 * (1 - this.bossHp / superWardenMaxHp));
+        const stage = Math.floor(4 * (1 - this.bossHp / superWardenRules.hp));
         const { texture, cue } = wardenStages[stage];
         if (this.boss.texture.key.replace(/-flash$/, "") !== texture) {
           this.boss.setTexture(texture);
@@ -2577,13 +2580,9 @@ class FlightScene extends Phaser.Scene {
     if (!this.boss.visible) {
       this.combatAudio.cue("superGrowl");
       this.boss.setTexture("warden").setPosition(180, -100).setVisible(true);
-      this.bossHp = superWardenMaxHp;
-      this.bossAge = this.bossPhase = 0;
-      this.nextFan = 2.8;
-      this.warned = false;
-      this.beamStarted = -1;
+      this.bossHp = superWardenRules.hp;
+      this.bossState = newSuperWardenState();
       this.beamHit = false;
-      this.salvo = 0;
       for (const actor of new Set([...this.actors, ...this.stalkers.map((s) => s.sprite)])) {
         if (actor === this.boss) continue;
         actor.setVisible(false);
@@ -2592,105 +2591,66 @@ class FlightScene extends Phaser.Scene {
       this.retreatOrigins.clear();
     }
     this.boss.setScale(hullScale(this.boss.width, "warden", superWardenWidth));
-    this.bossAge += seconds;
-    const fraction = Math.max(0, this.bossHp / superWardenMaxHp);
-    const boost = 2 - fraction;
-    const phase = fraction > 2 / 3 ? 0 : fraction > 1 / 3 ? 1 : 2;
-    this.bossPhase += seconds * 40 * boost;
-    this.boss.setPosition(180 + 22 * Math.sin(this.bossPhase / 100), 110 - 200 * (1 - Math.min(1, this.bossAge / 1.8)));
+    const health = superWardenHealth(this.bossHp);
+    const step = stepSuperWarden(this.bossState, seconds, health, this.ship, {
+      muzzleDrop: this.boss.displayHeight * superWardenMuzzleShare,
+      coreRise: wardenCoreBehindNose,
+    });
+    this.boss.setPosition(step.x, step.y);
     const g = this.bossMeter.clear();
     const beamInk = this.bossBeam.clear();
     g.fillStyle(0x452b33, 1).fillRect(12, 10, 336, 6);
-    g.fillStyle(phase === 2 ? 0xff6948 : 0xd98b73, 1).fillRect(12, 10, 336 * fraction, 6);
-    const x = this.boss.x,
-      y = this.boss.y + this.boss.displayHeight * 0.38;
-    if (this.beamStarted >= 0) {
-      const age = this.bossAge - this.beamStarted;
-      const core = { x, y: y - wardenCoreBehindNose };
-      if (age < 2) {
-        this.aim = Math.atan2(this.ship.y - core.y, this.ship.x - core.x);
-        const dx = Math.cos(this.aim),
-          dy = Math.sin(this.aim);
-        const band = beamOutline(core, dx, dy, 0, 650, wardenBeamWidth, wardenBeamDelta);
-        beamInk.fillStyle(0xff5145, 0.18).fillPoints(band, true);
-        beamInk
-          .lineStyle(1, 0xff9b75, 0.8)
-          .strokePoints(band.slice(0, band.length / 2))
-          .strokePoints(band.slice(band.length / 2));
-        g.lineStyle(3, 0xffcf85, 1).strokeCircle(core.x, core.y, 10 + age * 12);
-      } else if (age < 5) {
-        const p = (age - 2) / 3;
-        const a = this.aim + ((p - 0.5) * Math.PI) / 6;
-        const dx = Math.cos(a),
-          dy = Math.sin(a);
-        const w = wardenBeamWidth * Math.max(0.08, Math.min(1, p * 25, (1 - p) * 25));
-        for (const [scale, color, alpha] of [
-          [1.3, 0xff2030, 0.15],
-          [1, 0xff3040, 0.7],
-          [0.78, 0xff5b51, 1],
-          [0.52, 0xffb46e, 1],
-          [0.26, 0xfff4d6, 1],
-        ]) {
-          beamInk
-            .fillStyle(color, alpha)
-            .fillPoints(beamOutline(core, dx, dy, 0, 650, w * scale, wardenBeamDelta), true);
-        }
-        const px = this.ship.x - core.x,
-          py = this.ship.y - core.y;
-        const along = px * dx + py * dy;
-        if (
-          !this.beamHit &&
-          along > 0 &&
-          Math.abs(px * dy - py * dx) < beamWidthAt(along, w, wardenBeamDelta) / 2 + 8
-        ) {
-          this.beamHit = true;
-          this.stats.hitsTaken++;
-          this.burst(this.ship.x, this.ship.y);
-          this.combatAudio.cue("playerHit");
-        }
-      } else if (age >= 8) {
-        this.beamStarted = -1;
-        this.nextFan = this.bossAge + 1;
+    g.fillStyle(step.stage === 2 ? 0xff6948 : 0xd98b73, 1).fillRect(12, 10, 336 * health, 6);
+    if (step.charge) this.combatAudio.cue("charge");
+    if (step.beamStarted) this.beamHit = false;
+    const wardenBeam = step.beam;
+    if (wardenBeam && wardenBeam.width === undefined) {
+      const { core } = wardenBeam;
+      const dx = Math.cos(wardenBeam.angle),
+        dy = Math.sin(wardenBeam.angle);
+      const band = beamOutline(core, dx, dy, 0, 650, superWardenRules.beamWidth, wardenBeamDelta);
+      beamInk.fillStyle(0xff5145, 0.18).fillPoints(band, true);
+      beamInk
+        .lineStyle(1, 0xff9b75, 0.8)
+        .strokePoints(band.slice(0, band.length / 2))
+        .strokePoints(band.slice(band.length / 2));
+      g.lineStyle(3, 0xffcf85, 1).strokeCircle(core.x, core.y, 10 + wardenBeam.age * 12);
+    } else if (wardenBeam?.width !== undefined) {
+      const { core, width: w } = wardenBeam;
+      const dx = Math.cos(wardenBeam.angle),
+        dy = Math.sin(wardenBeam.angle);
+      for (const [scale, color, alpha] of [
+        [1.3, 0xff2030, 0.15],
+        [1, 0xff3040, 0.7],
+        [0.78, 0xff5b51, 1],
+        [0.52, 0xffb46e, 1],
+        [0.26, 0xfff4d6, 1],
+      ]) {
+        beamInk.fillStyle(color, alpha).fillPoints(beamOutline(core, dx, dy, 0, 650, w * scale, wardenBeamDelta), true);
       }
-      return;
-    }
-    if (this.bossAge < this.nextFan - 1) return;
-    if (!this.warned) {
-      this.bossAttack =
-        phase === 0
-          ? "fan"
-          : phase === 1
-            ? this.salvo % 2
-              ? "barrage"
-              : "fan"
-            : (["fan", "barrage", "beam"] as const)[this.salvo % 3];
-      this.aim = Math.atan2(this.ship.y - y, this.ship.x - x);
-      this.combatAudio.cue("charge");
-      this.warned = true;
-      if (this.bossAttack === "beam") {
-        this.beamStarted = this.bossAge;
-        this.beamHit = false;
-        this.warned = false;
-        this.salvo++;
-        return;
+      const px = this.ship.x - core.x,
+        py = this.ship.y - core.y;
+      const along = px * dx + py * dy;
+      if (!this.beamHit && along > 0 && Math.abs(px * dy - py * dx) < beamWidthAt(along, w, wardenBeamDelta) / 2 + 8) {
+        this.beamHit = true;
+        this.stats.hitsTaken++;
+        this.burst(this.ship.x, this.ship.y);
+        this.combatAudio.cue("playerHit");
       }
     }
-    for (let i = 0; i < 10; i++) {
-      const k = i / 9 - 0.5;
-      const a = this.bossAttack === "barrage" ? Math.PI / 2 : this.aim + (k * 130 * Math.PI) / 180;
-      const sx = this.bossAttack === "barrage" ? x + k * 270 : x;
-      const dx = Math.cos(a),
-        dy = Math.sin(a);
-      g.lineStyle(1, 0xff528c, 0.55).lineBetween(sx, y, sx + dx * 550, y + dy * 550);
-      if (this.bossAge >= this.nextFan)
-        this.enemyShots.push({ sprite: beam(this, sx, y, "incoming"), vx: 250 * dx, vy: 250 * dy });
+    for (const shot of step.volley ?? []) {
+      const dx = Math.cos(shot.angle),
+        dy = Math.sin(shot.angle);
+      const y = step.muzzle.y;
+      g.lineStyle(1, 0xff528c, 0.55).lineBetween(shot.x, y, shot.x + dx * 550, y + dy * 550);
+      if (step.fire)
+        this.enemyShots.push({
+          sprite: beam(this, shot.x, y, "incoming"),
+          vx: superWardenRules.shotSpeed * dx,
+          vy: superWardenRules.shotSpeed * dy,
+        });
     }
-    if (this.bossAge >= this.nextFan) {
-      this.combatAudio.projectile("incoming");
-      this.salvo++;
-      this.nextFan = this.bossAge + Math.max(1, 1 / (0.75 * boost));
-      this.warned = false;
-    }
+    if (step.fire) this.combatAudio.projectile("incoming");
   }
 
   private drawPickup() {

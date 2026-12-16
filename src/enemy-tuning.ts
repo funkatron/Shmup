@@ -5,6 +5,7 @@ import { changedSliders, sliderDefaults, type SliderValues } from "./slider-para
 import { reaperParams, reaperRules, reaperRulesFrom } from "./reaper";
 import { bastionParams, bastionRules, bastionRulesFrom } from "./bastion";
 import { patrolParams, patrolRules, patrolRulesFrom } from "./patrol-warden";
+import { superWardenParams, superWardenRules, superWardenRulesFrom } from "./super-warden";
 import { scoutParams, scoutRules, scoutRulesFrom } from "./scout";
 import { carrierParams, carrierRules, carrierRulesFrom } from "./carrier";
 import { frigateParams, frigateRules, frigateRulesFrom } from "./frigate";
@@ -13,7 +14,7 @@ import { stalkerParams, stalkerRules, stalkerRulesFrom } from "./stalker";
 import { strikerParams, strikerRules, strikerRulesFrom } from "./striker";
 
 export type EnemyBehaviorId =
-  "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker" | "reaper" | "bastion" | "patrol";
+  "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker" | "reaper" | "bastion" | "patrol" | "boss";
 export const enemyBehaviorIds: EnemyBehaviorId[] = [
   "scout",
   "raider",
@@ -24,6 +25,7 @@ export const enemyBehaviorIds: EnemyBehaviorId[] = [
   "reaper",
   "bastion",
   "patrol",
+  "boss",
 ];
 export const enemyBehaviorParams = {
   raider: raiderParams,
@@ -35,6 +37,7 @@ export const enemyBehaviorParams = {
   reaper: reaperParams,
   bastion: bastionParams,
   patrol: patrolParams,
+  boss: superWardenParams,
 };
 export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   raider: "Raider",
@@ -46,6 +49,7 @@ export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   reaper: "Reapers",
   bastion: "Roof guns",
   patrol: "Warden patrol",
+  boss: "Super Warden",
 };
 
 /** Every enemy behavior value as the game ships it. */
@@ -59,6 +63,7 @@ export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => (
   reaper: sliderDefaults(reaperParams),
   bastion: sliderDefaults(bastionParams),
   patrol: sliderDefaults(patrolParams),
+  boss: sliderDefaults(superWardenParams),
 });
 
 /**
@@ -75,6 +80,7 @@ export function applyEnemyValues(values: Record<EnemyBehaviorId, SliderValues>) 
   Object.assign(reaperRules, reaperRulesFrom(values.reaper));
   Object.assign(bastionRules, bastionRulesFrom(values.bastion));
   Object.assign(patrolRules, patrolRulesFrom(values.patrol));
+  Object.assign(superWardenRules, superWardenRulesFrom(values.boss));
 }
 
 /** The values of one enemy that differ from the game's own. */

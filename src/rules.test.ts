@@ -1,6 +1,7 @@
 import { crownStart, routeSection, routeSeconds, valleyEnd, valleyStart } from "./meridian";
 import { activeObstacles, hitsObstacle, obstacleY, valleyDescent, valleyObstacles } from "./valley";
 import { describe, expect, it } from "vitest";
+import { superWardenRules } from "./super-warden";
 import {
   bastionGunHp,
   cannonRestSteps,
@@ -9,7 +10,6 @@ import {
   loadoutComplete,
   nextChip,
   simSlices,
-  superWardenMaxHp,
   type ChipKind,
   type ChipLoadout,
 } from "./rules";
@@ -25,7 +25,7 @@ function apply(loadout: ChipLoadout, kind: ChipKind) {
 
 describe("durability", () => {
   it("gives the Super Warden 600 HP and each Bastion gun 4 HP", () => {
-    expect(superWardenMaxHp).toBe(600);
+    expect(superWardenRules.hp).toBe(600);
     expect(bastionGunHp).toBe(4);
   });
 });

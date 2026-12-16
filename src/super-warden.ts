@@ -1,0 +1,231 @@
+// The Super Warden: the boss. It sways above the fighter and attacks with fans at first, then fans
+// and curtains, then fans, curtains and a sweeping beam, faster as it takes damage. Shared by the
+// game (src/main.ts) and the enemy behavior tool (tools/enemy-behavior). Values are the game's as
+// of build 1f53f94.
+import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
+
+export const superWardenRules = {
+  /** Hit points. Approved durability (agents/gameplay-specification.md). */
+  hp: 600,
+  /** How far it sways to each side of the middle, in pixels. */
+  sway: 22,
+  /** How fast it sways. */
+  pace: 40,
+  /** Its height on screen once it has dropped in, in pixels from the top. */
+  height: 110,
+  /** Curtains join the fans once its health falls to this percentage or below. */
+  stage2: 200 / 3,
+  /** The beam joins them once its health falls to this percentage or below. */
+  stage3: 100 / 3,
+  /** Seconds after it appears before its first attack. */
+  firstShot: 2.8,
+  /** Seconds its warning lines show before each fan or curtain. */
+  warn: 1,
+  /** Seconds between attacks at full health; at no health left they come twice as often, but never under a second apart. */
+  interval: 1 / 0.75,
+  /** Shots in a fan or curtain. */
+  shots: 10,
+  /** Degrees between the outermost shots of a fan. */
+  fanSpread: 130,
+  /** Pixels between the outermost shots of a curtain. */
+  curtainWidth: 270,
+  /** Shot speed in pixels per second. */
+  shotSpeed: 250,
+  /** Seconds the beam's warning band follows the fighter before it fires. */
+  beamAim: 2,
+  /** Seconds the beam sweeps. */
+  beamSweep: 3,
+  /** Degrees the beam sweeps through, centred on where it last aimed. */
+  beamArc: 30,
+  /** Beam width in pixels. */
+  beamWidth: 70,
+  /** Seconds it rests after the beam before warning of its next attack. */
+  beamRest: 3,
+};
+export type SuperWardenRules = typeof superWardenRules;
+
+export type SuperWardenAttack = "fan" | "barrage" | "beam";
+/** The boss's clock, sway, next attack time, current attack, aim and how many attacks it has made. */
+export type SuperWardenState = {
+  age: number;
+  phase: number;
+  next: number;
+  attack: SuperWardenAttack;
+  warned: boolean;
+  /** The age its beam started, or -1 when there is none. */
+  beamStarted: number;
+  aim: number;
+  salvo: number;
+};
+
+/** Seconds it takes to drop in from above, and from how far. */
+const entrySeconds = 1.8;
+const entryDrop = 200;
+/** Attacks never come closer together than this, however hurt it is. */
+const shortestInterval = 1;
+/** The beam widens from a sliver and narrows again over 1/25 of its sweep at each end. */
+const beamFadeRate = 25;
+const beamSliver = 0.08;
+/** Its fans and curtains leave the hull this share of the drawn hull's height below its middle. */
+export const superWardenMuzzleShare = 0.38;
+
+/** A Super Warden that has just appeared. */
+export const newSuperWardenState = (rules: SuperWardenRules = superWardenRules): SuperWardenState => ({
+  age: 0,
+  phase: 0,
+  next: rules.firstShot,
+  attack: "fan",
+  warned: false,
+  beamStarted: -1,
+  aim: 0,
+  salvo: 0,
+});
+
+/** The share of its hit points left, from 0. */
+export const superWardenHealth = (hp: number, rules: SuperWardenRules = superWardenRules) => Math.max(0, hp / rules.hp);
+
+/** Its stage at `health`: 0 fans only, 1 fans and curtains, 2 fans, curtains and the beam. */
+export const superWardenStage = (health: number, rules: SuperWardenRules = superWardenRules) =>
+  health > rules.stage2 / 100 ? 0 : health > rules.stage3 / 100 ? 1 : 2;
+
+/** Its attack at `stage` after `salvo` attacks. */
+export function superWardenAttack(stage: number, salvo: number): SuperWardenAttack {
+  if (stage === 0) return "fan";
+  if (stage === 1) return salvo % 2 ? "barrage" : "fan";
+  return (["fan", "barrage", "beam"] as const)[salvo % 3];
+}
+
+/** Where it is at `phase` along its sway, `age` seconds after it appeared. */
+export function superWardenPosition(phase: number, age: number, rules: SuperWardenRules = superWardenRules) {
+  return {
+    x: 180 + rules.sway * Math.sin(phase / 100),
+    y: rules.height - entryDrop * (1 - Math.min(1, age / entrySeconds)),
+  };
+}
+
+/** One shot of a fan or curtain: where it starts across the screen and its heading. */
+export type SuperWardenShot = { x: number; angle: number };
+
+/** The shots of `attack` from a muzzle at `x`, a fan aimed along `aim` radians or a curtain straight down. */
+export function superWardenVolley(attack: SuperWardenAttack, x: number, aim: number, rules = superWardenRules) {
+  return Array.from({ length: rules.shots }, (_, i): SuperWardenShot => {
+    const k = rules.shots > 1 ? i / (rules.shots - 1) - 0.5 : 0;
+    return attack === "barrage"
+      ? { x: x + k * rules.curtainWidth, angle: Math.PI / 2 }
+      : { x, angle: aim + (k * rules.fanSpread * Math.PI) / 180 };
+  });
+}
+
+/** Where its fans leave the hull, and how far above that its core (the beam's source) sits. */
+export type SuperWardenGeometry = { muzzleDrop: number; coreRise: number };
+
+/** Its beam this step: still aiming (the warning band), or sweeping with its current width. */
+export type SuperWardenBeam = {
+  core: { x: number; y: number };
+  angle: number;
+  /** Seconds since the beam started. */
+  age: number;
+  /** The beam's width while it sweeps; absent while it is still aiming. */
+  width?: number;
+};
+
+/** What the boss did in one step. */
+export type SuperWardenStep = {
+  x: number;
+  y: number;
+  muzzle: { x: number; y: number };
+  stage: number;
+  /** It began charging an attack this step (the charge sound). */
+  charge?: boolean;
+  /** Its beam started this step. */
+  beamStarted?: boolean;
+  beam?: SuperWardenBeam;
+  /** The fan or curtain it is warning of; it fires this step when `fire` is set. */
+  volley?: SuperWardenShot[];
+  fire?: boolean;
+};
+
+/**
+ * Advances the boss by `seconds` with `health` (0 to 1) of its hit points left: sways, warns of and
+ * fires its fans and curtains, or aims and sweeps its beam.
+ */
+export function stepSuperWarden(
+  state: SuperWardenState,
+  seconds: number,
+  health: number,
+  ship: { x: number; y: number },
+  geometry: SuperWardenGeometry,
+  rules: SuperWardenRules = superWardenRules,
+): SuperWardenStep {
+  state.age += seconds;
+  const boost = 2 - health;
+  const stage = superWardenStage(health, rules);
+  state.phase += seconds * rules.pace * boost;
+  const { x, y } = superWardenPosition(state.phase, state.age, rules);
+  const muzzle = { x, y: y + geometry.muzzleDrop };
+  const step: SuperWardenStep = { x, y, muzzle, stage };
+  if (state.beamStarted >= 0) {
+    const age = state.age - state.beamStarted;
+    const core = { x, y: muzzle.y - geometry.coreRise };
+    if (age < rules.beamAim) {
+      state.aim = Math.atan2(ship.y - core.y, ship.x - core.x);
+      step.beam = { core, angle: state.aim, age };
+    } else if (age < rules.beamAim + rules.beamSweep) {
+      const p = (age - rules.beamAim) / rules.beamSweep;
+      const angle = state.aim + ((p - 0.5) * Math.PI) / (180 / rules.beamArc);
+      const fade = Math.max(beamSliver, Math.min(1, p * beamFadeRate, (1 - p) * beamFadeRate));
+      step.beam = { core, angle, age, width: rules.beamWidth * fade };
+    } else if (age >= rules.beamAim + rules.beamSweep + rules.beamRest) {
+      state.beamStarted = -1;
+      state.next = state.age + rules.warn;
+    }
+    return step;
+  }
+  if (state.age < state.next - rules.warn) return step;
+  if (!state.warned) {
+    state.attack = superWardenAttack(stage, state.salvo);
+    state.aim = Math.atan2(ship.y - muzzle.y, ship.x - muzzle.x);
+    state.warned = true;
+    step.charge = true;
+    if (state.attack === "beam") {
+      state.beamStarted = state.age;
+      state.warned = false;
+      state.salvo++;
+      step.beamStarted = true;
+      return step;
+    }
+  }
+  step.volley = superWardenVolley(state.attack, muzzle.x, state.aim, rules);
+  if (state.age >= state.next) {
+    step.fire = true;
+    state.salvo++;
+    state.next = state.age + Math.max(shortestInterval, 1 / ((1 / rules.interval) * boost));
+    state.warned = false;
+  }
+  return step;
+}
+
+/** The Super Warden sliders shown by the enemy behavior tool and the ?tune panel. */
+export const superWardenParams: SliderParam[] = [
+  sliderParam("hp", "Hit points", "Body", superWardenRules.hp, 100, 2000, 50),
+  sliderParam("sway", "Side-to-side sway", "Flight", superWardenRules.sway, 0, 80, 2, "px"),
+  sliderParam("pace", "Sway pace", "Flight", superWardenRules.pace, 10, 160, 5),
+  sliderParam("height", "Height on screen", "Flight", superWardenRules.height, 60, 200, 5, "px"),
+  sliderParam("stage2", "Curtains begin below health", "Attack", superWardenRules.stage2, 5, 100, 1, "%"),
+  sliderParam("stage3", "Beam begins below health", "Attack", superWardenRules.stage3, 0, 95, 1, "%"),
+  sliderParam("firstShot", "First attack after", "Attack", superWardenRules.firstShot, 1, 8, 0.1, "s"),
+  sliderParam("warn", "Warning lines before each attack", "Attack", superWardenRules.warn, 0.2, 3, 0.1, "s"),
+  sliderParam("interval", "Time between attacks at full health", "Attack", superWardenRules.interval, 1, 5, 0.01, "s"),
+  sliderParam("shots", "Shots in a fan or curtain", "Attack", superWardenRules.shots, 2, 20, 1),
+  sliderParam("fanSpread", "Fan spread", "Attack", superWardenRules.fanSpread, 20, 180, 5, "°"),
+  sliderParam("curtainWidth", "Curtain width", "Attack", superWardenRules.curtainWidth, 60, 340, 10, "px"),
+  sliderParam("shotSpeed", "Shot speed", "Attack", superWardenRules.shotSpeed, 60, 500, 10, "px/s"),
+  sliderParam("beamAim", "Beam warning time", "Attack", superWardenRules.beamAim, 0.3, 5, 0.1, "s"),
+  sliderParam("beamSweep", "Beam sweep time", "Attack", superWardenRules.beamSweep, 0.5, 8, 0.1, "s"),
+  sliderParam("beamArc", "Beam sweep arc", "Attack", superWardenRules.beamArc, 0, 120, 5, "°"),
+  sliderParam("beamWidth", "Beam width", "Attack", superWardenRules.beamWidth, 20, 160, 5, "px"),
+  sliderParam("beamRest", "Rest after the beam", "Attack", superWardenRules.beamRest, 0, 8, 0.5, "s"),
+];
+
+/** Super Warden rules from slider values; the slider keys are the rule names. */
+export const superWardenRulesFrom = (values: SliderValues): SuperWardenRules => ({ ...superWardenRules, ...values });

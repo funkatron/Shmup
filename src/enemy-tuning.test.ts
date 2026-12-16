@@ -4,6 +4,7 @@ import { carrierRules } from "./carrier";
 import { reaperRules } from "./reaper";
 import { bastionRules } from "./bastion";
 import { patrolRules } from "./patrol-warden";
+import { superWardenRules } from "./super-warden";
 import { scoutRules } from "./scout";
 import { frigateRules } from "./frigate";
 import { raiderRules } from "./raider";
@@ -19,6 +20,7 @@ const shippedScouts = { ...scoutRules };
 const shippedReaper = { ...reaperRules };
 const shippedBastion = { ...bastionRules };
 const shippedPatrol = { ...patrolRules };
+const shippedBoss = { ...superWardenRules };
 
 describe("enemy behavior tuning", () => {
   afterEach(() => {
@@ -31,6 +33,7 @@ describe("enemy behavior tuning", () => {
     Object.assign(reaperRules, shippedReaper);
     Object.assign(bastionRules, shippedBastion);
     Object.assign(patrolRules, shippedPatrol);
+    Object.assign(superWardenRules, shippedBoss);
   });
 
   it("leaves the game's rules as they are when every value is the default", () => {
@@ -44,6 +47,7 @@ describe("enemy behavior tuning", () => {
     expect(reaperRules).toEqual(shippedReaper);
     expect(bastionRules).toEqual(shippedBastion);
     expect(patrolRules).toEqual(shippedPatrol);
+    expect(superWardenRules).toEqual(shippedBoss);
   });
 
   it("writes changed values onto the rules the game reads", () => {
@@ -71,10 +75,12 @@ describe("enemy behavior tuning", () => {
     values.reaper.bladeEvery = 2;
     values.bastion.guns = 1;
     values.patrol.hp = 150;
+    values.boss.beamArc = 60;
     applyEnemyValues(values);
     expect(reaperRules).toMatchObject({ bladeEvery: 2, hp: shippedReaper.hp });
     expect(bastionRules).toMatchObject({ guns: 1, shots: shippedBastion.shots });
     expect(patrolRules).toMatchObject({ hp: 150, rage: shippedPatrol.rage });
+    expect(superWardenRules).toMatchObject({ beamArc: 60, hp: shippedBoss.hp });
   });
 
   it("lists only the values that differ from the game's", () => {

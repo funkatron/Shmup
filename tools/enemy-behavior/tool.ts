@@ -3,7 +3,7 @@
 import { hullDesign, hullBox, textureFrame, paintHull, type HullKind } from "../../src/hull-art";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "../../src/enemy-art";
 import { enemyWidths, defaultSpeeds } from "../../src/encounters";
-import { superWardenMaxHp } from "../../src/rules";
+import { beamDelta, beamOutline, wardenCoreShare, wardenNoseDepth } from "../../src/beam-delta";
 import {
   firstStalkerWave,
   stalkerFanAngles,
@@ -36,6 +36,15 @@ import {
   newBastionGun,
   stepBastionGun,
 } from "../../src/bastion";
+import {
+  newSuperWardenState,
+  stepSuperWarden,
+  superWardenMuzzleShare,
+  superWardenParams,
+  superWardenPosition,
+  superWardenRulesFrom,
+  superWardenStage,
+} from "../../src/super-warden";
 import {
   newPatrolState,
   patrolMuzzleShare,
@@ -83,7 +92,6 @@ const W = 360,
   KEY = "surrender.enemyBehavior.v1";
 const $ = (id: string) => document.getElementById(id)!;
 const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
-const rad = (d: number) => (d * Math.PI) / 180;
 
 // A stand-in for Phaser's Graphics over a 2D canvas, covering what enemy-art.ts calls.
 class Ink {
@@ -647,111 +655,54 @@ const defs: Def[] = [
     loop: () => 30,
     rage: true,
     params: [
+      // The width is the tool's own: the game draws the Super Warden 300 px wide.
       R("width", "Size (drawn width)", "Body", 300, 160, 340, 10, "px"),
-      R("hp", "Hit points", "Body", superWardenMaxHp, 100, 2000, 50),
-      R("sway", "Side-to-side sway", "Flight", 22, 0, 80, 2, "px"),
-      R("pace", "Sway pace", "Flight", 40, 10, 160, 5),
-      R("height", "Height on screen", "Flight", 110, 60, 200, 5, "px"),
-      R("stage2", "Curtains begin below health", "Attack", 67, 5, 100, 1, "%"),
-      R("stage3", "Beam begins below health", "Attack", 33, 0, 95, 1, "%"),
-      R("firstShot", "First attack after", "Attack", 2.8, 1, 8, 0.1, "s"),
-      R("warn", "Warning lines before each attack", "Attack", 1, 0.2, 3, 0.1, "s"),
-      R("interval", "Time between attacks at full health", "Attack", 1.33, 1, 5, 0.01, "s"),
-      R("shots", "Shots in a fan or curtain", "Attack", 10, 2, 20, 1),
-      R("fanSpread", "Fan spread", "Attack", 130, 20, 180, 5, "°"),
-      R("curtainWidth", "Curtain width", "Attack", 270, 60, 340, 10, "px"),
-      R("shotSpeed", "Shot speed", "Attack", 250, 60, 500, 10, "px/s"),
-      R("beamAim", "Beam warning time", "Attack", 2, 0.3, 5, 0.1, "s"),
-      R("beamSweep", "Beam sweep time", "Attack", 3, 0.5, 8, 0.1, "s"),
-      R("beamArc", "Beam sweep arc", "Attack", 30, 0, 120, 5, "°"),
-      R("beamWidth", "Beam width", "Attack", 70, 20, 160, 5, "px"),
-      R("beamRest", "Rest after the beam", "Attack", 3, 0, 8, 0.5, "s"),
+      ...(superWardenParams as Param[]),
     ],
-    init: () => ({ age: 0, phase: 0, next: -1, warned: false, attack: "fan", salvo: 0, beam: -1, aim: 0 }),
+    // `s` follows src/super-warden.ts, plus where the boss is (the gallery frames it there) and
+    // the last step, which the drawing shows.
+    init: () => ({ ...newSuperWardenState(), x: 180, y: -90, last: null as any }),
     pos(s, p, age) {
-      return [{ x: 180 + p.sway * Math.sin((age * p.pace) / 100), y: p.height - 200 * (1 - Math.min(1, age / 1.8)) }];
+      const rules = superWardenRulesFrom(p);
+      return [superWardenPosition(age * rules.pace, age, rules)];
     },
     step(s, dt, p, sim) {
-      if (s.next < 0) s.next = p.firstShot;
-      const f = sim.health,
-        boost = 2 - f,
-        stage = f * 100 > p.stage2 ? 0 : f * 100 > p.stage3 ? 1 : 2;
-      s.age += dt;
-      s.phase += dt * p.pace * boost;
-      s.x = 180 + p.sway * Math.sin(s.phase / 100);
-      s.y = p.height - 200 * (1 - Math.min(1, s.age / 1.8));
-      s.my = s.y + p.width * 0.2;
-      if (s.beam >= 0) {
-        const a = s.age - s.beam;
-        if (a < p.beamAim) s.aim = aimAt(sim, s.x, s.my - 20);
-        else if (a >= p.beamAim + p.beamSweep + p.beamRest) {
-          s.beam = -1;
-          s.next = s.age + 1;
-        }
-        return;
-      }
-      if (s.age < s.next - p.warn) return;
-      if (!s.warned) {
-        s.attack =
-          stage === 0
-            ? "fan"
-            : stage === 1
-              ? s.salvo % 2
-                ? "barrage"
-                : "fan"
-              : ["fan", "barrage", "beam"][s.salvo % 3];
-        s.aim = aimAt(sim, s.x, s.my);
-        s.warned = true;
-        if (s.attack === "beam") {
-          s.beam = s.age;
-          s.warned = false;
-          s.salvo++;
-          return;
-        }
-      }
-      if (s.age >= s.next) {
-        for (let i = 0; i < p.shots; i++) {
-          const k = i / (p.shots - 1) - 0.5;
-          if (s.attack === "barrage") sim.fire(s.x + k * p.curtainWidth, s.my, Math.PI / 2, p.shotSpeed);
-          else sim.fire(s.x, s.my, s.aim + k * rad(p.fanSpread), p.shotSpeed);
-        }
-        s.salvo++;
-        s.next = s.age + Math.max(1, p.interval / boost);
-        s.warned = false;
-      }
+      const rules = superWardenRulesFrom(p);
+      if (s.age === 0) s.next = rules.firstShot;
+      const geometry = {
+        muzzleDrop: hullHeight("warden", p.width) * superWardenMuzzleShare,
+        coreRise: p.width * wardenNoseDepth,
+      };
+      const step = stepSuperWarden(s, dt, sim.health, sim.ship, geometry, rules);
+      s.last = step;
+      s.x = step.x;
+      s.y = step.y;
+      if (step.fire) for (const shot of step.volley ?? []) sim.fire(shot.x, step.muzzle.y, shot.angle, rules.shotSpeed);
     },
     draw(c, ink, s, p, sim) {
-      if (s.x === undefined) return;
-      hull(c, "warden", p.width, s.x, s.y, false, Math.min(3, Math.floor(4 * (1 - sim.health))));
+      const step = s.last;
+      if (!step) return;
+      const rules = superWardenRulesFrom(p);
+      hull(c, "warden", p.width, step.x, step.y, false, Math.min(3, Math.floor(4 * (1 - sim.health))));
       ink.fillStyle(0x452b33).fillRect(12, 10, 336, 6);
-      ink.fillStyle(sim.health * 100 <= p.stage3 ? 0xff6948 : 0xd98b73).fillRect(12, 10, 336 * sim.health, 6);
-      if (s.beam >= 0) {
-        const a = s.age - s.beam,
-          o = { x: s.x, y: s.my - 20 };
-        const band = (ang: number, w: number, col: number, al: number) => {
-          const dx = Math.cos(ang),
-            dy = Math.sin(ang),
-            nx = -dy,
-            ny = dx;
-          ink.fillStyle(col, al).fillPoints(
-            [
-              { x: o.x + nx * w * 0.2, y: o.y + ny * w * 0.2 },
-              { x: o.x + dx * 140 + (nx * w) / 2, y: o.y + dy * 140 + (ny * w) / 2 },
-              { x: o.x + dx * 650 + (nx * w) / 2, y: o.y + dy * 650 + (ny * w) / 2 },
-              { x: o.x + dx * 650 - (nx * w) / 2, y: o.y + dy * 650 - (ny * w) / 2 },
-              { x: o.x + dx * 140 - (nx * w) / 2, y: o.y + dy * 140 - (ny * w) / 2 },
-              { x: o.x - nx * w * 0.2, y: o.y - ny * w * 0.2 },
-            ],
-            true,
-          );
-        };
-        if (a < p.beamAim) {
-          band(s.aim, p.beamWidth, 0xff5145, 0.18);
-          ink.lineStyle(3, 0xffcf85).strokeCircle(o.x, o.y, 10 + a * 12);
-        } else if (a < p.beamAim + p.beamSweep) {
-          const q = (a - p.beamAim) / p.beamSweep,
-            ang = s.aim + (q - 0.5) * rad(p.beamArc),
-            w = p.beamWidth * Math.max(0.08, Math.min(1, q * 25, (1 - q) * 25));
+      ink
+        .fillStyle(superWardenStage(sim.health, rules) === 2 ? 0xff6948 : 0xd98b73)
+        .fillRect(12, 10, 336 * sim.health, 6);
+      // The beam flares from the core's width to full width 120 px past the nose, as in the game.
+      const delta = beamDelta(p.width * wardenCoreShare, rules.beamWidth, p.width * wardenNoseDepth + 120);
+      const beam = step.beam;
+      if (beam) {
+        const dx = Math.cos(beam.angle),
+          dy = Math.sin(beam.angle);
+        if (beam.width === undefined) {
+          const band = beamOutline(beam.core, dx, dy, 0, 650, rules.beamWidth, delta);
+          ink.fillStyle(0xff5145, 0.18).fillPoints(band, true);
+          ink
+            .lineStyle(1, 0xff9b75, 0.8)
+            .strokePoints(band.slice(0, band.length / 2))
+            .strokePoints(band.slice(band.length / 2));
+          ink.lineStyle(3, 0xffcf85).strokeCircle(beam.core.x, beam.core.y, 10 + beam.age * 12);
+        } else
           for (const [k, col, al] of [
             [1.3, 0xff2030, 0.15],
             [1, 0xff3040, 0.7],
@@ -759,17 +710,14 @@ const defs: Def[] = [
             [0.52, 0xffb46e, 1],
             [0.26, 0xfff4d6, 1],
           ] as const)
-            band(ang, w * k, col, al);
-        }
-        return;
+            ink.fillStyle(col, al).fillPoints(beamOutline(beam.core, dx, dy, 0, 650, beam.width * k, delta), true);
       }
-      if (s.warned)
-        for (let i = 0; i < p.shots; i++) {
-          const k = i / (p.shots - 1) - 0.5,
-            a = s.attack === "barrage" ? Math.PI / 2 : s.aim + k * rad(p.fanSpread),
-            sx = s.attack === "barrage" ? s.x + k * p.curtainWidth : s.x;
-          ink.lineStyle(1, 0xff528c, 0.55).lineBetween(sx, s.my, sx + Math.cos(a) * 550, s.my + Math.sin(a) * 550);
-        }
+      for (const shot of step.volley ?? []) {
+        const y = step.muzzle.y;
+        ink
+          .lineStyle(1, 0xff528c, 0.55)
+          .lineBetween(shot.x, y, shot.x + Math.cos(shot.angle) * 550, y + Math.sin(shot.angle) * 550);
+      }
     },
   },
 ];
