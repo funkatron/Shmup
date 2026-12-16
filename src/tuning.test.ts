@@ -141,4 +141,32 @@ describe("the fighter's loadout and invulnerability", () => {
     expect(text).not.toContain("drones");
     expect(text).toContain("invulnerable on (default off)");
   });
+
+  it("reads saved weapon values, clamping them and ignoring unknown or malformed ones", () => {
+    const tuning = readTuning(
+      JSON.stringify({ weapons: { cannon: { rate: 12, speed: 99999, damage: "3", nonsense: 4 }, drones: 7 } }),
+    );
+    expect(tuning.weapons.cannon.rate).toBe(12);
+    expect(tuning.weapons.cannon.speed).toBe(2400);
+    expect(tuning.weapons.cannon.damage).toBe(defaultTuning.weapons.cannon.damage);
+    expect(tuning.weapons.cannon).not.toHaveProperty("nonsense");
+    expect(tuning.weapons.drones).toEqual(defaultTuning.weapons.drones);
+    expect(tuning.weapons.missiles).toEqual(defaultTuning.weapons.missiles);
+  });
+
+  it("leaves the defaults alone when a read tuning's weapon values change", () => {
+    const tuning = readTuning(null);
+    const shipped = defaultTuning.weapons.cannon.rate;
+    tuning.weapons.cannon.rate = shipped + 1;
+    expect(defaultTuning.weapons.cannon.rate).toBe(shipped);
+  });
+
+  it("lists changed weapon values in the summary with their units", () => {
+    const tuning = readTuning(JSON.stringify({ weapons: { drones: { damage: 5 }, missiles: { fireOnLock: 0 } } }));
+    const summary = tuningSummary(tuning, "abc1234");
+    expect(summary).toContain(
+      `- Drone lasers: Damage to each enemy a beam passes through: 5 (default ${defaultTuning.weapons.drones.damage})`,
+    );
+    expect(summary).toContain("- Missiles: Fire by itself while a lock is held: Off (default On)");
+  });
 });

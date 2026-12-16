@@ -45,6 +45,11 @@
     #tune .tune-check { grid-template-columns: auto minmax(0, 1fr); min-height: 44px; }
     #tune input[type=checkbox] { width: 24px; height: 24px; margin: 10px; accent-color: #79fff3; }
     #tune .tune-value { text-align: end; }
+    #tune .tune-wide { grid-template-columns: minmax(0, 1fr) 6em; }
+    #tune .tune-wide label { grid-column: 1 / -1; margin-top: 6px; }
+    #tune details { margin-top: 6px; }
+    #tune summary { min-height: 44px; line-height: 44px; color: #93fff2; cursor: pointer; }
+    #tune summary:focus-visible { outline: 2px solid #ffe27a; outline-offset: 2px; }
     #tune .tune-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     #tune .tune-actions button { min-height: 44px; padding: 0 12px; font: inherit; background: #102128; color: #c4e8ec; border: 1px solid #65a99d; }
     #tune .tune-actions button:first-child { background: #25484b; border-color: #9affef; color: #ffffff; }

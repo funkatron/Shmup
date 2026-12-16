@@ -17,7 +17,9 @@ import {
   valleyJoinKeys,
   type Loadout,
   type Tuning,
+  weaponNames,
 } from "./tuning";
+import { weaponIds, weaponParams, weaponValueText, type WeaponId, type WeaponValues } from "./weapon-tuning";
 
 const strings = {
   open: "Tune",
@@ -26,6 +28,8 @@ const strings = {
   intro:
     "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
   fighter: "Your fighter",
+  weapons: "Weapons",
+  weaponsNote: "The same sliders as the weapons tool. Changes apply at once.",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
   hitAreas: "Show hit areas: outlines what can hit and be hit",
   sizes: "Enemy size (pixels wide)",
@@ -140,11 +144,13 @@ function saveTuning(tuning: Tuning) {
   }
 }
 
+type SliderGroup = "widths" | "speeds" | "joins" | "loadout";
 type Slider = {
-  group: "widths" | "speeds" | "joins" | "loadout";
-  key: string;
   input: HTMLInputElement;
   value: HTMLSpanElement;
+  /** The slider's value in the current tuning. */
+  read: () => number;
+  describe: (value: number) => string;
 };
 
 /** What the panel reports at once, so each fighter control changes only its own setting. */
@@ -152,6 +158,7 @@ export type FighterChanges = {
   loadout: (loadout: Loadout) => void;
   invulnerable: (on: boolean) => void;
   hitAreas: (on: boolean) => void;
+  weapons: (weapons: Record<WeaponId, WeaponValues>) => void;
 };
 
 /** Adds the Tune button and its dialog, opening it at once for `?tune=open`. Call only in tune mode. */
@@ -168,18 +175,18 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
   const fallback = Object.assign(document.createElement("textarea"), { readOnly: true, rows: 6, hidden: true });
   fallback.setAttribute("aria-label", strings.copy);
 
-  const describe = (slider: Slider, value: number) => {
-    if (slider.group === "widths") return String(value);
-    if (slider.group === "speeds") return `×${speedFormat.format(value)}`;
-    if (slider.group === "loadout") return String(value);
-    return passLabel(value, valleyJoinKeys.includes(slider.key as keyof Joins));
+  const describe = (group: SliderGroup, key: string, value: number) => {
+    if (group === "widths") return String(value);
+    if (group === "speeds") return `×${speedFormat.format(value)}`;
+    if (group === "loadout") return String(value);
+    return passLabel(value, valleyJoinKeys.includes(key as keyof Joins));
   };
   const show = (slider: Slider) => {
-    const value = tuning[slider.group][slider.key as never] as number;
+    const value = slider.read();
     slider.input.value = String(value);
     // The slider announces its value text; the visible copy stays out of the accessibility tree
-    // so twenty values do not each become a live region.
-    slider.value.textContent = describe(slider, value);
+    // so each value does not become a live region.
+    slider.value.textContent = slider.describe(value);
     slider.input.setAttribute("aria-valuetext", slider.value.textContent);
   };
   const fieldset = (legend: string, note?: string) => {
@@ -188,15 +195,16 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     if (note) set.append(Object.assign(document.createElement("p"), { textContent: note }));
     return set;
   };
-  const addSlider = (
-    set: HTMLFieldSetElement,
-    group: Slider["group"],
-    key: string,
+  /** One labelled slider. `write` stores the new value in `tuning`; `changed` then reports it. */
+  const addRow = (
+    parent: HTMLElement,
+    id: string,
     label: string,
     limits: { min: number; max: number; step: number },
+    access: Pick<Slider, "read" | "describe"> & { write: (value: number) => void; changed?: () => void },
+    rowClass = "tune-row",
   ) => {
-    const id = `tune-${group}-${key}`;
-    const row = Object.assign(document.createElement("div"), { className: "tune-row" });
+    const row = Object.assign(document.createElement("div"), { className: rowClass });
     const name = Object.assign(document.createElement("label"), { htmlFor: id, textContent: label });
     const input = Object.assign(document.createElement("input"), {
       id,
@@ -207,18 +215,61 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     });
     const value = Object.assign(document.createElement("span"), { className: "tune-value" });
     value.setAttribute("aria-hidden", "true");
-    const slider = { group, key, input, value };
+    const slider = { input, value, read: access.read, describe: access.describe };
     input.addEventListener("input", () => {
-      tuning = readTuning(JSON.stringify({ ...tuning, [group]: { ...tuning[group], [key]: Number(input.value) } }));
+      access.write(Number(input.value));
       show(slider);
       fallback.hidden = true;
       status.textContent = saveTuning(tuning) ? "" : strings.storageBlocked;
-      if (group === "loadout") fighterChanged.loadout(tuning.loadout);
+      access.changed?.();
     });
     row.append(name, input, value);
-    set.append(row);
+    parent.append(row);
     sliders.push(slider);
     show(slider);
+  };
+  const addSlider = (
+    set: HTMLFieldSetElement,
+    group: SliderGroup,
+    key: string,
+    label: string,
+    limits: { min: number; max: number; step: number },
+  ) =>
+    addRow(set, `tune-${group}-${key}`, label, limits, {
+      read: () => tuning[group][key as never] as number,
+      describe: (value) => describe(group, key, value),
+      write: (value) => {
+        tuning = readTuning(JSON.stringify({ ...tuning, [group]: { ...tuning[group], [key]: value } }));
+      },
+      changed: group === "loadout" ? () => fighterChanged.loadout(tuning.loadout) : undefined,
+    });
+  /** A weapon's sliders, folded away until asked for and grouped as in the weapons tool. */
+  const weaponSection = (weapon: WeaponId) => {
+    const section = document.createElement("details");
+    section.append(Object.assign(document.createElement("summary"), { textContent: weaponNames[weapon] }));
+    const groups = new Map<string, HTMLFieldSetElement>();
+    for (const q of weaponParams[weapon]) {
+      const set = groups.get(q.group) ?? fieldset(q.group);
+      groups.set(q.group, set);
+      addRow(
+        set,
+        `tune-${weapon}-${q.key}`,
+        q.label,
+        q,
+        {
+          read: () => tuning.weapons[weapon][q.key],
+          describe: (value) => weaponValueText(q, value),
+          write: (value) => {
+            const weapons = { ...tuning.weapons, [weapon]: { ...tuning.weapons[weapon], [q.key]: value } };
+            tuning = readTuning(JSON.stringify({ ...tuning, weapons }));
+          },
+          changed: () => fighterChanged.weapons(tuning.weapons),
+        },
+        "tune-row tune-wide",
+      );
+    }
+    section.append(...groups.values());
+    return section;
   };
 
   const fighter = fieldset(strings.fighter);
@@ -238,6 +289,9 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     show();
     return { key, show };
   });
+
+  const weapons = fieldset(strings.weapons, strings.weaponsNote);
+  weapons.append(...weaponIds.map(weaponSection));
 
   const sizes = fieldset(strings.sizes);
   const speeds = fieldset(strings.speeds);
@@ -276,6 +330,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
       tuning = readTuning(null);
       sliders.forEach(show);
       fighterChanged.loadout(tuning.loadout);
+      fighterChanged.weapons(tuning.weapons);
       for (const { key, show } of switches) {
         show();
         fighterChanged[key](tuning[key]);
@@ -290,7 +345,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     textContent: strings.timeline,
   });
   intro.append(" ", timeline);
-  dialog.append(heading, intro, fighter, sizes, speeds, opening, valley, actions, status, fallback);
+  dialog.append(heading, intro, fighter, weapons, sizes, speeds, opening, valley, actions, status, fallback);
   document.body.append(dialog);
 
   placeOpenButton(button(strings.open, () => dialog.showModal()));

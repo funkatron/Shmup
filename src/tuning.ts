@@ -4,6 +4,15 @@
 // leak into normal play.
 import { defaultJoins, defaultSpeeds, enemyWidths, type EnemyKind, type Joins } from "./encounters";
 import { maxWeaponLevel } from "./rules";
+import {
+  changedWeaponParams,
+  defaultWeaponValues,
+  weaponIds,
+  weaponParams,
+  weaponValueText,
+  type WeaponId,
+  type WeaponValues,
+} from "./weapon-tuning";
 
 /** The fighter's weapons: cannon and missile levels, and how many drones fly with it. */
 export type Loadout = { cannon: number; missiles: number; drones: number };
@@ -20,6 +29,8 @@ export type Tuning = {
   invulnerable: boolean;
   /** Draws the hit areas over the flight, for checking collisions by eye (issue #48). */
   hitAreas: boolean;
+  /** Every value the weapons tool can change, in that tool's units (src/weapon-tuning.ts). */
+  weapons: Record<WeaponId, WeaponValues>;
 };
 
 export const enemyKinds = Object.keys(enemyWidths) as EnemyKind[];
@@ -39,6 +50,7 @@ export const defaultTuning: Tuning = {
   loadout: { ...defaultLoadout },
   invulnerable: false,
   hitAreas: false,
+  weapons: defaultWeaponValues(),
 };
 
 // Speeds stay at or above 0.75 so the slowest stalker wave and striker squadron still leave the
@@ -87,6 +99,16 @@ function readGroup<K extends string>(
   return group;
 }
 
+function readWeapons(saved: unknown): Tuning["weapons"] {
+  const record = isRecord(saved) ? saved : {};
+  return Object.fromEntries(
+    weaponIds.map((id) => {
+      const limits = new Map(weaponParams[id].map((q) => [q.key, q]));
+      return [id, readGroup(record[id], defaultTuning.weapons[id], (key) => limits.get(key)!)];
+    }),
+  ) as Tuning["weapons"];
+}
+
 /** Reads tuning saved as JSON. Missing, malformed or out-of-range values fall back or clamp. */
 export function readTuning(text: string | null): Tuning {
   let saved: unknown;
@@ -104,6 +126,7 @@ export function readTuning(text: string | null): Tuning {
     loadout: readGroup(record.loadout, defaultTuning.loadout, loadoutLimits, Math.round),
     invulnerable: record.invulnerable === true,
     hitAreas: record.hitAreas === true,
+    weapons: readWeapons(record.weapons),
   };
 }
 
@@ -124,6 +147,12 @@ const loadoutNames: Record<keyof Loadout, string> = {
   drones: "drones",
 };
 
+export const weaponNames: Record<WeaponId, string> = {
+  missiles: "Missiles",
+  cannon: "Cannon",
+  drones: "Drone lasers",
+};
+
 /** The short text Edward pastes in chat: the build, then each value that differs from its default. */
 export function tuningSummary(tuning: Tuning, commit: string) {
   const changes = [
@@ -141,6 +170,12 @@ export function tuningSummary(tuning: Tuning, commit: string) {
       .map((key) => `${loadoutNames[key]} ${tuning.loadout[key]} (default ${defaultTuning.loadout[key]})`),
     ...(tuning.invulnerable ? ["invulnerable on (default off)"] : []),
     ...(tuning.hitAreas ? ["hit areas shown (default hidden)"] : []),
+    ...weaponIds.flatMap((id) =>
+      changedWeaponParams(id, tuning.weapons[id]).map((q) => {
+        const now = weaponValueText(q, tuning.weapons[id][q.key]);
+        return `${weaponNames[id]}: ${q.label}: ${now} (default ${weaponValueText(q, q.def)})`;
+      }),
+    ),
   ];
   const heading = changes.length ? "Changed:" : "Changed: none";
   return [`Surrender tuning, build ${commit}`, heading, ...changes.map((change) => `- ${change}`)].join("\n");

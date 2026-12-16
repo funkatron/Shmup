@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surrender workshop</title>
+<meta name="claude:search" content="The design tools for the arcade shooter Surrender in one page. Buttons along the top switch between the weapons editor, the enemy behavior editor and the level timing map, and each tool keeps its place while you visit another. Dark purple layout with a yellow accent; also called the Surrender tools app.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0a18;--panel:#16132a;--line:#2e2950;--ink:#ece9ff;--dim:#a9a3cf;--accent:#ffe066}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px;border-bottom:1px solid var(--line)}
+h1{font:700 20px/1.1 "Chakra Petch",Inter,sans-serif;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.build{color:var(--dim);font-size:14px;margin-inline-start:auto}
+iframe{flex:1;width:100%;border:0;display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Surrender workshop</h1>
+  <nav id="tools" aria-label="Tools"></nav>
+  <span class="build">build /*BUILD*/</span>
+</header>
+<script>
+// Each tool is its own page beside this one, loaded the first time it is chosen and then kept,
+// so sliders and scroll positions survive a visit to another tool.
+const tools = [
+  { id: "weapons", name: "Weapons", file: "weapons.html" },
+  { id: "enemies", name: "Enemy behavior", file: "enemy-behavior.html" },
+  { id: "timing", name: "Level timing", file: "level-timing.html" },
+];
+const KEY = "surrender.workshop.tool";
+const nav = document.getElementById("tools");
+const remembered = () => {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    // Storage is optional: the first tool opens without it.
+    return null;
+  }
+};
+const remember = (id) => {
+  try {
+    localStorage.setItem(KEY, id);
+  } catch {
+    /* choosing a tool still works without storage */
+  }
+};
+for (const tool of tools) {
+  tool.button = Object.assign(document.createElement("button"), { type: "button", textContent: tool.name });
+  tool.button.addEventListener("click", () => {
+    if (location.hash === "#" + tool.id) show(tool);
+    else location.hash = tool.id;
+  });
+  nav.append(tool.button);
+  tool.frame = Object.assign(document.createElement("iframe"), { title: tool.name, hidden: true });
+  document.body.append(tool.frame);
+}
+function show(chosen) {
+  for (const tool of tools) {
+    const on = tool === chosen;
+    tool.button.setAttribute("aria-pressed", String(on));
+    tool.frame.hidden = !on;
+    if (on && !tool.frame.getAttribute("src")) tool.frame.src = tool.file;
+  }
+  remember(chosen.id);
+}
+const fromAddress = () => {
+  const id = location.hash.slice(1) || remembered();
+  show(tools.find((tool) => tool.id === id) ?? tools[0]);
+};
+addEventListener("hashchange", fromAddress);
+fromAddress();
+</script>
+</body>
+</html>

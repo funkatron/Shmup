@@ -90,6 +90,7 @@ import {
 } from "./missile-radar";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
+import { applyWeaponValues } from "./weapon-tuning";
 import {
   droneGuardRadius,
   droneHitRadius,
@@ -107,6 +108,7 @@ declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: stri
 const missileSpeedScale = 0.7;
 const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
+if (tuneMode) applyWeaponValues(tuning.weapons);
 const frameMeter = tuneMode ? new FrameMeter() : undefined;
 const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
 // The fighter's playtest settings. `?loadout=max` works without ?tune; the tune panel changes
@@ -3079,6 +3081,7 @@ const tunePanel = frameMeter
         // Redrawn here so the switch also takes effect while the flight is paused.
         redrawHitAreas?.();
       },
+      weapons: applyWeaponValues,
     })
   : undefined;
 if (!tunePanel) mountTuneLink();
