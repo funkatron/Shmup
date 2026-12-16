@@ -93,6 +93,8 @@ Three tools run as pages in chat. All three start from the game as it is, and no
 - **[Enemy behavior](https://claude.ai/artifact/ELczmtvsBb2hKhoCP4DxKw):** every enemy, with a live preview above sliders for its size, hit points, base speed, flight path and attacks.
 - **[Weapons](https://claude.ai/artifact/8zn78bcZkWFaqsnp3PYhbM):** the fighter's missiles, cannon and drone lasers, each fired on a loop at a target you choose at weapon levels 1 to 4. Sliders set each weapon's rate, speed, damage and shape: the missiles' volley, flight, homing and exhaust; the cannon's fire rate, bolt speed and barrel spacing; and the drone lasers' volley time, beam speed and length.
 
+The **Surrender workshop** page holds all three behind buttons along its top; each tool keeps its place while you visit another. `npm run tools` builds it into `tools/dist/workshop/` as a page plus one file per tool, published together.
+
 The published pages are snapshots of one build. After the game changes, run `npm run tools` to rebuild them into `tools/dist/`, then republish them. The source is in `tools/`, and `scripts/build-tools.mjs` reads the route's events and bundles the game's art and missile rules from `src/`.
 
 ## Movement reference

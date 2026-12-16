@@ -1,5 +1,7 @@
 // Builds the design tools as single-file pages in tools/dist, ready to publish in chat:
 //   npm run tools
+// It also builds tools/dist/workshop: one page that switches between the tools, with each tool's
+// page beside it, published together as one artifact.
 // Level timing reads the route's events from the game's own modules, enemy behavior bundles the
 // game's art, and weapons bundles the game's missile rules, so run this again after the game changes.
 import { execFileSync } from "node:child_process";
@@ -10,10 +12,15 @@ import { createServer } from "vite";
 const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
 // Keeps inlined text from closing the page's script element early.
 const inline = (text) => text.replaceAll("</", "<\\/");
+const save = (folder, file, html) => {
+  mkdirSync(`tools/dist/${folder}`, { recursive: true });
+  writeFileSync(`tools/dist/${folder}/${file}`, html);
+  console.log(`tools/dist/${folder}/${file}`);
+};
+const workshop = "workshop";
 const write = (tool, html) => {
-  mkdirSync(`tools/dist/${tool}`, { recursive: true });
-  writeFileSync(`tools/dist/${tool}/index.html`, html);
-  console.log(`tools/dist/${tool}/index.html`);
+  save(tool, "index.html", html);
+  save(workshop, `${tool}.html`, html);
 };
 
 /** Every timed thing on the route: districts and valley terrain, enemy arrivals, and events. */
@@ -129,3 +136,4 @@ async function scriptedTool(tool) {
 }
 await scriptedTool("enemy-behavior");
 await scriptedTool("weapons");
+save(workshop, "index.html", readFileSync("tools/workshop/page.html", "utf8").replace("/*BUILD*/", commit));
