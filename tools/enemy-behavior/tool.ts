@@ -26,7 +26,8 @@ import {
   strikerRulesFrom,
   strikerWaveSeconds,
 } from "../../src/striker";
-import { clamp, frigateXY, raiderXY, scoutXY, type P } from "./paths";
+import { raiderEntrySeconds, raiderParams, raiderPosition, raiderRulesFrom, raiderShotAngles } from "../../src/raider";
+import { clamp, frigateXY, scoutXY, type P } from "./paths";
 
 declare const BUILD: string;
 const W = 360,
@@ -255,32 +256,26 @@ const defs: Def[] = [
     blurb: "Weaves down the middle firing single fast shots, then retreats.",
     loop: (p) => p.duration / p.speed,
     params: [
-      ...body("raider", 6),
-      R("duration", "Time on screen", "Flight", 7, 3, 15, 0.5, "s"),
-      R("sweep", "Side-to-side reach", "Flight", 90, 0, 160, 5, "px"),
-      R("pace", "Weave pace", "Flight", 1.5, 0.5, 4, 0.1),
-      R("top", "Highest point", "Flight", 65, 20, 200, 5, "px"),
-      R("dive", "Dive depth", "Flight", 210, 0, 320, 10, "px"),
-      R("firstShot", "First shot after", "Attack", 0.8, 0.2, 4, 0.1, "s"),
-      R("interval", "Time between shots", "Attack", 1.33, 0.2, 4, 0.01, "s"),
-      R("shots", "Shots each time", "Attack", 1, 1, 7, 1),
-      R("spread", "Spread", "Attack", 0, 0, 90, 1, "°"),
-      R("shotSpeed", "Shot speed", "Attack", 350, 60, 500, 10, "px/s"),
+      // Size and speed come from the game's encounter table; the rest are the raider's own rules.
+      ...body("raider", 0).filter((q) => q.key !== "hp"),
+      ...(raiderParams as Param[]),
     ],
     init: () => ({ age: 0, cd: -1 }),
-    pos: (s, p, age) => [raiderXY(p, age)],
+    pos: (s, p, age) => [raiderPosition(age * p.speed, false, raiderRulesFrom(p))],
     step(s, dt, p, sim) {
-      if (s.cd < 0) s.cd = p.firstShot;
+      const rules = raiderRulesFrom(p);
+      if (s.cd < 0) s.cd = rules.firstShot;
       s.age += dt;
       s.cd -= dt;
-      const q = raiderXY(p, s.age);
-      if (s.cd <= 0) {
-        s.cd += p.interval;
-        fan(sim, q.x, q.y, aimAt(sim, q.x, q.y), p.shots, p.spread, p.shotSpeed);
+      const q = raiderPosition(s.age * p.speed, false, rules);
+      // As in the game, the raider holds fire until it has dropped onto the screen.
+      if (s.cd <= 0 && s.age >= raiderEntrySeconds) {
+        s.cd += rules.interval;
+        for (const a of raiderShotAngles(aimAt(sim, q.x, q.y), rules)) sim.fire(q.x, q.y, a, rules.shotSpeed);
       }
     },
     draw(c, ink, s, p) {
-      const q = raiderXY(p, s.age);
+      const q = raiderPosition(s.age * p.speed, false, raiderRulesFrom(p));
       hull(c, "raider", p.width, q.x, q.y);
     },
   },

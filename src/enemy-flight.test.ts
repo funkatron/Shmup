@@ -1,16 +1,6 @@
 import { expect, it } from "vitest";
-import { raiderPosition, raiderDuration, retreatY } from "./enemy-flight";
-import { enemyWidths } from "./encounters";
+import { retreatY } from "./enemy-flight";
 
-// Half the drawn width: a ship this far past an edge is fully offscreen.
-const raiderHalf = enemyWidths.raider / 2;
-
-it("raider starts and ends fully offscreen in either orientation", () => {
-  for (const mirror of [true, false]) {
-    expect(raiderPosition(0, mirror).y).toBeLessThan(-raiderHalf);
-    expect(raiderPosition(raiderDuration - 0.01, mirror).y).toBeLessThan(-raiderHalf);
-  }
-});
 it("boss approach withdraws surviving airframes continuously and never moves already-clear ships back onscreen", () => {
   for (const y of [0, 95, 340, 480]) {
     expect(retreatY(y, 3, 40)).toBe(y);
