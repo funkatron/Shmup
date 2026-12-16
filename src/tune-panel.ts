@@ -19,6 +19,8 @@ import {
   type Tuning,
   weaponNames,
 } from "./tuning";
+import { enemyBehaviorIds, enemyBehaviorNames, enemyBehaviorParams, type EnemyBehaviorId } from "./enemy-tuning";
+import { sliderValueText } from "./slider-param";
 import { weaponIds, weaponParams, weaponValueText, type WeaponId, type WeaponValues } from "./weapon-tuning";
 
 const strings = {
@@ -32,6 +34,8 @@ const strings = {
   weaponsNote: "The same sliders as the weapons tool. Changes apply at once.",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
   hitAreas: "Show hit areas: outlines what can hit and be hit",
+  enemyBehavior: "Enemy behavior",
+  enemyBehaviorNote: "The same sliders as the enemy behavior tool. Changes apply when you restart.",
   sizes: "Enemy size (pixels wide)",
   speeds: "Enemy speed (× designed speed)",
   opening: "Opening: pass each type joins",
@@ -272,6 +276,34 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     return section;
   };
 
+  /** An enemy's behavior sliders, folded away and grouped as in the enemy behavior tool. */
+  const enemySection = (enemy: EnemyBehaviorId) => {
+    const section = document.createElement("details");
+    section.append(Object.assign(document.createElement("summary"), { textContent: enemyBehaviorNames[enemy] }));
+    const groups = new Map<string, HTMLFieldSetElement>();
+    for (const q of enemyBehaviorParams[enemy]) {
+      const set = groups.get(q.group) ?? fieldset(q.group);
+      groups.set(q.group, set);
+      addRow(
+        set,
+        `tune-${enemy}-${q.key}`,
+        q.label,
+        q,
+        {
+          read: () => tuning.enemies[enemy][q.key],
+          describe: (value) => sliderValueText(q, value),
+          write: (value) => {
+            const enemies = { ...tuning.enemies, [enemy]: { ...tuning.enemies[enemy], [q.key]: value } };
+            tuning = readTuning(JSON.stringify({ ...tuning, enemies }));
+          },
+        },
+        "tune-row tune-wide",
+      );
+    }
+    section.append(...groups.values());
+    return section;
+  };
+
   const fighter = fieldset(strings.fighter);
   for (const key of loadoutKeys) addSlider(fighter, "loadout", key, strings.loadout[key], loadoutLimits(key));
   const switches = (["invulnerable", "hitAreas"] as const).map((key) => {
@@ -292,6 +324,9 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
 
   const weapons = fieldset(strings.weapons, strings.weaponsNote);
   weapons.append(...weaponIds.map(weaponSection));
+
+  const enemies = fieldset(strings.enemyBehavior, strings.enemyBehaviorNote);
+  enemies.append(...enemyBehaviorIds.map(enemySection));
 
   const sizes = fieldset(strings.sizes);
   const speeds = fieldset(strings.speeds);
@@ -345,7 +380,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     textContent: strings.timeline,
   });
   intro.append(" ", timeline);
-  dialog.append(heading, intro, fighter, weapons, sizes, speeds, opening, valley, actions, status, fallback);
+  dialog.append(heading, intro, fighter, weapons, enemies, sizes, speeds, opening, valley, actions, status, fallback);
   document.body.append(dialog);
 
   placeOpenButton(button(strings.open, () => dialog.showModal()));

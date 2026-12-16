@@ -13,6 +13,15 @@ import {
   type WeaponId,
   type WeaponValues,
 } from "./weapon-tuning";
+import {
+  changedEnemyParams,
+  defaultEnemyValues,
+  enemyBehaviorIds,
+  enemyBehaviorNames,
+  enemyBehaviorParams,
+  type EnemyBehaviorId,
+} from "./enemy-tuning";
+import { sliderValueText, type SliderValues } from "./slider-param";
 
 /** The fighter's weapons: cannon and missile levels, and how many drones fly with it. */
 export type Loadout = { cannon: number; missiles: number; drones: number };
@@ -31,6 +40,8 @@ export type Tuning = {
   hitAreas: boolean;
   /** Every value the weapons tool can change, in that tool's units (src/weapon-tuning.ts). */
   weapons: Record<WeaponId, WeaponValues>;
+  /** Enemy behavior values from the enemy behavior tool (src/enemy-tuning.ts); apply on restart. */
+  enemies: Record<EnemyBehaviorId, SliderValues>;
 };
 
 export const enemyKinds = Object.keys(enemyWidths) as EnemyKind[];
@@ -51,6 +62,7 @@ export const defaultTuning: Tuning = {
   invulnerable: false,
   hitAreas: false,
   weapons: defaultWeaponValues(),
+  enemies: defaultEnemyValues(),
 };
 
 // Speeds stay at or above 0.75 so the slowest stalker wave and striker squadron still leave the
@@ -109,6 +121,16 @@ function readWeapons(saved: unknown): Tuning["weapons"] {
   ) as Tuning["weapons"];
 }
 
+function readEnemies(saved: unknown): Tuning["enemies"] {
+  const record = isRecord(saved) ? saved : {};
+  return Object.fromEntries(
+    enemyBehaviorIds.map((id) => {
+      const limits = new Map(enemyBehaviorParams[id].map((q) => [q.key, q]));
+      return [id, readGroup(record[id], defaultTuning.enemies[id], (key) => limits.get(key)!)];
+    }),
+  ) as Tuning["enemies"];
+}
+
 /** Reads tuning saved as JSON. Missing, malformed or out-of-range values fall back or clamp. */
 export function readTuning(text: string | null): Tuning {
   let saved: unknown;
@@ -127,6 +149,7 @@ export function readTuning(text: string | null): Tuning {
     invulnerable: record.invulnerable === true,
     hitAreas: record.hitAreas === true,
     weapons: readWeapons(record.weapons),
+    enemies: readEnemies(record.enemies),
   };
 }
 
@@ -174,6 +197,12 @@ export function tuningSummary(tuning: Tuning, commit: string) {
       changedWeaponParams(id, tuning.weapons[id]).map((q) => {
         const now = weaponValueText(q, tuning.weapons[id][q.key]);
         return `${weaponNames[id]}: ${q.label}: ${now} (default ${weaponValueText(q, q.def)})`;
+      }),
+    ),
+    ...enemyBehaviorIds.flatMap((id) =>
+      changedEnemyParams(id, tuning.enemies[id]).map((q) => {
+        const now = sliderValueText(q, tuning.enemies[id][q.key]);
+        return `${enemyBehaviorNames[id]}: ${q.label}: ${now} (default ${sliderValueText(q, q.def)})`;
       }),
     ),
   ];

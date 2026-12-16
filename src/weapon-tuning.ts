@@ -4,33 +4,21 @@ import { cannonRules, type CannonRules } from "./cannon-fire";
 import { droneRules, type DroneRules } from "./drone-fire";
 import { missileRules, type MissileRules } from "./missile-flight";
 import { playfieldHeight } from "./resolution";
+import {
+  changedSliders,
+  onOffUnit,
+  sliderDefaults,
+  sliderParam,
+  sliderValueText,
+  type SliderParam,
+  type SliderValues,
+} from "./slider-param";
 
 export type WeaponId = "missiles" | "cannon" | "drones";
-export type WeaponValues = Record<string, number>;
-export type WeaponParam = {
-  key: string;
-  label: string;
-  group: string;
-  /** The game's own value. */
-  def: number;
-  min: number;
-  max: number;
-  step: number;
-  unit: string;
-};
+export type WeaponValues = SliderValues;
+export type WeaponParam = SliderParam;
+const param = sliderParam;
 
-const param = (
-  key: string,
-  label: string,
-  group: string,
-  def: number,
-  min: number,
-  max: number,
-  step: number,
-  unit = "",
-): WeaponParam => ({ key, label, group, def, min, max, step, unit });
-
-const onOffUnit = "onoff";
 const m = missileRules;
 const missileParams: WeaponParam[] = [
   param("cooldown", "Time between volleys", "Volley", m.cooldownSeconds, 0.2, 3, 0.02, "s"),
@@ -108,12 +96,11 @@ export const weaponParams: Record<WeaponId, WeaponParam[]> = {
   drones: droneParams,
 };
 
-const valuesOf = (params: WeaponParam[]): WeaponValues => Object.fromEntries(params.map((q) => [q.key, q.def]));
 /** Every weapon value as the game ships it. */
 export const defaultWeaponValues = (): Record<WeaponId, WeaponValues> => ({
-  missiles: valuesOf(missileParams),
-  cannon: valuesOf(cannonParams),
-  drones: valuesOf(droneParams),
+  missiles: sliderDefaults(missileParams),
+  cannon: sliderDefaults(cannonParams),
+  drones: sliderDefaults(droneParams),
 });
 
 export const missileRulesFrom = (v: WeaponValues): MissileRules => ({
@@ -164,17 +151,9 @@ export function applyWeaponValues(values: Record<WeaponId, WeaponValues>) {
   Object.assign(droneRules, droneRulesFrom(values.drones));
 }
 
-const unspacedUnits = new Set(["°", "%", "/s"]);
-const valueFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2, useGrouping: false });
-const onOffText = { on: "On", off: "Off" };
-
 /** A value as shown beside its slider and in copied text: "8/s", "41 px", "On". */
-export function weaponValueText(q: WeaponParam, value: number) {
-  if (q.unit === onOffUnit) return value ? onOffText.on : onOffText.off;
-  const separator = q.unit && !unspacedUnits.has(q.unit) ? " " : "";
-  return `${valueFormat.format(value)}${separator}${q.unit}`;
-}
+export const weaponValueText = sliderValueText;
 
 /** The values of one weapon that differ from the game's own. */
 export const changedWeaponParams = (weapon: WeaponId, values: WeaponValues) =>
-  weaponParams[weapon].filter((q) => values[q.key] !== q.def);
+  changedSliders(weaponParams[weapon], values);

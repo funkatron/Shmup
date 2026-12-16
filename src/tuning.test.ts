@@ -169,4 +169,16 @@ describe("the fighter's loadout and invulnerability", () => {
     );
     expect(summary).toContain("- Missiles: Fire by itself while a lock is held: Off (default On)");
   });
+
+  it("reads saved enemy behavior values, clamping them and keeping defaults for the rest", () => {
+    const tuning = readTuning(JSON.stringify({ enemies: { stalker: { count: 5, hp: 999, shots: "4" } } }));
+    expect(tuning.enemies.stalker.count).toBe(5);
+    expect(tuning.enemies.stalker.hp).toBe(20);
+    expect(tuning.enemies.stalker.shots).toBe(defaultTuning.enemies.stalker.shots);
+  });
+
+  it("lists changed enemy behavior values in the summary", () => {
+    const tuning = readTuning(JSON.stringify({ enemies: { stalker: { interval: 1.5 } } }));
+    expect(tuningSummary(tuning, "abc1234")).toContain("- Stalkers: Time between fans: 1.5 s (default 2 s)");
+  });
 });

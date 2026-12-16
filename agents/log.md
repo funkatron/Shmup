@@ -1283,3 +1283,21 @@ Edward asked for the tools in one mini app. `tools/workshop/page.html` is a smal
 Published as [Surrender workshop](https://claude.ai/artifact/DmsAj7udDcpfvsnWxd5bgt). Edits saved in the three separate published pages do not carry over: each published page has its own storage.
 
 **Checks run (simulated).** Headless Chromium at 834 × 1112 and 390 × 800 against the built files: each tool opened, a weapons slider kept its value after visiting the other two, the choice survived a reload, an unknown address fell back to Weapons, no sideways overflow, no console errors. Not checked: the published page itself on the iPad.
+
+## 2026-12-16 · Stalkers move out of main.ts
+
+Edward agreed to break `src/main.ts` (3,104 lines, nearly all one scene class) into small parts, one enemy kind at a time, with behavior kept exactly as before. Stalkers go first because the enemy tool already had a faithful copy of their path.
+
+**Decision.** `src/stalker.ts` now holds the stalkers' numbers (`stalkerRules`), their path (`stalkerPosition`), their first-shot timing and their fan. `src/main.ts` keeps only the Phaser parts: sprites, the shadow, shots and sound. The enemy behavior tool uses the same module, replacing its own copy in `tools/enemy-behavior/paths.ts`. `src/slider-param.ts` holds the slider type the weapon and enemy sliders now share. The Tune panel gets an **Enemy behavior** section, starting with Stalkers (13 sliders; size and speed stay in their existing groups). Those values apply when the flight restarts, because a wave's size cannot change mid-wave.
+
+**How "as before" was checked.**
+- `src/stalker.test.ts` keeps the old in-game formula verbatim and compares it with the new module every 0.05 s over 12 s, for 3 stalkers, 3 waves and 4 speeds.
+- A trace script drove the real game's stalker update with fixed 1/60 s steps from a fixed state for 26 s, twice, and printed every stalker's position, size, fade, HP, readiness and cooldown, every shot fired (108), and a hit and a kill. The output before and after the change is identical, line for line.
+
+**Known limit (not new).** The next wave starts every 12 s. A "Time on screen" over about 11 s is cut short by the next wave, in the game as before; the tool's preview does not show this.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 312 tests. In headless Chromium with `?tune`: setting 5 stalkers and 5 shots, then restarting, gave waves of 5 and fans of 5; Copy values listed both. The built enemy tool shows the stalkers with the same values and reports "As in the game". No console errors.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** The other enemy kinds, one PR each.

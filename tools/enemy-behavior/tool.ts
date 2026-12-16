@@ -4,7 +4,17 @@ import { hullDesign, hullBox, textureFrame, paintHull, type HullKind } from "../
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "../../src/enemy-art";
 import { enemyWidths, defaultSpeeds } from "../../src/encounters";
 import { superWardenMaxHp, bastionGunHp, patrolWardenMaxHp } from "../../src/rules";
-import { clamp, firstStalkerWave, frigateXY, raiderXY, scoutXY, stalkerXY, strikerXY, type P } from "./paths";
+import {
+  firstStalkerWave,
+  stalkerFanAngles,
+  stalkerFirstCooldown,
+  stalkerMuzzleDrop,
+  stalkerParams,
+  stalkerPosition,
+  stalkerRulesFrom,
+  stalkerStartScale,
+} from "../../src/stalker";
+import { clamp, frigateXY, raiderXY, scoutXY, strikerXY, type P } from "./paths";
 
 declare const BUILD: string;
 const W = 360,
@@ -384,41 +394,33 @@ const defs: Def[] = [
     blurb: "Valley hunters that rise from the street, hold beside you and fire tight fans.",
     loop: (p) => (p.duration + p.count * 0.5) / p.speed,
     params: [
-      ...body("stalker", 8),
-      R("count", "Stalkers in a wave", "Body", 3, 1, 5, 1),
-      R("duration", "Time on screen", "Flight", 8, 4, 16, 0.5, "s"),
-      R("approach", "Time rising from the street", "Flight", 1.5, 0.3, 4, 0.1, "s"),
-      R("spread", "Distance from the centre", "Flight", 85, 20, 150, 5, "px"),
-      R("weave", "Weave width", "Flight", 25, 0, 80, 5, "px"),
-      R("stack", "Vertical gap between stalkers", "Flight", 25, 0, 80, 5, "px"),
-      R("firstShot", "First fan after rising", "Attack", 0.4, 0, 3, 0.1, "s"),
-      R("stagger", "Delay between stalkers", "Attack", 0.35, 0, 1.5, 0.05, "s"),
-      R("interval", "Time between fans", "Attack", 2, 0.3, 6, 0.1, "s"),
-      R("shots", "Shots in a fan", "Attack", 3, 1, 9, 1),
-      R("fanSpread", "Fan spread", "Attack", 20, 0, 120, 1, "°"),
-      R("shotSpeed", "Shot speed", "Attack", 220, 60, 500, 10, "px/s"),
+      // Size and speed come from the game's encounter table; the rest are the stalker's own rules.
+      ...body("stalker", 0).filter((q) => q.key !== "hp"),
+      ...(stalkerParams as Param[]),
     ],
     init: () => ({ age: 0, cd: null as number[] | null }),
     pos: (s, p, age) =>
       Array.from({ length: p.count }, (_, i) =>
-        stalkerXY(p, age - i * 0.5, i, firstStalkerWave + (s.loops ?? 0)),
+        stalkerPosition(age, i, firstStalkerWave + (s.loops ?? 0), p.speed, stalkerRulesFrom(p)),
       ).filter((q) => q.age >= 0 && q.age < p.duration),
     step(s, dt, p, sim) {
-      s.cd ??= Array.from({ length: 5 }, (_, i) => p.firstShot + i * p.stagger);
+      const rules = stalkerRulesFrom(p);
+      s.cd ??= Array.from({ length: 5 }, (_, i) => stalkerFirstCooldown(i, rules));
       s.age += dt;
-      for (let i = 0; i < p.count; i++) {
-        const q = stalkerXY(p, s.age - i * 0.5, i, firstStalkerWave + (s.loops ?? 0));
-        if (q.age < p.approach || q.age >= p.duration) continue;
+      for (let i = 0; i < rules.count; i++) {
+        const q = stalkerPosition(s.age, i, firstStalkerWave + (s.loops ?? 0), p.speed, rules);
+        if (q.age < rules.approach || q.age >= rules.duration) continue;
         s.cd[i] -= dt;
         if (s.cd[i] <= 0 && q.exit === 0 && q.x > 0 && q.x < 360) {
-          s.cd[i] = p.interval;
-          fan(sim, q.x, q.y + 12, aimAt(sim, q.x, q.y), p.shots, p.fanSpread, p.shotSpeed);
+          s.cd[i] = rules.interval;
+          for (const a of stalkerFanAngles(aimAt(sim, q.x, q.y), rules))
+            sim.fire(q.x, q.y + stalkerMuzzleDrop, a, rules.shotSpeed);
         }
       }
     },
     draw(c, ink, s, p, sim, t) {
       for (const q of this.pos(s, p, s.age) as any[]) {
-        const k = 0.16 + 0.84 * q.z;
+        const k = stalkerStartScale + (1 - stalkerStartScale) * q.z;
         ink.fillStyle(0, 0.25);
         c.globalAlpha = 0.25;
         c.beginPath();
@@ -433,7 +435,7 @@ const defs: Def[] = [
           q.y,
           p.width * k,
           0,
-          clamp((k - 0.16) / 0.84, 0, 1),
+          clamp((k - stalkerStartScale) / (1 - stalkerStartScale), 0, 1),
           1,
           t,
           false,
