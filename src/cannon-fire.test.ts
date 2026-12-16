@@ -6,7 +6,7 @@ const volley = (level: number) => cannonVolley(level, ship, cannonPods(level, sh
 const degrees = (radians: number) => (radians * 180) / Math.PI;
 
 describe("cannon", () => {
-  it("fires four bolts a second at 1500 px/s, each dealing 1 damage", () => {
+  it("fires eight bolts a second at 1500 px/s, each dealing 1 damage", () => {
     expect(cannonRules.shotsPerSecond).toBe(8);
     expect(cannonRules.speed).toBe(1500);
     expect(cannonRules.damage).toBe(1);
