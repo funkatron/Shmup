@@ -1205,3 +1205,17 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 **Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 278 tests. Headless Chromium at 834 × 1112: captured the arrival early and late, the first frame of play, and four moments of the valley fly-in. The model matched the sprite where they hand over, the strip was hidden during the fly-in, and the console was clean.
 
 **Not checked.** Nothing on the iPad. The boss collapse and debrief were read in code only, not run.
+
+## 2026-12-16 · Keyboard controls and hit area overlay · issues #49, #48
+
+**Request.** Edward asked to start the three open items (keyboard controls, the tune mode debug overlay, the pylon redesign) and went to bed, so the choices below are mine and await his review.
+
+**Keyboard (implementation choice, not yet agreed).** `src/keyboard.ts` holds the key map: arrows or WASD steer in eight directions, Z, J or Space hold the cannon, X or K hold missiles, C or L cycle the formation, P or Escape pause. Keys are read by position (`KeyboardEvent.code`), so other layouts keep the same hand positions. Opposite keys cancel. Held keys are released when the window loses focus. Space and Enter are left to a focused button or link, and nothing is taken from a text field. The status line shows the keys once one has been used and no controller is connected. Touch and controller input are unchanged; the keyboard overrides the stick and the touch pad overrides the keyboard, following the existing order.
+
+**Hit areas (first pass).** A "Show hit areas" switch in the `?tune` panel, off by default and saved with the other tuning. It draws what the collision code tests: fighter hit circle and movement limits, drone circles (the wider catch radius in Defensive), pickup reach, enemy hit boxes, a small gold ring on each enemy shot (shots are tested as points), and standing valley building footprints in white. Not drawn yet: cannon muzzles, missile rails, radar range, labels.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 285 tests. Headless Chromium at 834 × 1112, driven by real key presses: the fighter stopped at x 26 and 334 and y 28 and 454, which is the first time the larger fighter's movement limits were exercised in the running game; opposite keys held the ship still; Z and X fired; C changed the formation; P paused and Escape resumed; Space on the focused Pause button paused without firing; a window blur released a held key. The overlay was captured over open ground and in the valley. No console errors.
+
+**Not checked.** Nothing on the iPad or with a physical keyboard. No screen reader pass on the new switch.
+
+**Next question.** Are these the right keys, and what else should the overlay show?
