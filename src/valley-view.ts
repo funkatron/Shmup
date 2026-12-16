@@ -152,6 +152,9 @@ function drawPylon(
   pulse: number,
 ) {
   const { emitterInset, emitterRadius, emitterHeight, arcSwing, arcMargin, bright, shadow, fill } = pylonRules;
+  // The field covers exactly the footprint that hits the fighter, so no gap between the arcs looks safe.
+  ink.fillStyle(shadow, pylonRules.fieldAlpha * pulse).fillRect(left, centerY - depth / 2, right - left, depth);
+  ink.lineStyle(1, shadow, pylonRules.fieldEdgeAlpha).strokeRect(left, centerY - depth / 2, right - left, depth);
   const emitters = [left + emitterInset, right - emitterInset];
   const edge = depth / 2 - arcMargin - arcSwing;
   ink.lineStyle(5, bright, 0.14 * pulse).lineBetween(emitters[0], centerY, emitters[1], centerY);

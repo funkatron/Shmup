@@ -16,6 +16,9 @@ export const pylonRules = {
   /** Half-height of the outer arcs' zigzag; they sit this far inside the footprint's edges. */
   arcSwing: 4,
   arcMargin: 3,
+  /** Opacity of the glowing field that fills the whole footprint behind the arcs, at full pulse. */
+  fieldAlpha: 0.22,
+  fieldEdgeAlpha: 0.6,
   /** White with a violet shadow: nothing else in the valley is white. */
   bright: 0xf4f1ff,
   shadow: 0x8f86c9,
@@ -29,7 +32,7 @@ export function pylonPulse(time: number, reducedMotion: boolean, rules = pylonRu
   return rules.pulseFloor + (1 - rules.pulseFloor) * wave;
 }
 
-/** A zigzag from `left` to `right` centred on `y`, as flat [x, y] pairs. It starts and ends on the centre line. */
+/** A zigzag from `left` to `right` centred on `y`, as `{ x, y }` points. It starts and ends on the centre line. */
 export function pylonArc(left: number, right: number, y: number, swing: number, rules = pylonRules) {
   const steps = Math.max(2, Math.round((right - left) / rules.arcStep));
   return Array.from({ length: steps + 1 }, (_, step) => ({

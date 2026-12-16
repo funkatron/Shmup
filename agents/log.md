@@ -1226,7 +1226,7 @@ Edward asked for two tools he can run in chat: a level timing tool showing the c
 
 **Request.** Edward picked from the pylon board: "Pylon board picks: A4 B2 C2" (energy gate, cold white, slow pulse).
 
-**Built.** `src/pylon.ts` holds the gate's rules; `src/valley-view.ts` draws it. Each pylon is now two white emitter spires standing on the street with three arcs strung between them at flight level, with no roof or walls. The arcs brighten and dim once a second between half and full brightness, and hold at full when reduced motion is on. The collision footprint, positions and indestructibility are unchanged, so the arcs fill exactly the area that hits the fighter.
+**Built.** `src/pylon.ts` holds the gate's rules; `src/valley-view.ts` draws it. Each pylon is now two white emitter spires standing on the street with three arcs strung between them at flight level, with no roof or walls. The arcs brighten and dim once a second between half and full brightness, and hold at full when reduced motion is on. The collision footprint, positions and indestructibility are unchanged, and a translucent violet field with an outline now covers exactly that footprint behind the arcs (added after Copilot noted the gaps between thin arcs looked passable).
 
 **Implementation choices (mine).** Spire height 240 and radius 8, three arcs (a straight core and two zigzags), pulse floor 0.5, colours 0xf4f1ff and 0x8f86c9. The spires came out shorter on screen than on the board's sketch because the valley camera looks almost straight down.
 
