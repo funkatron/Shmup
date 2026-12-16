@@ -1,6 +1,7 @@
 import { retreatY } from "./enemy-flight";
 import { bastionGunOffset, bastionMuzzle, bastionRecoil, bastionRules, newBastionGun, stepBastionGun } from "./bastion";
 import { carrierEntryX, carrierRules, carrierX } from "./carrier";
+import { newPatrolState, patrolCondition, patrolMuzzleShare, patrolRules, stepPatrol } from "./patrol-warden";
 import {
   reaperBladeAngle,
   reaperBladeCone,
@@ -54,16 +55,7 @@ import { prepareTraces, beam } from "./beam";
 import { hullFit, hullHit, type HullKind } from "./hull-art";
 
 import { CombatAudio, fragments, type Hull } from "./impact";
-import {
-  cityRouteTime,
-  maxWeaponLevel,
-  nextChip,
-  segmentBoxEntry,
-  simSlices,
-  superWardenMaxHp,
-  patrolWardenMaxHp,
-  patrolWardenCondition,
-} from "./rules";
+import { cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices, superWardenMaxHp } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
 import {
@@ -400,9 +392,7 @@ class FlightScene extends Phaser.Scene {
   private invulnerable = false;
   private patrolHp = 0;
   private patrol!: Phaser.GameObjects.Image;
-  private patrolAge = 0;
-  private patrolPhase = 0;
-  private patrolCooldown = 1.5;
+  private patrolState = newPatrolState();
   private frigateHp = frigateRules.hp;
   private frigateAge = 0;
   private frigateCooldown = frigateRules.firstSalvo;
@@ -855,9 +845,8 @@ class FlightScene extends Phaser.Scene {
       }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       if (section.patrol && encounterBeat && !this.patrol.visible) {
-        this.patrolHp = patrolWardenMaxHp;
-        this.patrolAge = this.patrolPhase = 0;
-        this.patrolCooldown = 1.5;
+        this.patrolHp = patrolRules.hp;
+        this.patrolState = newPatrolState();
         this.flashes.delete(this.patrol);
         this.patrol.setTexture("warden").setPosition(180, -40).setVisible(true);
         this.combatAudio.cue("wardenGrowl");
@@ -1636,7 +1625,7 @@ class FlightScene extends Phaser.Scene {
     } else if (actor === this.patrol) {
       this.patrolHp = Math.max(0, this.patrolHp - damage);
       if (this.patrolHp > 0) {
-        this.flashHull(actor, patrolWardenCondition(this.patrolHp).cracked ? "warden-cracked" : "warden");
+        this.flashHull(actor, patrolCondition(this.patrolHp).cracked ? "warden-cracked" : "warden");
         return;
       }
       this.stats.wardens++;
@@ -2265,31 +2254,30 @@ class FlightScene extends Phaser.Scene {
 
   private updatePatrol(seconds: number) {
     if (!this.patrol.visible) return;
-    const boost = patrolWardenCondition(this.patrolHp).pace;
-    this.patrolAge += seconds;
-    this.patrolPhase += seconds * 70 * boost;
-    this.patrol.setPosition(
-      180 + 108 * Math.sin(this.patrolPhase / 120),
-      140 + 55 * Math.sin(this.patrolPhase / 60) - 180 * (1 - Math.min(1, this.patrolAge / 1.5)),
+    const step = stepPatrol(
+      this.patrolState,
+      seconds,
+      patrolCondition(this.patrolHp).health,
+      this.ship,
+      this.patrol.displayHeight * patrolMuzzleShare,
     );
-    this.patrolCooldown -= seconds * boost;
-    if (this.patrolAge >= 1.5 && this.patrolCooldown <= 0) {
-      this.patrolCooldown = 1 / 0.75;
-      const x = this.patrol.x,
-        y = this.patrol.y + this.patrol.displayHeight * 0.3;
-      const aim = Math.atan2(this.ship.y - y, this.ship.x - x);
+    this.patrol.setPosition(step.x, step.y);
+    if (step.fan) {
+      const y = this.patrol.y + this.patrol.displayHeight * patrolMuzzleShare;
       this.combatAudio.projectile("incoming");
-      for (let i = 0; i < 5; i++) {
-        const a = aim + ((i / 4 - 0.5) * 70 * Math.PI) / 180;
-        this.enemyShots.push({ sprite: beam(this, x, y, "incoming"), vx: 220 * Math.cos(a), vy: 220 * Math.sin(a) });
-      }
+      for (const a of step.fan)
+        this.enemyShots.push({
+          sprite: beam(this, this.patrol.x, y, "incoming"),
+          vx: patrolRules.shotSpeed * Math.cos(a),
+          vy: patrolRules.shotSpeed * Math.sin(a),
+        });
     }
     const x = this.patrol.x - 60,
       y = this.patrol.y - this.patrol.displayHeight / 2 - 7;
     this.stageInk.fillStyle(0x452b33, 1);
     this.stageInk.fillRect(x, y, 120, 5);
     this.stageInk.fillStyle(0xd98b73, 1);
-    this.stageInk.fillRect(x, y, 120 * patrolWardenCondition(this.patrolHp).health, 5);
+    this.stageInk.fillRect(x, y, 120 * patrolCondition(this.patrolHp).health, 5);
   }
 
   private updateFrigateSalvo(seconds: number) {

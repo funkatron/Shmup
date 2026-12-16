@@ -4,6 +4,7 @@
 import { changedSliders, sliderDefaults, type SliderValues } from "./slider-param";
 import { reaperParams, reaperRules, reaperRulesFrom } from "./reaper";
 import { bastionParams, bastionRules, bastionRulesFrom } from "./bastion";
+import { patrolParams, patrolRules, patrolRulesFrom } from "./patrol-warden";
 import { scoutParams, scoutRules, scoutRulesFrom } from "./scout";
 import { carrierParams, carrierRules, carrierRulesFrom } from "./carrier";
 import { frigateParams, frigateRules, frigateRulesFrom } from "./frigate";
@@ -11,7 +12,8 @@ import { raiderParams, raiderRules, raiderRulesFrom } from "./raider";
 import { stalkerParams, stalkerRules, stalkerRulesFrom } from "./stalker";
 import { strikerParams, strikerRules, strikerRulesFrom } from "./striker";
 
-export type EnemyBehaviorId = "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker" | "reaper" | "bastion";
+export type EnemyBehaviorId =
+  "scout" | "raider" | "carrier" | "frigate" | "striker" | "stalker" | "reaper" | "bastion" | "patrol";
 export const enemyBehaviorIds: EnemyBehaviorId[] = [
   "scout",
   "raider",
@@ -21,6 +23,7 @@ export const enemyBehaviorIds: EnemyBehaviorId[] = [
   "stalker",
   "reaper",
   "bastion",
+  "patrol",
 ];
 export const enemyBehaviorParams = {
   raider: raiderParams,
@@ -31,6 +34,7 @@ export const enemyBehaviorParams = {
   stalker: stalkerParams,
   reaper: reaperParams,
   bastion: bastionParams,
+  patrol: patrolParams,
 };
 export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   raider: "Raider",
@@ -41,6 +45,7 @@ export const enemyBehaviorNames: Record<EnemyBehaviorId, string> = {
   stalker: "Stalkers",
   reaper: "Reapers",
   bastion: "Roof guns",
+  patrol: "Warden patrol",
 };
 
 /** Every enemy behavior value as the game ships it. */
@@ -53,6 +58,7 @@ export const defaultEnemyValues = (): Record<EnemyBehaviorId, SliderValues> => (
   stalker: sliderDefaults(stalkerParams),
   reaper: sliderDefaults(reaperParams),
   bastion: sliderDefaults(bastionParams),
+  patrol: sliderDefaults(patrolParams),
 });
 
 /**
@@ -68,6 +74,7 @@ export function applyEnemyValues(values: Record<EnemyBehaviorId, SliderValues>) 
   Object.assign(stalkerRules, stalkerRulesFrom(values.stalker));
   Object.assign(reaperRules, reaperRulesFrom(values.reaper));
   Object.assign(bastionRules, bastionRulesFrom(values.bastion));
+  Object.assign(patrolRules, patrolRulesFrom(values.patrol));
 }
 
 /** The values of one enemy that differ from the game's own. */

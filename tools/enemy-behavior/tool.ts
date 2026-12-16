@@ -3,7 +3,7 @@
 import { hullDesign, hullBox, textureFrame, paintHull, type HullKind } from "../../src/hull-art";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "../../src/enemy-art";
 import { enemyWidths, defaultSpeeds } from "../../src/encounters";
-import { superWardenMaxHp, patrolWardenMaxHp } from "../../src/rules";
+import { superWardenMaxHp } from "../../src/rules";
 import {
   firstStalkerWave,
   stalkerFanAngles,
@@ -36,6 +36,14 @@ import {
   newBastionGun,
   stepBastionGun,
 } from "../../src/bastion";
+import {
+  newPatrolState,
+  patrolMuzzleShare,
+  patrolParams,
+  patrolPosition,
+  patrolRulesFrom,
+  stepPatrol,
+} from "../../src/patrol-warden";
 import { carrierParams, carrierRulesFrom, carrierX } from "../../src/carrier";
 import {
   frigateFlareSeconds,
@@ -152,6 +160,13 @@ class Ink {
 }
 
 const hullCache = new Map<string, HTMLCanvasElement>();
+/** The drawn height of a hull `width` pixels wide, as `hull` draws it and the game sizes its sprite. */
+function hullHeight(kind: HullKind, width: number) {
+  const design = hullDesign(kind),
+    box = hullBox(design);
+  return textureFrame(design).halfHeight * 2 * (width / (box.right - box.left));
+}
+
 function hull(
   c: CanvasRenderingContext2D,
   kind: HullKind,
@@ -230,19 +245,6 @@ const body = (kind: keyof typeof enemyWidths, hp: number, hpMax = 20) => [
   R("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", hp, 1, hpMax, 1),
   R("speed", "Flight speed multiplier", "Flight", defaultSpeeds[kind], 0.5, 2.5, 0.05, "×"),
 ];
-const fan = (
-  sim: Sim,
-  x: number,
-  y: number,
-  aim: number,
-  count: number,
-  spreadDeg: number,
-  speed: number,
-  missile = false,
-) => {
-  for (let i = 0; i < count; i++)
-    sim.fire(x, y, aim + (count > 1 ? (i / (count - 1) - 0.5) * rad(spreadDeg) : 0), speed, missile);
-};
 const aimAt = (sim: Sim, x: number, y: number) => Math.atan2(sim.ship.y - y, sim.ship.x - x);
 const bar = (ink: Ink, x: number, y: number, w: number, f: number) => {
   ink.fillStyle(0x452e34).fillRect(x - w / 2, y, w, 4);
@@ -536,52 +538,30 @@ const defs: Def[] = [
     loop: () => 16,
     rage: true,
     params: [
+      // The width is the tool's own: the game draws the patrol 120 px wide.
       R("width", "Size (drawn width)", "Body", 120, 60, 200, 4, "px"),
-      R("hp", "Hit points", "Body", patrolWardenMaxHp, 10, 200, 5),
-      R("sweep", "Side-to-side reach", "Flight", 108, 0, 160, 4, "px"),
-      R("bob", "Up-and-down reach", "Flight", 55, 0, 120, 5, "px"),
-      R("height", "Patrol height", "Flight", 140, 60, 260, 5, "px"),
-      R("pace", "Patrol pace", "Flight", 70, 20, 200, 5),
-      R("rage", "Extra speed when nearly destroyed", "Flight", 70, 0, 200, 5, "%"),
-      R("firstShot", "First fan after", "Attack", 1.5, 0.3, 5, 0.1, "s"),
-      R("interval", "Time between fans", "Attack", 1.33, 0.3, 5, 0.01, "s"),
-      R("shots", "Shots in a fan", "Attack", 5, 1, 13, 1),
-      R("fanSpread", "Fan spread", "Attack", 70, 0, 180, 5, "°"),
-      R("shotSpeed", "Shot speed", "Attack", 220, 60, 500, 10, "px/s"),
+      ...(patrolParams as Param[]),
     ],
-    init: () => ({ age: 0, phase: 0, cd: -1 }),
+    // `s` follows src/patrol-warden.ts, plus where the Warden is.
+    init: () => ({ ...newPatrolState(), x: 180, y: -40 }),
     pos(s, p, age) {
-      const ph = age * p.pace;
-      return [
-        {
-          x: 180 + p.sweep * Math.sin(ph / 120),
-          y: p.height + p.bob * Math.sin(ph / 60) - 180 * (1 - Math.min(1, age / 1.5)),
-        },
-      ];
+      const rules = patrolRulesFrom(p);
+      return [patrolPosition(age * rules.pace, age, rules)];
     },
     step(s, dt, p, sim) {
-      if (s.cd < 0) s.cd = p.firstShot;
-      const boost = 1 + ((1 - sim.health) * p.rage) / 100;
-      s.age += dt;
-      s.phase += dt * p.pace * boost;
-      s.cd -= dt * boost;
-      const q = this.cur(s, p);
-      if (s.cd <= 0) {
-        s.cd = p.interval;
-        const y = q.y + p.width * 0.2;
-        fan(sim, q.x, y, aimAt(sim, q.x, y), p.shots, p.fanSpread, p.shotSpeed);
-      }
+      const rules = patrolRulesFrom(p);
+      if (s.age === 0) s.cooldown = rules.firstShot;
+      const drop = hullHeight("warden", p.width) * patrolMuzzleShare;
+      const step = stepPatrol(s, dt, sim.health, sim.ship, drop, rules);
+      s.x = step.x;
+      s.y = step.y;
+      for (const a of step.fan ?? []) sim.fire(s.x, s.y + drop, a, rules.shotSpeed);
     },
-    cur: (s: any, p: P) => ({
-      x: 180 + p.sweep * Math.sin(s.phase / 120),
-      y: p.height + p.bob * Math.sin(s.phase / 60) - 180 * (1 - Math.min(1, s.age / 1.5)),
-    }),
     draw(c, ink, s, p, sim) {
-      const q = (this as any).cur(s, p);
-      hull(c, "warden", p.width, q.x, q.y, false, Math.min(3, Math.floor(4 * (1 - sim.health))));
-      bar(ink, q.x, q.y - p.width * 0.36, 120, sim.health);
+      hull(c, "warden", p.width, s.x, s.y, false, Math.min(3, Math.floor(4 * (1 - sim.health))));
+      bar(ink, s.x, s.y - p.width * 0.36, 120, sim.health);
     },
-  } as Def & { cur: any },
+  },
   {
     id: "reaper",
     name: "Reaper",
