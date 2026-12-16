@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { applyEnemyValues, changedEnemyParams, defaultEnemyValues } from "./enemy-tuning";
 import { carrierRules } from "./carrier";
+import { scoutRules } from "./scout";
 import { frigateRules } from "./frigate";
 import { raiderRules } from "./raider";
 import { stalkerRules } from "./stalker";
@@ -11,6 +12,7 @@ const shippedStrikers = { ...strikerRules };
 const shippedRaider = { ...raiderRules };
 const shippedFrigate = { ...frigateRules };
 const shippedCarrier = { ...carrierRules };
+const shippedScouts = { ...scoutRules };
 
 describe("enemy behavior tuning", () => {
   afterEach(() => {
@@ -19,6 +21,7 @@ describe("enemy behavior tuning", () => {
     Object.assign(raiderRules, shippedRaider);
     Object.assign(frigateRules, shippedFrigate);
     Object.assign(carrierRules, shippedCarrier);
+    Object.assign(scoutRules, shippedScouts);
   });
 
   it("leaves the game's rules as they are when every value is the default", () => {
@@ -28,6 +31,7 @@ describe("enemy behavior tuning", () => {
     expect(raiderRules).toEqual(shippedRaider);
     expect(frigateRules).toEqual(shippedFrigate);
     expect(carrierRules).toEqual(shippedCarrier);
+    expect(scoutRules).toEqual(shippedScouts);
   });
 
   it("writes changed values onto the rules the game reads", () => {
@@ -49,6 +53,9 @@ describe("enemy behavior tuning", () => {
     values.carrier.hp = 4;
     applyEnemyValues(values);
     expect(carrierRules).toMatchObject({ hp: 4, rate: shippedCarrier.rate });
+    values.scout.fanShots = 5;
+    applyEnemyValues(values);
+    expect(scoutRules).toMatchObject({ fanShots: 5, fanSpread: shippedScouts.fanSpread });
   });
 
   it("lists only the values that differ from the game's", () => {
