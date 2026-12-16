@@ -1,12 +1,13 @@
 // The fighter's cannon: shared by the game and the weapons tool (tools/weapons).
-// Values from Edward's weapons tool paste, build 9a18a99 (agents/log.md). The nose and pod offsets moved out
-// with the larger fighter on 2026-12-15 and are not his numbers.
+// Rate, twin gap, pod distance and streak length are from Edward's weapons tool paste, build 3881d80
+// (2026-12-16, agents/log.md); the rest are from his earlier paste, build 9a18a99. The nose offset moved out
+// with the larger fighter on 2026-12-15 and is not his number.
 import { playfieldWidth } from "./resolution";
 import { maxWeaponLevel } from "./rules";
 
 export const cannonRules = {
   /** Bolts fired each second while the cannon is held. */
-  shotsPerSecond: 4,
+  shotsPerSecond: 8,
   /** Bolt speed in pixels per second. */
   speed: 1500,
   /** Damage per bolt. */
@@ -14,17 +15,17 @@ export const cannonRules = {
   /** Angle between the outermost bolts when several barrels fire. */
   fanDegrees: 5,
   /** Gap between the twin nose barrels at the top cannon level. */
-  twinGap: 14,
+  twinGap: 9,
   /** The nose barrels sit this far above the fighter's centre. */
   noseOffset: 28,
   /** Wing pods sit this far to either side of the fighter's centre. */
-  podSpread: 32,
+  podSpread: 12,
   /** Wing pods sit this far below the fighter's centre. */
   podDrop: 3,
   /** Pod barrels sit this far above the pod's centre. */
   podMuzzle: 9,
   /** Length of a bolt's drawn streak. */
-  boltLength: 59,
+  boltLength: 41,
 };
 export type CannonRules = typeof cannonRules;
 
