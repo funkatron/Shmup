@@ -30,6 +30,22 @@ describe("valley camera", () => {
     expect(obstacleShift(280)).toBeLessThan(0);
   });
 
+  it("keeps everything standing on one spot on one line as the pilot sweeps across", () => {
+    for (const shipX of [80, 180, 280]) {
+      const camera = valleyCamera(valleyStart + 14, 1, shipX);
+      // A point at its own plane's height is where it was drawn; the street under it matches streetBelow.
+      const onPlane = camera.atHeight(120, 200, 54, 54);
+      expect(onPlane.x).toBeCloseTo(120, 6);
+      expect(onPlane.y).toBeCloseTo(200, 6);
+      expect(camera.atHeight(120, 200, 54, 0)).toEqual(camera.streetBelow(120, 200, 54));
+      // Street, plane and a tip above are collinear on screen: one straight vertical spire.
+      const foot = camera.atHeight(120, 200, 54, 0);
+      const tip = camera.atHeight(120, 200, 54, 170);
+      const cross = (onPlane.x - foot.x) * (tip.y - foot.y) - (onPlane.y - foot.y) * (tip.x - foot.x);
+      expect(cross).toBeCloseTo(0, 4);
+    }
+  });
+
   it("shows more facade as the camera pitches into the descent", () => {
     const distance = (pitchProgress: number) => {
       const base = valleyCamera(valleyStart + 14, pitchProgress, 180).streetBelow(180, 210, 86);

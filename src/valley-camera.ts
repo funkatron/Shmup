@@ -70,14 +70,18 @@ export function valleyCamera(time: number, descent: number, shipX: number) {
     return { x: centerX + u * cr - v * sr, y: centerY + u * sr + v * cr };
   }
 
-  // Lift a gameplay-space roof corner onto its world plane, then project its base.
-  function streetBelow(x: number, y: number, roofHeight: number) {
+  // Lift a gameplay-space point onto its world plane at `planeHeight`, then project the point `height` above
+  // the street on the same vertical line. Everything standing on one spot shares that line, so it moves as one.
+  function atHeight(x: number, y: number, planeHeight: number, height: number) {
     const u = (x - centerX) * cr + (y - centerY) * sr;
     const v = -(x - centerX) * sr + (y - centerY) * cr;
-    const worldY = (v * (distance - roofHeight * cp) + focalLength * roofHeight * sp) / (focalLength * cp + v * sp);
-    const worldX = lateral + (u * (distance - roofHeight * cp - worldY * sp)) / focalLength;
-    return project(worldX, worldY, 0);
+    const worldY = (v * (distance - planeHeight * cp) + focalLength * planeHeight * sp) / (focalLength * cp + v * sp);
+    const worldX = lateral + (u * (distance - planeHeight * cp - worldY * sp)) / focalLength;
+    return project(worldX, worldY, height);
   }
 
-  return { dive, roll, travel: valleyCameraTravel(time), project, streetBelow };
+  // The street point under a gameplay-space roof corner.
+  const streetBelow = (x: number, y: number, roofHeight: number) => atHeight(x, y, roofHeight, 0);
+
+  return { dive, roll, travel: valleyCameraTravel(time), project, streetBelow, atHeight };
 }
