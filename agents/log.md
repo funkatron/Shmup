@@ -1337,3 +1337,23 @@ The third step of breaking up `src/main.ts`, behavior kept exactly as before.
 **Not checked.** Nothing on the iPad.
 
 **Next.** The frigate, then the other enemy kinds, one PR each.
+
+## 2026-12-16 · Frigate moves out of main.ts
+
+The fourth step of breaking up `src/main.ts`, behavior kept exactly as before.
+
+**Decision.** `src/frigate.ts` replaces `src/frigate-flight.ts`. It holds the frigate's numbers (`frigateRules`), its path, when it may fire (once its entry ends, as before), the warning flare, the launcher positions and the salvo's headings. `src/main.ts` keeps the sprite, flare drawing, missiles and sound. The enemy behavior tool uses the same module; its last copied path (`frigateXY`) is gone, and with it `tools/enemy-behavior/paths.test.ts`, which only compared those copies with the game. The Tune panel's **Enemy behavior** section gains the Frigate (12 sliders), applied on restart.
+
+**Tool preview, now matching the game.** The preview launched its first salvo as soon as "First salvo after" ran out; the game also waits for the entry to end. A flare tuned to zero still launches the salvo, in the game as in the tool (before, the game would never have fired).
+
+**How "as before" was checked.**
+- `src/frigate.test.ts` keeps the old path, launcher and heading formulas verbatim and compares them with the new ones.
+- A trace drove the whole game update with fixed 1/60 s steps for 60 s on `?encounter=yard`, with `Math.random` seeded, printing the frigate's state (with every frame of each flare), all 445 enemy shots, the score, and a hit and a kill, across three frigate passes. Run twice before the change to confirm it repeats, then once after: identical, line for line.
+
+**Checks run (simulated).** Lint, format, compiler check, build and tools build passed; 327 tests. In headless Chromium with `?tune`: 6 missiles at 340 px/s, then restart, gave salvos of 6 at 340 px/s every 2 s. The built enemy tool shows the frigate with the shared sliders, patrolling and launching its fan. No console errors.
+
+**Found, not changed.** `fireFrigateMissiles` in `src/main.ts` (two missiles at 155 px/s) is never called. It is left as it is; removing it is a separate decision.
+
+**Not checked.** Nothing on the iPad.
+
+**Next.** The carrier, then the other enemy kinds, one PR each.
