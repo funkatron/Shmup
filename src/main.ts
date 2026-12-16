@@ -166,7 +166,6 @@ type Reaper = {
 };
 // Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
 const wardenBeamWidth = 70;
-const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 // Missile radar look: the cone, and an arc that pulses out from the nose with a fading trail behind it.
 const radarColor = 0x9affdf;
 const radarTrailArcs = 4;
@@ -174,7 +173,7 @@ const radarTrailGap = 6;
 // The dashed line from the fighter to each locked enemy.
 const lockDash = 3;
 const lockGap = 5;
-// A falling building jolts the view: [milliseconds, share of the view]. Skipped with reduced motion.
+// A falling building jolts the view: [milliseconds, share of the view].
 const towerFallShake = [260, 0.008] as const;
 const hangarFallShake = [180, 0.005] as const;
 // The Super Warden's beam starts at its core, under the hull, and flares out until 120 pixels past its nose.
@@ -702,14 +701,7 @@ class FlightScene extends Phaser.Scene {
     this.marks.forEach((mark) => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75) * flatTerrain));
     this.ledges.forEach((ledge) => ledge.setAlpha(0.55 * (1 - descent) * flatTerrain));
     this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent) * flatTerrain * overhead);
-    drawValleyObstacles(
-      this.valleyInk,
-      elapsed,
-      this.valleyShift,
-      camera,
-      this.buildings,
-      matchMedia(reducedMotionQuery).matches,
-    );
+    drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera, this.buildings);
     this.diveInk.clear();
     const modelBlend = Math.min(1, camera.dive * 2);
     this.ship.setAlpha(1 - modelBlend);
@@ -1311,7 +1303,7 @@ class FlightScene extends Phaser.Scene {
       this.formationShowSeconds = formationHud.showSeconds;
     }
     const ink = this.formationInk;
-    const alpha = flying ? formationHudAlpha(this.formationShowSeconds, matchMedia(reducedMotionQuery).matches) : 0;
+    const alpha = flying ? formationHudAlpha(this.formationShowSeconds) : 0;
     this.formationShowSeconds = Math.max(0, this.formationShowSeconds - seconds);
     ink.setAlpha(alpha);
     const state = alpha > 0 ? String(this.formation) : "hidden";
@@ -1582,15 +1574,12 @@ class FlightScene extends Phaser.Scene {
               "Hits taken  " + this.stats.hitsTaken,
               "Terrain hits " + this.stats.terrainHits,
             ].join("\n");
-            if (matchMedia(reducedMotionQuery).matches) report.textContent = lines;
-            else {
-              let i = 0;
-              const type = () => {
-                report.textContent = lines.slice(0, (i += 6));
-                if (i < lines.length) this.time.delayedCall(20, type);
-              };
-              type();
-            }
+            let i = 0;
+            const type = () => {
+              report.textContent = lines.slice(0, (i += 6));
+              if (i < lines.length) this.time.delayedCall(20, type);
+            };
+            type();
           }
         });
       }
@@ -2882,11 +2871,10 @@ class FlightScene extends Phaser.Scene {
     ink.fillPath();
     ink.lineStyle(1, radarColor, 0.35);
     ink.strokePath();
-    // The arc fades as it reaches the rim; the pulse is how locks happen, so it shows even with reduced motion.
+    // The arc fades as it reaches the rim.
     const strength = 1 - 0.7 * pulse.travelled;
-    if (!matchMedia(reducedMotionQuery).matches)
-      for (let i = 1; i <= radarTrailArcs; i++)
-        arc(pulse.radius - i * radarTrailGap, 4, 0.18 * strength * (1 - i / (radarTrailArcs + 1)));
+    for (let i = 1; i <= radarTrailArcs; i++)
+      arc(pulse.radius - i * radarTrailGap, 4, 0.18 * strength * (1 - i / (radarTrailArcs + 1)));
     arc(pulse.radius, 2, strength);
   }
 
@@ -2978,10 +2966,8 @@ class FlightScene extends Phaser.Scene {
       y: (valleyScrollSpeed * ageMs) / 1000,
     }));
     this.combatAudio.explosion("carrier");
-    if (!matchMedia(reducedMotionQuery).matches) {
-      const [duration, intensity] = obstacle.kind === "tower" ? towerFallShake : hangarFallShake;
-      this.cameras.main.shake(duration, intensity);
-    }
+    const [duration, intensity] = obstacle.kind === "tower" ? towerFallShake : hangarFallShake;
+    this.cameras.main.shake(duration, intensity);
   }
 
   private recordKill(kind: string) {

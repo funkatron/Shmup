@@ -18,7 +18,7 @@ Each section is written from the point of view of a senior practitioner in that 
   - Lint: `npm run lint` (ESLint with the recommended JavaScript and typescript-eslint rules)
   - Format: `npm run format` to apply Prettier, `npm run format:check` to check. CI runs lint and the format check before the tests. *(found: package.json, eslint.config.js, .prettierrc.json, .github/workflows/integration-check.yml)*
 - **Supported locales:** English now, with more expected later. There is no localization mechanism yet. Keep each module's strings together per section 9, and propose a mechanism before the second locale is added. *(Edward, intake 2026-12-13)*
-- **Accessibility target:** WCAG 2.2 AA for the page UI: the header buttons, touch deck, and pause and debrief panels. Fast gameplay is exempt, but the HUD keeps readable contrast and honors reduced motion. *(Edward, intake 2026-12-13)*
+- **Accessibility target:** WCAG 2.2 AA for the page UI: the header buttons, touch deck, and pause and debrief panels. Fast gameplay is exempt, but the HUD keeps readable contrast. *(Edward, intake 2026-12-13)* The game ignores the reduced-motion setting: it is constant movement by nature, so sections 6 and 8 on reduced motion do not apply to gameplay. *(Edward, 2026-12-16)*
 - **Branch and merge policy:**
   - Work on a branch and open a PR with a verification checklist, then check its Copilot review.
   - Successful builds on `main` deploy to GitHub Pages automatically, so merge, tag, and deploy only on Edward's explicit OK. Confirm the deployed commit independently after each merge.
