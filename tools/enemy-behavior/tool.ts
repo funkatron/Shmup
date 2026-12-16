@@ -15,7 +15,18 @@ import {
   stalkerStartScale,
   stalkerWaveSeconds,
 } from "../../src/stalker";
-import { clamp, frigateXY, raiderXY, scoutXY, strikerXY, type P } from "./paths";
+import {
+  firstStrikerDirection,
+  strikerFireFloor,
+  strikerFirstCooldown,
+  strikerLane,
+  strikerMuzzleDrop,
+  strikerParams,
+  strikerPosition,
+  strikerRulesFrom,
+  strikerWaveSeconds,
+} from "../../src/striker";
+import { clamp, frigateXY, raiderXY, scoutXY, type P } from "./paths";
 
 declare const BUILD: string;
 const W = 360,
@@ -355,33 +366,31 @@ const defs: Def[] = [
     id: "striker",
     name: "Striker squadron",
     blurb: "A fast vee of interceptors that weaves, fires single shots and exits to one side.",
-    loop: (p) => p.duration / p.speed,
+    // The game's own squadron timing, so the preview matches the game's pace.
+    loop: (p) => strikerWaveSeconds(p.speed, strikerRulesFrom(p)),
     params: [
-      ...body("striker", 2),
-      R("count", "Ships in the squadron", "Body", 7, 1, 9, 2),
-      R("duration", "Time on screen", "Flight", 6, 3, 14, 0.5, "s"),
-      R("pace", "Pace", "Flight", 1.7, 0.5, 4, 0.1),
-      R("lane", "Gap between ships", "Flight", 40, 10, 60, 2, "px"),
-      R("vee", "Depth of the vee", "Flight", 22, 0, 50, 2, "px"),
-      R("height", "Height of the leader", "Flight", 95, 30, 240, 5, "px"),
-      R("weave", "Weave width", "Flight", 45, 0, 120, 5, "px"),
-      R("weaveRate", "Weave rate", "Flight", 2.5, 0, 6, 0.1),
-      R("descent", "Drift down the screen", "Flight", 30, 0, 120, 5, "px/s"),
-      R("firstShot", "First shot after", "Attack", 1.2, 0.2, 5, 0.1, "s"),
-      R("stagger", "Delay between ships", "Attack", 0.16, 0, 1, 0.02, "s"),
-      R("interval", "Time between shots", "Attack", 4, 0.3, 8, 0.1, "s"),
-      R("shotSpeed", "Shot speed", "Attack", 240, 60, 500, 10, "px/s"),
+      // Size and speed come from the game's encounter table; the rest are the striker's own rules.
+      ...body("striker", 0).filter((q) => q.key !== "hp"),
+      ...(strikerParams as Param[]),
     ],
     init: () => ({ age: 0, cd: null as number[] | null }),
-    pos: (s, p, age) => Array.from({ length: p.count }, (_, i) => strikerXY(p, age, i - (p.count - 1) / 2)),
+    pos: (s, p, age) => {
+      const rules = strikerRulesFrom(p);
+      // Squadrons alternate sides as in the game, starting with the game's first.
+      const direction = (s.loops ?? 0) % 2 ? -firstStrikerDirection : firstStrikerDirection;
+      return Array.from({ length: rules.count }, (_, i) =>
+        strikerPosition(age * p.speed, strikerLane(i, rules), direction, rules),
+      ).filter(() => age * p.speed < rules.duration);
+    },
     step(s, dt, p, sim) {
-      s.cd ??= Array.from({ length: 9 }, (_, i) => p.firstShot + i * p.stagger);
+      const rules = strikerRulesFrom(p);
+      s.cd ??= Array.from({ length: 9 }, (_, i) => strikerFirstCooldown(i, rules));
       s.age += dt;
       this.pos(s, p, s.age).forEach((q: any, i: number) => {
         s.cd[i] -= dt;
-        if (s.cd[i] <= 0 && q.entry >= 1 && q.exit === 0 && q.x > 0 && q.x < 360 && q.y > 0 && q.y < 380) {
-          s.cd[i] = p.interval;
-          sim.fire(q.x, q.y + 12, aimAt(sim, q.x, q.y), p.shotSpeed);
+        if (s.cd[i] <= 0 && q.entry >= 1 && q.exit === 0 && q.x > 0 && q.x < 360 && q.y > 0 && q.y < strikerFireFloor) {
+          s.cd[i] = rules.interval;
+          sim.fire(q.x, q.y + strikerMuzzleDrop, aimAt(sim, q.x, q.y), rules.shotSpeed);
         }
       });
     },
