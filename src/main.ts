@@ -6,13 +6,13 @@ import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
 import type { EnemyHandler } from "./enemy-handler";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
-import { BossHandler, superWardenWidth, type BossContext } from "./handlers/boss-handler";
+import { BossHandler, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { missileSpeedScale, stepCurtainGates } from "./handlers/route-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
-import { PatrolHandler } from "./handlers/patrol-handler";
-import { ReaperHandler, reaperHit } from "./handlers/reaper-handler";
+import { PatrolHandler, patrolWidth } from "./handlers/patrol-handler";
+import { ReaperHandler } from "./handlers/reaper-handler";
 import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
@@ -41,7 +41,7 @@ import { cityStyle, overheadFade } from "./scenery";
 import Phaser from "phaser";
 
 import { prepareTraces, beam } from "./beam";
-import { hullHit, hullScale } from "./hull-art";
+import { hullScale } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
 import { cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
@@ -50,18 +50,7 @@ import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
 import { formationHud, formationHudAlpha, formationHudCentres, formationIcons, formationNames } from "./formation-hud";
 import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "./drone-fire";
 import { beamDelta, beamOutline } from "./beam-delta";
-import {
-  fullRoster,
-  bastionGunHit,
-  hitHalfHeight,
-  hitHalfWidth,
-  passRoster,
-  reaperArrivals,
-  scoutFlights,
-  type EnemyKind,
-  type Roster,
-  type ScoutSet,
-} from "./encounters";
+import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutSet } from "./encounters";
 import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
 import {
@@ -108,8 +97,6 @@ const playtest = {
 let applyPlaytest: (() => void) | undefined;
 let redrawHitAreas: (() => void) | undefined;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
-// Drawn hull widths of the Warden patrol and the Super Warden, in playfield pixels.
-const patrolWidth = 120;
 // The Reaper's hit area, unchanged by the hull redesign: an 80-pixel box at the former Warden's
 // proportions (58 high for every 104 wide).
 // The hit area overlay sits above everything in the playfield. Its colours follow the game: cyan for the
@@ -263,7 +250,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private bastionHandler = new BastionHandler();
   private stalkerHandler = new StalkerHandler(enemySpeeds.stalker, enemyWidths.stalker);
   private strikerHandler = new StrikerHandler(enemySpeeds.striker, enemyWidths.striker);
-  private scoutHandler = new ScoutHandler(enemySpeeds.scout);
+  private scoutHandler = new ScoutHandler(enemySpeeds.scout, enemyWidths.scout);
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
   private chip!: Phaser.GameObjects.Image;
@@ -272,8 +259,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
   private invulnerable = false;
   private patrolHandler = new PatrolHandler();
-  private frigateHandler = new FrigateHandler(enemySpeeds.frigate);
-  private raiderHandler = new RaiderHandler(enemySpeeds.raider);
+  private frigateHandler = new FrigateHandler(enemySpeeds.frigate, enemyWidths.frigate);
+  private raiderHandler = new RaiderHandler(enemySpeeds.raider, enemyWidths.raider);
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
   private flashes = new Map<Phaser.GameObjects.Image, number>();
   private bossHandler = new BossHandler();
@@ -1148,36 +1135,19 @@ class FlightScene extends Phaser.Scene implements BossContext {
     return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds), tuning.joins);
   }
 
-  /** The size class of an ordinary enemy. Bastion guns use the scout's hit area. */
-  private enemyKind(actor: Phaser.GameObjects.Image): EnemyKind {
-    if (this.strikerHandler.owns(actor)) return "striker";
-    if (this.stalkerHandler.owns(actor)) return "stalker";
-    if (this.carrierHandler.owns(actor)) return "carrier";
-    if (actor === this.frigateHandler.sprite) return "frigate";
-    return this.raiderHandler.owns(actor) ? "raider" : "scout";
+  /** The hit area of `actor`, as the handler that owns it reports it. Every actor is an enemy some handler owns. */
+  private hitArea(actor: Phaser.GameObjects.Image) {
+    const owner = this.hitOrder.find((handler) => handler.owns(actor));
+    if (!owner) throw new Error("No enemy handler owns this actor");
+    return owner.hitArea(actor);
   }
 
   private halfWidth(actor: Phaser.GameObjects.Image) {
-    if (actor === this.bossHandler.sprite) return hullHit("warden", superWardenWidth).halfWidth;
-    if (actor === this.patrolHandler.sprite) return hullHit("warden", patrolWidth).halfWidth;
-    if (this.reaperHandler.owns(actor)) return reaperHit.halfWidth;
-    if (this.isBastionGun(actor)) return bastionGunHit.halfWidth;
-    const kind = this.enemyKind(actor);
-    return hitHalfWidth(kind, enemyWidths[kind]);
+    return this.hitArea(actor).halfWidth;
   }
 
   private halfHeight(actor: Phaser.GameObjects.Image) {
-    if (actor === this.bossHandler.sprite) return hullHit("warden", superWardenWidth).halfHeight;
-    if (actor === this.patrolHandler.sprite) return hullHit("warden", patrolWidth).halfHeight;
-    if (this.reaperHandler.owns(actor)) return reaperHit.halfHeight;
-    if (this.isBastionGun(actor)) return bastionGunHit.halfHeight;
-    const kind = this.enemyKind(actor);
-    return hitHalfHeight(kind, enemyWidths[kind]);
-  }
-
-  /** Roof guns are the only enemies counted as scouts that do not fly in a scout flight. */
-  private isBastionGun(actor: Phaser.GameObjects.Image) {
-    return this.enemyKind(actor) === "scout" && !this.scoutHandler.scouts.some((scout) => scout.sprite === actor);
+    return this.hitArea(actor).halfHeight;
   }
 
   private terrainImpact(from: Point, to: Point, fraction: number) {

@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { defaultSpeeds } from "../encounters";
+import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext, TerrainContact } from "../flight-context";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "../raider";
@@ -30,8 +30,11 @@ export class RaiderHandler implements EnemyHandler {
   /** Seconds one pass lasts before the raider relaunches. */
   private readonly lifetime: number;
 
-  /** `speed` is the flight's tuned raider speed. */
-  constructor(private readonly speed = defaultSpeeds.raider) {
+  /** `speed` and `width` are the flight's tuned raider speed and displayed width. */
+  constructor(
+    private readonly speed = defaultSpeeds.raider,
+    private readonly width: number = enemyWidths.raider,
+  ) {
     this.lifetime = raiderRules.duration / speed;
   }
 
@@ -76,6 +79,10 @@ export class RaiderHandler implements EnemyHandler {
         raiderRules.shotSpeed * Math.cos(angle),
         raiderRules.shotSpeed * Math.sin(angle),
       );
+  }
+
+  hitArea() {
+    return { halfWidth: hitHalfWidth("raider", this.width), halfHeight: hitHalfHeight("raider", this.width) };
   }
 
   owns(actor: Phaser.GameObjects.Image) {

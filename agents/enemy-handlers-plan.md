@@ -243,6 +243,15 @@ merged when green with Copilot clean, as for the split series.
      and `isBastionGun` (hit areas and the lock overlay), the Super Warden's lock colour, and
      `clearSky`. Proposed step 5: each handler reports its actors' kind and hit area, and those
      lookups go through `hitOrder` too. It needs Edward's OK, since it widens the handler type.
+5. **Handlers report hit areas and lock brackets** (Edward's OK, 2026-12-17), one PR per piece,
+   looked up through `hitOrder`. Done when: `main.ts` has no enemy-specific branches outside
+   `clearSky`'s skip of the boss, and the traces are identical.
+   - Hit areas, done. `EnemyHandler` gains `hitArea(actor): HitArea`. The flying kinds size theirs
+     from their tuned width (scout, frigate and raider now take it through the constructor), the
+     Wardens from their hulls, and the Reaper and roof guns keep their fixed boxes. The scene's
+     `enemyKind` and `isBastionGun` are gone; `halfWidth` and `halfHeight` ask the owning handler,
+     and an actor no handler owns throws. All thirteen traces identical.
+   - Next: the lock overlay's bracket size and the Super Warden's lock colour.
 
 ## Risks and what to check first
 

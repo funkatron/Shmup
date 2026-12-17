@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "../beam-delta";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
-import { hullScale } from "../hull-art";
+import { hullHit, hullScale } from "../hull-art";
 import {
   newSuperWardenState,
   stepSuperWarden,
@@ -238,6 +238,10 @@ export class BossHandler implements EnemyHandler<BossContext> {
     this.state = newSuperWardenState();
     this.beamHit = false;
     context.clearSky();
+  }
+
+  hitArea() {
+    return hullHit("warden", superWardenWidth);
   }
 
   owns(actor: Phaser.GameObjects.Image) {

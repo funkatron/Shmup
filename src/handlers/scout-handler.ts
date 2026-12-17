@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import type { EnemyHandler } from "../enemy-handler";
-import { defaultSpeeds, type ScoutSet } from "../encounters";
+import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth, type ScoutSet } from "../encounters";
 import type { FlightContext, TerrainContact } from "../flight-context";
 import { playfieldWidth } from "../resolution";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules, type ScoutCourse } from "../scout";
@@ -40,8 +40,11 @@ export type ScoutFrame = {
 export class ScoutHandler implements EnemyHandler {
   scouts: Scout[] = [];
 
-  /** `speed` is the flight's tuned scout speed. */
-  constructor(private readonly speed = defaultSpeeds.scout) {}
+  /** `speed` and `width` are the flight's tuned scout speed and displayed width. */
+  constructor(
+    private readonly speed = defaultSpeeds.scout,
+    private readonly width: number = enemyWidths.scout,
+  ) {}
 
   /**
    * Starts a new wave's scouts afresh, then flies each scout of the rostered set that has entered
@@ -89,6 +92,10 @@ export class ScoutHandler implements EnemyHandler {
           scoutRules.shotSpeed * Math.sin(angle),
         );
     }
+  }
+
+  hitArea() {
+    return { halfWidth: hitHalfWidth("scout", this.width), halfHeight: hitHalfHeight("scout", this.width) };
   }
 
   owns(actor: Phaser.GameObjects.Image) {

@@ -155,6 +155,10 @@ export class ReaperHandler implements EnemyHandler {
     ink.fillStyle(fill, 1).fillRect(r.x + left, r.y + top, (width * reaper.hp) / reaperRules.hp, height);
   }
 
+  hitArea() {
+    return reaperHit;
+  }
+
   owns(actor: Phaser.GameObjects.Image) {
     return this.reapers.some((r) => r.sprite === actor);
   }
