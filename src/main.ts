@@ -1,5 +1,5 @@
 import { retreatY } from "./enemy-flight";
-import { carrierEntryX, carrierRules, carrierX } from "./carrier";
+import { carrierEntryX, carrierRules } from "./carrier";
 import {
   newSuperWardenState,
   stepSuperWarden,
@@ -14,6 +14,7 @@ import type { TerrainContact } from "./flight-context";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
 import { BossHandler, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
+import { missileSpeedScale, stepCurtainGates } from "./handlers/route-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
 import { PatrolHandler } from "./handlers/patrol-handler";
@@ -96,7 +97,6 @@ import { droneSlot, droneTouches, steerDrone } from "./drone-wing";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
-const missileSpeedScale = 0.7;
 const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
 if (tuneMode) applyWeaponValues(tuning.weapons);
@@ -313,7 +313,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private enemyArtInk!: Phaser.GameObjects.Graphics;
   stageInk!: Phaser.GameObjects.Graphics;
   private carrierTime = 0;
-  private carrierHandler = new CarrierHandler();
+  private carrierHandler = new CarrierHandler(enemySpeeds.carrier, enemyWidths.carrier);
   private chipDrift = 0;
   stats = newFlightStats();
   private paused = false;
@@ -424,7 +424,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.enemyMissileInk = this.add.graphics().setDepth(-0.5);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
-    this.carrierHandler.hp = carrierRules.hp;
+    this.carrierHandler.reset();
     this.carrierHandler.sprite = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
     this.carrierHandler.sprite.setScale(hullScale(this.carrierHandler.sprite.width, "carrier", enemyWidths.carrier));
     this.carrierHandler.sprite.setVisible(this.roster().carrier);
@@ -658,14 +658,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.carrierTime = elapsed % passSeconds;
       const newWave = routeSection(previousElapsed) !== section || this.carrierTime < lastWaveTime;
       const roster = this.roster();
-      if (newWave) {
-        this.invalidateTarget(this.carrierHandler.sprite);
-        this.mirrored = !this.mirrored;
-        this.carrierHandler.hp = carrierRules.hp;
-        this.flashes.delete(this.carrierHandler.sprite);
-        this.carrierHandler.sprite.setTexture("carrier").setVisible(roster.carrier);
-      }
-      const fieldX = (x: number) => (this.mirrored ? 360 - x : x);
+      if (newWave) this.mirrored = !this.mirrored;
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       if (section.patrol && encounterBeat && !this.patrolHandler.sprite.visible) {
         this.patrolHandler.arrive(this);
@@ -684,40 +677,25 @@ class FlightScene extends Phaser.Scene implements BossContext {
         { roster: roster.raider, mirrored: this.mirrored, contact: terrain.firstContact },
         this,
       );
-      this.moveEnemy(
-        this.carrierHandler.sprite,
+      this.carrierHandler.step(
         {
-          x: fieldX(carrierX(this.carrierTime * enemySpeeds.carrier, enemyWidths.carrier)),
-          y: this.carrierHandler.sprite.y,
+          newWave,
+          waveTime: this.carrierTime,
+          roster: roster.carrier,
+          mirrored: this.mirrored,
+          contact: terrain.firstContact,
         },
-        newWave,
-        terrain.firstContact,
+        this,
       );
-      if (section.gate >= 0 && this.untilBoss > 3) {
-        for (const [index, beat] of section.curtainBeats.entries()) {
-          const gap = (section.gate + index) % 8;
-          if (this.carrierTime >= beat - 0.85 && this.carrierTime < beat) {
-            this.stageInk.lineStyle(1, 0xff8080, 0.8);
-            for (let lane = 0; lane < 9; lane++) {
-              if (lane === gap || lane === gap + 1) continue;
-              const x = 20 + lane * 40;
-              this.stageInk.lineBetween(x - 4, 13, x, 24).lineBetween(x, 24, x + 4, 13);
-            }
-          }
-          if (lastWaveTime < beat && this.carrierTime >= beat) {
-            this.combatAudio.projectile("incoming");
-            for (let lane = 0; lane < 9; lane++) {
-              if (lane === gap || lane === gap + 1) continue;
-              this.enemyShots.push({
-                sprite: beam(this, 20 + lane * 40, 14, "enemy-missile").setRotation(Math.PI),
-                vx: 0,
-                vy: 168 * missileSpeedScale,
-                missileAge: 0,
-              });
-            }
-          }
-        }
-      }
+      stepCurtainGates(
+        {
+          gate: section.gate,
+          beats: section.curtainBeats,
+          waveTime: this.carrierTime,
+          lastWaveTime,
+        },
+        this,
+      );
       this.scoutHandler.step(
         {
           newWave,
