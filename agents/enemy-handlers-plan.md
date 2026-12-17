@@ -1,6 +1,7 @@
 # Plan: per-enemy handlers for `advance` and `damageEnemy`
 
-Status: **proposed, awaiting Edward's review** (2026-12-17). No code has changed for this plan.
+Status: **approved by Edward** (2026-12-17), with the two open questions answered below. Step 0 lands
+with the plan.
 
 ## Goal
 
@@ -91,11 +92,13 @@ No persisted keys are added or changed.
 Each step builds, passes the full suite, and leaves every trace below identical. Each is its own PR,
 merged when green with Copilot clean, as for the split series.
 
-0. **Keep the trace harness in the repository.** Move the seeded Playwright traces used for the
-   split series (input, lock overlay, beams, drone wing, plumes, enemy shots) from the session
-   scratchpad into `tools/trace/`, with an `npm run trace -- <name> <encounter>` script that writes
-   to `tools/trace/out/` (git-ignored). Done when: two runs of each trace on `main` are identical,
-   and the README's contributor section says how to run them. This step adds no game code.
+0. **Keep the trace harness in the repository.** Done: `tools/trace/trace.mjs` merges the seeded
+   Playwright traces used for the split series (input, lock overlay, beams, drone wing, plumes,
+   enemy shots) into nine recordings, and adds the score and every visible object on the display
+   list. `npm run trace -- record <label>` writes to `tools/trace/out/<label>/` (git-ignored) and
+   `npm run trace -- compare <label> <label>` names the first differing line. Three runs on the same
+   commit were identical; adding one point to every score changed seven of the nine (the two input
+   traces do not score). This step adds no game code.
 1. **Context type.** Add `src/flight-context.ts`; declare that `FlightScene` implements it. Done
    when: `tsc` passes and `main.ts` behaviour is untouched (traces identical).
 2. **Hits first, one enemy per PR, simplest first:** striker, stalker, scout, Reaper, Bastion gun,
@@ -130,9 +133,8 @@ merged when green with Copilot clean, as for the split series.
 About 20 small PRs: 1 for the harness, 1 for the context, 10 for hits, 7 for frame steps and 1 to
 finish. Each is a short review against unchanged traces.
 
-## Open questions for Edward
+## Decisions
 
-- Is step 0 (committing the trace harness under `tools/trace/`) welcome, or should traces stay out
-  of the repository?
-- Should the Super Warden's defeat sequence (about 75 lines of the boss branch) move as one piece,
-  or be split further once it is in its own module?
+- **Trace harness:** commit it under `tools/trace/` (Edward, 2026-12-17).
+- **Super Warden defeat sequence:** move it as one piece into `src/handlers/boss-handler.ts`; do not
+  split it further in this series (Edward, 2026-12-17).

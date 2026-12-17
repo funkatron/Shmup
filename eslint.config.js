@@ -14,6 +14,21 @@ export default tseslint.config(
     files: ["scripts/**/*.mjs"],
     languageOptions: { globals: { console: "readonly" } },
   },
+  // The trace recorder runs in Node, and the functions it hands to page.evaluate run in the page.
+  {
+    files: ["tools/trace/*.mjs"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+        window: "readonly",
+        document: "readonly",
+        navigator: "readonly",
+        KeyboardEvent: "readonly",
+        Event: "readonly",
+      },
+    },
+  },
   // The enemy behavior tool keeps each enemy's preview state as a free-form record, and passes a
   // canvas stand-in where the game's art expects Phaser's Graphics.
   { files: ["tools/**/*.ts"], rules: { "@typescript-eslint/no-explicit-any": "off" } },

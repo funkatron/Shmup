@@ -1579,4 +1579,8 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 |---|---|
 | after `3154690` | The split series reached `advance` (437 lines) and `damageEnemy` (194 lines), which mix every enemy's state with scoring, sound and effects. Edward chose to plan a redesign before any code moves: [agents/enemy-handlers-plan.md](enemy-handlers-plan.md) proposes one handler module per enemy kind, a shared `FlightContext`, and about 20 small behaviour-identical PRs, starting by committing the seeded trace harness. Also carries the comment reword Copilot asked for on PR #75 (`flyShot`). |
 
-**Checks.** Documentation and one comment only; lint, format, tests and the build were run. **Awaiting Edward's review of the plan; not to be merged without it.**
+**Checks.** Documentation and one comment only; lint, format, tests and the build were run.
+
+**Review.** Edward approved the plan: commit the trace harness, and move the Super Warden's defeat sequence as one piece. Step 0 lands in the same PR: `npm run trace` ([tools/trace/trace.mjs](../tools/trace/trace.mjs)) records nine seeded traces (input with controller, keys, touch and drag; the demo; the lock overlay without firing; and the opening, Lower Valley and Super Warden in Ahead and Free with the cannon held), adding the score and every visible object on the display list to what the split series logged. Hidden objects are skipped because the hidden fold layer keeps the wall-clock scroll from before the trace stops Phaser's loop. Three recordings on one commit were identical with no page errors (about 25 s each); adding one point to every score changed seven of the nine. The input trace matches the one recorded for PR #70.
+
+**Next question.** Step 1 of the plan: the `FlightContext` type in `src/flight-context.ts`.
