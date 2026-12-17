@@ -82,7 +82,7 @@ with the arguments it needs, and `advance` calls them in today's order.
 | `src/handlers/stalker-handler.ts` | `stalkers` | `updateStalkers`, the stalker branch |
 | `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
 | `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
-| `src/handlers/route-handler.ts` | carrier, raider, frigate, curtain gates, their clocks and HP (the scouts, frigate and raider hits moved to their own handlers; this module now coordinates the route's clocks and curtains) | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
+| `src/handlers/route-handler.ts` | the carrier (sprite, HP, chip drop), curtain gates, and the route clocks: the raider's and frigate's age, cooldown and aim. The scout, frigate and raider sprites and HP live in their own handlers. | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
 | `src/handlers/boss-handler.ts` | `boss`, `bossHp`, its state | `updateBoss`, the boss branch (its defeat sequence) |
 
 No persisted keys are added or changed.
