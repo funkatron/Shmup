@@ -82,7 +82,7 @@ with the arguments it needs, and `advance` calls them in today's order.
 | `src/handlers/stalker-handler.ts` | `stalkers` | `updateStalkers`, the stalker branch |
 | `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
 | `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
-| `src/handlers/route-handler.ts` | the carrier (sprite, HP, chip drop), curtain gates, and the route clocks: the raider's and frigate's age, cooldown and aim. The scout, frigate and raider sprites and HP live in their own handlers. | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
+| `src/handlers/route-handler.ts` | curtain gates and the route clocks: the carrier's pass and the raider's and frigate's age, cooldown and aim. The scout, carrier, frigate and raider sprites and HP live in their own handlers. | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
 | `src/handlers/boss-handler.ts` | `boss`, `bossHp`, its state | `updateBoss`, the boss branch (its defeat sequence) |
 
 No persisted keys are added or changed.
@@ -147,6 +147,10 @@ merged when green with Copilot clean, as for the split series.
    - Raider: done, in its own `src/handlers/raider-handler.ts`, owning the sprite (the scene's
      `target`) and hit points. Its age, cooldown and shots stay in the scene until its frame step.
      The opening, Shipyard and Reactor traces down three to six raiders each.
+   - Carrier: done, in its own `src/handlers/carrier-handler.ts`, owning the sprite and hit points.
+     The chip it drops belongs to the pickups, so the scene keeps the chip, its drift and the drop
+     order and offers `dropChip(x, y)` on `FlightContext`. The opening traces down one carrier and
+     the Shipyard and Reactor traces four, with the same chips.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and

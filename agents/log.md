@@ -1676,3 +1676,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after; the opening recordings down three raiders and the Shipyard and Reactor recordings six. Four new unit tests (ownership, flash, kill clamped at zero, foreign sprite). Lint, format, TypeScript (plus strict on the new test), 449 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The carrier's hit, which drops the next power-up chip.
+
+## 2026-12-17 · Handler plan step 2: the carrier's hit
+
+| Build | Decision and evidence |
+|---|---|
+| after `77d819e` | `src/handlers/carrier-handler.ts` owns the carrier's sprite and hit points (the scene's `carrier` and `carrierHp`) and its hit: flash while it holds; at zero 500 points (`carrierKillScore`), hide, drop locks, explode as the carrier, then drop a chip where it fell. The chip, its drift and the drop order belong to the pickups and stay in the scene, behind a new `FlightContext.dropChip(x, y)`. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after, chips included; the opening recordings down one carrier and the Shipyard and Reactor recordings four. Four new unit tests (ownership, flash without a drop, kill with the drop where it fell, foreign sprite). Lint, format, TypeScript (plus strict on the new test), 453 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The Super Warden's hit and defeat sequence, moved as one piece.
