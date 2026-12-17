@@ -14,6 +14,7 @@ export type FakeSprite = {
   alpha: number;
   /** The texture's width, as Phaser reports it before scaling. */
   width: number;
+  displayHeight: number;
 };
 
 /** A sprite stand-in, typed as the Phaser image handlers receive. */
@@ -27,6 +28,7 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
     scale: 1,
     alpha: 1,
     width: 48,
+    displayHeight: 40,
     setVisible(visible: boolean) {
       sprite.visible = visible;
       return sprite;
