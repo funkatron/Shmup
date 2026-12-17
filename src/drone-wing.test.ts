@@ -96,3 +96,27 @@ describe("drone contact", () => {
     expect(droneTouches({ x: 100, y: 86.5 }, enemy, 20)).toBe(false);
   });
 });
+
+describe("drone turning at the half-turn boundary", () => {
+  it("wraps headings exactly as Phaser's Angle.Wrap does, so a drone facing straight away turns the same way", async () => {
+    // Phaser ships this file without its own types; the whole package needs a browser to load.
+    // @ts-expect-error -- untyped CommonJS module, typed by the cast below.
+    const { default: phaserWrap } = (await import("phaser/src/math/angle/Wrap.js")) as {
+      default: (angle: number) => number;
+    };
+    const slot = { x: 100, y: 200, angle: 0 };
+    for (const rotation of [0, Math.PI, -Math.PI, 1, -2.5]) {
+      for (const offset of [Math.PI, -Math.PI, 3 * Math.PI, 0.5]) {
+        const turn = steerDrone(
+          { x: 100, y: 200, rotation },
+          { ...slot, angle: rotation + offset },
+          undefined,
+          "Roll",
+          1,
+        );
+        const expected = rotation + Math.max(-Math.PI, Math.min(Math.PI, phaserWrap(rotation + offset - rotation)));
+        expect(turn.rotation).toBe(expected);
+      }
+    }
+  });
+});
