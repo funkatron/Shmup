@@ -109,8 +109,14 @@ merged when green with Copilot clean, as for the split series.
    `damageEnemy` into its handler's `hit` and replaces it with `if (handler.owns(actor)) return
    handler.hit(actor, damage, this)`, keeping the branch order. Unit tests per handler use a fake
    `FlightContext` that records calls (score, explode, invalidate, flash), so each test asserts
-   outcomes: hit points, visibility, score and the kill record. Done when: the enemy-shot, beam and
-   drone traces (which exercise kills) are identical.
+   outcomes: hit points, visibility, score and the kill record. Done when: all traces are identical
+   and the moved enemy is killed in at least one of them (each flight trace logs kills by class
+   every tenth frame).
+   - Striker: done. `src/enemy-handler.ts` holds `EnemyHandler` (`owns`, `hit`; `reset` joins with
+     the frame steps), `src/handlers/striker-handler.ts` owns the squadron, and
+     `src/handlers/test-context.ts` has the recording context and sprite stand-in. The opening and
+     valley traces never reach the strikers (they join 50 s in), so the harness gained the Shipyard
+     and Reactor encounters, which down 28 to 35 strikers each.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and

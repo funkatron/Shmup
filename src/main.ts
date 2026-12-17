@@ -35,6 +35,7 @@ import {
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
+import { StrikerHandler } from "./handlers/striker-handler";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import {
@@ -347,7 +348,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private stalkers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number; ready: boolean }[] = [];
   private stalkerAge = 0;
   private stalkerWave = 0;
-  private strikers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number }[] = [];
+  private strikerHandler = new StrikerHandler();
   private strikerAge = 0;
   private strikerMirror = 1;
   private scouts: {
@@ -528,7 +529,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerAge = 0;
     this.strikerMirror = 1;
-    this.strikers = Array.from({ length: strikerRules.count }, () => ({
+    this.strikerHandler.strikers = Array.from({ length: strikerRules.count }, () => ({
       sprite: beam(this, 180, -100, "raider").setVisible(false),
       hp: 0,
       cooldown: 0,
@@ -560,7 +561,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     }));
     this.actors = [
       ...this.reapers.map((r) => r.sprite),
-      ...this.strikers.map((s) => s.sprite),
+      ...this.strikerHandler.strikers.map((s) => s.sprite),
       this.boss,
       this.carrier,
       this.frigate,
@@ -1361,7 +1362,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
 
   /** The size class of an ordinary enemy. Bastion guns use the scout's hit area. */
   private enemyKind(actor: Phaser.GameObjects.Image): EnemyKind {
-    if (this.strikers.some((s) => s.sprite === actor)) return "striker";
+    if (this.strikerHandler.owns(actor)) return "striker";
     if (this.stalkers.some((s) => s.sprite === actor)) return "stalker";
     if (actor === this.carrier) return "carrier";
     if (actor === this.frigate) return "frigate";
@@ -1459,16 +1460,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       }
       return;
     }
-    const striker = this.strikers.find((s) => s.sprite === actor);
-    if (striker) {
-      striker.hp = Math.max(0, striker.hp - damage);
-      if (striker.hp > 0) this.flashHull(actor, "raider");
-      else {
-        actor.setVisible(false);
-        this.addScore(100);
-        this.invalidateTarget(actor);
-        this.explode(actor.x, actor.y, "raider", "striker");
-      }
+    if (this.strikerHandler.owns(actor)) {
+      this.strikerHandler.hit(actor, damage, this);
       return;
     }
     const scout = this.scouts.find((s) => s.sprite === actor);
@@ -1817,7 +1810,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     const ink = this.enemyArtInk,
       time = this.time.now / 1000;
     ink.clear();
-    for (const s of this.strikers) {
+    for (const s of this.strikerHandler.strikers) {
       s.sprite.setAlpha(0);
       if (s.sprite.visible)
         drawAirframe(
@@ -2098,7 +2091,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
 
   private updateStrikers(seconds: number) {
     if (this.untilBoss <= 0) {
-      for (const s of this.strikers) s.sprite.setVisible(false);
+      for (const s of this.strikerHandler.strikers) s.sprite.setVisible(false);
       return;
     }
     const previous = this.strikerAge;
@@ -2108,7 +2101,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.strikerAge = strikerLaunchDelay;
       this.strikerMirror *= -1;
       const squadron = this.roster().strikers;
-      this.strikers.forEach((s, i) => {
+      this.strikerHandler.strikers.forEach((s, i) => {
         s.hp = strikerRules.hp;
         s.cooldown = strikerFirstCooldown(i);
         this.invalidateTarget(s.sprite);
@@ -2119,7 +2112,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     }
     const age = (this.strikerAge - strikerLaunchDelay) * enemySpeeds.striker;
     if (age < 0) return;
-    for (const [i, s] of this.strikers.entries()) {
+    for (const [i, s] of this.strikerHandler.strikers.entries()) {
       if (!s.sprite.visible) continue;
       if (age >= strikerRules.duration) {
         s.sprite.setVisible(false);

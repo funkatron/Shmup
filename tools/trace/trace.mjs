@@ -29,8 +29,12 @@ const traces = {
   "lock-port": { kind: "flight", encounter: "port", cycles: 0, fire: false },
   "flight-port-ahead": { kind: "flight", encounter: "port", cycles: 0, fire: true },
   "flight-port-free": { kind: "flight", encounter: "port", cycles: 1, fire: true },
+  "flight-yard-ahead": { kind: "flight", encounter: "yard", cycles: 0, fire: true },
+  "flight-yard-free": { kind: "flight", encounter: "yard", cycles: 1, fire: true },
   "flight-valley-ahead": { kind: "flight", encounter: "valley", cycles: 0, fire: true },
   "flight-valley-free": { kind: "flight", encounter: "valley", cycles: 1, fire: true },
+  "flight-reactor-ahead": { kind: "flight", encounter: "reactor", cycles: 0, fire: true },
+  "flight-reactor-free": { kind: "flight", encounter: "reactor", cycles: 1, fire: true },
   "flight-boss-ahead": { kind: "flight", encounter: "boss", cycles: 0, fire: true },
   "flight-boss-free": { kind: "flight", encounter: "boss", cycles: 1, fire: true },
 };
@@ -294,6 +298,7 @@ async function recordFlight(page, trace) {
         log.push("score " + scene.score);
         if (i % 10 !== 0) continue;
         log.push("frame " + i + " chip " + scene.chip.visible + " " + scene.chip.texture.key);
+        log.push("kills " + JSON.stringify(scene.stats.killsByClass));
         // Hidden objects are skipped: the hidden fold layer keeps the wall-clock scroll from before
         // the trace stopped Phaser's loop, which would differ between runs.
         for (const o of scene.children.list) {
