@@ -22,8 +22,11 @@ export function eightWay(dx: number, dy: number): Direction {
   return { x: Math.round(Math.cos(angle)), y: Math.round(Math.sin(angle)) };
 }
 
+/** The parts of a controller that steering reads; a browser Gamepad has them. */
+export type PadInput = { buttons: readonly { pressed: boolean }[]; axes: readonly number[] };
+
 /** The controller's direction: the d-pad, or else the left stick snapped to eight ways once it leaves its dead zone. */
-export function padDirection(pad: Pick<Gamepad, "buttons" | "axes"> | null | undefined): Direction {
+export function padDirection(pad: PadInput | null | undefined): Direction {
   const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
   const x = held(dpad.right) - held(dpad.left);
   const y = held(dpad.down) - held(dpad.up);
