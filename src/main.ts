@@ -34,6 +34,7 @@ import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
 import { BastionHandler } from "./handlers/bastion-handler";
+import { CarrierHandler } from "./handlers/carrier-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
 import { PatrolHandler } from "./handlers/patrol-handler";
@@ -346,7 +347,6 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private scoutHandler = new ScoutHandler();
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
-  private carrier!: Phaser.GameObjects.Image;
   private chip!: Phaser.GameObjects.Image;
   private boss!: Phaser.GameObjects.Image;
   private bossMeter!: Phaser.GameObjects.Graphics;
@@ -385,7 +385,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private enemyArtInk!: Phaser.GameObjects.Graphics;
   private stageInk!: Phaser.GameObjects.Graphics;
   private carrierTime = 0;
-  private carrierHp = carrierRules.hp;
+  private carrierHandler = new CarrierHandler();
   private chipDrift = 0;
   private stats = newFlightStats();
   private paused = false;
@@ -499,10 +499,10 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.enemyMissileInk = this.add.graphics().setDepth(-0.5);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
-    this.carrierHp = carrierRules.hp;
-    this.carrier = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
-    this.carrier.setScale(hullScale(this.carrier.width, "carrier", enemyWidths.carrier));
-    this.carrier.setVisible(this.roster().carrier);
+    this.carrierHandler.hp = carrierRules.hp;
+    this.carrierHandler.sprite = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
+    this.carrierHandler.sprite.setScale(hullScale(this.carrierHandler.sprite.width, "carrier", enemyWidths.carrier));
+    this.carrierHandler.sprite.setVisible(this.roster().carrier);
     this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
     this.chip.setAlpha(0);
     this.pickupInk = this.add.graphics().setDepth(1);
@@ -542,7 +542,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       ...this.reaperHandler.reapers.map((r) => r.sprite),
       ...this.strikerHandler.strikers.map((s) => s.sprite),
       this.boss,
-      this.carrier,
+      this.carrierHandler.sprite,
       this.frigateHandler.sprite,
       this.patrolHandler.sprite,
       this.raiderHandler.sprite,
@@ -766,12 +766,12 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       const newWave = routeSection(previousElapsed) !== section || this.carrierTime < lastWaveTime;
       const roster = this.roster();
       if (newWave) {
-        this.invalidateTarget(this.carrier);
+        this.invalidateTarget(this.carrierHandler.sprite);
         for (const scout of this.scoutHandler.scouts) this.invalidateTarget(scout.sprite);
         this.mirrored = !this.mirrored;
-        this.carrierHp = carrierRules.hp;
-        this.flashes.delete(this.carrier);
-        this.carrier.setTexture("carrier").setVisible(roster.carrier);
+        this.carrierHandler.hp = carrierRules.hp;
+        this.flashes.delete(this.carrierHandler.sprite);
+        this.carrierHandler.sprite.setTexture("carrier").setVisible(roster.carrier);
         for (const scout of this.scoutHandler.scouts) scout.down = false;
       }
       this.raiderAge += seconds;
@@ -832,8 +832,11 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         terrain.firstContact,
       );
       this.moveEnemy(
-        this.carrier,
-        { x: fieldX(carrierX(this.carrierTime * enemySpeeds.carrier, enemyWidths.carrier)), y: this.carrier.y },
+        this.carrierHandler.sprite,
+        {
+          x: fieldX(carrierX(this.carrierTime * enemySpeeds.carrier, enemyWidths.carrier)),
+          y: this.carrierHandler.sprite.y,
+        },
         newWave,
         terrain.firstContact,
       );
@@ -1214,7 +1217,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       const panel = document.getElementById("lesson")!;
       const collected = this.pickupCollectedAt !== undefined;
       const chasing = this.chip.visible;
-      const focus = chasing ? this.chip : this.carrier;
+      const focus = chasing ? this.chip : this.carrierHandler.sprite;
       this.pickupGuide.clear();
       if (!collected && focus.visible) {
         const r = (chasing ? 13 : 23) + 2 * Math.sin(this.demoTime * 6);
@@ -1348,7 +1351,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private enemyKind(actor: Phaser.GameObjects.Image): EnemyKind {
     if (this.strikerHandler.owns(actor)) return "striker";
     if (this.stalkerHandler.owns(actor)) return "stalker";
-    if (actor === this.carrier) return "carrier";
+    if (this.carrierHandler.owns(actor)) return "carrier";
     if (actor === this.frigateHandler.sprite) return "frigate";
     return this.raiderHandler.owns(actor) ? "raider" : "scout";
   }
@@ -1499,25 +1502,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
           }
         });
       }
-    } else if (actor === this.carrier) {
-      this.carrierHp = Math.max(0, this.carrierHp - damage);
-      if (this.carrierHp > 0) {
-        this.flashHull(actor, "carrier");
-        return;
-      }
-      this.addScore(500);
-      this.carrier.setVisible(false);
-      this.invalidateTarget(actor);
-      this.explode(this.carrier.x, this.carrier.y, "carrier");
-      const drop = nextChip(this.dropIndex, {
-        cannonLevel: this.cannonLevel,
-        missileLevel: this.missileLevel,
-        drones: this.drones.length,
-      });
-      this.dropIndex = drop.nextIndex;
-      this.chip.setTexture("chip-" + drop.kind);
-      this.chip.setPosition(Phaser.Math.Clamp(this.carrier.x, 8, 352), this.carrier.y).setVisible(true);
-      this.chipDrift = this.chip.x < 180 ? 20 : -20;
+    } else if (this.carrierHandler.owns(actor)) {
+      this.carrierHandler.hit(actor, damage, this);
     } else if (this.patrolHandler.owns(actor)) {
       this.patrolHandler.hit(actor, damage, this);
     } else if (this.frigateHandler.owns(actor)) {
@@ -2450,6 +2436,18 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.combatAudio.explosion("carrier");
     const [duration, intensity] = obstacle.kind === "tower" ? towerFallShake : hangarFallShake;
     this.cameras.main.shake(duration, intensity);
+  }
+
+  dropChip(x: number, y: number) {
+    const drop = nextChip(this.dropIndex, {
+      cannonLevel: this.cannonLevel,
+      missileLevel: this.missileLevel,
+      drones: this.drones.length,
+    });
+    this.dropIndex = drop.nextIndex;
+    this.chip.setTexture("chip-" + drop.kind);
+    this.chip.setPosition(Phaser.Math.Clamp(x, 8, 352), y).setVisible(true);
+    this.chipDrift = this.chip.x < 180 ? 20 : -20;
   }
 
   countWarden() {

@@ -31,6 +31,8 @@ export type FlightContext = {
   recordKill(kind: string): void;
   /** A phosphor blast of `kind` at (`x`, `y`) alone: no sound, fragments or kill count. */
   blast(x: number, y: number, kind: BlastClass): void;
+  /** Drops the next power-up chip at (`x`, `y`), kept on screen, drifting toward the centre. */
+  dropChip(x: number, y: number): void;
   /** Explodes at (`x`, `y`) with `hull`'s sound and fragments, and counts the kill as `kind`. */
   explode(x: number, y: number, hull: Hull, kind?: BlastClass): void;
 };

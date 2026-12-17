@@ -38,6 +38,7 @@ export function recordingContext(ship = { x: 180, y: 400 }) {
     countWarden: record("countWarden"),
     recordKill: record("recordKill"),
     blast: record("blast"),
+    dropChip: record("dropChip"),
     explode: record("explode"),
   };
   return { context, calls };
