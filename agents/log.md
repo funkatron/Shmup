@@ -1706,3 +1706,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after; the Shipyard and Reactor recordings down 28 to 35 strikers each, with their shots. Seven new unit tests (reset, nothing before the delay, the launch with its sweep, flash clearing and tuned width, a roster without strikers, the relaunch, aimed fire with its sound, hiding for the Super Warden). Lint, format, TypeScript (plus strict on every handler test), 469 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The stalkers' frame step.
+
+## 2026-12-17 · Handler plan step 3: the stalkers' frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `1f22b1e` | `StalkerHandler` now owns the wave clock and wave count (the scene's `stalkerAge` and `stalkerWave`) and its frame step: `reset(makeSprite)` replaces the wave's setup in `create`, and `step(seconds, { elapsed, untilBoss, wave }, context)` replaces `updateStalkers` at the same point in `advance`. The tuned stalker speed and width come in through the constructor; the stand-down time, fade and shadow numbers are named constants. `FlightContext` gains `addActor`, `removeActors` and `groundShadow`; the scene draws the shadow with the same calls on the stage ink as before. The practice respawn still hides the stalkers from the scene, which only reads them. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; the Lower Valley and Reactor recordings down 3 to 10 stalkers each. Seven new unit tests (reset, standing down before the valley and before the Super Warden, the first wave, a wave the roster leaves out, climbing with a shadow before becoming a target, the fan of rounds with one sound). Lint, format, TypeScript (plus strict on every handler test), 476 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The Reapers' frame step.

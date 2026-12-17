@@ -106,15 +106,7 @@ import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuni
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { applyWeaponValues } from "./weapon-tuning";
 import { applyEnemyValues } from "./enemy-tuning";
-import {
-  stalkerFanAngles,
-  stalkerFirstCooldown,
-  stalkerMuzzleDrop,
-  stalkerPosition,
-  stalkerRules,
-  stalkerStartScale,
-  stalkerWaveSeconds,
-} from "./stalker";
+import { stalkerRules, stalkerStartScale } from "./stalker";
 import { strikerRules } from "./striker";
 import { droneGuardRadius, droneHitRadius, fighterHitRadius, fighterLimits, fighterPickupReach } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
@@ -324,9 +316,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private farScroll = 0;
   private reaperHandler = new ReaperHandler();
   private bastionHandler = new BastionHandler();
-  private stalkerHandler = new StalkerHandler();
-  private stalkerAge = 0;
-  private stalkerWave = 0;
+  private stalkerHandler = new StalkerHandler(enemySpeeds.stalker, enemyWidths.stalker);
   private strikerHandler = new StrikerHandler(enemySpeeds.striker, enemyWidths.striker);
   private scoutHandler = new ScoutHandler();
   private bridge!: Phaser.GameObjects.Image;
@@ -506,13 +496,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       bladeHit: false,
     }));
     this.bastionHandler.bastions.clear();
-    this.stalkerAge = this.stalkerWave = 0;
-    this.stalkerHandler.stalkers = Array.from({ length: stalkerRules.count }, () => ({
-      sprite: beam(this, 180, -100, "raider").setVisible(false),
-      hp: 0,
-      cooldown: 0,
-      ready: false,
-    }));
+    this.stalkerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.actors = [
       ...this.reaperHandler.reapers.map((r) => r.sprite),
       ...this.strikerHandler.strikers.map((s) => s.sprite),
@@ -1013,7 +997,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     if (this.untilBoss > 3) {
       this.strikerHandler.step(seconds, { untilBoss: this.untilBoss, squadron: () => this.roster().strikers }, this);
-      this.updateStalkers(seconds);
+      this.stalkerHandler.step(
+        seconds,
+        { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss, wave: () => this.roster().stalkers },
+        this,
+      );
       for (const reaper of this.reaperHandler.reapers) this.updateReaper(reaper, seconds);
       this.updatePatrol(seconds);
     }
@@ -1832,70 +1820,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
-  private updateStalkers(seconds: number) {
-    const elapsed = routeSeconds - this.untilBoss;
-    if (elapsed < valleyStart || this.untilBoss <= 3) {
-      for (const s of this.stalkerHandler.stalkers) {
-        s.sprite.setVisible(false);
-        s.ready = false;
-      }
-      this.actors = this.actors.filter((a) => !this.stalkerHandler.stalkers.some((s) => s.sprite === a));
-      this.stalkerAge = 0;
-      return;
-    }
-    const previous = this.stalkerAge;
-    this.stalkerAge += seconds;
-    if (previous === 0 || this.stalkerAge >= stalkerWaveSeconds(enemySpeeds.stalker)) {
-      this.stalkerAge = seconds;
-      this.stalkerWave++;
-      this.actors = this.actors.filter((a) => !this.stalkerHandler.stalkers.some((s) => s.sprite === a));
-      // A wave the roster leaves out stays hidden: a stalker with no HP is skipped below.
-      const wave = this.roster().stalkers;
-      this.stalkerHandler.stalkers.forEach((s, i) => {
-        s.hp = wave ? stalkerRules.hp : 0;
-        s.cooldown = stalkerFirstCooldown(i);
-        s.ready = false;
-        this.invalidateTarget(s.sprite);
-        this.flashes.delete(s.sprite);
-        s.sprite.setTexture("raider").setVisible(false);
-      });
-    }
-    for (const [i, s] of this.stalkerHandler.stalkers.entries()) {
-      const { x, y, z, exit, side, age } = stalkerPosition(this.stalkerAge, i, this.stalkerWave, enemySpeeds.stalker);
-      if (age < 0 || age >= stalkerRules.duration || s.hp <= 0) {
-        s.sprite.setVisible(false);
-        continue;
-      }
-      const scale = stalkerStartScale + (1 - stalkerStartScale) * z;
-      s.sprite
-        .setVisible(true)
-        .setPosition(x, y)
-        .setScale((enemyWidths.stalker / s.sprite.width) * scale)
-        .setAlpha(0.45 + 0.55 * z);
-      this.stageInk
-        .fillStyle(0x000000, 0.25)
-        .fillEllipse(x + side * (1 - z) * 25, y + 25 + z * 30, enemyWidths.stalker * scale, 12 * scale);
-      if (age < stalkerRules.approach) continue;
-      if (!s.ready) {
-        s.ready = true;
-        this.actors.push(s.sprite);
-      }
-      s.cooldown -= seconds;
-      if (s.cooldown <= 0 && x > 0 && x < 360 && exit === 0) {
-        const aim = Math.atan2(this.ship.y - y, this.ship.x - x);
-        for (const a of stalkerFanAngles(aim)) {
-          this.enemyShots.push({
-            sprite: beam(this, x, y + stalkerMuzzleDrop, "incoming"),
-            vx: stalkerRules.shotSpeed * Math.cos(a),
-            vy: stalkerRules.shotSpeed * Math.sin(a),
-          });
-        }
-        this.combatAudio.projectile("incoming");
-        s.cooldown = stalkerRules.interval;
-      }
-    }
-  }
-
   private updatePatrol(seconds: number) {
     if (!this.patrolHandler.sprite.visible) return;
     const step = stepPatrol(
@@ -2325,6 +2249,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   after(ms: number, then: () => void) {
     this.time.delayedCall(ms, then);
+  }
+
+  addActor(actor: Phaser.GameObjects.Image) {
+    this.actors.push(actor);
+  }
+
+  removeActors(sprites: readonly Phaser.GameObjects.Image[]) {
+    this.actors = this.actors.filter((a) => !sprites.includes(a));
+  }
+
+  groundShadow(x: number, y: number, width: number, height: number) {
+    this.stageInk.fillStyle(0x000000, 0.25).fillEllipse(x, y, width, height);
   }
 
   clearFlash(actor: Phaser.GameObjects.Image) {
