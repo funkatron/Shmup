@@ -1,10 +1,13 @@
 import type Phaser from "phaser";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
+import { hullHit } from "../hull-art";
 import { newPatrolState, patrolCondition, patrolMuzzleShare, patrolRules, stepPatrol } from "../patrol-warden";
 
 /** Points for downing the Warden patrol. */
 export const patrolKillScore = 400;
+/** The patrol's drawn hull width, in playfield pixels. */
+export const patrolWidth = 120;
 /** Where the patrol enters from. */
 const entry = { x: 180, y: -40 };
 /** The health bar above the patrol: its width, height, gap above the hull and colours. */
@@ -54,6 +57,10 @@ export class PatrolHandler implements EnemyHandler {
     context.stageInk.fillRect(x, y, width, height);
     context.stageInk.fillStyle(fill, 1);
     context.stageInk.fillRect(x, y, width * patrolCondition(this.hp).health, height);
+  }
+
+  hitArea() {
+    return hullHit("warden", patrolWidth);
   }
 
   owns(actor: Phaser.GameObjects.Image) {

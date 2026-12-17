@@ -9,6 +9,7 @@ import {
   type BastionGun,
 } from "../bastion";
 import { drawBastionBase, drawBastionTurret } from "../enemy-art";
+import { bastionGunHit } from "../encounters";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 
@@ -134,6 +135,10 @@ export class BastionHandler implements EnemyHandler {
           (bastionRules.hp * installation.guns.length),
         healthBar.height,
       );
+  }
+
+  hitArea() {
+    return bastionGunHit;
   }
 
   owns(actor: Phaser.GameObjects.Image) {

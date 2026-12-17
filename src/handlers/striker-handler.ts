@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { defaultSpeeds, enemyWidths } from "../encounters";
+import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import {
@@ -101,6 +101,10 @@ export class StrikerHandler implements EnemyHandler {
       s.sprite.setTexture("raider").setPosition(180, -100).setVisible(visible);
       s.sprite.setScale(this.width / s.sprite.width);
     });
+  }
+
+  hitArea() {
+    return { halfWidth: hitHalfWidth("striker", this.width), halfHeight: hitHalfHeight("striker", this.width) };
   }
 
   owns(actor: Phaser.GameObjects.Image) {

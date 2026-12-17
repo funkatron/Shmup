@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { defaultSpeeds } from "../encounters";
+import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext, TerrainContact } from "../flight-context";
 import {
@@ -51,8 +51,11 @@ export class FrigateHandler implements EnemyHandler {
   /** Seconds the frigate stays before it leaves. */
   private readonly lifetime: number;
 
-  /** `speed` is the flight's tuned frigate speed. */
-  constructor(private readonly speed = defaultSpeeds.frigate) {
+  /** `speed` and `width` are the flight's tuned frigate speed and displayed width. */
+  constructor(
+    private readonly speed = defaultSpeeds.frigate,
+    private readonly width: number = enemyWidths.frigate,
+  ) {
     this.lifetime = frigateRules.duration / speed;
   }
 
@@ -130,6 +133,10 @@ export class FrigateHandler implements EnemyHandler {
         ink.fillCircle(x, y, launcherCore.radius);
       }
     }
+  }
+
+  hitArea() {
+    return { halfWidth: hitHalfWidth("frigate", this.width), halfHeight: hitHalfHeight("frigate", this.width) };
   }
 
   owns(actor: Phaser.GameObjects.Image) {

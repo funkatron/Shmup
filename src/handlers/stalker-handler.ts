@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { defaultSpeeds, enemyWidths } from "../encounters";
+import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { valleyStart } from "../meridian";
@@ -130,6 +130,10 @@ export class StalkerHandler implements EnemyHandler {
         s.cooldown = stalkerRules.interval;
       }
     }
+  }
+
+  hitArea() {
+    return { halfWidth: hitHalfWidth("stalker", this.width), halfHeight: hitHalfHeight("stalker", this.width) };
   }
 
   owns(actor: Phaser.GameObjects.Image) {

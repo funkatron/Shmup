@@ -1810,3 +1810,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Not done.** The plan's done-when for step 4 also asks for no enemy-specific branches in `main.ts`. `enemyKind`, `halfWidth`, `halfHeight` and `isBastionGun` (hit areas and the lock overlay), the Super Warden's lock colour and `clearSky` still branch on enemy kinds. The plan proposes a step 5 for them, which widens the handler type.
 
 **Next question.** Edward: take step 5 (each handler reports its actors' kind and hit area), or stop the split here?
+
+## 2026-12-17 · Handler plan step 5: hit areas from the handlers
+
+| Build | Decision and evidence |
+|---|---|
+| after `86e57d5` | Edward approved step 5. `EnemyHandler` gains `hitArea(actor)`, returning a half width and half height, and the scene's `halfWidth` and `halfHeight` ask the handler that owns the actor through `hitOrder`. An actor no handler owns throws rather than falling back to a default box. The flying kinds size their areas from their tuned width, so the scout, frigate and raider handlers now take it through the constructor as the others did; the Super Warden and patrol use their Warden hulls (the patrol's width moves beside its handler); the Reaper and roof guns keep their fixed boxes. `enemyKind` and `isBastionGun` leave the scene. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; between them every enemy kind is downed. Three new unit tests (each flying kind's area matches its tuned width, a wider width gives a wider area, and the Wardens, Reaper and roof guns report their own boxes). Lint, format, TypeScript (plus strict on every handler test), 535 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The lock overlay's bracket sizes and the Super Warden's lock colour, the second piece of step 5.
