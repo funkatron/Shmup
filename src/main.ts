@@ -13,13 +13,11 @@ import {
   reaperBladeAngle,
   reaperBladeCone,
   reaperBladeDeploy,
-  reaperCrackedShare,
   reaperDrift,
   reaperFirstCooldown,
   reaperMuzzleDrop,
   reaperRules,
   stepReaper,
-  type ReaperState,
 } from "./reaper";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules } from "./scout";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
@@ -35,6 +33,7 @@ import {
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
+import { type Reaper, ReaperHandler } from "./handlers/reaper-handler";
 import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
@@ -79,7 +78,6 @@ import {
   hitHalfWidth,
   passRoster,
   reaperArrivals,
-  type ReaperLane,
   scoutFlights,
   type EnemyKind,
   type Roster,
@@ -172,15 +170,6 @@ const hitAreaInk = {
 const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
 
 /** One Reaper: its sprite and arrival, with its flight and attack state from src/reaper.ts. */
-type Reaper = ReaperState & {
-  sprite: Phaser.GameObjects.Image;
-  arrives: number;
-  lane: ReaperLane;
-  firstCooldown: number;
-  spawned: boolean;
-  hp: number;
-  bladeHit: boolean;
-};
 // A falling building jolts the view: [milliseconds, share of the view].
 const towerFallShake = [260, 0.008] as const;
 const hangarFallShake = [180, 0.005] as const;
@@ -342,7 +331,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private farBanks: Phaser.GameObjects.Image[] = [];
   private city?: City;
   private farScroll = 0;
-  private reapers: Reaper[] = [];
+  private reaperHandler = new ReaperHandler();
   private bastions = new Map<
     number,
     { guns: { sprite: Phaser.GameObjects.Image; hp: number; angle: number; cooldown: number; charge: number }[] }
@@ -528,7 +517,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       hp: 0,
       cooldown: 0,
     }));
-    this.reapers = reaperArrivals(tuning.joins).map(({ time, lane }) => ({
+    this.reaperHandler.reapers = reaperArrivals(tuning.joins).map(({ time, lane }) => ({
       sprite: beam(this, 180, -100, "warden").setVisible(false),
       arrives: time,
       lane,
@@ -554,7 +543,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       ready: false,
     }));
     this.actors = [
-      ...this.reapers.map((r) => r.sprite),
+      ...this.reaperHandler.reapers.map((r) => r.sprite),
       ...this.strikerHandler.strikers.map((s) => s.sprite),
       this.boss,
       this.carrier,
@@ -1051,7 +1040,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     if (this.untilBoss > 3) {
       this.updateStrikers(seconds);
       this.updateStalkers(seconds);
-      for (const reaper of this.reapers) this.updateReaper(reaper, seconds);
+      for (const reaper of this.reaperHandler.reapers) this.updateReaper(reaper, seconds);
       this.updatePatrol(seconds);
     }
     this.updateBastions(seconds);
@@ -1366,7 +1355,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private halfWidth(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return hullHit("warden", superWardenWidth).halfWidth;
     if (actor === this.patrol) return hullHit("warden", patrolWidth).halfWidth;
-    if (this.reaperOf(actor)) return reaperHit.halfWidth;
+    if (this.reaperHandler.owns(actor)) return reaperHit.halfWidth;
     if (this.isBastionGun(actor)) return bastionGunHit.halfWidth;
     const kind = this.enemyKind(actor);
     return hitHalfWidth(kind, enemyWidths[kind]);
@@ -1375,7 +1364,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private halfHeight(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return hullHit("warden", superWardenWidth).halfHeight;
     if (actor === this.patrol) return hullHit("warden", patrolWidth).halfHeight;
-    if (this.reaperOf(actor)) return reaperHit.halfHeight;
+    if (this.reaperHandler.owns(actor)) return reaperHit.halfHeight;
     if (this.isBastionGun(actor)) return bastionGunHit.halfHeight;
     const kind = this.enemyKind(actor);
     return hitHalfHeight(kind, enemyWidths[kind]);
@@ -1413,17 +1402,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
 
   private damageEnemy(actor: Phaser.GameObjects.Image, damage: number) {
     this.stats.hits++;
-    const reaper = this.reaperOf(actor);
-    if (reaper) {
-      reaper.hp = Math.max(0, reaper.hp - damage);
-      if (reaper.hp > 0)
-        this.flashHull(actor, reaper.hp / reaperRules.hp <= reaperCrackedShare ? "warden-cracked" : "warden");
-      else {
-        actor.setVisible(false);
-        this.addScore(750);
-        this.invalidateTarget(actor);
-        this.explode(actor.x, actor.y, "carrier", "reaper");
-      }
+    if (this.reaperHandler.owns(actor)) {
+      this.reaperHandler.hit(actor, damage, this);
       return;
     }
     for (const installation of this.bastions.values()) {
@@ -1832,7 +1812,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
           alpha,
         );
     }
-    for (const reaper of this.reapers) {
+    for (const reaper of this.reaperHandler.reapers) {
       const r = reaper.sprite;
       r.setAlpha(0);
       if (!r.visible) continue;
@@ -1858,10 +1838,6 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         angle,
       );
     }
-  }
-
-  private reaperOf(actor: Phaser.GameObjects.Image) {
-    return this.reapers.find((reaper) => reaper.sprite === actor);
   }
 
   private updateReaper(reaper: Reaper, seconds: number) {
