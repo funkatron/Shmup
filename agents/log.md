@@ -1552,3 +1552,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max` and the cannon held records every drone's position, heading, hit points and contacts each frame, plus beams, building damage and the lock overlay, for 2,400 frames in each of the six formations, in both the opening and the Super Warden (12 runs, drones taking damage and being replaced in 11 of them). Every run matched the code before the change byte for byte. Twelve new unit tests in `src/drone-wing.test.ts`. 401 tests, lint, format, TypeScript (plus strict on the test file), the production build and the tools build pass. **Not played on the iPad.**
 
 **Next question.** Next split candidates: enemy shots (`updateEnemyShots`) or the pickup drawing (`drawPickup`).
+
+## 2026-12-17 · Missile plumes and the pickup chip out of main.ts
+
+| Build | Decision and evidence |
+|---|---|
+| after `2d07fab` | Next `src/main.ts` split. The fighter's and enemies' missile exhaust (`drawFighterPlume`, `drawEnemyPlume` in `src/missile-plume.ts`) and the weapon pickup chip (`drawPickupChip` in `src/pickup-chip.ts`) become drawing functions that take the clock as an argument, with their colours, sizes and flicker named there. `src/main.ts` keeps a two-line helper that clears a missile's exhaust ink and redraws it. `src/main.ts` is 2,666 lines (was 2,762). PR #73's Copilot review said the drone wing's angle wrap differs from Phaser's at +π; the installed Phaser 3.90.0 uses the same half-open formula, a million random angles and the boundaries matched, and a test now compares against Phaser's own `Angle.Wrap`. |
+
+**Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max`, the cannon held and the clock pinned per frame (the plumes and chip read `time.now`, which made the first baseline unstable) records every call on the enemy missile ink, the pickup ink and every fighter missile's exhaust ink over 6,000 frames of the opening: 19,460 enemy plume segments and all three chip kinds. Two baseline runs matched, and the run after the change matched them byte for byte. Eight new unit tests. 410 tests, lint, format, TypeScript (plus strict on the test files), the production build and the tools build pass. **Not played on the iPad.**
+
+**Next question.** Next split candidates: enemy shot movement (`updateEnemyShots`) or the boss (`updateBoss`).

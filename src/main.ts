@@ -81,7 +81,8 @@ import {
   type Roster,
   type ScoutSet,
 } from "./encounters";
-import { straightTrail } from "./missile-trail";
+import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
+import { drawPickupChip } from "./pickup-chip";
 import {
   missileBearing,
   missileExhaustPower,
@@ -234,16 +235,6 @@ const formationDimAlpha = 0.3;
 
 type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
-
-// Enemy missile exhaust: the fighter missile's plume colours at about half its 14-pixel length.
-const enemyPlumeLength = 8;
-const enemyPlumeLayers = [
-  [5, 0xff521b, 0.3, 1],
-  [3, 0xffa43a, 0.85, 0.8],
-  [1.5, 0xfff4bf, 1, 0.48],
-] as const;
-// From the missile's centre back to its nozzle, in playfield pixels.
-const enemyMissileTail = 7;
 
 const newFlightStats = () => ({
   fired: 0,
@@ -973,7 +964,8 @@ class FlightScene extends Phaser.Scene {
       }
     }
 
-    if (this.chip.visible) this.drawPickup();
+    if (this.chip.visible)
+      drawPickupChip(this.pickupInk, this.chip.x, this.chip.y, this.chip.texture.key, this.time.now);
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const shot = this.shots[i];
       const previousY = shot.y;
@@ -2227,39 +2219,9 @@ class FlightScene extends Phaser.Scene {
   }
 
   /** A shorter cousin of the fighter missile's plume and trail, drawn for every enemy missile in one layer. */
-  private drawEnemyMissileExhaust(sprite: Phaser.GameObjects.Image, vx: number, vy: number, age: number) {
-    const ink = this.enemyMissileInk;
-    const speed = Math.hypot(vx, vy);
-    if (speed === 0) return;
-    const backX = -vx / speed,
-      backY = -vy / speed;
-    const tailX = sprite.x + backX * enemyMissileTail,
-      tailY = sprite.y + backY * enemyMissileTail;
-    for (const { fromX, fromY, toX, toY, alpha } of straightTrail(tailX, tailY, vx, vy, age)) {
-      ink.lineStyle(2.5, 0xff9b46, alpha).lineBetween(fromX, fromY, toX, toY);
-    }
-    const length = enemyPlumeLength + 2 * Math.sin(this.time.now * 0.09 + sprite.x);
-    for (const [width, color, alpha, scale] of enemyPlumeLayers) {
-      ink.lineStyle(width, color, alpha);
-      ink.lineBetween(tailX, tailY, tailX + backX * length * scale, tailY + backY * length * scale);
-    }
-  }
-
   private drawMissileExhaust(shot: Phaser.GameObjects.Image, ink: Phaser.GameObjects.Graphics, power: number) {
     ink.clear();
-    const dx = -Math.sin(shot.rotation),
-      dy = Math.cos(shot.rotation);
-    const x = shot.x + dx * 5,
-      y = shot.y + dy * 5;
-    const length = (missileRules.plumeLength + 3 * Math.sin(this.time.now * 0.09)) * power;
-    for (const [width, color, alpha, scale] of [
-      [7, 0xff521b, 0.3, 1],
-      [4, 0xffa43a, 0.85, 0.8],
-      [2, 0xfff4bf, 1, 0.48],
-    ]) {
-      ink.lineStyle(width * Math.sqrt(power), color, alpha);
-      ink.lineBetween(x, y, x + dx * length * scale, y + dy * length * scale);
-    }
+    drawFighterPlume(ink, shot, power, missileRules.plumeLength, this.time.now);
   }
 
   private launchMissiles(level: number) {
@@ -2437,64 +2399,6 @@ class FlightScene extends Phaser.Scene {
     if (step.fire) this.combatAudio.projectile("incoming");
   }
 
-  private drawPickup() {
-    const g = this.pickupInk,
-      x = this.chip.x,
-      y = this.chip.y,
-      r = 15 + 3 * Math.sin(this.time.now * 0.009);
-    const key = this.chip.texture.key,
-      color = key === "chip-missile" ? 0xffae57 : key === "chip-double" ? 0x67d8ff : 0xa5ee78;
-    const points = Array.from({ length: 6 }, (_, i) => ({
-      x: x + r * Math.sin((i * Math.PI) / 3),
-      y: y - r * Math.cos((i * Math.PI) / 3),
-    }));
-    g.fillStyle(color, 0.15);
-    g.fillPoints(points, true);
-    g.lineStyle(2, color, 1);
-    g.strokePoints(points, true);
-    g.lineStyle(1, color, 0.35);
-    g.strokeCircle(x, y, r + 4);
-    const paths =
-      key === "chip-missile"
-        ? [
-            [
-              [-5, 6],
-              [-5, -6],
-              [0, 1],
-              [5, -6],
-              [5, 6],
-            ],
-          ]
-        : key === "chip-double"
-          ? [
-              [
-                [-5, 6],
-                [-5, -6],
-                [2, -6],
-                [5, -3],
-                [5, 3],
-                [2, 6],
-                [-5, 6],
-              ],
-            ]
-          : [
-              [
-                [-5, 6],
-                [-5, -6],
-                [5, -6],
-                [5, 0],
-                [-5, 0],
-              ],
-            ];
-    g.lineStyle(2, 0xffffff, 1);
-    for (const p of paths)
-      g.strokePoints(
-        p.map(([a, b]) => ({ x: x + a, y: y + b })),
-        false,
-      );
-  }
-
-  /** The radar works only once the fighter carries missiles. Its pulse locks each enemy it passes over. */
   private updateMissileLock(seconds: number) {
     this.missileLocks = this.missileLocks.filter((lock) => this.isLockable(lock));
     if (!this.missileLevel) {
@@ -2692,7 +2596,7 @@ class FlightScene extends Phaser.Scene {
       sprite.y += vy * seconds;
       if (shot.missileAge !== undefined) {
         shot.missileAge += seconds;
-        this.drawEnemyMissileExhaust(sprite, vx, vy, shot.missileAge);
+        drawEnemyPlume(this.enemyMissileInk, sprite, vx, vy, shot.missileAge, this.time.now);
       }
       const wall = contact(from, sprite, 2);
       if (wall !== undefined) {
