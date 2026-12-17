@@ -69,7 +69,7 @@ If Safari cannot connect, check `curl http://127.0.0.1:4173/` on Raiden. If that
 
 [Agent log and design references](agents/log.md) · [Contributor instructions](AGENTS.md)
 
-Before opening a PR, run `npm run lint`, `npm run format:check` and `npm test`; CI runs the same checks. `npm run format` applies Prettier. To skip the one-time reformat in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
+Before opening a PR, run `npm run lint`, `npm run format:check` and `npm test`; CI runs the same checks. `npm run format` applies Prettier. Refactors that should not change behaviour are checked with seeded flight recordings: run `npm run trace -- record before` on the base commit, make the change, run `npm run trace -- record after`, then `npm run trace -- compare before after`. Each recording steps the game in fixed frames in headless Chromium and logs the fighter, enemies, shots, drones, beams, score and drawing; recordings go to `tools/trace/out/`, which git ignores. Playwright is not a project dependency; if it is missing, run `npm install --no-save playwright && npx playwright install chromium`. To skip the one-time reformat in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 
 ## Render sharpness
 

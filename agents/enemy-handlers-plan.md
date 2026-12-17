@@ -1,0 +1,140 @@
+# Plan: per-enemy handlers for `advance` and `damageEnemy`
+
+Status: **approved by Edward** (2026-12-17), with the two open questions answered below. Step 0 lands
+with the plan.
+
+## Goal
+
+Split the two remaining large methods in `src/main.ts` without changing behaviour:
+
+- `advance(deltaMs)`, 437 lines: the whole frame, including every enemy's spawn, flight and fire.
+- `damageEnemy(actor, damage)`, 194 lines: a chain of `if` branches, one per enemy kind, each
+  lowering hit points, flashing the hull, scoring, exploding and clearing locks.
+
+After the plan, each enemy kind owns its state, its frame step and its response to a hit in one
+module. `advance` becomes a short, readable frame order, and `damageEnemy` becomes a lookup.
+
+## Out of scope
+
+- Any gameplay, tuning, art or sound change. Every step must leave the seeded traces identical.
+- The player's weapons (cannon, missiles, drones, beams), the background, the valley camera, the
+  pause panel and the HUD. They stay in `src/main.ts` for now.
+- A component or entity system, or a new dependency.
+- Changing the rules modules (`src/scout.ts`, `src/raider.ts`, …), which already hold the numbers.
+
+## Assumptions
+
+- The order things happen in a frame is part of the behaviour. A handler may not reorder spawns,
+  moves, shots or score changes relative to the current code.
+- The order of the branches in `damageEnemy` is behaviour too: the lookup checks enemies in the
+  current order (Reaper, Bastion guns, stalkers, strikers, scouts, Super Warden, carrier, Warden
+  patrol, frigate, raider).
+- Phaser sprites stay owned by the scene; handlers receive them and must not create scene objects
+  except through the context below.
+
+## Design
+
+### Shared context (`src/flight-context.ts`, new)
+
+A type the scene implements, giving handlers the services they share today through `this`:
+
+```ts
+export type FlightContext = {
+  readonly ship: Point;
+  readonly mirrored: boolean;
+  fireShot(shot: EnemyShot): void;            // pushes onto the scene's enemyShots
+  moveEnemy(actor: Image, to: Point, entering: boolean, contact: TerrainContact): void;
+  invalidateTarget(actor: Image): void;
+  flashHull(actor: Image, hull: string): void;
+  addScore(points: number): void;
+  recordKill(kind: string): void;
+  explode(x: number, y: number, hull: Hull, kind?: BlastClass): void;
+  cue(name: CombatCue): void;                 // combatAudio.cue / projectile / voice
+};
+```
+
+The scene passes `this` (it already has every member). Nothing is copied, so there is no state to
+keep in sync.
+
+### Handler shape (`src/enemy-handler.ts`, new)
+
+```ts
+export type EnemyHandler = {
+  /** True if this handler owns `actor`. Checked in the fixed order above. */
+  owns(actor: Image): boolean;
+  /** Applies a hit; the scene has already counted it in stats.hits. */
+  hit(actor: Image, damage: number, context: FlightContext): void;
+  /** Clears state for a new flight or practice restart. */
+  reset(): void;
+};
+```
+
+The frame step is not in the shared type: enemies are stepped at different points of the frame and
+with different inputs (route clock, terrain, roof scroll). Each handler exposes its own `step(...)`
+with the arguments it needs, and `advance` calls them in today's order.
+
+### Modules
+
+| Module (new) | Owns today's | Moves out of `main.ts` |
+|---|---|---|
+| `src/handlers/reaper-handler.ts` | `reapers`, `reaperOf` | `updateReaper`, the Reaper branch of `damageEnemy` |
+| `src/handlers/bastion-handler.ts` | `bastions` | `updateBastions`, `isBastionGun`, the gun branch |
+| `src/handlers/stalker-handler.ts` | `stalkers` | `updateStalkers`, the stalker branch |
+| `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
+| `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
+| `src/handlers/route-handler.ts` | carrier, raider, frigate, scouts, curtain gates, their clocks and HP | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
+| `src/handlers/boss-handler.ts` | `boss`, `bossHp`, its state | `updateBoss`, the boss branch (its defeat sequence) |
+
+No persisted keys are added or changed.
+
+## Steps
+
+Each step builds, passes the full suite, and leaves every trace below identical. Each is its own PR,
+merged when green with Copilot clean, as for the split series.
+
+0. **Keep the trace harness in the repository.** Done: `tools/trace/trace.mjs` merges the seeded
+   Playwright traces used for the split series (input, lock overlay, beams, drone wing, plumes,
+   enemy shots) into nine recordings, and adds the score and every visible object on the display
+   list. `npm run trace -- record <label>` writes to `tools/trace/out/<label>/` (git-ignored) and
+   `npm run trace -- compare <label> <label>` names the first differing line. Three runs on the same
+   commit were identical; adding one point to every score changed seven of the nine (the two input
+   traces do not score). This step adds no game code.
+1. **Context type.** Add `src/flight-context.ts`; declare that `FlightScene` implements it. Done
+   when: `tsc` passes and `main.ts` behaviour is untouched (traces identical).
+2. **Hits first, one enemy per PR, simplest first:** striker, stalker, scout, Reaper, Bastion gun,
+   Warden patrol, frigate, raider, carrier, then the Super Warden. Each PR moves one branch of
+   `damageEnemy` into its handler's `hit` and replaces it with `if (handler.owns(actor)) return
+   handler.hit(actor, damage, this)`, keeping the branch order. Unit tests per handler use a fake
+   `FlightContext` that records calls (score, explode, invalidate, flash), so each test asserts
+   outcomes: hit points, visibility, score and the kill record. Done when: the enemy-shot, beam and
+   drone traces (which exercise kills) are identical.
+3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
+   route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
+   today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and
+   Super Warden encounters, in Ahead and Free.
+4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
+   the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
+   branches, and the traces are identical.
+
+## Risks and what to check first
+
+- **Frame order drift.** Moving a spawn or a shot one stage earlier changes the traces. If a trace
+  differs, first diff the per-frame shot list and spawn frames against the baseline.
+- **Shared fields.** `mirrored`, `carrierTime` and `roster()` are read by several enemies. They stay
+  in the scene and are passed into `step`, so no handler writes another's state.
+- **Restart paths.** `create`, the practice respawn and `beginValleyFlyIn` reset enemy state in
+  several places today. Each handler's `reset` must be called from exactly those places; the boss
+  trace showed stale attack values after a practice respawn before, so check that path first.
+- **Hidden reads in drawing.** `drawExpansionAirframes`, `drawLocks` and `drawHitAreas` read enemy
+  arrays directly. Handlers expose read-only lists for them rather than moving the drawing.
+
+## Effort
+
+About 20 small PRs: 1 for the harness, 1 for the context, 10 for hits, 7 for frame steps and 1 to
+finish. Each is a short review against unchanged traces.
+
+## Decisions
+
+- **Trace harness:** commit it under `tools/trace/` (Edward, 2026-12-17).
+- **Super Warden defeat sequence:** move it as one piece into `src/handlers/boss-handler.ts`; do not
+  split it further in this series (Edward, 2026-12-17).

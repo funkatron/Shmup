@@ -1572,3 +1572,15 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max`, the cannon held and the clock pinned records every enemy shot's position, speed and missile age each frame, shots taken by the fighter, hits, wall impacts, drones and the enemy missile ink, for 4,000 frames in the opening (Ahead and Defensive), the Lower Valley (908 wall impacts, 13 hits taken) and the Super Warden (19 hits taken). Two baseline runs matched, and the run after the change matched them byte for byte. Four new unit tests. 414 tests, lint, format, TypeScript (plus strict on the test file), the production build and the tools build pass. **Not played on the iPad.**
 
 **Next question.** The larger remaining pieces are the enemy updates still in `src/main.ts` (`updateBoss`, `updateReaper`, `updateStalkers`, `updateStrikers`), whose rules are already in their own modules, and the scene's `advance` loop.
+
+## 2026-12-17 · Plan for per-enemy handlers
+
+| Build | Decision and evidence |
+|---|---|
+| after `3154690` | The split series reached `advance` (437 lines) and `damageEnemy` (194 lines), which mix every enemy's state with scoring, sound and effects. Edward chose to plan a redesign before any code moves: [agents/enemy-handlers-plan.md](enemy-handlers-plan.md) proposes one handler module per enemy kind, a shared `FlightContext`, and about 20 small behaviour-identical PRs, starting by committing the seeded trace harness. Also carries the comment reword Copilot asked for on PR #75 (`flyShot`). |
+
+**Checks.** Documentation and one comment only; lint, format, tests and the build were run.
+
+**Review.** Edward approved the plan: commit the trace harness, and move the Super Warden's defeat sequence as one piece. Step 0 lands in the same PR: `npm run trace` ([tools/trace/trace.mjs](../tools/trace/trace.mjs)) records nine seeded traces (input with controller, keys, touch and drag; the demo; the lock overlay without firing; and the opening, Lower Valley and Super Warden in Ahead and Free with the cannon held), adding the score and every visible object on the display list to what the split series logged. Hidden objects are skipped because the hidden fold layer keeps the wall-clock scroll from before the trace stops Phaser's loop. Three recordings on one commit were identical with no page errors (about 25 s each); adding one point to every score changed seven of the nine. The input trace matches the one recorded for PR #70.
+
+**Next question.** Step 1 of the plan: the `FlightContext` type in `src/flight-context.ts`.
