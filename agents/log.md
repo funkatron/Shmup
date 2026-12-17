@@ -1798,3 +1798,15 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after with the new harness; each Super Warden recording downs it twice and logs about 4,800 meter rectangles, 2,300 beam fills and 13,000 volley guide lines. Seven new unit tests (arrival with a growl and a cleared sky, no second arrival, the meter's share and last-stage colour, the opening fan after its charge with one sound, one strike per beam, a fighter clear of the beam spared, reset). Lint, format, TypeScript (plus strict on every handler test), 532 tests and the production build pass. **Not played on the iPad.** Other inks made in `create` (the dive, valley, enemy art, formation and hit-area inks) are still not logged; they belong to no enemy handler, so this plan does not need them.
 
 **Next question.** Step 4: `damageEnemy` as a lookup over the handlers, and `advance` read as the frame order.
+
+## 2026-12-17 · Handler plan step 4: hits through one lookup
+
+| Build | Decision and evidence |
+|---|---|
+| after `b74362f` | `damageEnemy` now counts the hit and asks `hitOrder`, the ten handlers in the plan's fixed order (Reaper, Bastion guns, stalkers, strikers, scouts, Super Warden, carrier, patrol, frigate, raider), which owns the actor. `EnemyHandler` takes its hit's context as a type parameter, so the lookup is typed by `BossContext` and the Super Warden's needs are checked rather than assumed. `reset` and `step` stay per handler, since their inputs and frame positions differ; the plan's handler shape now says so. `advance` marks its four enemy stages with a comment each. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; between them every enemy kind is downed through the lookup. No unit test was added: the change is the scene's dispatch, which needs the scene, and the recordings cover every branch. Lint, format, TypeScript (plus strict on every handler test), 532 tests and the production build pass. **Not played on the iPad.**
+
+**Not done.** The plan's done-when for step 4 also asks for no enemy-specific branches in `main.ts`. `enemyKind`, `halfWidth`, `halfHeight` and `isBastionGun` (hit areas and the lock overlay), the Super Warden's lock colour and `clearSky` still branch on enemy kinds. The plan proposes a step 5 for them, which widens the handler type.
+
+**Next question.** Edward: take step 5 (each handler reports its actors' kind and hit area), or stop the split here?
