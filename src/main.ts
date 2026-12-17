@@ -142,8 +142,9 @@ import {
 } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
-import { keyBelongsToPage, keyboardHint, keyboardInput, keyRole } from "./keyboard";
-import { flightSpeed, moveShip, padDirection, steerDirection, touchDirection } from "./steering";
+import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
+import { PlayerInput } from "./player-input";
+import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -290,9 +291,6 @@ const newFlightStats = () => ({
 
 class FlightScene extends Phaser.Scene {
   private ship!: Phaser.GameObjects.Image;
-  private touchX = 0;
-  private touchY = 0;
-  private touchButtons = new Map<number, HTMLElement>();
   private score = 0;
   private demo = new URLSearchParams(location.search).get("mode") === "demo";
   private demoTime = 0;
@@ -336,6 +334,18 @@ class FlightScene extends Phaser.Scene {
   // Every enemy the radar has swept, oldest first. A volley is shared among them.
   private missileLocks: Phaser.GameObjects.Image[] = [];
   private radarSeconds = 0;
+  private playerInput = new PlayerInput({
+    paused: () => this.paused,
+    demo: () => this.demo,
+    cleared: () => this.cleared,
+    pageOwnsKey: (event) => {
+      const focused = event.target instanceof HTMLElement ? event.target : undefined;
+      const dialogOpen = Boolean(document.querySelector("dialog[open]"));
+      return keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen);
+    },
+    togglePause: () => this.togglePause(),
+    cycleFormation: () => this.cycleFormation(),
+  });
   private controlsOverride?: boolean;
   private lastPadConnected?: boolean;
   private droneScanTime = 0;
@@ -436,11 +446,8 @@ class FlightScene extends Phaser.Scene {
   private carrierHp = carrierRules.hp;
   private chipDrift = 0;
   private stats = newFlightStats();
-  private pointer?: { id: number; originX: number; originY: number; x: number; y: number };
   private paused = false;
   private startWasHeld = false;
-  private keysHeld = new Set<string>();
-  private keyboardUsed = false;
   private mirrored = false;
   private ledges: Phaser.GameObjects.Image[] = [];
   private ledgeScroll = 0;
@@ -692,7 +699,7 @@ class FlightScene extends Phaser.Scene {
           : "Brace for rooftops · Steer"
         : pad
           ? "Controller detected"
-          : this.keyboardUsed
+          : this.playerInput.keyboardUsed
             ? keyboardHint
             : "Hold to fire · Drag to steer";
     if (message !== this.status.textContent) this.status.textContent = message;
@@ -1111,9 +1118,9 @@ class FlightScene extends Phaser.Scene {
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
     const cannonHeld = Boolean(
       (this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.chip.visible))) ||
-      this.pointer ||
-      this.touchFiring("cannon-trigger") ||
-      keyboardInput(this.keysHeld).cannon ||
+      this.playerInput.drag ||
+      this.playerInput.touchFiring("cannon-trigger") ||
+      keyboardInput(this.playerInput.keysHeld).cannon ||
       pad?.buttons[0]?.pressed,
     );
     if (cannonHeld) {
@@ -1164,9 +1171,9 @@ class FlightScene extends Phaser.Scene {
     }
     const missileHeld =
       (this.demo && this.lesson === 2) ||
-      this.pointer ||
-      this.touchFiring("missile-trigger") ||
-      keyboardInput(this.keysHeld).missiles ||
+      this.playerInput.drag ||
+      this.playerInput.touchFiring("missile-trigger") ||
+      keyboardInput(this.playerInput.keysHeld).missiles ||
       pad?.buttons[2]?.pressed;
     // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
     const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
@@ -1225,9 +1232,9 @@ class FlightScene extends Phaser.Scene {
   private steerShip(pad: Gamepad | null | undefined, seconds: number) {
     let { x, y } = steerDirection({
       pad: padDirection(pad),
-      keys: keyboardInput(this.keysHeld),
-      touch: { x: this.touchX, y: this.touchY },
-      drag: this.pointer,
+      keys: keyboardInput(this.playerInput.keysHeld),
+      touch: this.playerInput.touch,
+      drag: this.playerInput.drag,
     });
     if (this.demo) {
       x = (180 + 105 * Math.sin(this.demoTime * 0.9) - this.ship.x) / 70;
@@ -2371,163 +2378,52 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
-  private touchFiring(id: string) {
-    for (const button of this.touchButtons.values()) if (button.id === id) return true;
-    return false;
-  }
-
-  private clearTouchControls() {
-    for (const button of this.touchButtons.values()) button.classList.remove("active");
-    this.touchButtons.clear();
-    this.touchX = this.touchY = 0;
-  }
-
   private syncControls() {
     const visible = controlsVisible(Boolean(this.lastPadConnected), this.controlsOverride);
     document.getElementById("deck")!.classList.toggle("controls-hidden", !visible);
     const button = document.getElementById("controls-toggle")!;
     button.textContent = visible ? "Hide controls" : "Show controls";
     button.setAttribute("aria-pressed", String(visible));
-    if (!visible) this.clearTouchControls();
+    if (!visible) this.playerInput.clearTouch();
   }
 
   private bindPointer() {
-    const canvas = this.game.canvas;
-    const pause = document.getElementById("pause")!;
     const listeners = new AbortController();
-    const options = { signal: listeners.signal };
-    this.bindKeyboard(options);
+    const signal = listeners.signal;
+    const input = this.playerInput;
+    input.bindKeyboard(window, document, signal);
+    input.bindPlayfield(this.game.canvas, signal);
+    for (const id of ["steer", "cannon-trigger", "missile-trigger"])
+      input.bindDeckButton(document.getElementById(id)!, signal);
     document.getElementById("controls-toggle")!.addEventListener(
       "click",
       () => {
         this.controlsOverride = !controlsVisible(Boolean(this.lastPadConnected), this.controlsOverride);
         this.syncControls();
       },
-      options,
+      { signal },
     );
-    for (const id of ["steer", "cannon-trigger", "missile-trigger"]) {
-      const button = document.getElementById(id)!;
-      const steer = (event: PointerEvent) => {
-        if (id !== "steer" || !this.touchButtons.has(event.pointerId)) return;
-        const rect = button.getBoundingClientRect();
-        const direction = touchDirection(
-          event.clientX - rect.left - rect.width / 2,
-          event.clientY - rect.top - rect.height / 2,
-          rect.width,
-        );
-        this.touchX = direction.x;
-        this.touchY = direction.y;
-      };
-      button.addEventListener(
-        "pointerdown",
-        (event) => {
-          if (this.paused || this.demo || event.button !== 0 || this.touchFiring(id)) return;
-          button.setPointerCapture(event.pointerId);
-          this.touchButtons.set(event.pointerId, button);
-          button.classList.add("active");
-          steer(event);
-        },
-        options,
-      );
-      button.addEventListener("pointermove", steer, options);
-      const releaseButton = (event: PointerEvent) => {
-        if (!this.touchButtons.delete(event.pointerId)) return;
-        button.classList.remove("active");
-        if (id === "steer") this.touchX = this.touchY = 0;
-      };
-      for (const event of ["pointerup", "pointercancel", "lostpointercapture"] as const)
-        button.addEventListener(event, releaseButton, options);
-    }
-    document.addEventListener(
-      "visibilitychange",
-      () => {
-        if (document.hidden) this.clearTouchControls();
-      },
-      options,
-    );
-    const selector = document.getElementById("formation")!;
     document.getElementById("formation-name")!.textContent = formations[0];
-    selector.addEventListener(
+    document.getElementById("formation")!.addEventListener(
       "click",
       () => {
         if (!this.paused) this.cycleFormation();
       },
-      options,
+      { signal },
     );
-    const release = (event: PointerEvent) => {
-      if (this.pointer?.id === event.pointerId) this.pointer = undefined;
-    };
-    canvas.addEventListener(
-      "pointerdown",
-      (event) => {
-        if (this.paused || this.pointer || event.button !== 0) return;
-        canvas.setPointerCapture(event.pointerId);
-        this.pointer = { id: event.pointerId, originX: event.clientX, originY: event.clientY, x: 0, y: 0 };
-      },
-      options,
-    );
-    canvas.addEventListener(
-      "pointermove",
-      (event) => {
-        const stick = this.pointer;
-        if (!stick || stick.id !== event.pointerId) return;
-        const radius = canvas.getBoundingClientRect().width / 10;
-        if (radius <= 0) return;
-        stick.x = (event.clientX - stick.originX) / radius;
-        stick.y = (event.clientY - stick.originY) / radius;
-      },
-      options,
-    );
-    for (const name of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
-      canvas.addEventListener(name, release, options);
-    }
-    window.addEventListener(
-      "blur",
-      () => {
-        this.pointer = undefined;
-        this.clearTouchControls();
-      },
-      options,
-    );
-    pause.addEventListener("click", () => this.togglePause(), options);
+    document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       listeners.abort();
-      this.clearTouchControls();
-      this.pointer = undefined;
+      input.clearTouch();
+      input.drag = undefined;
     });
   }
 
-  private bindKeyboard(options: AddEventListenerOptions) {
-    window.addEventListener(
-      "keydown",
-      (event) => {
-        const role = keyRole(event.code);
-        if (!role || event.ctrlKey || event.metaKey || event.altKey) return;
-        const focused = event.target instanceof HTMLElement ? event.target : undefined;
-        const dialogOpen = Boolean(document.querySelector("dialog[open]"));
-        if (keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen)) return;
-        // Arrows and Space would otherwise scroll the page under the playfield.
-        event.preventDefault();
-        this.keyboardUsed = true;
-        if (event.repeat) return;
-        if (role === "pause") this.togglePause();
-        else if (role === "formation" && !this.paused && !this.cleared) this.cycleFormation();
-        else this.keysHeld.add(event.code);
-      },
-      options,
-    );
-    window.addEventListener("keyup", (event) => this.keysHeld.delete(event.code), options);
-    // A key released while the window is elsewhere never sends keyup, so nothing stays held.
-    const release = () => this.keysHeld.clear();
-    window.addEventListener("blur", release, options);
-    document.addEventListener("visibilitychange", release, options);
-  }
-
   private togglePause() {
-    this.clearTouchControls();
+    this.playerInput.clearTouch();
     if (this.cleared) return;
     this.paused = !this.paused;
-    this.pointer = undefined;
+    this.playerInput.drag = undefined;
     this.showStats();
     if (this.paused) this.tweens.pauseAll();
     else this.tweens.resumeAll();

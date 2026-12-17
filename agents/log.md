@@ -1512,3 +1512,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** The equivalence tests that proved each extraction unchanged now pass the previous values explicitly (`previousRules`), so they still compare against the old verbatim code; tests that pin shipped numbers now pin the new ones. Every new value sits inside its slider range. Simulated only: unit tests, lint, format, TypeScript and the production build. **Not yet played on the iPad with the Lite 2.**
 
 **Next question.** Does the blade-only Reaper and the 800 HP Super Warden feel right on hardware?
+
+## 2026-12-17 · Touch, drag and keyboard input out of main.ts
+
+| Build | Decision and evidence |
+|---|---|
+| after `57f9850` | Continuing the `src/main.ts` split on Edward's instruction. The touch deck (steer pad and fire buttons), the playfield drag and the keyboard listeners move to `src/player-input.ts` as `PlayerInput`, which records what is held; `src/main.ts` binds it, reads `touch`, `drag`, `keysHeld` and `keyboardUsed` each frame, and keeps the page-control checks (`keyBelongsToPage`), the controls toggle, formation and pause buttons. The listener logic is unchanged; the drag radius is still `width / 10`, which a first draft wrote as `width × 0.1` and the trace caught as a last-digit difference. `src/main.ts` is 2,901 lines (was 3,005). |
+
+**Checks.** Simulated only. A seeded headless Chromium trace at 834 × 1112 drives the fighter with a fake controller, real key events, the steer pad, a real drag on the playfield canvas, the formation and pause keys, a window blur while a key is held and a Ctrl-modified key, printing position, touch, pause, formation and drag every 3 frames: two baseline runs matched each other and the run after the change matched them byte for byte. New unit tests (`src/player-input.test.ts`, 12) fake the page with Node's `EventTarget`; mutating four guards (cleared formation, hidden-page release, secondary button, `preventDefault`) each fails a test. 377 tests, lint, format, TypeScript (plus strict on the new test file) and the production build pass. **Not played on the iPad with the Lite 2**; the touch deck is the part most worth a quick check there.
+
+**Next question.** Next split candidates: the radar and lock drawing (`drawRadar`, `drawLocks`, `lockColor`, `dashedLine`) or the drone beams.
