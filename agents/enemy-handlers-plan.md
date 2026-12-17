@@ -82,7 +82,7 @@ with the arguments it needs, and `advance` calls them in today's order.
 | `src/handlers/stalker-handler.ts` | `stalkers` | `updateStalkers`, the stalker branch |
 | `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
 | `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
-| `src/handlers/route-handler.ts` | curtain gates and the route clocks: the carrier's pass. The scout, carrier, frigate and raider sprites and HP live in their own handlers, and the frigate's and raider's clocks moved into theirs in step 3. | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
+| `src/handlers/route-handler.ts` | the curtain gates (`stepCurtainGates`) and the enemy missile speed scale. The wave clock (`carrierTime`), new-wave test and mirroring stay in the scene, since every route enemy reads them. The scout, carrier, frigate and raider sprites, HP and clocks live in their own handlers. | the `untilBoss > 3` block of `advance`, `updateFrigateSalvo`, their branches |
 | `src/handlers/boss-handler.ts` | `boss`, `bossHp`, `bossMeter`, `bossBeam` (on the handler since step 2); `bossState` joins with `updateBoss` in step 3 | `updateBoss`, the boss branch (its defeat sequence) |
 
 No persisted keys are added or changed.
@@ -215,6 +215,13 @@ merged when green with Copilot clean, as for the split series.
      block. A new wave's untargeting and un-downing of the scouts moves with it, from the top of the
      block to the scouts' step; nothing between reads either. The tuned scout speed comes in through
      the constructor. Every flight trace but the Super Warden's downs 17 to 80 scouts.
+   - Carrier and curtain gates: done, which finishes the route block. `CarrierHandler` gains
+     `reset()` and `step({ newWave, waveTime, roster, mirrored, contact }, context)`; its new-wave
+     restart moves from the top of the block to its step. The new `src/handlers/route-handler.ts`
+     holds `stepCurtainGates({ gate, beats, waveTime, lastWaveTime }, context)` and the enemy
+     missile speed scale, with the lanes, warning and chevron numbers named. What is left of the
+     block is the wave clock, the mirroring, the patrol's arrival beat and the calls in order. The
+     Switchyard and Reactor traces draw the chevrons 204 and 612 times and down four carriers.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

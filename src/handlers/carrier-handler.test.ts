@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { carrierRules, carrierX } from "../carrier";
+import { playfieldWidth } from "../resolution";
 import { CarrierHandler, carrierKillScore } from "./carrier-handler";
 import { fakeSprite, recordingContext } from "./test-context";
 
@@ -45,5 +47,70 @@ describe("carrier handler", () => {
     handler.hit(fakeSprite(), 5, context);
     expect(handler.hp).toBe(10);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("carrier frame step", () => {
+  const speed = 1;
+  const width = 120;
+  const contact = (() => undefined) as never;
+  const frame = (waveTime: number, overrides = {}) => ({
+    newWave: false,
+    waveTime,
+    roster: true,
+    mirrored: false,
+    contact,
+    ...overrides,
+  });
+
+  function flying() {
+    const handler = new CarrierHandler(speed, width);
+    handler.sprite = fakeSprite(240, 60);
+    handler.reset();
+    return { handler, sprite: handler.sprite };
+  }
+
+  it("crosses on the wave clock at its own height", () => {
+    const { handler, sprite } = flying();
+    const { context, calls } = recordingContext();
+    handler.step(frame(2), context);
+    expect(calls).toEqual([["moveEnemy", sprite, { x: carrierX(2 * speed, width), y: 60 }, false, contact]]);
+  });
+
+  it("crosses from the other side on a mirrored wave", () => {
+    const { handler } = flying();
+    const { context, calls } = recordingContext();
+    handler.step(frame(2, { mirrored: true }), context);
+    expect((calls[0][2] as { x: number }).x).toBeCloseTo(playfieldWidth - carrierX(2 * speed, width));
+  });
+
+  it("starts a new wave fresh, unflashed and entering", () => {
+    const { handler, sprite } = flying();
+    handler.hp = 1;
+    sprite.setVisible(false);
+    const { context, calls } = recordingContext();
+    handler.step(frame(0, { newWave: true }), context);
+    expect(handler.hp).toBe(carrierRules.hp);
+    expect(sprite.texture).toBe("carrier");
+    expect(sprite.visible).toBe(true);
+    expect(calls).toEqual([
+      ["invalidateTarget", sprite],
+      ["clearFlash", sprite],
+      ["moveEnemy", sprite, { x: carrierX(0, width), y: 60 }, true, contact],
+    ]);
+  });
+
+  it("starts a new wave hidden when the roster leaves the carrier out", () => {
+    const { handler, sprite } = flying();
+    const { context } = recordingContext();
+    handler.step(frame(0, { newWave: true, roster: false }), context);
+    expect(sprite.visible).toBe(false);
+  });
+
+  it("starts a flight at full strength", () => {
+    const { handler } = flying();
+    handler.hp = 2;
+    handler.reset();
+    expect(handler.hp).toBe(carrierRules.hp);
   });
 });

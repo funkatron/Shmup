@@ -1777,3 +1777,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; every flight recording but the Super Warden's downs 17 to 80 scouts. Eight new unit tests (a new wave, flying only the rostered set once entered, another set kept hidden, a mirrored course, leaving the screen, a terrain strike keeping a scout down, the leader's single fan with one sound, holding the fan when the fighter is close). Lint, format, TypeScript (plus strict on every handler test), 515 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The carrier and the curtain gates: the last of the route block.
+
+## 2026-12-17 · Handler plan step 3: the carrier and the curtain gates
+
+| Build | Decision and evidence |
+|---|---|
+| after `536572d` | The last of the route block. `CarrierHandler` gains `reset()` and `step({ newWave, waveTime, roster, mirrored, contact }, context)`: a new wave's restart moves from the top of the block into its step, beside its move. The new `src/handlers/route-handler.ts` holds `stepCurtainGates({ gate, beats, waveTime, lastWaveTime }, context)`, using `enemyMissile` from the frigate PR, and the enemy missile speed scale (the dead `fireFrigateMissiles` still reads it). Its lanes, warning time, chevron shape and launch height are named. A redundant `untilBoss > 3` test inside the block is gone. The wave clock, mirroring and the patrol's arrival beat stay in the scene. The tuned carrier speed and width come in through the constructor. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Switchyard and Reactor recordings draw the curtain chevrons 204 and 612 times and down four carriers, and the Neon Port one. Ten new unit tests (the carrier's crossing, mirrored crossing, fresh restart, hidden restart without the roster and reset; the curtain's silence without a gate and well before its beat, its chevrons over the closed lanes, one volley with one sound, and the gap stepping and wrapping). Lint, format, TypeScript (plus strict on every handler test), 525 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The Super Warden's frame step, the last of step 3.
