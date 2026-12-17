@@ -117,6 +117,12 @@ merged when green with Copilot clean, as for the split series.
      `src/handlers/test-context.ts` has the recording context and sprite stand-in. The opening and
      valley traces never reach the strikers (they join 50 s in), so the harness gained the Shipyard
      and Reactor encounters, which down 28 to 35 strikers each.
+   - Stalker: done. `src/handlers/stalker-handler.ts` owns the wave, including the rule that a
+     stalker ignores hits until its approach is over. The valley and Reactor traces down 3 to 10.
+     While checking it, one Reactor recording differed before the first frame when four ran at
+     once: the game ran a varying number of real frames between creating the scene and the trace
+     stopping its loop. The harness now wraps Phaser's step from `postBoot`, feeding fixed frames
+     until the fighter exists and then stopping, so every recording starts from the same frame.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and

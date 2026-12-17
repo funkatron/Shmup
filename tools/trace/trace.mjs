@@ -51,6 +51,18 @@ function seedPage(seed) {
   };
   window.__pad = null;
   navigator.getGamepads = () => (window.__pad ? [window.__pad] : []);
+  // Phaser calls postBoot before it starts its loop. The wrapped step feeds Phaser fixed 1/60 s
+  // frames until the scene has created the fighter, then stops, so every recording starts from the
+  // same frame however long the page took to load; the trace steps the scene itself from there.
+  window.__freezeAfterCreate = (game) => {
+    const step = game.step.bind(game);
+    let created = false;
+    game.step = (time) => {
+      if (created) return;
+      step(time, 1000 / 60);
+      created = Boolean(game.scene.scenes[0]?.ship);
+    };
+  };
 }
 
 async function openGame(browser, baseUrl, query, seed) {
@@ -58,10 +70,13 @@ async function openGame(browser, baseUrl, query, seed) {
   const page = await browser.newPage({ viewport });
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.addInitScript(seedPage, seed);
-  // Exposes the game object so the trace can stop its loop and step the scene itself.
+  // Exposes the game object, and freezes its loop once the scene exists, so the trace steps it.
   await page.route("**/src/main.ts*", async (route) => {
     const response = await route.fetch();
-    const body = (await response.text()).replace("new Phaser.Game({", "window.__game = new Phaser.Game({");
+    const body = (await response.text()).replace(
+      "new Phaser.Game({",
+      "window.__game = new Phaser.Game({ callbacks: { postBoot: window.__freezeAfterCreate },",
+    );
     await route.fulfill({ response, body });
   });
   await page.goto(`${baseUrl}?${query}`);
