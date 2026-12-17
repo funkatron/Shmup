@@ -1,5 +1,5 @@
-// The Reaper: drifts in its lane firing fans at the fighter, and on every third attack closes in,
-// aims and sweeps a blade, then folds it away. One arrives in the valley and twins arrive near the
+// The Reaper: drifts in its lane and attacks: every `bladeEvery`th attack (by default every one, so
+// it fires no fans) it closes in, aims and sweeps a blade, then folds it away; other attacks are fans. One arrives in the valley and twins arrive near the
 // end of the route (`reaperArrivals` in src/encounters.ts). Shared by the game (src/main.ts) and
 // the enemy behavior tool (tools/enemy-behavior). Values are the game's as of build 3054a3a, with
 // Edward's Tune run on that build as the new defaults (agents/log.md, 2026-12-17).
