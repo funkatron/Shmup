@@ -162,6 +162,12 @@ merged when green with Copilot clean, as for the split series.
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and
    Super Warden encounters, in Ahead and Free.
+   - Strikers: done. `StrikerHandler` gains the launch clock and sweep direction (the scene's
+     `strikerAge` and `strikerMirror`), `reset(makeSprite)` where `create` built the squadron, and
+     `step(seconds, { untilBoss, squadron }, context)` in place of `updateStrikers`. Its tuned
+     speed and width come in through its constructor. `FlightContext` gains `clearFlash`,
+     `enemyShot` and `playIncoming`, which the other frame steps will share. The Shipyard and
+     Reactor traces down 28 to 35 strikers each.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

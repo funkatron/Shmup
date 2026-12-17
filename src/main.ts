@@ -115,16 +115,7 @@ import {
   stalkerStartScale,
   stalkerWaveSeconds,
 } from "./stalker";
-import {
-  strikerFireFloor,
-  strikerFirstCooldown,
-  strikerLane,
-  strikerLaunchDelay,
-  strikerMuzzleDrop,
-  strikerPosition,
-  strikerRules,
-  strikerWaveSeconds,
-} from "./striker";
+import { strikerRules } from "./striker";
 import { droneGuardRadius, droneHitRadius, fighterHitRadius, fighterLimits, fighterPickupReach } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
@@ -336,9 +327,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private stalkerHandler = new StalkerHandler();
   private stalkerAge = 0;
   private stalkerWave = 0;
-  private strikerHandler = new StrikerHandler();
-  private strikerAge = 0;
-  private strikerMirror = 1;
+  private strikerHandler = new StrikerHandler(enemySpeeds.striker, enemyWidths.striker);
   private scoutHandler = new ScoutHandler();
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
@@ -498,13 +487,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
     this.chip.setAlpha(0);
     this.pickupInk = this.add.graphics().setDepth(1);
-    this.strikerAge = 0;
-    this.strikerMirror = 1;
-    this.strikerHandler.strikers = Array.from({ length: strikerRules.count }, () => ({
-      sprite: beam(this, 180, -100, "raider").setVisible(false),
-      hp: 0,
-      cooldown: 0,
-    }));
+    this.strikerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.reaperHandler.reapers = reaperArrivals(tuning.joins).map(({ time, lane }) => ({
       sprite: beam(this, 180, -100, "warden").setVisible(false),
       arrives: time,
@@ -1029,7 +1012,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       }
     }
     if (this.untilBoss > 3) {
-      this.updateStrikers(seconds);
+      this.strikerHandler.step(seconds, { untilBoss: this.untilBoss, squadron: () => this.roster().strikers }, this);
       this.updateStalkers(seconds);
       for (const reaper of this.reaperHandler.reapers) this.updateReaper(reaper, seconds);
       this.updatePatrol(seconds);
@@ -1913,52 +1896,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
-  private updateStrikers(seconds: number) {
-    if (this.untilBoss <= 0) {
-      for (const s of this.strikerHandler.strikers) s.sprite.setVisible(false);
-      return;
-    }
-    const previous = this.strikerAge;
-    this.strikerAge += seconds;
-    const launchAgain = strikerLaunchDelay + strikerWaveSeconds(enemySpeeds.striker);
-    if ((previous < strikerLaunchDelay && this.strikerAge >= strikerLaunchDelay) || this.strikerAge >= launchAgain) {
-      this.strikerAge = strikerLaunchDelay;
-      this.strikerMirror *= -1;
-      const squadron = this.roster().strikers;
-      this.strikerHandler.strikers.forEach((s, i) => {
-        s.hp = strikerRules.hp;
-        s.cooldown = strikerFirstCooldown(i);
-        this.invalidateTarget(s.sprite);
-        this.flashes.delete(s.sprite);
-        s.sprite.setTexture("raider").setPosition(180, -100).setVisible(squadron);
-        s.sprite.setScale(enemyWidths.striker / s.sprite.width);
-      });
-    }
-    const age = (this.strikerAge - strikerLaunchDelay) * enemySpeeds.striker;
-    if (age < 0) return;
-    for (const [i, s] of this.strikerHandler.strikers.entries()) {
-      if (!s.sprite.visible) continue;
-      if (age >= strikerRules.duration) {
-        s.sprite.setVisible(false);
-        this.invalidateTarget(s.sprite);
-        continue;
-      }
-      const { x, y, entry, exit } = strikerPosition(age, strikerLane(i), this.strikerMirror);
-      s.sprite.setRotation(Phaser.Math.Clamp((x - s.sprite.x) * 0.055, -0.55, 0.55)).setPosition(x, y);
-      s.cooldown -= seconds;
-      if (s.cooldown <= 0 && entry >= 1 && x > 0 && x < 360 && y > 0 && y < strikerFireFloor && exit === 0) {
-        const a = Math.atan2(this.ship.y - y, this.ship.x - x);
-        this.enemyShots.push({
-          sprite: beam(this, x, y + strikerMuzzleDrop, "incoming"),
-          vx: strikerRules.shotSpeed * Math.cos(a),
-          vy: strikerRules.shotSpeed * Math.sin(a),
-        });
-        this.combatAudio.projectile("incoming");
-        s.cooldown = strikerRules.interval;
-      }
-    }
-  }
-
   private updatePatrol(seconds: number) {
     if (!this.patrolHandler.sprite.visible) return;
     const step = stepPatrol(
@@ -2388,6 +2325,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   after(ms: number, then: () => void) {
     this.time.delayedCall(ms, then);
+  }
+
+  clearFlash(actor: Phaser.GameObjects.Image) {
+    this.flashes.delete(actor);
+  }
+
+  enemyShot(x: number, y: number, vx: number, vy: number) {
+    this.enemyShots.push({ sprite: beam(this, x, y, "incoming"), vx, vy });
+  }
+
+  playIncoming() {
+    this.combatAudio.projectile("incoming");
   }
 
   countWarden() {

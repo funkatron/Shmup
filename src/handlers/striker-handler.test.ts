@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { strikerLaunchDelay, strikerRules, strikerWaveSeconds } from "../striker";
 import { StrikerHandler, strikerKillScore } from "./striker-handler";
 import { fakeSprite, recordingContext } from "./test-context";
 
@@ -43,6 +44,99 @@ describe("striker handler", () => {
     const { context, calls } = recordingContext();
     handler.hit(fakeSprite(), 5, context);
     expect(handler.strikers[0].hp).toBe(3);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("striker squadron's flight", () => {
+  const speed = 1;
+  const width = 24;
+  const flying = { untilBoss: 100, squadron: () => true };
+
+  function launched() {
+    const handler = new StrikerHandler(speed, width);
+    handler.reset(() => fakeSprite(180, -100));
+    for (const s of handler.strikers) s.sprite.setVisible(false);
+    return handler;
+  }
+
+  it("starts each flight with a hidden squadron on a fresh launch clock", () => {
+    const handler = new StrikerHandler(speed, width);
+    handler.age = 7;
+    handler.mirror = -1;
+    let made = 0;
+    handler.reset(() => {
+      made++;
+      return fakeSprite();
+    });
+    expect(made).toBe(strikerRules.count);
+    expect(handler.strikers.every((s) => s.hp === 0)).toBe(true);
+    expect([handler.age, handler.mirror]).toEqual([0, 1]);
+  });
+
+  it("launches nothing before the launch delay", () => {
+    const handler = launched();
+    const { context, calls } = recordingContext();
+    handler.step(strikerLaunchDelay / 2, flying, context);
+    expect(handler.strikers.some((s) => s.sprite.visible)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("launches a full-strength wave at the delay, sweeping the other way, sized to the tuned width", () => {
+    const handler = launched();
+    const { context, calls } = recordingContext();
+    handler.step(strikerLaunchDelay, flying, context);
+    expect(handler.mirror).toBe(-1);
+    for (const s of handler.strikers) {
+      expect(s.hp).toBe(strikerRules.hp);
+      expect(s.sprite.visible).toBe(true);
+      expect(s.sprite.texture).toBe("raider");
+      expect(s.sprite.scale).toBeCloseTo(width / s.sprite.width);
+    }
+    const first = handler.strikers[0].sprite;
+    expect(calls).toContainEqual(["invalidateTarget", first]);
+    expect(calls).toContainEqual(["clearFlash", first]);
+  });
+
+  it("launches the wave hidden when the pass's roster leaves strikers out", () => {
+    const handler = launched();
+    const { context } = recordingContext();
+    handler.step(strikerLaunchDelay, { untilBoss: 100, squadron: () => false }, context);
+    expect(handler.strikers.some((s) => s.sprite.visible)).toBe(false);
+  });
+
+  it("relaunches once a wave's time is up", () => {
+    const handler = launched();
+    const { context } = recordingContext();
+    handler.step(strikerLaunchDelay, flying, context);
+    handler.step(strikerWaveSeconds(speed), flying, context);
+    expect(handler.mirror).toBe(1);
+    expect(handler.age).toBe(strikerLaunchDelay);
+  });
+
+  it("fires aimed rounds with their sound once a striker is in range", () => {
+    const handler = launched();
+    const { context, calls } = recordingContext({ x: 180, y: 600 });
+    handler.step(strikerLaunchDelay, flying, context);
+    for (let i = 0; i < 600 && !calls.some(([name]) => name === "enemyShot"); i++) {
+      handler.step(1 / 60, flying, context);
+    }
+    const shot = calls.findIndex(([name]) => name === "enemyShot");
+    expect(shot).toBeGreaterThan(-1);
+    expect(calls[shot + 1]).toEqual(["playIncoming"]);
+    const [, , y, vx, vy] = calls[shot] as number[];
+    expect(Math.hypot(vx, vy)).toBeCloseTo(strikerRules.shotSpeed);
+    expect(vy).toBeGreaterThan(0);
+    expect(y).toBeLessThan(600);
+  });
+
+  it("hides the squadron once the Super Warden arrives", () => {
+    const handler = launched();
+    const { context, calls } = recordingContext();
+    handler.step(strikerLaunchDelay, flying, context);
+    calls.length = 0;
+    handler.step(1 / 60, { untilBoss: 0, squadron: () => true }, context);
+    expect(handler.strikers.some((s) => s.sprite.visible)).toBe(false);
     expect(calls).toEqual([]);
   });
 });
