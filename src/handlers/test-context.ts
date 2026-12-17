@@ -36,6 +36,7 @@ export function recordingContext(ship = { x: 180, y: 400 }) {
     flashHull: record("flashHull"),
     addScore: record("addScore"),
     recordKill: record("recordKill"),
+    blast: record("blast"),
     explode: record("explode"),
   };
   return { context, calls };

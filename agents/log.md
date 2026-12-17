@@ -1635,3 +1635,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after; each valley and Reactor recording downs one Reaper and records the cracked hull. Five new unit tests (ownership, whole and cracked flash at the boundary, kill, foreign sprite). Lint, format, TypeScript (plus strict on the new files), 431 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The Bastion gun's hit, which scores only when an installation's last gun falls.
+
+## 2026-12-17 · Handler plan step 2: the Bastion gun's hit
+
+| Build | Decision and evidence |
+|---|---|
+| after `25486aa` | `src/handlers/bastion-handler.ts` owns the valley's Bastion installations (the scene's `bastions` map, keyed by roof entry, with `RoofGun` and `Bastion` types) and a gun's hit: damage with no flash; at zero hide it, drop its locks and blast; when the installation's last gun falls, 400 points (`bastionKillScore`) and a kill record. `FlightContext` gained `blast(x, y, kind)`, the phosphor blast alone, which the scene implements with `phosphorBlast`. `isBastionGun` stays in the scene unchanged (it decides by elimination, which `owns` would not reproduce for a gun whose roof has scrolled away). |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; the Lower Valley (Free) recording silences one installation. Five new unit tests (ownership across installations, silent damage, a gun falling while its partner stands, the last gun scoring, foreign sprite). Lint, format, TypeScript (plus strict on every handler test), 436 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The Warden patrol's hit.

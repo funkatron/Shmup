@@ -33,6 +33,7 @@ import {
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
+import { BastionHandler } from "./handlers/bastion-handler";
 import { type Reaper, ReaperHandler } from "./handlers/reaper-handler";
 import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
@@ -332,10 +333,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private city?: City;
   private farScroll = 0;
   private reaperHandler = new ReaperHandler();
-  private bastions = new Map<
-    number,
-    { guns: { sprite: Phaser.GameObjects.Image; hp: number; angle: number; cooldown: number; charge: number }[] }
-  >();
+  private bastionHandler = new BastionHandler();
   private stalkerHandler = new StalkerHandler();
   private stalkerAge = 0;
   private stalkerWave = 0;
@@ -534,7 +532,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       aim: 0,
       bladeHit: false,
     }));
-    this.bastions.clear();
+    this.bastionHandler.bastions.clear();
     this.stalkerAge = this.stalkerWave = 0;
     this.stalkerHandler.stalkers = Array.from({ length: stalkerRules.count }, () => ({
       sprite: beam(this, 180, -100, "raider").setVisible(false),
@@ -1406,19 +1404,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.reaperHandler.hit(actor, damage, this);
       return;
     }
-    for (const installation of this.bastions.values()) {
-      const gun = installation.guns.find((g) => g.sprite === actor);
-      if (!gun) continue;
-      gun.hp = Math.max(0, gun.hp - damage);
-      if (gun.hp === 0) {
-        gun.sprite.setVisible(false);
-        this.invalidateTarget(gun.sprite);
-        phosphorBlast(this, actor.x, actor.y, "bastion");
-        if (installation.guns.every((g) => g.hp === 0)) {
-          this.addScore(400);
-          this.recordKill("bastion");
-        }
-      }
+    if (this.bastionHandler.owns(actor)) {
+      this.bastionHandler.hit(actor, damage, this);
       return;
     }
     if (this.stalkerHandler.owns(actor)) {
@@ -1915,17 +1902,17 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.untilBoss > 3
         ? activeObstacles(elapsed).filter((o) => o.x !== 180 && o.kind === "tower" && this.buildings.standing(o))
         : [];
-    for (const [entry, b] of this.bastions) {
+    for (const [entry, b] of this.bastionHandler.bastions) {
       if (roofs.some((o) => o.entry === entry)) continue;
       this.actors = this.actors.filter((a) => !b.guns.some((g) => g.sprite === a));
       for (const g of b.guns) {
         this.invalidateTarget(g.sprite);
         g.sprite.destroy();
       }
-      this.bastions.delete(entry);
+      this.bastionHandler.bastions.delete(entry);
     }
     for (const roof of roofs) {
-      let b = this.bastions.get(roof.entry);
+      let b = this.bastionHandler.bastions.get(roof.entry);
       if (!b && !this.roster().bastions) continue;
       if (!b) {
         b = {
@@ -1935,7 +1922,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
             return { sprite, ...newBastionGun(i) };
           }),
         };
-        this.bastions.set(roof.entry, b);
+        this.bastionHandler.bastions.set(roof.entry, b);
       }
       const x = roof.x + this.valleyShift,
         y = obstacleY(roof, elapsed) + roof.depth / 2 + 15;
@@ -2468,7 +2455,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   /** Damages a tower or hangar; at 0 HP it collapses, taking its roof guns down with it. */
   private damageBuilding(obstacle: Obstacle, damage: number, time: number) {
     if (!this.buildings.damage(obstacle, damage, time)) return;
-    for (const gun of this.bastions.get(obstacle.entry)?.guns ?? []) {
+    for (const gun of this.bastionHandler.bastions.get(obstacle.entry)?.guns ?? []) {
       if (gun.hp > 0) this.damageEnemy(gun.sprite, gun.hp);
     }
     this.addScore(buildingPoints[obstacle.kind] ?? 0);
@@ -2489,6 +2476,10 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   recordKill(kind: string) {
     this.stats.kills++;
     this.stats.killsByClass[kind] = (this.stats.killsByClass[kind] ?? 0) + 1;
+  }
+
+  blast(x: number, y: number, kind: BlastClass) {
+    phosphorBlast(this, x, y, kind);
   }
 
   explode(x: number, y: number, hull: Hull, kind: BlastClass = hull) {
