@@ -143,6 +143,7 @@ import {
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 import { keyBelongsToPage, keyboardHint, keyboardInput, keyRole } from "./keyboard";
+import { flightSpeed, moveShip, padDirection, steerDirection, touchDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const missileSpeedScale = 0.7;
@@ -242,7 +243,6 @@ const wardenStages = [
   { texture: "warden-breached", cue: "wingBreach" },
   { texture: "warden-critical", cue: "coreRupture" },
 ] as const;
-const flightSpeed = 210; // Logical pixels per second.
 
 const lessons = [
   "Steer · left stick or drag",
@@ -1223,32 +1223,12 @@ class FlightScene extends Phaser.Scene {
   }
 
   private steerShip(pad: Gamepad | null | undefined, seconds: number) {
-    const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
-    let x = held(15) - held(14);
-    let y = held(13) - held(12);
-    if (!x && !y) {
-      const stickX = pad?.axes[0] ?? 0;
-      const stickY = pad?.axes[1] ?? 0;
-      if (Math.hypot(stickX, stickY) >= 0.3) {
-        const eighthTurn = Math.PI / 4;
-        const angle = Math.round(Math.atan2(stickY, stickX) / eighthTurn) * eighthTurn;
-        x = Math.round(Math.cos(angle));
-        y = Math.round(Math.sin(angle));
-      }
-    }
-    const keys = keyboardInput(this.keysHeld);
-    if (keys.x || keys.y) {
-      x = keys.x;
-      y = keys.y;
-    }
-    if (this.touchX || this.touchY) {
-      x = this.touchX;
-      y = this.touchY;
-    }
-    if (this.pointer) {
-      x = this.pointer.x;
-      y = this.pointer.y;
-    }
+    let { x, y } = steerDirection({
+      pad: padDirection(pad),
+      keys: keyboardInput(this.keysHeld),
+      touch: { x: this.touchX, y: this.touchY },
+      drag: this.pointer,
+    });
     if (this.demo) {
       x = (180 + 105 * Math.sin(this.demoTime * 0.9) - this.ship.x) / 70;
       y = (345 + 36 * Math.cos(this.demoTime) - this.ship.y) / 70;
@@ -1258,15 +1238,13 @@ class FlightScene extends Phaser.Scene {
         y = ((chasing ? this.chip.y : 350) - this.ship.y) / 24;
       }
     }
-    const length = Math.hypot(x, y);
-    if (length) {
-      const distance = flightSpeed * seconds * Math.min(1, length);
-      this.ship.x = Phaser.Math.Clamp(this.ship.x + (distance * x) / length, shipLimits.left, shipLimits.right);
-      this.ship.y = Phaser.Math.Clamp(this.ship.y + (distance * y) / length, shipLimits.top, shipLimits.bottom);
+    const next = moveShip(this.ship, { x, y }, seconds, shipLimits);
+    if (next) {
+      this.ship.x = next.x;
+      this.ship.y = next.y;
+      // Keep the wing pods out of the cinematic composition until combat resumes.
+      if (!this.valleyFlyIn) this.positionPods();
     }
-
-    // Keep the wing pods out of the cinematic composition until combat resumes.
-    if (length && !this.valleyFlyIn) this.positionPods();
   }
 
   private addScore(points: number) {
@@ -2432,12 +2410,13 @@ class FlightScene extends Phaser.Scene {
       const steer = (event: PointerEvent) => {
         if (id !== "steer" || !this.touchButtons.has(event.pointerId)) return;
         const rect = button.getBoundingClientRect();
-        const dx = event.clientX - rect.left - rect.width / 2;
-        const dy = event.clientY - rect.top - rect.height / 2;
-        const angle = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI) / 4;
-        const moving = Math.hypot(dx, dy) > rect.width * 0.12;
-        this.touchX = moving ? Math.round(Math.cos(angle)) : 0;
-        this.touchY = moving ? Math.round(Math.sin(angle)) : 0;
+        const direction = touchDirection(
+          event.clientX - rect.left - rect.width / 2,
+          event.clientY - rect.top - rect.height / 2,
+          rect.width,
+        );
+        this.touchX = direction.x;
+        this.touchY = direction.y;
       };
       button.addEventListener(
         "pointerdown",
