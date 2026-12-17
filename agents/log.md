@@ -1625,3 +1625,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after, with 9 to 80 scouts downed per flight recording. Three new unit tests (ownership, one-hit kill, foreign sprite). Lint, format, TypeScript (plus strict on the new files), 426 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The Reaper's hit, the first with a cracked hull stage.
+
+## 2026-12-17 · Handler plan step 2: the Reaper's hit
+
+| Build | Decision and evidence |
+|---|---|
+| after `d7a814e` | `src/handlers/reaper-handler.ts` owns the route's Reapers (the scene's `reapers` array and the `Reaper` type) and the hit: flash the whole hull, or the cracked hull once hit points are at or below `reaperCrackedShare` of the total; at zero hide, 750 points (`reaperKillScore`), drop locks and explode as a Reaper. The scene's `reaperOf` lookup is gone; its hit-area checks use `owns`. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; each valley and Reactor recording downs one Reaper and records the cracked hull. Five new unit tests (ownership, whole and cracked flash at the boundary, kill, foreign sprite). Lint, format, TypeScript (plus strict on the new files), 431 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The Bastion gun's hit, which scores only when an installation's last gun falls.

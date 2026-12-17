@@ -126,6 +126,9 @@ merged when green with Copilot clean, as for the split series.
    - Scout: done, in its own `src/handlers/scout-handler.ts` rather than the route handler: the
      scouts are an array of sprites like the strikers, while the carrier, raider and frigate are
      single sprites with hit points held in the scene. Any hit downs a scout; 9 to 80 per trace.
+   - Reaper: done. `src/handlers/reaper-handler.ts` owns the Reapers and their `Reaper` type; the
+     scene's `reaperOf` became `owns`. The hull flashes cracked at or below `reaperCrackedShare`.
+     Each valley and Reactor trace downs one Reaper and shows the cracked hull.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and
