@@ -168,6 +168,11 @@ merged when green with Copilot clean, as for the split series.
      speed and width come in through its constructor. `FlightContext` gains `clearFlash`,
      `enemyShot` and `playIncoming`, which the other frame steps will share. The Shipyard and
      Reactor traces down 28 to 35 strikers each.
+   - Stalkers: done. `StalkerHandler` gains the wave clock and wave count (the scene's
+     `stalkerAge` and `stalkerWave`), `reset(makeSprite)` and `step(seconds, { elapsed, untilBoss,
+     wave }, context)` in place of `updateStalkers`. `FlightContext` gains `addActor`,
+     `removeActors` (the Bastions will share it) and `groundShadow`. The shadow and fade numbers
+     are named. The Lower Valley and Reactor traces down 3 to 10 stalkers each.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

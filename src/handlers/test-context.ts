@@ -10,6 +10,7 @@ export type FakeSprite = {
   texture: string;
   rotation: number;
   scale: number;
+  alpha: number;
   /** The texture's width, as Phaser reports it before scaling. */
   width: number;
 };
@@ -23,6 +24,7 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
     texture: "",
     rotation: 0,
     scale: 1,
+    alpha: 1,
     width: 48,
     setVisible(visible: boolean) {
       sprite.visible = visible;
@@ -45,6 +47,10 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
       sprite.scale = scale;
       return sprite;
     },
+    setAlpha(alpha: number) {
+      sprite.alpha = alpha;
+      return sprite;
+    },
   };
   return sprite as unknown as Phaser.GameObjects.Image & FakeSprite;
 }
@@ -62,6 +68,9 @@ export function recordingContext(ship = { x: 180, y: 400 }) {
     mirrored: false,
     moveEnemy: record("moveEnemy"),
     invalidateTarget: record("invalidateTarget"),
+    addActor: record("addActor"),
+    removeActors: record("removeActors"),
+    groundShadow: record("groundShadow"),
     clearFlash: record("clearFlash"),
     enemyShot: record("enemyShot"),
     playIncoming: record("playIncoming"),

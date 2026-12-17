@@ -22,6 +22,12 @@ export type FlightContext = {
   moveEnemy(actor: Image, to: Point, entering: boolean, contact: TerrainContact): void;
   /** Drops `actor` from missile locks, missile targets and drone locks. */
   invalidateTarget(actor: Image): void;
+  /** Makes `actor` a target for missiles, drones and the lock overlay. */
+  addActor(actor: Image): void;
+  /** Stops `sprites` being targets; they keep any locks until those are dropped separately. */
+  removeActors(sprites: readonly Image[]): void;
+  /** Draws a soft ground shadow centred on (`x`, `y`) for this frame. */
+  groundShadow(x: number, y: number, width: number, height: number): void;
   /** Ends any hit flash on `actor`, as when a hidden enemy is relaunched. */
   clearFlash(actor: Image): void;
   /** Fires an enemy round from (`x`, `y`) with velocity (`vx`, `vy`) in playfield pixels a second. */
