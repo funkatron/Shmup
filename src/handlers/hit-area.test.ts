@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HitArea } from "../enemy-handler";
+import { type HitArea, standardLockBrackets } from "../enemy-handler";
 import { type EnemyKind, bastionGunHit, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
 import { hullHit } from "../hull-art";
 import { BastionHandler } from "./bastion-handler";
@@ -48,5 +48,32 @@ describe("enemy hit areas", () => {
     expect(new PatrolHandler().hitArea()).toEqual(hullHit("warden", patrolWidth));
     expect(new ReaperHandler().hitArea()).toEqual(reaperHit);
     expect(new BastionHandler().hitArea()).toEqual(bastionGunHit);
+  });
+});
+
+describe("lock brackets", () => {
+  const area = { halfWidth: 20, halfHeight: 9 };
+
+  it("sit just outside a standard enemy's hit area and around its sprite's height", () => {
+    const tall = Object.assign(fakeSprite(), { displayHeight: 40 });
+    expect(standardLockBrackets(area, tall)).toEqual({ halfWidth: 24, halfHeight: 22 });
+  });
+
+  it("are never shorter than a small ship's", () => {
+    const flat = Object.assign(fakeSprite(), { displayHeight: 4 });
+    expect(standardLockBrackets(area, flat).halfHeight).toBe(11);
+  });
+
+  it("span the Super Warden's whole hull", () => {
+    const boss = new BossHandler();
+    boss.sprite = Object.assign(fakeSprite(), { displayHeight: 180 });
+    expect(boss.lockBrackets()).toEqual({ halfWidth: superWardenWidth / 2, halfHeight: 90 });
+  });
+
+  it("span the patrol's whole width at the standard height", () => {
+    const patrol = new PatrolHandler();
+    const sprite = Object.assign(fakeSprite(), { displayHeight: 40 });
+    expect(patrol.lockBrackets(sprite)).toEqual({ halfWidth: patrolWidth / 2, halfHeight: 22 });
+    expect(patrol.lockBrackets(sprite).halfWidth).toBeGreaterThan(patrol.hitArea().halfWidth);
   });
 });

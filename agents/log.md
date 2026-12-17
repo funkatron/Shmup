@@ -1820,3 +1820,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after; between them every enemy kind is downed. Three new unit tests (each flying kind's area matches its tuned width, a wider width gives a wider area, and the Wardens, Reaper and roof guns report their own boxes). Lint, format, TypeScript (plus strict on every handler test), 535 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The lock overlay's bracket sizes and the Super Warden's lock colour, the second piece of step 5.
+
+## 2026-12-17 · Handler plan step 5: lock brackets from the handlers
+
+| Build | Decision and evidence |
+|---|---|
+| after `8dba0f2` | The lock overlay sized its brackets by asking whether the target was the Super Warden (150 wide, its full height) or the patrol (60 wide), else the hit area plus 4 and at least 11 high. Those numbers are now half each Warden's width, in its handler's optional `lockBrackets`, and the standard rule is `standardLockBrackets` beside the handler type, its margins named. The scene asks the owner through `hitOrder`, as it does for hit areas. The plan named a Super Warden lock colour too, but there is none: colours are handed out per target. This ends step 5. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after. To show they cover the Wardens' brackets, widening each by a pixel changed both Super Warden recordings and the Switchyard and Reactor ones; the change was then undone. Four new unit tests (standard brackets around the hit area and sprite height, their shortest height, the Super Warden's hull and the patrol's width). Lint, format, TypeScript (plus strict on every handler test), 539 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** Edward: the handler plan is complete. Next, the deferred items (the dead `fireFrigateMissiles`, test files outside the project type check, the build's chunk-size warning), or back to play feel?

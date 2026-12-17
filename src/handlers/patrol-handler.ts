@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import type { EnemyHandler } from "../enemy-handler";
+import { type EnemyHandler, standardLockBrackets } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { hullHit } from "../hull-art";
 import { newPatrolState, patrolCondition, patrolMuzzleShare, patrolRules, stepPatrol } from "../patrol-warden";
@@ -61,6 +61,11 @@ export class PatrolHandler implements EnemyHandler {
 
   hitArea() {
     return hullHit("warden", patrolWidth);
+  }
+
+  /** Brackets the whole hull's width, wider than its hit area. */
+  lockBrackets(actor: Phaser.GameObjects.Image) {
+    return { ...standardLockBrackets(this.hitArea(), actor), halfWidth: patrolWidth / 2 };
   }
 
   owns(actor: Phaser.GameObjects.Image) {

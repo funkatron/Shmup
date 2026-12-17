@@ -4,7 +4,7 @@ import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
-import type { EnemyHandler } from "./enemy-handler";
+import { type EnemyHandler, standardLockBrackets } from "./enemy-handler";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
 import { BossHandler, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
@@ -1135,11 +1135,22 @@ class FlightScene extends Phaser.Scene implements BossContext {
     return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds), tuning.joins);
   }
 
-  /** The hit area of `actor`, as the handler that owns it reports it. Every actor is an enemy some handler owns. */
-  private hitArea(actor: Phaser.GameObjects.Image) {
+  /** The handler that owns `actor`. Every actor is an enemy some handler owns. */
+  private ownerOf(actor: Phaser.GameObjects.Image) {
     const owner = this.hitOrder.find((handler) => handler.owns(actor));
     if (!owner) throw new Error("No enemy handler owns this actor");
-    return owner.hitArea(actor);
+    return owner;
+  }
+
+  /** The hit area of `actor`, as its handler reports it. */
+  private hitArea(actor: Phaser.GameObjects.Image) {
+    return this.ownerOf(actor).hitArea(actor);
+  }
+
+  /** The missile lock brackets around `actor`: its handler's own, or the standard ones. */
+  private lockBrackets(actor: Phaser.GameObjects.Image) {
+    const owner = this.ownerOf(actor);
+    return owner.lockBrackets?.(actor) ?? standardLockBrackets(owner.hitArea(actor), actor);
   }
 
   private halfWidth(actor: Phaser.GameObjects.Image) {
@@ -1683,16 +1694,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.lockColors.delete(target);
         continue;
       }
-      const halfWidth =
-        target === this.bossHandler.sprite
-          ? 150
-          : target === this.patrolHandler.sprite
-            ? 60
-            : this.halfWidth(target) + 4;
-      const halfHeight =
-        target === this.bossHandler.sprite
-          ? this.bossHandler.sprite.displayHeight / 2
-          : Math.max(11, target.displayHeight / 2 + 2);
+      const { halfWidth, halfHeight } = this.lockBrackets(target);
       drawLockBrackets(this.lockOverlay, target, halfWidth, halfHeight, color);
     }
   }

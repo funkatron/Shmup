@@ -244,6 +244,11 @@ export class BossHandler implements EnemyHandler<BossContext> {
     return hullHit("warden", superWardenWidth);
   }
 
+  /** Brackets the whole hull, wider than its hit area. */
+  lockBrackets() {
+    return { halfWidth: superWardenWidth / 2, halfHeight: this.sprite.displayHeight / 2 };
+  }
+
   owns(actor: Phaser.GameObjects.Image) {
     return actor === this.sprite;
   }
