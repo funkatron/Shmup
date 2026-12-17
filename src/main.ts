@@ -1,5 +1,4 @@
 import { retreatY } from "./enemy-flight";
-import { bastionGunOffset, bastionMuzzle, bastionRecoil, bastionRules, newBastionGun, stepBastionGun } from "./bastion";
 import { carrierEntryX, carrierRules, carrierX } from "./carrier";
 import {
   newSuperWardenState,
@@ -23,7 +22,7 @@ import {
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
-import { BastionHandler } from "./handlers/bastion-handler";
+import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
 import { BossHandler, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
@@ -33,7 +32,7 @@ import { ReaperHandler, reaperHit } from "./handlers/reaper-handler";
 import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
-import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
+import { drawAirframe } from "./enemy-art";
 import { encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import {
   activeObstacles,
@@ -457,7 +456,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.reaperHandler.reset(reaperArrivals(tuning.joins), () => beam(this, 180, -100, "warden").setVisible(false));
-    this.bastionHandler.bastions.clear();
+    this.bastionHandler.reset();
     this.stalkerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.actors = [
       ...this.reaperHandler.reapers.map((r) => r.sprite),
@@ -963,7 +962,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.reaperHandler.step(seconds, { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss }, this);
       this.patrolHandler.step(seconds, this);
     }
-    this.updateBastions(seconds);
+    this.bastionHandler.step(
+      seconds,
+      {
+        roofs: this.bastionRoofs(),
+        roster: () => this.roster().bastions,
+        makeGun: () => beam(this, 0, -100, "raider").setAlpha(0),
+      },
+      this,
+    );
     this.drawExpansionAirframes();
     this.updateMissileLock(seconds);
     this.drawFormationHud(seconds);
@@ -1635,79 +1642,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
-  private updateBastions(seconds: number) {
+  /** The standing side roofs on screen, where Bastion installations mount. */
+  private bastionRoofs(): BastionRoof[] {
+    if (this.untilBoss <= 3) return [];
     const elapsed = routeSeconds - this.untilBoss;
-    // Mount on the lower edge of alternating side roofs, outside their collision footprint.
-    const roofs =
-      this.untilBoss > 3
-        ? activeObstacles(elapsed).filter((o) => o.x !== 180 && o.kind === "tower" && this.buildings.standing(o))
-        : [];
-    for (const [entry, b] of this.bastionHandler.bastions) {
-      if (roofs.some((o) => o.entry === entry)) continue;
-      this.actors = this.actors.filter((a) => !b.guns.some((g) => g.sprite === a));
-      for (const g of b.guns) {
-        this.invalidateTarget(g.sprite);
-        g.sprite.destroy();
-      }
-      this.bastionHandler.bastions.delete(entry);
-    }
-    for (const roof of roofs) {
-      let b = this.bastionHandler.bastions.get(roof.entry);
-      if (!b && !this.roster().bastions) continue;
-      if (!b) {
-        b = {
-          guns: Array.from({ length: bastionRules.guns }, (_, i) => {
-            const sprite = beam(this, 0, -100, "raider").setAlpha(0);
-            this.actors.push(sprite);
-            return { sprite, ...newBastionGun(i) };
-          }),
-        };
-        this.bastionHandler.bastions.set(roof.entry, b);
-      }
-      const x = roof.x + this.valleyShift,
-        y = obstacleY(roof, elapsed) + roof.depth / 2 + 15;
-      const ink = this.stageInk;
-      const alive = b.guns.some((g) => g.hp > 0);
-      drawBastionBase(ink, x, y, alive);
-      for (const [i, g] of b.guns.entries()) {
-        const gx = x + bastionGunOffset(i);
-        g.sprite.setPosition(gx, y).setVisible(g.hp > 0);
-        if (g.hp <= 0) {
-          drawBastionTurret(ink, gx, y, g.angle, 0, -1, 0);
-          continue;
-        }
-        const step = stepBastionGun(g, gx, y, seconds, this.ship);
-        if (step.charging)
-          ink
-            .lineStyle(1, 0xff9850, 0.45)
-            .lineBetween(gx, y, gx + 500 * Math.cos(g.angle), y + 500 * Math.sin(g.angle));
-        if (step.fan) {
-          for (const a of step.fan) {
-            this.enemyShots.push({
-              sprite: beam(
-                this,
-                gx + bastionMuzzle * Math.cos(g.angle),
-                y + bastionMuzzle * Math.sin(g.angle),
-                "incoming",
-              ),
-              vx: bastionRules.shotSpeed * Math.cos(a),
-              vy: bastionRules.shotSpeed * Math.sin(a),
-            });
-          }
-          this.combatAudio.projectile("incoming");
-        }
-        drawBastionTurret(ink, gx, y, g.angle, g.hp, g.charge, bastionRecoil(g));
-      }
-      ink.fillStyle(0x382d30, 1).fillRect(x - 38, y - 19, 76, 3);
-      ink
-        .fillStyle(0xe5a269, 1)
-        .fillRect(
-          x - 38,
-          y - 19,
-          (76 * b.guns.reduce((sum, g) => sum + g.hp, 0)) / (bastionRules.hp * b.guns.length),
-          3,
-        );
-    }
+    return activeObstacles(elapsed)
+      .filter((o) => o.x !== 180 && o.kind === "tower" && this.buildings.standing(o))
+      .map((o) => ({ entry: o.entry, x: o.x + this.valleyShift, y: obstacleY(o, elapsed) + o.depth / 2 }));
   }
 
   private updateFrigateSalvo(seconds: number) {

@@ -1737,3 +1737,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Shipyard and Reactor recordings each down the patrol. Five new unit tests (reset, arrival, nothing while it is not out, the health bar scaled by its health, a fan's sound before its rounds). Lint, format, TypeScript (plus strict on every handler test), 486 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The Bastions' frame step.
+
+## 2026-12-17 · Handler plan step 3: the Bastions' frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `0429016` | `BastionHandler` now owns the Bastions' frame step: `reset()` where `create` cleared the installations, and `step(seconds, { roofs, roster, makeGun }, context)` in place of `updateBastions` at the same point in `advance`. The scene keeps choosing the roofs (standing side towers on screen, which needs the valley and the buildings) in a new `bastionRoofs()`; the handler removes guns from roofs that have gone, arms new roofs when the roster includes Bastions, then aims, fires and draws each installation. The aim line, mount drop and health bar are named. The test fake sprite gains `destroy()`. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Lower Valley free-flight recording silences an installation. Seven new unit tests (arming with targets below the roof, no guns without the roster, an armed roof kept without asking again, a gone roof's guns removed and destroyed, a fan with one sound, a fallen gun neither shown nor fired, reset). Lint, format, TypeScript (plus strict on every handler test), 493 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The route block's frame step (raider, carrier and frigate timing and the frigate salvo).
