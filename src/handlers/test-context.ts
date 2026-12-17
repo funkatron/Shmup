@@ -3,7 +3,16 @@
 import type Phaser from "phaser";
 import type { FlightContext } from "../flight-context";
 
-export type FakeSprite = { x: number; y: number; visible: boolean; texture: string };
+export type FakeSprite = {
+  x: number;
+  y: number;
+  visible: boolean;
+  texture: string;
+  rotation: number;
+  scale: number;
+  /** The texture's width, as Phaser reports it before scaling. */
+  width: number;
+};
 
 /** A sprite stand-in, typed as the Phaser image handlers receive. */
 export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite {
@@ -12,8 +21,28 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
     y,
     visible: true,
     texture: "",
+    rotation: 0,
+    scale: 1,
+    width: 48,
     setVisible(visible: boolean) {
       sprite.visible = visible;
+      return sprite;
+    },
+    setTexture(key: string) {
+      sprite.texture = key;
+      return sprite;
+    },
+    setPosition(x: number, y: number) {
+      sprite.x = x;
+      sprite.y = y;
+      return sprite;
+    },
+    setRotation(rotation: number) {
+      sprite.rotation = rotation;
+      return sprite;
+    },
+    setScale(scale: number) {
+      sprite.scale = scale;
       return sprite;
     },
   };
@@ -33,6 +62,9 @@ export function recordingContext(ship = { x: 180, y: 400 }) {
     mirrored: false,
     moveEnemy: record("moveEnemy"),
     invalidateTarget: record("invalidateTarget"),
+    clearFlash: record("clearFlash"),
+    enemyShot: record("enemyShot"),
+    playIncoming: record("playIncoming"),
     flashHull: record("flashHull"),
     addScore: record("addScore"),
     countWarden: record("countWarden"),

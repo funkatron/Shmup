@@ -1696,3 +1696,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after; both Super Warden recordings down it. The recordings do not reach the debrief, so a separate headless check downed the Super Warden in the boss encounter and read the page: the stage line, score and report were identical before and after, with no page errors. A second headless check downed it in demo mode: the page restarted about 8 s later in both versions, with no page errors. Nine new unit tests (ownership, whole-hull flash, cracking with its cue, no repeat cue from a flash texture, the defeat sequence in order, foreign sprite, the demo restart and the typed debrief once the delay has passed, the debrief report). Lint, format, TypeScript (plus strict on the new test), 462 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** Step 2 is complete. Step 3 starts with the strikers' frame step and the first `reset`.
+
+## 2026-12-17 · Handler plan step 3: the strikers' frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `1b6825d` | `StrikerHandler` now owns the squadron's launch clock and sweep direction (the scene's `strikerAge` and `strikerMirror`) and its frame step: `reset(makeSprite)` replaces the squadron's setup in `create`, and `step(seconds, { untilBoss, squadron }, context)` replaces `updateStrikers` at the same point in `advance`. The tuned striker speed and width come in through the constructor. The roster is still read only when a wave launches. `FlightContext` gains `clearFlash`, `enemyShot` and `playIncoming`, which the other frame steps will share. The test fake sprite gains the setters the frame steps use. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; the Shipyard and Reactor recordings down 28 to 35 strikers each, with their shots. Seven new unit tests (reset, nothing before the delay, the launch with its sweep, flash clearing and tuned width, a roster without strikers, the relaunch, aimed fire with its sound, hiding for the Super Warden). Lint, format, TypeScript (plus strict on every handler test), 469 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The stalkers' frame step.

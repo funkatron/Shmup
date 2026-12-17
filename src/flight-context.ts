@@ -22,6 +22,12 @@ export type FlightContext = {
   moveEnemy(actor: Image, to: Point, entering: boolean, contact: TerrainContact): void;
   /** Drops `actor` from missile locks, missile targets and drone locks. */
   invalidateTarget(actor: Image): void;
+  /** Ends any hit flash on `actor`, as when a hidden enemy is relaunched. */
+  clearFlash(actor: Image): void;
+  /** Fires an enemy round from (`x`, `y`) with velocity (`vx`, `vy`) in playfield pixels a second. */
+  enemyShot(x: number, y: number, vx: number, vy: number): void;
+  /** The sound of an enemy firing. */
+  playIncoming(): void;
   /** Briefly shows `hull`'s hit flash on `actor`, or `hull` itself if it has no flash texture. */
   flashHull(actor: Image, hull: string): void;
   addScore(points: number): void;
