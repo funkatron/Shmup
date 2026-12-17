@@ -34,6 +34,7 @@ import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
 import { BastionHandler } from "./handlers/bastion-handler";
+import { PatrolHandler } from "./handlers/patrol-handler";
 import { type Reaper, ReaperHandler } from "./handlers/reaper-handler";
 import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
@@ -354,8 +355,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private overheadHidden = 0;
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
   private invulnerable = false;
-  private patrolHp = 0;
-  private patrol!: Phaser.GameObjects.Image;
+  private patrolHandler = new PatrolHandler();
   private patrolState = newPatrolState();
   private frigateHp = frigateRules.hp;
   private frigateAge = 0;
@@ -467,8 +467,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.showStats();
     this.frigate = beam(this, -20, 94, "frigate").setVisible(false);
     this.frigate.setScale(hullScale(this.frigate.width, "frigate", enemyWidths.frigate));
-    this.patrol = beam(this, 180, -40, "warden").setVisible(false);
-    this.patrol.setScale(hullScale(this.patrol.width, "warden", patrolWidth));
+    this.patrolHandler.sprite = beam(this, 180, -40, "warden").setVisible(false);
+    this.patrolHandler.sprite.setScale(hullScale(this.patrolHandler.sprite.width, "warden", patrolWidth));
     this.target = beam(this, 180, -75, "raider");
     this.target.setScale(hullScale(this.target.width, "raider", enemyWidths.raider));
     this.raiderHp = raiderRules.hp;
@@ -546,7 +546,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.boss,
       this.carrier,
       this.frigate,
-      this.patrol,
+      this.patrolHandler.sprite,
       this.target,
       ...this.scoutHandler.scouts.map((s) => s.sprite),
     ];
@@ -555,7 +555,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.cannonInk.clear();
     this.lockColors.clear();
     this.flashes.clear();
-    this.patrolHp = 0;
+    this.patrolHandler.hp = 0;
     this.frigateHp = frigateRules.hp;
     this.frigateAge = 0;
     this.frigateCooldown = frigateRules.firstSalvo;
@@ -798,11 +798,11 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         }
       }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
-      if (section.patrol && encounterBeat && !this.patrol.visible) {
-        this.patrolHp = patrolRules.hp;
+      if (section.patrol && encounterBeat && !this.patrolHandler.sprite.visible) {
+        this.patrolHandler.hp = patrolRules.hp;
         this.patrolState = newPatrolState();
-        this.flashes.delete(this.patrol);
-        this.patrol.setTexture("warden").setPosition(180, -40).setVisible(true);
+        this.flashes.delete(this.patrolHandler.sprite);
+        this.patrolHandler.sprite.setTexture("warden").setPosition(180, -40).setVisible(true);
         this.combatAudio.cue("wardenGrowl");
       }
       const newFrigate = roster.frigate && !section.patrol && !this.frigateEncounter && encounterBeat;
@@ -1352,7 +1352,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
 
   private halfWidth(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return hullHit("warden", superWardenWidth).halfWidth;
-    if (actor === this.patrol) return hullHit("warden", patrolWidth).halfWidth;
+    if (actor === this.patrolHandler.sprite) return hullHit("warden", patrolWidth).halfWidth;
     if (this.reaperHandler.owns(actor)) return reaperHit.halfWidth;
     if (this.isBastionGun(actor)) return bastionGunHit.halfWidth;
     const kind = this.enemyKind(actor);
@@ -1361,7 +1361,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
 
   private halfHeight(actor: Phaser.GameObjects.Image) {
     if (actor === this.boss) return hullHit("warden", superWardenWidth).halfHeight;
-    if (actor === this.patrol) return hullHit("warden", patrolWidth).halfHeight;
+    if (actor === this.patrolHandler.sprite) return hullHit("warden", patrolWidth).halfHeight;
     if (this.reaperHandler.owns(actor)) return reaperHit.halfHeight;
     if (this.isBastionGun(actor)) return bastionGunHit.halfHeight;
     const kind = this.enemyKind(actor);
@@ -1515,17 +1515,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.chip.setTexture("chip-" + drop.kind);
       this.chip.setPosition(Phaser.Math.Clamp(this.carrier.x, 8, 352), this.carrier.y).setVisible(true);
       this.chipDrift = this.chip.x < 180 ? 20 : -20;
-    } else if (actor === this.patrol) {
-      this.patrolHp = Math.max(0, this.patrolHp - damage);
-      if (this.patrolHp > 0) {
-        this.flashHull(actor, patrolCondition(this.patrolHp).cracked ? "warden-cracked" : "warden");
-        return;
-      }
-      this.stats.wardens++;
-      this.addScore(400);
-      actor.setVisible(false);
-      this.invalidateTarget(actor);
-      this.explode(actor.x, actor.y, "raider", "patrol");
+    } else if (this.patrolHandler.owns(actor)) {
+      this.patrolHandler.hit(actor, damage, this);
     } else if (actor === this.frigate) {
       if (this.frigateEncounter) {
         this.frigateHp = Math.max(0, this.frigateHp - damage);
@@ -2081,31 +2072,31 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   }
 
   private updatePatrol(seconds: number) {
-    if (!this.patrol.visible) return;
+    if (!this.patrolHandler.sprite.visible) return;
     const step = stepPatrol(
       this.patrolState,
       seconds,
-      patrolCondition(this.patrolHp).health,
+      patrolCondition(this.patrolHandler.hp).health,
       this.ship,
-      this.patrol.displayHeight * patrolMuzzleShare,
+      this.patrolHandler.sprite.displayHeight * patrolMuzzleShare,
     );
-    this.patrol.setPosition(step.x, step.y);
+    this.patrolHandler.sprite.setPosition(step.x, step.y);
     if (step.fan) {
-      const y = this.patrol.y + this.patrol.displayHeight * patrolMuzzleShare;
+      const y = this.patrolHandler.sprite.y + this.patrolHandler.sprite.displayHeight * patrolMuzzleShare;
       this.combatAudio.projectile("incoming");
       for (const a of step.fan)
         this.enemyShots.push({
-          sprite: beam(this, this.patrol.x, y, "incoming"),
+          sprite: beam(this, this.patrolHandler.sprite.x, y, "incoming"),
           vx: patrolRules.shotSpeed * Math.cos(a),
           vy: patrolRules.shotSpeed * Math.sin(a),
         });
     }
-    const x = this.patrol.x - 60,
-      y = this.patrol.y - this.patrol.displayHeight / 2 - 7;
+    const x = this.patrolHandler.sprite.x - 60,
+      y = this.patrolHandler.sprite.y - this.patrolHandler.sprite.displayHeight / 2 - 7;
     this.stageInk.fillStyle(0x452b33, 1);
     this.stageInk.fillRect(x, y, 120, 5);
     this.stageInk.fillStyle(0xd98b73, 1);
-    this.stageInk.fillRect(x, y, 120 * patrolCondition(this.patrolHp).health, 5);
+    this.stageInk.fillRect(x, y, 120 * patrolCondition(this.patrolHandler.hp).health, 5);
   }
 
   private updateFrigateSalvo(seconds: number) {
@@ -2437,7 +2428,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         this.lockColors.delete(target);
         continue;
       }
-      const halfWidth = target === this.boss ? 150 : target === this.patrol ? 60 : this.halfWidth(target) + 4;
+      const halfWidth =
+        target === this.boss ? 150 : target === this.patrolHandler.sprite ? 60 : this.halfWidth(target) + 4;
       const halfHeight =
         target === this.boss ? this.boss.displayHeight / 2 : Math.max(11, target.displayHeight / 2 + 2);
       drawLockBrackets(this.lockOverlay, target, halfWidth, halfHeight, color);
@@ -2471,6 +2463,10 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.combatAudio.explosion("carrier");
     const [duration, intensity] = obstacle.kind === "tower" ? towerFallShake : hangarFallShake;
     this.cameras.main.shake(duration, intensity);
+  }
+
+  countWarden() {
+    this.stats.wardens++;
   }
 
   recordKill(kind: string) {

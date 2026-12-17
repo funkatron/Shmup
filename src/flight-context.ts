@@ -25,6 +25,8 @@ export type FlightContext = {
   /** Briefly shows `hull`'s hit flash on `actor`, or `hull` itself if it has no flash texture. */
   flashHull(actor: Image, hull: string): void;
   addScore(points: number): void;
+  /** Counts a downed Warden, patrol or Super Warden, for the debrief. */
+  countWarden(): void;
   /** Counts a kill in the debrief without an explosion, as when a Bastion's last gun falls. */
   recordKill(kind: string): void;
   /** A phosphor blast of `kind` at (`x`, `y`) alone: no sound, fragments or kill count. */
