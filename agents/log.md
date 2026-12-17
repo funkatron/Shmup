@@ -1572,3 +1572,11 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max`, the cannon held and the clock pinned records every enemy shot's position, speed and missile age each frame, shots taken by the fighter, hits, wall impacts, drones and the enemy missile ink, for 4,000 frames in the opening (Ahead and Defensive), the Lower Valley (908 wall impacts, 13 hits taken) and the Super Warden (19 hits taken). Two baseline runs matched, and the run after the change matched them byte for byte. Four new unit tests. 414 tests, lint, format, TypeScript (plus strict on the test file), the production build and the tools build pass. **Not played on the iPad.**
 
 **Next question.** The larger remaining pieces are the enemy updates still in `src/main.ts` (`updateBoss`, `updateReaper`, `updateStalkers`, `updateStrikers`), whose rules are already in their own modules, and the scene's `advance` loop.
+
+## 2026-12-17 · Plan for per-enemy handlers
+
+| Build | Decision and evidence |
+|---|---|
+| after `3154690` | The split series reached `advance` (437 lines) and `damageEnemy` (194 lines), which mix every enemy's state with scoring, sound and effects. Edward chose to plan a redesign before any code moves: [agents/enemy-handlers-plan.md](enemy-handlers-plan.md) proposes one handler module per enemy kind, a shared `FlightContext`, and about 20 small behaviour-identical PRs, starting by committing the seeded trace harness. Also carries the comment reword Copilot asked for on PR #75 (`flyShot`). |
+
+**Checks.** Documentation and one comment only; lint, format, tests and the build were run. **Awaiting Edward's review of the plan; not to be merged without it.**

@@ -10,7 +10,7 @@ type Point = { x: number; y: number };
 /** A shot is gone once its centre is this far past an edge of the playfield. */
 const offscreenMargin = 9;
 
-/** Moves a shot at (`vx`, `vy`) pixels per second along for `seconds`, in place. */
+/** Moves a shot in place at (`vx`, `vy`) pixels per second for `seconds`. */
 export function flyShot(shot: Point, vx: number, vy: number, seconds: number) {
   shot.x += vx * seconds;
   shot.y += vy * seconds;
