@@ -462,6 +462,11 @@ export function hullFit(kind: HullKind) {
   return fit;
 }
 
+/** Scale for a hull sprite whose texture is `textureWidth` wide, so its hull, not its engine flames, spans `width`. */
+export function hullScale(textureWidth: number, kind: HullKind, width: number) {
+  return width / (textureWidth * hullFit(kind).widthShare);
+}
+
 /** Half-size of the hit area for a hull drawn `width` playfield pixels wide. */
 export function hullHit(kind: HullKind, width: number) {
   const { aspect } = hullFit(kind);

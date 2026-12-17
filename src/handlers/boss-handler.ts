@@ -1,10 +1,49 @@
 import type Phaser from "phaser";
+import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "../beam-delta";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
-import { superWardenRules } from "../super-warden";
+import { hullScale } from "../hull-art";
+import {
+  newSuperWardenState,
+  stepSuperWarden,
+  superWardenHealth,
+  superWardenMuzzleShare,
+  superWardenRules,
+} from "../super-warden";
 
 /** Points for downing the Super Warden. */
 export const bossKillScore = 10000;
+/** The Super Warden's drawn hull width, in playfield pixels. */
+export const superWardenWidth = 300;
+/** Where the Super Warden appears: centred, above the top of the screen. */
+const entryPoint = { x: 180, y: -100 };
+// Its beam starts at its core, under the hull, and flares out until 120 pixels past its nose.
+const wardenCoreBehindNose = superWardenWidth * wardenNoseDepth;
+const wardenBeamDelta = beamDelta(
+  superWardenWidth * wardenCoreShare,
+  superWardenRules.beamWidth,
+  wardenCoreBehindNose + 120,
+);
+/** How far its beam and its aimed volleys' guide lines reach. */
+const beamLength = 650;
+const volleyGuideLength = 550;
+/** The health meter across the top of the screen; it turns hotter in the last stage. */
+const meter = { x: 12, y: 10, width: 336, height: 6, back: 0x452b33, fill: 0xd98b73, lastStage: 0xff6948 };
+/** While the beam charges: a faint band where it will fire, and a ring growing at its core. */
+const chargeBand = { fill: 0xff5145, fillAlpha: 0.18, edge: 0xff9b75, edgeAlpha: 0.8 };
+const chargeRing = { width: 3, colour: 0xffcf85, radius: 10, growth: 12 };
+/** The firing beam's glow layers, outermost first: width share, colour and opacity. */
+const beamLayers = [
+  [1.3, 0xff2030, 0.15],
+  [1, 0xff3040, 0.7],
+  [0.78, 0xff5b51, 1],
+  [0.52, 0xffb46e, 1],
+  [0.26, 0xfff4d6, 1],
+] as const;
+/** The beam strikes the fighter this far beyond its edge, for the fighter's own width. */
+const beamHitMargin = 8;
+/** The guide line each aimed shot of a volley shows before it fires. */
+const volleyGuide = { colour: 0xff528c, alpha: 0.55 };
 /** How far either side of the Super Warden's centre its two extra bursts go off. */
 const defeatBurstOffset = 31;
 /** Lets the final phosphor detonation finish before the debrief appears. */
@@ -67,6 +106,8 @@ export type BossContext = FlightContext & {
   clearField(): void;
   /** Runs `then` after `ms` milliseconds of scene time. */
   after(ms: number, then: () => void): void;
+  /** Hides every other enemy and drops their locks, ending their retreats, as the Super Warden arrives. */
+  clearSky(): void;
 };
 
 /** The debrief's report: kills by class, then each weapon's hits and shots, then the other tallies. */
@@ -104,6 +145,100 @@ export class BossHandler implements EnemyHandler {
   beam!: Phaser.GameObjects.Graphics;
   /** Filled when the Super Warden appears. */
   hp = 0;
+  /** Its flight and attack state, from src/super-warden.ts. */
+  state = newSuperWardenState();
+  /** Whether the current beam has already struck the fighter; each beam strikes at most once. */
+  private beamHit = false;
+
+  /** Starts a flight with a fresh fight ahead. */
+  reset() {
+    this.state = newSuperWardenState();
+  }
+
+  /**
+   * Brings the Super Warden in, clearing the sky, the first frame it is due; then flies it, draws its
+   * meter, its beam's charge and firing, and its volleys' guide lines, and fires.
+   */
+  step(seconds: number, context: BossContext) {
+    if (!this.sprite.visible) this.arrive(context);
+    this.sprite.setScale(hullScale(this.sprite.width, "warden", superWardenWidth));
+    const health = superWardenHealth(this.hp);
+    const step = stepSuperWarden(this.state, seconds, health, context.ship, {
+      muzzleDrop: this.sprite.displayHeight * superWardenMuzzleShare,
+      coreRise: wardenCoreBehindNose,
+    });
+    this.sprite.setPosition(step.x, step.y);
+    const g = this.meter.clear();
+    const beamInk = this.beam.clear();
+    g.fillStyle(meter.back, 1).fillRect(meter.x, meter.y, meter.width, meter.height);
+    g.fillStyle(step.stage === 2 ? meter.lastStage : meter.fill, 1).fillRect(
+      meter.x,
+      meter.y,
+      meter.width * health,
+      meter.height,
+    );
+    if (step.charge) context.cue("charge");
+    if (step.beamStarted) this.beamHit = false;
+    const wardenBeam = step.beam;
+    if (wardenBeam && wardenBeam.width === undefined) {
+      const { core } = wardenBeam;
+      const dx = Math.cos(wardenBeam.angle),
+        dy = Math.sin(wardenBeam.angle);
+      const band = beamOutline(core, dx, dy, 0, beamLength, superWardenRules.beamWidth, wardenBeamDelta);
+      beamInk.fillStyle(chargeBand.fill, chargeBand.fillAlpha).fillPoints(band, true);
+      beamInk
+        .lineStyle(1, chargeBand.edge, chargeBand.edgeAlpha)
+        .strokePoints(band.slice(0, band.length / 2))
+        .strokePoints(band.slice(band.length / 2));
+      g.lineStyle(chargeRing.width, chargeRing.colour, 1).strokeCircle(
+        core.x,
+        core.y,
+        chargeRing.radius + wardenBeam.age * chargeRing.growth,
+      );
+    } else if (wardenBeam?.width !== undefined) {
+      const { core, width: w } = wardenBeam;
+      const dx = Math.cos(wardenBeam.angle),
+        dy = Math.sin(wardenBeam.angle);
+      for (const [scale, color, alpha] of beamLayers) {
+        beamInk
+          .fillStyle(color, alpha)
+          .fillPoints(beamOutline(core, dx, dy, 0, beamLength, w * scale, wardenBeamDelta), true);
+      }
+      const px = context.ship.x - core.x,
+        py = context.ship.y - core.y;
+      const along = px * dx + py * dy;
+      if (
+        !this.beamHit &&
+        along > 0 &&
+        Math.abs(px * dy - py * dx) < beamWidthAt(along, w, wardenBeamDelta) / 2 + beamHitMargin
+      ) {
+        this.beamHit = true;
+        context.fighterStruck();
+      }
+    }
+    for (const shot of step.volley ?? []) {
+      const dx = Math.cos(shot.angle),
+        dy = Math.sin(shot.angle);
+      const y = step.muzzle.y;
+      g.lineStyle(1, volleyGuide.colour, volleyGuide.alpha).lineBetween(
+        shot.x,
+        y,
+        shot.x + dx * volleyGuideLength,
+        y + dy * volleyGuideLength,
+      );
+      if (step.fire) context.enemyShot(shot.x, y, superWardenRules.shotSpeed * dx, superWardenRules.shotSpeed * dy);
+    }
+    if (step.fire) context.playIncoming();
+  }
+
+  private arrive(context: BossContext) {
+    context.cue("superGrowl");
+    this.sprite.setTexture("warden").setPosition(entryPoint.x, entryPoint.y).setVisible(true);
+    this.hp = superWardenRules.hp;
+    this.state = newSuperWardenState();
+    this.beamHit = false;
+    context.clearSky();
+  }
 
   owns(actor: Phaser.GameObjects.Image) {
     return actor === this.sprite;

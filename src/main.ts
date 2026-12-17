@@ -1,18 +1,11 @@
 import { retreatY } from "./enemy-flight";
 import { carrierEntryX, carrierRules } from "./carrier";
-import {
-  newSuperWardenState,
-  stepSuperWarden,
-  superWardenHealth,
-  superWardenMuzzleShare,
-  superWardenRules,
-} from "./super-warden";
 import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
-import { BossHandler, type BossContext } from "./handlers/boss-handler";
+import { BossHandler, superWardenWidth, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { missileSpeedScale, stepCurtainGates } from "./handlers/route-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
@@ -47,7 +40,7 @@ import { cityStyle, overheadFade } from "./scenery";
 import Phaser from "phaser";
 
 import { prepareTraces, beam } from "./beam";
-import { hullFit, hullHit, type HullKind } from "./hull-art";
+import { hullHit, hullScale } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
 import { cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
@@ -55,7 +48,7 @@ import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
 import { formationHud, formationHudAlpha, formationHudCentres, formationIcons, formationNames } from "./formation-hud";
 import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "./drone-fire";
-import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
+import { beamDelta, beamOutline } from "./beam-delta";
 import {
   fullRoster,
   bastionGunHit,
@@ -116,7 +109,6 @@ let redrawHitAreas: (() => void) | undefined;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
 // Drawn hull widths of the Warden patrol and the Super Warden, in playfield pixels.
 const patrolWidth = 120;
-const superWardenWidth = 300;
 // The Reaper's hit area, unchanged by the hull redesign: an 80-pixel box at the former Warden's
 // proportions (58 high for every 104 wide).
 // The hit area overlay sits above everything in the playfield. Its colours follow the game: cyan for the
@@ -137,14 +129,6 @@ const hitAreaInk = {
 // A falling building jolts the view: [milliseconds, share of the view].
 const towerFallShake = [260, 0.008] as const;
 const hangarFallShake = [180, 0.005] as const;
-// The Super Warden's beam starts at its core, under the hull, and flares out until 120 pixels past its nose.
-const wardenCoreBehindNose = superWardenWidth * wardenNoseDepth;
-// Beam weapons leave their shooter at the width of the emitter that fires them, then flare out.
-const wardenBeamDelta = beamDelta(
-  superWardenWidth * wardenCoreShare,
-  superWardenRules.beamWidth,
-  wardenCoreBehindNose + 120,
-);
 // A drone laser starts as thin as its white-hot core and flares to its full glow.
 const droneBeamLayers = [
   [12, 0x197bff, 0.18],
@@ -153,11 +137,6 @@ const droneBeamLayers = [
   [1.5, 0xefffff, 1],
 ] as const;
 const droneBeamDelta = beamDelta(4, droneBeamLayers[0][0], 30);
-
-/** Scale for a hull sprite whose texture is `textureWidth` wide, so its hull, not its engine flames, spans `width`. */
-function hullScale(textureWidth: number, kind: HullKind, width: number) {
-  return width / (textureWidth * hullFit(kind).widthShare);
-}
 
 const lessons = [
   "Steer · left stick or drag",
@@ -297,8 +276,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
   private flashes = new Map<Phaser.GameObjects.Image, number>();
   private bossHandler = new BossHandler();
-  private bossState = newSuperWardenState();
-  private beamHit = false;
   private untilBoss = routeSeconds;
   private startTime = 0;
   private valleyShift = 0;
@@ -419,7 +396,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       : routeSection(this.startTime).sector;
     this.simRemainder = 0;
     this.cleared = false;
-    this.bossState = newSuperWardenState();
+    this.bossHandler.reset();
     this.stageInk = this.add.graphics().setDepth(-0.5);
     this.enemyMissileInk = this.add.graphics().setDepth(-0.5);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
@@ -652,7 +629,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     if (this.demo) this.updateDemo(seconds);
     if (this.untilBoss <= 0) {
-      this.updateBoss(seconds);
+      this.bossHandler.step(seconds, this);
     } else if (this.untilBoss > 3) {
       const lastWaveTime = this.carrierTime;
       this.carrierTime = elapsed % passSeconds;
@@ -1648,83 +1625,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     ].join("\n");
   }
 
-  private updateBoss(seconds: number) {
-    if (!this.bossHandler.sprite.visible) {
-      this.combatAudio.cue("superGrowl");
-      this.bossHandler.sprite.setTexture("warden").setPosition(180, -100).setVisible(true);
-      this.bossHandler.hp = superWardenRules.hp;
-      this.bossState = newSuperWardenState();
-      this.beamHit = false;
-      for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
-        if (actor === this.bossHandler.sprite) continue;
-        actor.setVisible(false);
-        this.invalidateTarget(actor);
-      }
-      this.retreatOrigins.clear();
-    }
-    this.bossHandler.sprite.setScale(hullScale(this.bossHandler.sprite.width, "warden", superWardenWidth));
-    const health = superWardenHealth(this.bossHandler.hp);
-    const step = stepSuperWarden(this.bossState, seconds, health, this.ship, {
-      muzzleDrop: this.bossHandler.sprite.displayHeight * superWardenMuzzleShare,
-      coreRise: wardenCoreBehindNose,
-    });
-    this.bossHandler.sprite.setPosition(step.x, step.y);
-    const g = this.bossHandler.meter.clear();
-    const beamInk = this.bossHandler.beam.clear();
-    g.fillStyle(0x452b33, 1).fillRect(12, 10, 336, 6);
-    g.fillStyle(step.stage === 2 ? 0xff6948 : 0xd98b73, 1).fillRect(12, 10, 336 * health, 6);
-    if (step.charge) this.combatAudio.cue("charge");
-    if (step.beamStarted) this.beamHit = false;
-    const wardenBeam = step.beam;
-    if (wardenBeam && wardenBeam.width === undefined) {
-      const { core } = wardenBeam;
-      const dx = Math.cos(wardenBeam.angle),
-        dy = Math.sin(wardenBeam.angle);
-      const band = beamOutline(core, dx, dy, 0, 650, superWardenRules.beamWidth, wardenBeamDelta);
-      beamInk.fillStyle(0xff5145, 0.18).fillPoints(band, true);
-      beamInk
-        .lineStyle(1, 0xff9b75, 0.8)
-        .strokePoints(band.slice(0, band.length / 2))
-        .strokePoints(band.slice(band.length / 2));
-      g.lineStyle(3, 0xffcf85, 1).strokeCircle(core.x, core.y, 10 + wardenBeam.age * 12);
-    } else if (wardenBeam?.width !== undefined) {
-      const { core, width: w } = wardenBeam;
-      const dx = Math.cos(wardenBeam.angle),
-        dy = Math.sin(wardenBeam.angle);
-      for (const [scale, color, alpha] of [
-        [1.3, 0xff2030, 0.15],
-        [1, 0xff3040, 0.7],
-        [0.78, 0xff5b51, 1],
-        [0.52, 0xffb46e, 1],
-        [0.26, 0xfff4d6, 1],
-      ]) {
-        beamInk.fillStyle(color, alpha).fillPoints(beamOutline(core, dx, dy, 0, 650, w * scale, wardenBeamDelta), true);
-      }
-      const px = this.ship.x - core.x,
-        py = this.ship.y - core.y;
-      const along = px * dx + py * dy;
-      if (!this.beamHit && along > 0 && Math.abs(px * dy - py * dx) < beamWidthAt(along, w, wardenBeamDelta) / 2 + 8) {
-        this.beamHit = true;
-        this.stats.hitsTaken++;
-        this.burst(this.ship.x, this.ship.y);
-        this.combatAudio.cue("playerHit");
-      }
-    }
-    for (const shot of step.volley ?? []) {
-      const dx = Math.cos(shot.angle),
-        dy = Math.sin(shot.angle);
-      const y = step.muzzle.y;
-      g.lineStyle(1, 0xff528c, 0.55).lineBetween(shot.x, y, shot.x + dx * 550, y + dy * 550);
-      if (step.fire)
-        this.enemyShots.push({
-          sprite: beam(this, shot.x, y, "incoming"),
-          vx: superWardenRules.shotSpeed * dx,
-          vy: superWardenRules.shotSpeed * dy,
-        });
-    }
-    if (step.fire) this.combatAudio.projectile("incoming");
-  }
-
   private updateMissileLock(seconds: number) {
     this.missileLocks = this.missileLocks.filter((lock) => this.isLockable(lock));
     if (!this.missileLevel) {
@@ -1924,6 +1824,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
   enemyMissile(x: number, y: number, vx: number, vy: number, rotation: number) {
     const sprite = beam(this, x, y, "enemy-missile").setRotation(rotation);
     this.enemyShots.push({ sprite, vx, vy, missileAge: 0 });
+  }
+
+  clearSky() {
+    for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
+      if (actor === this.bossHandler.sprite) continue;
+      actor.setVisible(false);
+      this.invalidateTarget(actor);
+    }
+    this.retreatOrigins.clear();
   }
 
   playIncoming() {
