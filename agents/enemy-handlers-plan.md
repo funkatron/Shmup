@@ -251,7 +251,15 @@ merged when green with Copilot clean, as for the split series.
      Wardens from their hulls, and the Reaper and roof guns keep their fixed boxes. The scene's
      `enemyKind` and `isBastionGun` are gone; `halfWidth` and `halfHeight` ask the owning handler,
      and an actor no handler owns throws. All thirteen traces identical.
-   - Next: the lock overlay's bracket size and the Super Warden's lock colour.
+   - Lock brackets, done. `EnemyHandler` gains an optional `lockBrackets(actor)`; the Super Warden
+     and patrol bracket their whole hull's width, and every other kind gets `standardLockBrackets`
+     (its hit area plus a margin, never shorter than a small ship), beside the handler type. There
+     was no separate Super Warden lock colour: lock colours are per target. All thirteen traces
+     identical; widening either Warden's brackets by a pixel changes the boss, Switchyard and
+     Reactor traces, so the recordings do cover them.
+   - What remains in `main.ts` names the Warden sprites only to create them, list them as actors,
+     fade the overhead for the boss, time the patrol's arrival and keep the boss in `clearSky`, which
+     the boss itself calls. None of it branches on an actor's kind, so step 5 is done.
 
 ## Risks and what to check first
 
