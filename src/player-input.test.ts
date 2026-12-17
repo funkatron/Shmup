@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import { PlayerInput, type DeckButton, type InputHooks } from "./player-input";
+
+// The page is faked at its boundary: Node's EventTarget stands in for elements, window and document.
+type Fields = Record<string, unknown>;
+const send = (target: EventTarget, type: string, fields: Fields = {}) => {
+  const event = Object.assign(new Event(type, { cancelable: true }), fields);
+  target.dispatchEvent(event);
+  return event;
+};
+const press = (pointerId: number, clientX = 0, clientY = 0) => ({ pointerId, clientX, clientY, button: 0 });
+
+function deckButton(id: string, rect = { left: 0, top: 0, width: 100, height: 100 }) {
+  const classes = new Set<string>();
+  const captured: number[] = [];
+  const button = Object.assign(new EventTarget(), {
+    id,
+    classList: { add: (name: string) => classes.add(name), remove: (name: string) => classes.delete(name) },
+    getBoundingClientRect: () => rect,
+    setPointerCapture: (pointerId: number) => captured.push(pointerId),
+  }) satisfies DeckButton;
+  return { button, classes, captured };
+}
+
+function setup(overrides: Partial<InputHooks> = {}) {
+  const calls = { pause: 0, formation: 0 };
+  const state = { paused: false, demo: false, cleared: false };
+  const input = new PlayerInput({
+    paused: () => state.paused,
+    demo: () => state.demo,
+    cleared: () => state.cleared,
+    pageOwnsKey: () => false,
+    togglePause: () => calls.pause++,
+    cycleFormation: () => calls.formation++,
+    ...overrides,
+  });
+  const listeners = new AbortController();
+  const window = new EventTarget();
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  input.bindKeyboard(window, page, listeners.signal);
+  return { input, calls, state, window, page, listeners };
+}
+
+describe("steer pad", () => {
+  it("steers toward the finger and stops when it lifts", () => {
+    const { input, listeners } = setup();
+    const { button, classes, captured } = deckButton("steer");
+    input.bindDeckButton(button, listeners.signal);
+    send(button, "pointerdown", press(4, 95, 50));
+    expect(input.touch).toEqual({ x: 1, y: 0 });
+    expect(classes.has("active")).toBe(true);
+    expect(captured).toEqual([4]);
+    send(button, "pointermove", press(4, 50, 5));
+    expect(input.touch).toEqual({ x: 0, y: -1 });
+    send(button, "pointerup", press(4));
+    expect(input.touch).toEqual({ x: 0, y: 0 });
+    expect(classes.has("active")).toBe(false);
+  });
+
+  it("ignores a second finger and other pointers' moves", () => {
+    const { input, listeners } = setup();
+    const { button } = deckButton("steer");
+    input.bindDeckButton(button, listeners.signal);
+    send(button, "pointerdown", press(1, 95, 50));
+    send(button, "pointerdown", press(2, 5, 50));
+    send(button, "pointermove", press(2, 50, 95));
+    expect(input.touch).toEqual({ x: 1, y: 0 });
+    send(button, "pointerup", press(2));
+    expect(input.touchFiring("steer")).toBe(true);
+  });
+
+  it("does not take presses while paused, in the demo, or from a secondary button", () => {
+    const { input, state, listeners } = setup();
+    const { button } = deckButton("cannon-trigger");
+    input.bindDeckButton(button, listeners.signal);
+    state.paused = true;
+    send(button, "pointerdown", press(1));
+    state.paused = false;
+    state.demo = true;
+    send(button, "pointerdown", press(2));
+    state.demo = false;
+    send(button, "pointerdown", { ...press(3), button: 2 });
+    expect(input.touchFiring("cannon-trigger")).toBe(false);
+  });
+});
+
+describe("fire buttons", () => {
+  it("fire while held, and are let go when the browser takes the pointer", () => {
+    const { input, listeners } = setup();
+    const { button } = deckButton("missile-trigger");
+    input.bindDeckButton(button, listeners.signal);
+    send(button, "pointerdown", press(7));
+    expect(input.touchFiring("missile-trigger")).toBe(true);
+    expect(input.touch).toEqual({ x: 0, y: 0 });
+    send(button, "lostpointercapture", press(7));
+    expect(input.touchFiring("missile-trigger")).toBe(false);
+  });
+});
+
+describe("playfield drag", () => {
+  const playfield = (width: number) =>
+    Object.assign(new EventTarget(), { getBoundingClientRect: () => ({ width }), setPointerCapture: () => {} });
+
+  it("measures the drag from where it went down, a tenth of the playfield wide being full reach", () => {
+    const { input, listeners } = setup();
+    const canvas = playfield(400);
+    input.bindPlayfield(canvas, listeners.signal);
+    send(canvas, "pointerdown", press(3, 200, 300));
+    send(canvas, "pointermove", press(3, 220, 260));
+    expect(input.drag).toMatchObject({ x: 0.5, y: -1 });
+    send(canvas, "pointermove", press(9, 400, 400));
+    expect(input.drag).toMatchObject({ x: 0.5, y: -1 });
+    send(canvas, "pointercancel", press(3));
+    expect(input.drag).toBeUndefined();
+  });
+
+  it("does not start while paused or move a collapsed playfield", () => {
+    const { input, state, listeners } = setup();
+    const canvas = playfield(0);
+    input.bindPlayfield(canvas, listeners.signal);
+    state.paused = true;
+    send(canvas, "pointerdown", press(1));
+    expect(input.drag).toBeUndefined();
+    state.paused = false;
+    send(canvas, "pointerdown", press(1, 10, 10));
+    send(canvas, "pointermove", press(1, 50, 50));
+    expect(input.drag).toMatchObject({ x: 0, y: 0 });
+  });
+});
+
+describe("keyboard", () => {
+  it("holds steering keys until they are released, and stops page scrolling", () => {
+    const { input, window } = setup();
+    const down = send(window, "keydown", { code: "ArrowLeft" });
+    expect(down.defaultPrevented).toBe(true);
+    expect(input.keysHeld.has("ArrowLeft")).toBe(true);
+    expect(input.keyboardUsed).toBe(true);
+    send(window, "keyup", { code: "ArrowLeft" });
+    expect(input.keysHeld.size).toBe(0);
+  });
+
+  it("leaves keys with modifiers, unknown keys and keys the page owns alone", () => {
+    const { input, window } = setup({ pageOwnsKey: (event) => event.code === "Space" });
+    for (const fields of [
+      { code: "ArrowUp", ctrlKey: true },
+      { code: "ArrowUp", metaKey: true },
+      { code: "ArrowUp", altKey: true },
+      { code: "KeyQ" },
+      { code: "Space" },
+    ])
+      expect(send(window, "keydown", fields).defaultPrevented).toBe(false);
+    expect(input.keysHeld.size).toBe(0);
+    expect(input.keyboardUsed).toBe(false);
+  });
+
+  it("pauses and changes formation once per press, and not formation while paused or cleared", () => {
+    const { calls, state, window } = setup();
+    send(window, "keydown", { code: "KeyP" });
+    send(window, "keydown", { code: "KeyP", repeat: true });
+    send(window, "keydown", { code: "KeyC" });
+    state.paused = true;
+    send(window, "keydown", { code: "KeyC" });
+    state.paused = false;
+    state.cleared = true;
+    send(window, "keydown", { code: "KeyC" });
+    expect(calls).toEqual({ pause: 1, formation: 1 });
+  });
+
+  it("lets go of everything when the window loses focus", () => {
+    const { input, window, listeners } = setup();
+    const { button } = deckButton("steer");
+    input.bindDeckButton(button, listeners.signal);
+    send(window, "keydown", { code: "KeyD" });
+    send(button, "pointerdown", press(1, 95, 50));
+    input.drag = { id: 2, originX: 0, originY: 0, x: 1, y: 0 };
+    send(window, "blur");
+    expect(input.keysHeld.size).toBe(0);
+    expect(input.touch).toEqual({ x: 0, y: 0 });
+    expect(input.touchFiring("steer")).toBe(false);
+    expect(input.drag).toBeUndefined();
+  });
+
+  it("lets go of keys and the deck when the page is hidden, and keys only when it shows again", () => {
+    const { input, page, window, listeners } = setup();
+    const { button } = deckButton("cannon-trigger");
+    input.bindDeckButton(button, listeners.signal);
+    send(button, "pointerdown", press(1));
+    send(window, "keydown", { code: "KeyD" });
+    send(page, "visibilitychange");
+    expect(input.keysHeld.size).toBe(0);
+    expect(input.touchFiring("cannon-trigger")).toBe(true);
+    page.hidden = true;
+    send(page, "visibilitychange");
+    expect(input.touchFiring("cannon-trigger")).toBe(false);
+  });
+
+  it("stops listening once its listeners are aborted", () => {
+    const { input, window, listeners } = setup();
+    listeners.abort();
+    send(window, "keydown", { code: "ArrowLeft" });
+    expect(input.keysHeld.size).toBe(0);
+  });
+});
