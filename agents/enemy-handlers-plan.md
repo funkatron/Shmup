@@ -181,6 +181,11 @@ merged when green with Copilot clean, as for the split series.
      gap showed up here: the traces did not log the stage ink, so neither the stalkers' shadows
      nor the Reaper's blade had been compared. The traces now log it; recordings before the
      stalker PR, before this one and after it are identical.
+   - Warden patrol: done. `PatrolHandler` gains the patrol's flight state (the scene's
+     `patrolState`), `reset()`, `arrive(context)` for its entry and `step(seconds, context)` in
+     place of `updatePatrol`. When it arrives is still the route's decision, so the scene calls
+     `arrive` from the route block until that block's own step moves. The Shipyard and Reactor
+     traces each down the patrol.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

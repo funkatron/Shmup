@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { patrolCondition, patrolRules } from "../patrol-warden";
+import { newPatrolState, patrolCondition, patrolRules } from "../patrol-warden";
 import { PatrolHandler, patrolKillScore } from "./patrol-handler";
 import { fakeSprite, recordingContext } from "./test-context";
 
@@ -51,5 +51,65 @@ describe("patrol handler", () => {
     handler.hit(fakeSprite(), 5, context);
     expect(handler.hp).toBe(10);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("Warden patrol's flight", () => {
+  function patrol() {
+    const handler = new PatrolHandler();
+    handler.sprite = fakeSprite(0, 0).setVisible(false);
+    return handler;
+  }
+
+  it("starts each flight with no patrol out", () => {
+    const handler = patrol();
+    handler.hp = 7;
+    handler.reset();
+    expect(handler.hp).toBe(0);
+  });
+
+  it("arrives at full strength from the top centre, unflashed, with a growl", () => {
+    const handler = patrol();
+    handler.state.age = 99;
+    const { context, calls } = recordingContext();
+    handler.arrive(context);
+    expect(handler.hp).toBe(patrolRules.hp);
+    expect(handler.state).toEqual(newPatrolState());
+    expect([handler.sprite.x, handler.sprite.y, handler.sprite.visible]).toEqual([180, -40, true]);
+    expect(calls).toEqual([
+      ["clearFlash", handler.sprite],
+      ["cue", "wardenGrowl"],
+    ]);
+  });
+
+  it("does nothing while no patrol is out", () => {
+    const handler = patrol();
+    const { context, calls } = recordingContext();
+    handler.step(1 / 60, context);
+    expect(calls).toEqual([]);
+  });
+
+  it("draws its health bar, the fill scaled by its health", () => {
+    const handler = patrol();
+    const { context, calls } = recordingContext();
+    handler.arrive(context);
+    handler.hp = patrolRules.hp / 2;
+    calls.length = 0;
+    handler.step(1 / 60, context);
+    const bars = calls.filter(([name]) => name === "ink.fillRect");
+    expect(bars).toHaveLength(2);
+    const [, , , full] = bars[0] as number[];
+    const [, , , filled] = bars[1] as number[];
+    expect(filled / full).toBeCloseTo(patrolCondition(handler.hp).health);
+  });
+
+  it("fires fans with one sound before each fan's rounds", () => {
+    const handler = patrol();
+    const { context, calls } = recordingContext();
+    handler.arrive(context);
+    for (let i = 0; i < 1200 && !calls.some(([name]) => name === "enemyShot"); i++) handler.step(1 / 60, context);
+    const sound = calls.findIndex(([name]) => name === "playIncoming");
+    expect(sound).toBeGreaterThan(-1);
+    expect(calls[sound + 1][0]).toBe("enemyShot");
   });
 });

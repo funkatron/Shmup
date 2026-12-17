@@ -8,7 +8,6 @@ import {
   superWardenMuzzleShare,
   superWardenRules,
 } from "./super-warden";
-import { newPatrolState, patrolCondition, patrolMuzzleShare, patrolRules, stepPatrol } from "./patrol-warden";
 import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules } from "./scout";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
@@ -307,7 +306,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
   private invulnerable = false;
   private patrolHandler = new PatrolHandler();
-  private patrolState = newPatrolState();
   private frigateHandler = new FrigateHandler();
   private frigateAge = 0;
   private frigateCooldown = frigateRules.firstSalvo;
@@ -476,7 +474,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.cannonInk.clear();
     this.lockColors.clear();
     this.flashes.clear();
-    this.patrolHandler.hp = 0;
+    this.patrolHandler.reset();
     this.frigateHandler.hp = frigateRules.hp;
     this.frigateAge = 0;
     this.frigateCooldown = frigateRules.firstSalvo;
@@ -720,11 +718,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       if (section.patrol && encounterBeat && !this.patrolHandler.sprite.visible) {
-        this.patrolHandler.hp = patrolRules.hp;
-        this.patrolState = newPatrolState();
-        this.flashes.delete(this.patrolHandler.sprite);
-        this.patrolHandler.sprite.setTexture("warden").setPosition(180, -40).setVisible(true);
-        this.combatAudio.cue("wardenGrowl");
+        this.patrolHandler.arrive(this);
       }
       const newFrigate = roster.frigate && !section.patrol && !this.frigateHandler.encounter && encounterBeat;
       if (newFrigate) {
@@ -967,7 +961,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this,
       );
       this.reaperHandler.step(seconds, { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss }, this);
-      this.updatePatrol(seconds);
+      this.patrolHandler.step(seconds, this);
     }
     this.updateBastions(seconds);
     this.drawExpansionAirframes();
@@ -1714,34 +1708,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
           3,
         );
     }
-  }
-
-  private updatePatrol(seconds: number) {
-    if (!this.patrolHandler.sprite.visible) return;
-    const step = stepPatrol(
-      this.patrolState,
-      seconds,
-      patrolCondition(this.patrolHandler.hp).health,
-      this.ship,
-      this.patrolHandler.sprite.displayHeight * patrolMuzzleShare,
-    );
-    this.patrolHandler.sprite.setPosition(step.x, step.y);
-    if (step.fan) {
-      const y = this.patrolHandler.sprite.y + this.patrolHandler.sprite.displayHeight * patrolMuzzleShare;
-      this.combatAudio.projectile("incoming");
-      for (const a of step.fan)
-        this.enemyShots.push({
-          sprite: beam(this, this.patrolHandler.sprite.x, y, "incoming"),
-          vx: patrolRules.shotSpeed * Math.cos(a),
-          vy: patrolRules.shotSpeed * Math.sin(a),
-        });
-    }
-    const x = this.patrolHandler.sprite.x - 60,
-      y = this.patrolHandler.sprite.y - this.patrolHandler.sprite.displayHeight / 2 - 7;
-    this.stageInk.fillStyle(0x452b33, 1);
-    this.stageInk.fillRect(x, y, 120, 5);
-    this.stageInk.fillStyle(0xd98b73, 1);
-    this.stageInk.fillRect(x, y, 120 * patrolCondition(this.patrolHandler.hp).health, 5);
   }
 
   private updateFrigateSalvo(seconds: number) {

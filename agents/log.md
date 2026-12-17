@@ -1727,3 +1727,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical across the three builds above; the Lower Valley and Reactor recordings each down a Reaper. Five new unit tests (reset, arrival on time with a growl and health bar, one growl for the twins, no arrival just before the Super Warden, a cone before each blade strike and at most one strike per sweep). The test context now records stage-ink drawing. Lint, format, TypeScript (plus strict on every handler test), 481 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The Warden patrol's frame step.
+
+## 2026-12-17 · Handler plan step 3: the Warden patrol's frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `98d0b78` | `PatrolHandler` now owns the patrol's flight state (the scene's `patrolState`) and its frame step: `reset()` where `create` cleared its hit points, `arrive(context)` for its entry (full strength, fresh state, unflashed, from the top centre, with a growl), and `step(seconds, context)` in place of `updatePatrol`. The route still decides when it arrives, so the scene calls `arrive` from the route block. The entry point and health bar are named. The test fake sprite gains `displayHeight`. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Shipyard and Reactor recordings each down the patrol. Five new unit tests (reset, arrival, nothing while it is not out, the health bar scaled by its health, a fan's sound before its rounds). Lint, format, TypeScript (plus strict on every handler test), 486 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The Bastions' frame step.
