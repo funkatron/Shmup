@@ -82,7 +82,7 @@ with the arguments it needs, and `advance` calls them in today's order.
 | `src/handlers/stalker-handler.ts` | `stalkers` | `updateStalkers`, the stalker branch |
 | `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
 | `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
-| `src/handlers/route-handler.ts` | carrier, raider, frigate, curtain gates, their clocks and HP (scouts moved to `scout-handler.ts`) | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
+| `src/handlers/route-handler.ts` | carrier, raider, frigate, curtain gates, their clocks and HP (the scouts, frigate and raider hits moved to their own handlers; this module now coordinates the route's clocks and curtains) | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
 | `src/handlers/boss-handler.ts` | `boss`, `bossHp`, its state | `updateBoss`, the boss branch (its defeat sequence) |
 
 No persisted keys are added or changed.
@@ -144,6 +144,9 @@ merged when green with Copilot clean, as for the split series.
      its hit touches (sprite, hit points, the encounter flag and the salvo ignition timer); its age,
      cooldown, aim and mirror stay in the scene until its frame step moves. The Shipyard and Reactor
      traces each down two frigates.
+   - Raider: done, in its own `src/handlers/raider-handler.ts`, owning the sprite (the scene's
+     `target`) and hit points. Its age, cooldown and shots stay in the scene until its frame step.
+     The opening, Shipyard and Reactor traces down three to six raiders each.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and

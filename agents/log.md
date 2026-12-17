@@ -1666,3 +1666,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after; each Shipyard and Reactor recording downs two frigates. Five new unit tests (ownership, flash keeping an igniting salvo, kill cancelling it, the outright kill outside the encounter, foreign sprite). Lint, format, TypeScript (plus strict on the new test), 445 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The raider's hit.
+
+## 2026-12-17 · Handler plan step 2: the raider's hit
+
+| Build | Decision and evidence |
+|---|---|
+| after `a343ee9` | `src/handlers/raider-handler.ts` owns the raider's sprite and hit points (the scene's `target` and `raiderHp`) and its hit: flash while it holds; at zero 200 points (`raiderKillScore`), hide, drop locks, explode as the raider. Its age, cooldown and shots stay in the scene until its frame step. The plan's module table now notes that the scout, frigate and raider hits have their own handlers. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; the opening recordings down three raiders and the Shipyard and Reactor recordings six. Four new unit tests (ownership, flash, kill clamped at zero, foreign sprite). Lint, format, TypeScript (plus strict on the new test), 449 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The carrier's hit, which drops the next power-up chip.

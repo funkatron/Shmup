@@ -35,6 +35,7 @@ import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
 import { BastionHandler } from "./handlers/bastion-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
+import { RaiderHandler } from "./handlers/raider-handler";
 import { PatrolHandler } from "./handlers/patrol-handler";
 import { type Reaper, ReaperHandler } from "./handlers/reaper-handler";
 import { ScoutHandler } from "./handlers/scout-handler";
@@ -345,7 +346,6 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private scoutHandler = new ScoutHandler();
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
-  private target!: Phaser.GameObjects.Image;
   private carrier!: Phaser.GameObjects.Image;
   private chip!: Phaser.GameObjects.Image;
   private boss!: Phaser.GameObjects.Image;
@@ -362,7 +362,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private frigateCooldown = frigateRules.firstSalvo;
   private frigateAim = 0;
   private frigateMirror = false;
-  private raiderHp = raiderRules.hp;
+  private raiderHandler = new RaiderHandler();
   private raiderAge = 0;
   private raiderMirror = false;
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
@@ -467,9 +467,9 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.frigateHandler.sprite.setScale(hullScale(this.frigateHandler.sprite.width, "frigate", enemyWidths.frigate));
     this.patrolHandler.sprite = beam(this, 180, -40, "warden").setVisible(false);
     this.patrolHandler.sprite.setScale(hullScale(this.patrolHandler.sprite.width, "warden", patrolWidth));
-    this.target = beam(this, 180, -75, "raider");
-    this.target.setScale(hullScale(this.target.width, "raider", enemyWidths.raider));
-    this.raiderHp = raiderRules.hp;
+    this.raiderHandler.sprite = beam(this, 180, -75, "raider");
+    this.raiderHandler.sprite.setScale(hullScale(this.raiderHandler.sprite.width, "raider", enemyWidths.raider));
+    this.raiderHandler.hp = raiderRules.hp;
     this.raiderAge = 0;
     this.raiderMirror = false;
     this.retreatOrigins.clear();
@@ -482,7 +482,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.bossPractice = encounter === "boss";
     this.startTime = encounterStart(encounter);
     this.untilBoss = routeSeconds - this.startTime;
-    this.target.setVisible(this.roster().raider);
+    this.raiderHandler.sprite.setVisible(this.roster().raider);
     this.struckObstacles.clear();
     this.buildings.reset();
     this.valleyShift = 0;
@@ -545,7 +545,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.carrier,
       this.frigateHandler.sprite,
       this.patrolHandler.sprite,
-      this.target,
+      this.raiderHandler.sprite,
       ...this.scoutHandler.scouts.map((s) => s.sprite),
     ];
     this.ship = beam(this, 180, 360, "fighter");
@@ -777,13 +777,13 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.raiderAge += seconds;
       const newRaider = this.raiderAge >= raiderLifetime;
       if (newRaider) {
-        this.invalidateTarget(this.target);
+        this.invalidateTarget(this.raiderHandler.sprite);
         this.raiderAge -= raiderLifetime;
         this.raiderMirror = this.mirrored;
-        this.raiderHp = raiderRules.hp;
+        this.raiderHandler.hp = raiderRules.hp;
         this.raiderCooldown = raiderRules.firstShot;
-        this.flashes.delete(this.target);
-        this.target.setTexture("raider").setVisible(roster.raider);
+        this.flashes.delete(this.raiderHandler.sprite);
+        this.raiderHandler.sprite.setTexture("raider").setVisible(roster.raider);
       }
       const fieldX = (x: number) => (this.mirrored ? 360 - x : x);
       if (this.frigateHandler.encounter) {
@@ -826,7 +826,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         else this.frigateHandler.ignition = 0;
       }
       this.moveEnemy(
-        this.target,
+        this.raiderHandler.sprite,
         raiderPosition(this.raiderAge * enemySpeeds.raider, this.raiderMirror),
         newRaider,
         terrain.firstContact,
@@ -1047,13 +1047,18 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.hitAreaTerrain = { obstacles: terrain.obstacles, elapsed, shift };
     this.raiderCooldown -= seconds;
-    if (this.untilBoss > 3 && this.target.visible && this.raiderAge >= raiderEntrySeconds && this.raiderCooldown <= 0) {
+    if (
+      this.untilBoss > 3 &&
+      this.raiderHandler.sprite.visible &&
+      this.raiderAge >= raiderEntrySeconds &&
+      this.raiderCooldown <= 0
+    ) {
       this.raiderCooldown += raiderRules.interval;
-      const aim = Math.atan2(this.ship.y - this.target.y, this.ship.x - this.target.x);
+      const aim = Math.atan2(this.ship.y - this.raiderHandler.sprite.y, this.ship.x - this.raiderHandler.sprite.x);
       this.combatAudio.projectile("incoming");
       for (const angle of raiderShotAngles(aim))
         this.enemyShots.push({
-          sprite: beam(this, this.target.x, this.target.y, "incoming"),
+          sprite: beam(this, this.raiderHandler.sprite.x, this.raiderHandler.sprite.y, "incoming"),
           vx: raiderRules.shotSpeed * Math.cos(angle),
           vy: raiderRules.shotSpeed * Math.sin(angle),
         });
@@ -1345,7 +1350,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     if (this.stalkerHandler.owns(actor)) return "stalker";
     if (actor === this.carrier) return "carrier";
     if (actor === this.frigateHandler.sprite) return "frigate";
-    return actor === this.target ? "raider" : "scout";
+    return this.raiderHandler.owns(actor) ? "raider" : "scout";
   }
 
   private halfWidth(actor: Phaser.GameObjects.Image) {
@@ -1517,16 +1522,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.patrolHandler.hit(actor, damage, this);
     } else if (this.frigateHandler.owns(actor)) {
       this.frigateHandler.hit(actor, damage, this);
-    } else if (actor === this.target) {
-      this.raiderHp = Math.max(0, this.raiderHp - damage);
-      if (this.raiderHp > 0) {
-        this.flashHull(actor, "raider");
-        return;
-      }
-      this.addScore(200);
-      this.target.setVisible(false);
-      this.invalidateTarget(actor);
-      this.explode(this.target.x, this.target.y, "raider");
+    } else if (this.raiderHandler.owns(actor)) {
+      this.raiderHandler.hit(actor, damage, this);
     }
   }
 
