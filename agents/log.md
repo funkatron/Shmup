@@ -1594,3 +1594,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. `npm run trace` before and after: all nine recordings identical. No runtime code changed, so no new unit tests; the TypeScript check is the test (the scene would not compile if a member's type drifted from the context). Lint, format, TypeScript (plus strict on the new file), 414 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** Step 2 starts with the striker's hit.
+
+## 2026-12-17 · Handler plan step 2: the striker's hit
+
+| Build | Decision and evidence |
+|---|---|
+| after `136f4d6` | First hit moved under [the handler plan](enemy-handlers-plan.md). `src/enemy-handler.ts` defines `EnemyHandler` (`owns`, `hit`); `src/handlers/striker-handler.ts` owns the striker squadron (the scene's `strikers` array moved into it) and applies a hit: flash while it holds, then hide, 100 points (`strikerKillScore`), drop locks and explode as a striker. `damageEnemy` asks the handler at the striker branch's old place, and `enemyKind` uses `owns`. The trace harness now logs kills by class every tenth frame, which showed that none of the nine recordings downed a striker (they join 50 s into the route); it gained the Shipyard and Reactor encounters in Ahead and Free, thirteen recordings in all, about 35 s for all. |
+
+**Checks.** Simulated only. `npm run trace` before and after: all thirteen recordings identical, with 28 to 35 strikers downed in each Shipyard and Reactor recording. Four new unit tests use a recording `FlightContext` (survive and flash, kill, ignore a foreign sprite, ownership). Lint, format, TypeScript (plus strict on the new files), 418 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The stalker's hit, which also ignores hits until the stalker is ready.
