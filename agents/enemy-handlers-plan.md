@@ -99,8 +99,11 @@ merged when green with Copilot clean, as for the split series.
    `npm run trace -- compare <label> <label>` names the first differing line. Three runs on the same
    commit were identical; adding one point to every score changed seven of the nine (the two input
    traces do not score). This step adds no game code.
-1. **Context type.** Add `src/flight-context.ts`; declare that `FlightScene` implements it. Done
-   when: `tsc` passes and `main.ts` behaviour is untouched (traces identical).
+1. **Context type.** Done: `src/flight-context.ts` holds `FlightContext` and the `TerrainContact`
+   type, and `FlightScene` implements it, which made its eight members public. It starts with the
+   members the scene already had (ship, mirrored, moveEnemy, invalidateTarget, flashHull,
+   addScore, recordKill, explode); `fireShot` and `cue` join with the first frame step that needs
+   them, rather than as unused methods now. `tsc` passes and all nine traces are identical.
 2. **Hits first, one enemy per PR, simplest first:** striker, stalker, scout, Reaper, Bastion gun,
    Warden patrol, frigate, raider, carrier, then the Super Warden. Each PR moves one branch of
    `damageEnemy` into its handler's `hit` and replaces it with `if (handler.owns(actor)) return

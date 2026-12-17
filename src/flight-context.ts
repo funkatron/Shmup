@@ -1,0 +1,32 @@
+import type Phaser from "phaser";
+import type { Hull } from "./impact";
+import type { BlastClass } from "./phosphor";
+import type { obstacleField, Point } from "./valley";
+
+type Image = Phaser.GameObjects.Image;
+
+/** Finds where a move from one point to another first meets the valley's terrain. */
+export type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
+
+/**
+ * The scene's services that every enemy shares: where the fighter is, moving on screen, scoring,
+ * explosions and missile locks. The flight scene implements it, and each enemy handler receives it
+ * (see agents/enemy-handlers-plan.md). Members join when the first handler needs them.
+ */
+export type FlightContext = {
+  /** The fighter. */
+  readonly ship: Point;
+  /** Flips with each new wave, so that wave's enemies enter from the other side. */
+  readonly mirrored: boolean;
+  /** Moves an enemy; a visible one that strikes the terrain bursts there, hides and loses its locks. */
+  moveEnemy(actor: Image, to: Point, entering: boolean, contact: TerrainContact): void;
+  /** Drops `actor` from missile locks, missile targets and drone locks. */
+  invalidateTarget(actor: Image): void;
+  /** Briefly shows `hull`'s hit flash on `actor`, or `hull` itself if it has no flash texture. */
+  flashHull(actor: Image, hull: string): void;
+  addScore(points: number): void;
+  /** Counts a kill in the debrief without an explosion, as when a Bastion's last gun falls. */
+  recordKill(kind: string): void;
+  /** Explodes at (`x`, `y`) with `hull`'s sound and fragments, and counts the kill as `kind`. */
+  explode(x: number, y: number, hull: Hull, kind?: BlastClass): void;
+};

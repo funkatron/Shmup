@@ -1584,3 +1584,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Review.** Edward approved the plan: commit the trace harness, and move the Super Warden's defeat sequence as one piece. Step 0 lands in the same PR: `npm run trace` ([tools/trace/trace.mjs](../tools/trace/trace.mjs)) records nine seeded traces (input with controller, keys, touch and drag; the demo; the lock overlay without firing; and the opening, Lower Valley and Super Warden in Ahead and Free with the cannon held), adding the score and every visible object on the display list to what the split series logged. Hidden objects are skipped because the hidden fold layer keeps the wall-clock scroll from before the trace stops Phaser's loop. Three recordings on one commit were identical with no page errors (about 25 s each); adding one point to every score changed seven of the nine. The input trace matches the one recorded for PR #70.
 
 **Next question.** Step 1 of the plan: the `FlightContext` type in `src/flight-context.ts`.
+
+## 2026-12-17 · Handler plan step 1: the flight context
+
+| Build | Decision and evidence |
+|---|---|
+| after `e2b07f5` | Step 1 of [the handler plan](enemy-handlers-plan.md). `src/flight-context.ts` holds `FlightContext`, the services every enemy handler will share, and the `TerrainContact` type that was local to `src/main.ts`. `FlightScene` implements it, so its eight members (`ship`, `mirrored`, `moveEnemy`, `invalidateTarget`, `flashHull`, `addScore`, `recordKill`, `explode`) are public now. The plan's `fireShot` and `cue` wait for the first frame step that needs them. Also tightens the README's description of what the trace recordings log, as Copilot's last review of PR #76 noted. |
+
+**Checks.** Simulated only. `npm run trace` before and after: all nine recordings identical. No runtime code changed, so no new unit tests; the TypeScript check is the test (the scene would not compile if a member's type drifted from the context). Lint, format, TypeScript (plus strict on the new file), 414 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** Step 2 starts with the striker's hit.
