@@ -1562,3 +1562,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max`, the cannon held and the clock pinned per frame (the plumes and chip read `time.now`, which made the first baseline unstable) records every call on the enemy missile ink, the pickup ink and every fighter missile's exhaust ink over 6,000 frames of the opening: 19,460 enemy plume segments and all three chip kinds. Two baseline runs matched, and the run after the change matched them byte for byte. Eight new unit tests. 410 tests, lint, format, TypeScript (plus strict on the test files), the production build and the tools build pass. **Not played on the iPad.**
 
 **Next question.** Next split candidates: enemy shot movement (`updateEnemyShots`) or the boss (`updateBoss`).
+
+## 2026-12-17 · Enemy shot flight out of main.ts
+
+| Build | Decision and evidence |
+|---|---|
+| after `eca88ac` | Next `src/main.ts` split. An enemy shot's straight flight, which drone catches it (wider while the drones guard in Defensive), whether it reaches the fighter, and when it has left the playfield move to `src/enemy-shot.ts`; walls, damage, scoring and drawing stay in `src/main.ts`. The bounds now come from `src/resolution.ts` with a named 9 px margin (the same −9, 369 and 489 as before). `src/main.ts` barely shrinks (2,665 lines, was 2,666): this slice mostly gives those rules their own tests. PR #74's Copilot review found that the pickup chip's kind check used `in`, so a texture key such as `toString` crashed instead of drawing as cannon; a test reproduced it and `Object.hasOwn` fixed it before merge. |
+
+**Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max`, the cannon held and the clock pinned records every enemy shot's position, speed and missile age each frame, shots taken by the fighter, hits, wall impacts, drones and the enemy missile ink, for 4,000 frames in the opening (Ahead and Defensive), the Lower Valley (908 wall impacts, 13 hits taken) and the Super Warden (19 hits taken). Two baseline runs matched, and the run after the change matched them byte for byte. Four new unit tests. 414 tests, lint, format, TypeScript (plus strict on the test file), the production build and the tools build pass. **Not played on the iPad.**
+
+**Next question.** The larger remaining pieces are the enemy updates still in `src/main.ts` (`updateBoss`, `updateReaper`, `updateStalkers`, `updateStrikers`), whose rules are already in their own modules, and the scene's `advance` loop.

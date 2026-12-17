@@ -122,6 +122,7 @@ import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
 import { PlayerInput } from "./player-input";
+import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
 import { droneSlot, droneTouches, steerDrone } from "./drone-wing";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
@@ -2592,8 +2593,7 @@ class FlightScene extends Phaser.Scene {
       const shot = this.enemyShots[i];
       const { sprite, vx, vy } = shot;
       const from = { x: sprite.x, y: sprite.y };
-      sprite.x += vx * seconds;
-      sprite.y += vy * seconds;
+      flyShot(sprite, vx, vy, seconds);
       if (shot.missileAge !== undefined) {
         shot.missileAge += seconds;
         drawEnemyPlume(this.enemyMissileInk, sprite, vx, vy, shot.missileAge, this.time.now);
@@ -2605,21 +2605,20 @@ class FlightScene extends Phaser.Scene {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const radius = formations[this.formation] === "Defensive" ? droneGuardRadius : droneHitRadius;
-      const intercept = this.drones.findIndex((d) => Math.hypot(d.x - sprite.x, d.y - sprite.y) <= radius);
+      const intercept = catchingDrone(this.drones, sprite, droneCatchRadius(formations[this.formation]));
       if (intercept >= 0) {
         this.damageDrone(intercept);
         sprite.destroy();
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const hit = Math.hypot(sprite.x - this.ship.x, sprite.y - this.ship.y) <= fighterHitRadius;
+      const hit = shotHitsFighter(sprite, this.ship);
       if (hit) {
         this.stats.hitsTaken++;
         playerHit = true;
         this.burst(this.ship.x, this.ship.y);
       }
-      if (hit || sprite.x < -9 || sprite.x > 369 || sprite.y < -9 || sprite.y > 489) {
+      if (hit || shotOffscreen(sprite)) {
         sprite.destroy();
         this.enemyShots.splice(i, 1);
       }
