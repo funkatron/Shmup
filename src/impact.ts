@@ -210,7 +210,7 @@ const cueProfiles = {
 } as const;
 
 type Growl = "wardenGrowl" | "superGrowl";
-type Cue = keyof typeof cueProfiles | Growl;
+export type Cue = keyof typeof cueProfiles | Growl;
 
 function growl(context: AudioContext, deep: boolean) {
   const rate = context.sampleRate;

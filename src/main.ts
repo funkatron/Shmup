@@ -32,8 +32,9 @@ import {
 } from "./frigate";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
-import type { FlightContext, TerrainContact } from "./flight-context";
+import type { TerrainContact } from "./flight-context";
 import { BastionHandler } from "./handlers/bastion-handler";
+import { BossHandler, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
@@ -69,7 +70,7 @@ import Phaser from "phaser";
 import { prepareTraces, beam } from "./beam";
 import { hullFit, hullHit, type HullKind } from "./hull-art";
 
-import { CombatAudio, fragments, type Hull } from "./impact";
+import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
 import { cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
@@ -209,12 +210,6 @@ const droneBeamDelta = beamDelta(4, droneBeamLayers[0][0], 30);
 function hullScale(textureWidth: number, kind: HullKind, width: number) {
   return width / (textureWidth * hullFit(kind).widthShare);
 }
-const wardenStages = [
-  { texture: "warden", cue: null },
-  { texture: "warden-cracked", cue: "wingCrack" },
-  { texture: "warden-breached", cue: "wingBreach" },
-  { texture: "warden-critical", cue: "coreRupture" },
-] as const;
 
 const lessons = [
   "Steer · left stick or drag",
@@ -248,10 +243,10 @@ const newFlightStats = () => ({
   beams: { fired: 0, hits: 0 },
 });
 
-class FlightScene extends Phaser.Scene implements FlightContext {
+class FlightScene extends Phaser.Scene implements BossContext {
   ship!: Phaser.GameObjects.Image;
-  private score = 0;
-  private demo = new URLSearchParams(location.search).get("mode") === "demo";
+  score = 0;
+  demo = new URLSearchParams(location.search).get("mode") === "demo";
   private demoTime = 0;
   private pickupGuide?: Phaser.GameObjects.Graphics;
   private pickupCollectedAt?: number;
@@ -348,9 +343,6 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
   private chip!: Phaser.GameObjects.Image;
-  private boss!: Phaser.GameObjects.Image;
-  private bossMeter!: Phaser.GameObjects.Graphics;
-  private bossBeam!: Phaser.GameObjects.Graphics;
   // How far the overhead scenery has faded for the boss fight, from 0 shown to 1 gone.
   private overheadHidden = 0;
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
@@ -368,7 +360,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
   private raiderCooldown = raiderRules.firstShot;
   private flashes = new Map<Phaser.GameObjects.Image, number>();
-  private bossHp = 0;
+  private bossHandler = new BossHandler();
   private bossState = newSuperWardenState();
   private beamHit = false;
   private untilBoss = routeSeconds;
@@ -387,7 +379,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private carrierTime = 0;
   private carrierHandler = new CarrierHandler();
   private chipDrift = 0;
-  private stats = newFlightStats();
+  stats = newFlightStats();
   private paused = false;
   private startWasHeld = false;
   mirrored = false;
@@ -474,10 +466,10 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.raiderMirror = false;
     this.retreatOrigins.clear();
     this.raiderCooldown = raiderRules.firstShot;
-    this.boss = beam(this, 180, -30, "warden").setVisible(false);
-    this.bossMeter = this.add.graphics().setDepth(1);
+    this.bossHandler.sprite = beam(this, 180, -30, "warden").setVisible(false);
+    this.bossHandler.meter = this.add.graphics().setDepth(1);
     // Just below the Warden, so its beam comes out from under the hull.
-    this.bossBeam = this.add.graphics().setDepth(-0.05);
+    this.bossHandler.beam = this.add.graphics().setDepth(-0.05);
     const encounter = new URLSearchParams(location.search).get("encounter");
     this.bossPractice = encounter === "boss";
     this.startTime = encounterStart(encounter);
@@ -541,7 +533,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.actors = [
       ...this.reaperHandler.reapers.map((r) => r.sprite),
       ...this.strikerHandler.strikers.map((s) => s.sprite),
-      this.boss,
+      this.bossHandler.sprite,
       this.carrierHandler.sprite,
       this.frigateHandler.sprite,
       this.patrolHandler.sprite,
@@ -669,7 +661,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     const elapsed = routeSeconds - this.untilBoss;
     const descent = valleyDescent(elapsed);
     const camera = valleyCamera(elapsed, descent, this.ship.x);
-    this.overheadHidden = overheadFade(this.overheadHidden, this.boss.visible, simulatedMs / 1000);
+    this.overheadHidden = overheadFade(this.overheadHidden, this.bossHandler.sprite.visible, simulatedMs / 1000);
     const overhead = 1 - this.overheadHidden;
     this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent, camera, overhead);
     const flatTerrain = 1 - camera.dive * 0.86;
@@ -1357,7 +1349,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   }
 
   private halfWidth(actor: Phaser.GameObjects.Image) {
-    if (actor === this.boss) return hullHit("warden", superWardenWidth).halfWidth;
+    if (actor === this.bossHandler.sprite) return hullHit("warden", superWardenWidth).halfWidth;
     if (actor === this.patrolHandler.sprite) return hullHit("warden", patrolWidth).halfWidth;
     if (this.reaperHandler.owns(actor)) return reaperHit.halfWidth;
     if (this.isBastionGun(actor)) return bastionGunHit.halfWidth;
@@ -1366,7 +1358,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   }
 
   private halfHeight(actor: Phaser.GameObjects.Image) {
-    if (actor === this.boss) return hullHit("warden", superWardenWidth).halfHeight;
+    if (actor === this.bossHandler.sprite) return hullHit("warden", superWardenWidth).halfHeight;
     if (actor === this.patrolHandler.sprite) return hullHit("warden", patrolWidth).halfHeight;
     if (this.reaperHandler.owns(actor)) return reaperHit.halfHeight;
     if (this.isBastionGun(actor)) return bastionGunHit.halfHeight;
@@ -1426,82 +1418,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.scoutHandler.hit(actor, damage, this);
       return;
     }
-    if (actor === this.boss) {
-      this.bossHp -= damage;
-      if (this.bossHp > 0) {
-        const stage = Math.floor(4 * (1 - this.bossHp / superWardenRules.hp));
-        const { texture, cue } = wardenStages[stage];
-        if (this.boss.texture.key.replace(/-flash$/, "") !== texture) {
-          this.boss.setTexture(texture);
-          if (cue) this.combatAudio.cue(cue);
-          this.combatAudio.cue("superGrowl");
-        }
-        this.flashHull(this.boss, texture);
-      }
-      if (this.bossHp <= 0) {
-        this.addScore(10000);
-        this.stats.wardens++;
-        this.boss.setVisible(false);
-        this.bossMeter.clear();
-        this.bossBeam.clear();
-        this.explode(this.boss.x, this.boss.y, "carrier", "boss");
-        this.burst(this.boss.x - 31, this.boss.y);
-        this.burst(this.boss.x + 31, this.boss.y);
-        for (const shot of this.enemyShots) shot.sprite.destroy();
-        this.enemyMissileInk.clear();
-        this.enemyShots = [];
-        this.cleared = true;
-        this.enemyArtInk.clear();
-        // Let the final phosphor detonation finish before displaying results.
-        this.time.delayedCall(5220, () => {
-          if (this.demo) location.reload();
-          else {
-            document.getElementById("stage")!.textContent = "MERIDIAN CLEAR";
-            const result = document.getElementById("result")!;
-            result.hidden = false;
-            result.querySelector("output")!.textContent = String(this.score).padStart(6, "0");
-            const report = result.querySelector("pre")!;
-            const lines = [
-              "ENEMIES DESTROYED",
-              ...[
-                "scout",
-                "raider",
-                "frigate",
-                "carrier",
-                "patrol",
-                "striker",
-                "stalker",
-                "bastion",
-                "building",
-                "reaper",
-                "boss",
-              ].map((k) => k.padEnd(12) + (this.stats.killsByClass[k] ?? 0)),
-              "",
-              "WEAPON HITS / FIRED",
-              ...(["cannon", "missiles", "beams"] as const).map((k) => {
-                const w = this.stats[k];
-                return (
-                  k.padEnd(12) +
-                  w.hits +
-                  "/" +
-                  w.fired +
-                  (w.fired ? " (" + Math.round((100 * w.hits) / w.fired) + "%)" : "")
-                );
-              }),
-              "",
-              "Power-ups   " + this.stats.chips,
-              "Hits taken  " + this.stats.hitsTaken,
-              "Terrain hits " + this.stats.terrainHits,
-            ].join("\n");
-            let i = 0;
-            const type = () => {
-              report.textContent = lines.slice(0, (i += 6));
-              if (i < lines.length) this.time.delayedCall(20, type);
-            };
-            type();
-          }
-        });
-      }
+    if (this.bossHandler.owns(actor)) {
+      this.bossHandler.hit(actor, damage, this);
     } else if (this.carrierHandler.owns(actor)) {
       this.carrierHandler.hit(actor, damage, this);
     } else if (this.patrolHandler.owns(actor)) {
@@ -2226,28 +2144,28 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   }
 
   private updateBoss(seconds: number) {
-    if (!this.boss.visible) {
+    if (!this.bossHandler.sprite.visible) {
       this.combatAudio.cue("superGrowl");
-      this.boss.setTexture("warden").setPosition(180, -100).setVisible(true);
-      this.bossHp = superWardenRules.hp;
+      this.bossHandler.sprite.setTexture("warden").setPosition(180, -100).setVisible(true);
+      this.bossHandler.hp = superWardenRules.hp;
       this.bossState = newSuperWardenState();
       this.beamHit = false;
       for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
-        if (actor === this.boss) continue;
+        if (actor === this.bossHandler.sprite) continue;
         actor.setVisible(false);
         this.invalidateTarget(actor);
       }
       this.retreatOrigins.clear();
     }
-    this.boss.setScale(hullScale(this.boss.width, "warden", superWardenWidth));
-    const health = superWardenHealth(this.bossHp);
+    this.bossHandler.sprite.setScale(hullScale(this.bossHandler.sprite.width, "warden", superWardenWidth));
+    const health = superWardenHealth(this.bossHandler.hp);
     const step = stepSuperWarden(this.bossState, seconds, health, this.ship, {
-      muzzleDrop: this.boss.displayHeight * superWardenMuzzleShare,
+      muzzleDrop: this.bossHandler.sprite.displayHeight * superWardenMuzzleShare,
       coreRise: wardenCoreBehindNose,
     });
-    this.boss.setPosition(step.x, step.y);
-    const g = this.bossMeter.clear();
-    const beamInk = this.bossBeam.clear();
+    this.bossHandler.sprite.setPosition(step.x, step.y);
+    const g = this.bossHandler.meter.clear();
+    const beamInk = this.bossHandler.beam.clear();
     g.fillStyle(0x452b33, 1).fillRect(12, 10, 336, 6);
     g.fillStyle(step.stage === 2 ? 0xff6948 : 0xd98b73, 1).fillRect(12, 10, 336 * health, 6);
     if (step.charge) this.combatAudio.cue("charge");
@@ -2402,9 +2320,15 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         continue;
       }
       const halfWidth =
-        target === this.boss ? 150 : target === this.patrolHandler.sprite ? 60 : this.halfWidth(target) + 4;
+        target === this.bossHandler.sprite
+          ? 150
+          : target === this.patrolHandler.sprite
+            ? 60
+            : this.halfWidth(target) + 4;
       const halfHeight =
-        target === this.boss ? this.boss.displayHeight / 2 : Math.max(11, target.displayHeight / 2 + 2);
+        target === this.bossHandler.sprite
+          ? this.bossHandler.sprite.displayHeight / 2
+          : Math.max(11, target.displayHeight / 2 + 2);
       drawLockBrackets(this.lockOverlay, target, halfWidth, halfHeight, color);
     }
   }
@@ -2448,6 +2372,22 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.chip.setTexture("chip-" + drop.kind);
     this.chip.setPosition(Phaser.Math.Clamp(x, 8, 352), y).setVisible(true);
     this.chipDrift = this.chip.x < 180 ? 20 : -20;
+  }
+
+  cue(kind: Cue) {
+    this.combatAudio.cue(kind);
+  }
+
+  clearField() {
+    for (const shot of this.enemyShots) shot.sprite.destroy();
+    this.enemyMissileInk.clear();
+    this.enemyShots = [];
+    this.cleared = true;
+    this.enemyArtInk.clear();
+  }
+
+  after(ms: number, then: () => void) {
+    this.time.delayedCall(ms, then);
   }
 
   countWarden() {
@@ -2498,7 +2438,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     }
   }
 
-  private burst(x: number, y: number) {
+  burst(x: number, y: number) {
     const flash = beam(this, x, y, "burst");
     this.tweens.add({
       targets: flash,

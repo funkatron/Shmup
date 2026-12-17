@@ -1686,3 +1686,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after, chips included; the opening recordings down one carrier and the Shipyard and Reactor recordings four. Four new unit tests (ownership, flash without a drop, kill with the drop where it fell, foreign sprite). Lint, format, TypeScript (plus strict on the new test), 453 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The Super Warden's hit and defeat sequence, moved as one piece.
+
+## 2026-12-17 · Handler plan step 2: the Super Warden's hit and defeat
+
+| Build | Decision and evidence |
+|---|---|
+| after `6e17a00` | `src/handlers/boss-handler.ts` owns the Super Warden's sprite, hit points, meter and beam ink (the scene's `boss`, `bossHp`, `bossMeter`, `bossBeam`) and its whole hit, defeat sequence included, as Edward decided. Each quarter of hit points lost shows the next damaged hull with its cue and a growl. At zero: 10000 points (`bossKillScore`), count a Warden, hide, clear the meter and beam, explode, two bursts, clear the field, and after 5.22 s restart the demo or type out the debrief. The debrief's report is now a pure `debriefReport(stats)`, and its text sits together in the module for later localization. The scene-wide services only the Super Warden needs (`cue`, `burst`, `clearField`, `after`, and reading `demo`, `score`, `stats`) are on `BossContext`, which extends `FlightContext`. `Cue` is now exported from `src/impact.ts`. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; both Super Warden recordings down it. The recordings do not reach the debrief, so a separate headless check downed the Super Warden in the boss encounter and read the page: the stage line, score and report were identical before and after, with no page errors. A second headless check downed it in demo mode: the page restarted about 8 s later in both versions, with no page errors. Nine new unit tests (ownership, whole-hull flash, cracking with its cue, no repeat cue from a flash texture, the defeat sequence in order, foreign sprite, the demo restart and the typed debrief once the delay has passed, the debrief report). Lint, format, TypeScript (plus strict on the new test), 462 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** Step 2 is complete. Step 3 starts with the strikers' frame step and the first `reset`.
