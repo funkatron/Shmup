@@ -34,6 +34,7 @@ import {
 } from "./frigate";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
+import type { FlightContext, TerrainContact } from "./flight-context";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import {
@@ -234,7 +235,6 @@ const formationDroneColor = 0xe1bfff;
 const formationBeamColor = 0x5bdcff;
 const formationDimAlpha = 0.3;
 
-type TerrainContact = ReturnType<typeof obstacleField>["firstContact"];
 type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
 
 const newFlightStats = () => ({
@@ -251,8 +251,8 @@ const newFlightStats = () => ({
   beams: { fired: 0, hits: 0 },
 });
 
-class FlightScene extends Phaser.Scene {
-  private ship!: Phaser.GameObjects.Image;
+class FlightScene extends Phaser.Scene implements FlightContext {
+  ship!: Phaser.GameObjects.Image;
   private score = 0;
   private demo = new URLSearchParams(location.search).get("mode") === "demo";
   private demoTime = 0;
@@ -410,7 +410,7 @@ class FlightScene extends Phaser.Scene {
   private stats = newFlightStats();
   private paused = false;
   private startWasHeld = false;
-  private mirrored = false;
+  mirrored = false;
   private ledges: Phaser.GameObjects.Image[] = [];
   private ledgeScroll = 0;
   private combatAudio = new CombatAudio();
@@ -1217,7 +1217,7 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
-  private addScore(points: number) {
+  addScore(points: number) {
     this.score += points;
     document.getElementById("score")!.textContent =
       (this.demo ? "DEMO " : "SCORE ") + String(this.score).padStart(6, "0");
@@ -1395,7 +1395,7 @@ class FlightScene extends Phaser.Scene {
     this.burst(from.x + (to.x - from.x) * fraction, from.y + (to.y - from.y) * fraction);
   }
 
-  private moveEnemy(actor: Phaser.GameObjects.Image, to: Point, entering: boolean, contact: TerrainContact) {
+  moveEnemy(actor: Phaser.GameObjects.Image, to: Point, entering: boolean, contact: TerrainContact) {
     const from = entering ? to : actor;
     const impact = actor.visible ? contact(from, to, this.halfWidth(actor), 7, entering) : undefined;
     if (impact !== undefined) {
@@ -1610,7 +1610,7 @@ class FlightScene extends Phaser.Scene {
     }
   }
 
-  private flashHull(actor: Phaser.GameObjects.Image, hull: string) {
+  flashHull(actor: Phaser.GameObjects.Image, hull: string) {
     const flash = hull + "-flash";
     actor.setTexture(this.textures.exists(flash) ? flash : hull);
     this.flashes.set(actor, 0.085);
@@ -2428,7 +2428,7 @@ class FlightScene extends Phaser.Scene {
     return this.actors.includes(actor) && inPlayfield(actor);
   }
 
-  private invalidateTarget(actor: Phaser.GameObjects.Image) {
+  invalidateTarget(actor: Phaser.GameObjects.Image) {
     this.missileLocks = this.missileLocks.filter((lock) => lock !== actor);
     for (const missile of this.missiles.values()) if (missile.target === actor) missile.target = undefined;
     for (const [drone, target] of this.droneLocks) if (target === actor) this.droneLocks.delete(drone);
@@ -2535,12 +2535,12 @@ class FlightScene extends Phaser.Scene {
     this.cameras.main.shake(duration, intensity);
   }
 
-  private recordKill(kind: string) {
+  recordKill(kind: string) {
     this.stats.kills++;
     this.stats.killsByClass[kind] = (this.stats.killsByClass[kind] ?? 0) + 1;
   }
 
-  private explode(x: number, y: number, hull: Hull, kind: BlastClass = hull) {
+  explode(x: number, y: number, hull: Hull, kind: BlastClass = hull) {
     phosphorBlast(this, x, y, kind);
     this.recordKill(kind);
     this.combatAudio.explosion(hull);
