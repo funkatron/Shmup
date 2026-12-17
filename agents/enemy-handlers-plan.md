@@ -140,6 +140,10 @@ merged when green with Copilot clean, as for the split series.
      patrol. A second harness defect showed up here: the display list's order depends on whether
      Phaser rendered before the loop froze (it sorts by depth only when rendering), so the trace now
      sorts each frame's object lines.
+   - Frigate: done, in its own `src/handlers/frigate-handler.ts`. It owns the four pieces of state
+     its hit touches (sprite, hit points, the encounter flag and the salvo ignition timer); its age,
+     cooldown, aim and mirror stay in the scene until its frame step moves. The Shipyard and Reactor
+     traces each down two frigates.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and

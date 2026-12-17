@@ -34,6 +34,7 @@ import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
 import { BastionHandler } from "./handlers/bastion-handler";
+import { FrigateHandler } from "./handlers/frigate-handler";
 import { PatrolHandler } from "./handlers/patrol-handler";
 import { type Reaper, ReaperHandler } from "./handlers/reaper-handler";
 import { ScoutHandler } from "./handlers/scout-handler";
@@ -345,7 +346,6 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
   private target!: Phaser.GameObjects.Image;
-  private frigate!: Phaser.GameObjects.Image;
   private carrier!: Phaser.GameObjects.Image;
   private chip!: Phaser.GameObjects.Image;
   private boss!: Phaser.GameObjects.Image;
@@ -357,13 +357,11 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private invulnerable = false;
   private patrolHandler = new PatrolHandler();
   private patrolState = newPatrolState();
-  private frigateHp = frigateRules.hp;
+  private frigateHandler = new FrigateHandler();
   private frigateAge = 0;
   private frigateCooldown = frigateRules.firstSalvo;
-  private frigateIgnition = 0;
   private frigateAim = 0;
   private frigateMirror = false;
-  private frigateEncounter = false;
   private raiderHp = raiderRules.hp;
   private raiderAge = 0;
   private raiderMirror = false;
@@ -465,8 +463,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.paused = false;
     this.startWasHeld = false;
     this.showStats();
-    this.frigate = beam(this, -20, 94, "frigate").setVisible(false);
-    this.frigate.setScale(hullScale(this.frigate.width, "frigate", enemyWidths.frigate));
+    this.frigateHandler.sprite = beam(this, -20, 94, "frigate").setVisible(false);
+    this.frigateHandler.sprite.setScale(hullScale(this.frigateHandler.sprite.width, "frigate", enemyWidths.frigate));
     this.patrolHandler.sprite = beam(this, 180, -40, "warden").setVisible(false);
     this.patrolHandler.sprite.setScale(hullScale(this.patrolHandler.sprite.width, "warden", patrolWidth));
     this.target = beam(this, 180, -75, "raider");
@@ -545,7 +543,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       ...this.strikerHandler.strikers.map((s) => s.sprite),
       this.boss,
       this.carrier,
-      this.frigate,
+      this.frigateHandler.sprite,
       this.patrolHandler.sprite,
       this.target,
       ...this.scoutHandler.scouts.map((s) => s.sprite),
@@ -556,11 +554,11 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.lockColors.clear();
     this.flashes.clear();
     this.patrolHandler.hp = 0;
-    this.frigateHp = frigateRules.hp;
+    this.frigateHandler.hp = frigateRules.hp;
     this.frigateAge = 0;
     this.frigateCooldown = frigateRules.firstSalvo;
-    this.frigateIgnition = 0;
-    this.frigateEncounter = false;
+    this.frigateHandler.ignition = 0;
+    this.frigateHandler.encounter = false;
     this.lockOverlay = this.add.graphics().setDepth(0.5);
     this.formationInk = this.add.graphics().setDepth(0.45);
     this.hitInk = this.add.graphics().setDepth(hitAreaInk.depth);
@@ -788,13 +786,13 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         this.target.setTexture("raider").setVisible(roster.raider);
       }
       const fieldX = (x: number) => (this.mirrored ? 360 - x : x);
-      if (this.frigateEncounter) {
+      if (this.frigateHandler.encounter) {
         this.frigateAge += seconds;
         if (this.frigateAge >= frigateLifetime) {
-          this.invalidateTarget(this.frigate);
-          this.frigateEncounter = false;
-          this.frigateIgnition = 0;
-          this.frigate.setVisible(false);
+          this.invalidateTarget(this.frigateHandler.sprite);
+          this.frigateHandler.encounter = false;
+          this.frigateHandler.ignition = 0;
+          this.frigateHandler.sprite.setVisible(false);
         }
       }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
@@ -805,27 +803,27 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         this.patrolHandler.sprite.setTexture("warden").setPosition(180, -40).setVisible(true);
         this.combatAudio.cue("wardenGrowl");
       }
-      const newFrigate = roster.frigate && !section.patrol && !this.frigateEncounter && encounterBeat;
+      const newFrigate = roster.frigate && !section.patrol && !this.frigateHandler.encounter && encounterBeat;
       if (newFrigate) {
-        this.invalidateTarget(this.frigate);
-        this.frigateHp = frigateRules.hp;
+        this.invalidateTarget(this.frigateHandler.sprite);
+        this.frigateHandler.hp = frigateRules.hp;
         this.frigateAge = 0;
         this.frigateCooldown = frigateRules.firstSalvo;
-        this.frigateIgnition = 0;
+        this.frigateHandler.ignition = 0;
         this.frigateMirror = this.mirrored;
-        this.frigateEncounter = true;
-        this.flashes.delete(this.frigate);
-        this.frigate.setTexture("frigate").setVisible(true);
+        this.frigateHandler.encounter = true;
+        this.flashes.delete(this.frigateHandler.sprite);
+        this.frigateHandler.sprite.setTexture("frigate").setVisible(true);
       }
-      if (this.frigateEncounter) {
+      if (this.frigateHandler.encounter) {
         this.moveEnemy(
-          this.frigate,
+          this.frigateHandler.sprite,
           frigatePosition(this.frigateAge * enemySpeeds.frigate, this.frigateMirror),
           newFrigate,
           terrain.firstContact,
         );
-        if (this.frigate.visible) this.updateFrigateSalvo(seconds);
-        else this.frigateIgnition = 0;
+        if (this.frigateHandler.sprite.visible) this.updateFrigateSalvo(seconds);
+        else this.frigateHandler.ignition = 0;
       }
       this.moveEnemy(
         this.target,
@@ -1162,9 +1160,9 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     this.lockColors.clear();
     this.lockOverlay.clear();
     // End any frigate pass so its paused timer cannot block the first valley frigate.
-    this.invalidateTarget(this.frigate);
-    this.frigateEncounter = false;
-    this.frigateIgnition = 0;
+    this.invalidateTarget(this.frigateHandler.sprite);
+    this.frigateHandler.encounter = false;
+    this.frigateHandler.ignition = 0;
     this.chip.setVisible(false);
     this.fireCooldown = this.missileCooldown = 0;
     if (this.demo) {
@@ -1346,7 +1344,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     if (this.strikerHandler.owns(actor)) return "striker";
     if (this.stalkerHandler.owns(actor)) return "stalker";
     if (actor === this.carrier) return "carrier";
-    if (actor === this.frigate) return "frigate";
+    if (actor === this.frigateHandler.sprite) return "frigate";
     return actor === this.target ? "raider" : "scout";
   }
 
@@ -1517,19 +1515,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.chipDrift = this.chip.x < 180 ? 20 : -20;
     } else if (this.patrolHandler.owns(actor)) {
       this.patrolHandler.hit(actor, damage, this);
-    } else if (actor === this.frigate) {
-      if (this.frigateEncounter) {
-        this.frigateHp = Math.max(0, this.frigateHp - damage);
-        if (this.frigateHp > 0) {
-          this.flashHull(actor, "frigate");
-          return;
-        }
-        this.frigateIgnition = 0;
-      }
-      this.addScore(400);
-      this.frigate.setVisible(false);
-      this.invalidateTarget(actor);
-      this.explode(this.frigate.x, this.frigate.y, "raider", "frigate");
+    } else if (this.frigateHandler.owns(actor)) {
+      this.frigateHandler.hit(actor, damage, this);
     } else if (actor === this.target) {
       this.raiderHp = Math.max(0, this.raiderHp - damage);
       if (this.raiderHp > 0) {
@@ -2101,14 +2088,14 @@ class FlightScene extends Phaser.Scene implements FlightContext {
 
   private updateFrigateSalvo(seconds: number) {
     this.frigateCooldown -= seconds;
-    if (this.frigateIgnition > 0) {
-      this.frigateIgnition -= seconds;
-      if (this.frigateIgnition <= 0) {
+    if (this.frigateHandler.ignition > 0) {
+      this.frigateHandler.ignition -= seconds;
+      if (this.frigateHandler.ignition <= 0) {
         this.combatAudio.projectile("incoming");
         const offsets = frigateLauncherOffsets();
         frigateSalvoAngles(this.frigateAim).forEach((heading, i) => {
-          const x = this.frigate.x + offsets[i];
-          const y = this.frigate.y + frigateLauncherDrop;
+          const x = this.frigateHandler.sprite.x + offsets[i];
+          const y = this.frigateHandler.sprite.y + frigateLauncherDrop;
           const sprite = beam(this, x, y, "enemy-missile").setRotation(heading + Math.PI / 2);
           const speed = frigateRules.missileSpeed;
           this.enemyShots.push({ sprite, vx: speed * Math.cos(heading), vy: speed * Math.sin(heading), missileAge: 0 });
@@ -2117,13 +2104,16 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     }
     if (this.frigateCooldown <= 0 && frigateReadyToFire(this.frigateAge)) {
       this.frigateCooldown += frigateRules.interval;
-      this.frigateIgnition = frigateFlareSeconds();
-      this.frigateAim = Math.atan2(this.ship.y - this.frigate.y, this.ship.x - this.frigate.x);
+      this.frigateHandler.ignition = frigateFlareSeconds();
+      this.frigateAim = Math.atan2(
+        this.ship.y - this.frigateHandler.sprite.y,
+        this.ship.x - this.frigateHandler.sprite.x,
+      );
     }
-    if (this.frigateIgnition > 0) {
+    if (this.frigateHandler.ignition > 0) {
       for (const offset of frigateLauncherOffsets()) {
-        const x = this.frigate.x + offset;
-        const y = this.frigate.y + frigateLauncherDrop;
+        const x = this.frigateHandler.sprite.x + offset;
+        const y = this.frigateHandler.sprite.y + frigateLauncherDrop;
         this.stageInk.fillStyle(0xffa43a, 0.8);
         this.stageInk.fillTriangle(x - 3, y, x + 3, y, x, y - 12);
         this.stageInk.fillStyle(0xfff4bf, 1);
@@ -2133,10 +2123,10 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   }
 
   private fireFrigateMissiles() {
-    const y = this.frigate.y + 8;
+    const y = this.frigateHandler.sprite.y + 8;
     this.combatAudio.projectile("incoming");
     for (const side of [-1, 1]) {
-      const x = this.frigate.x + side * 11;
+      const x = this.frigateHandler.sprite.x + side * 11;
       const heading = Math.atan2(this.ship.y - y, this.ship.x - x);
       const sprite = beam(this, x, y, "enemy-missile").setRotation(heading + Math.PI / 2);
       this.enemyShots.push({

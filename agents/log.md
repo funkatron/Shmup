@@ -1656,3 +1656,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. Five full recordings agreed (two pairs made at the same time plus one alone, before and after the change), and all thirteen were identical before and after; the Shipyard and Reactor recordings each down the patrol, and the Warden counts match. Four new unit tests (ownership, whole and cracked flash, kill with the Warden count, foreign sprite). Lint, format, TypeScript (plus strict on every handler test), 440 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The frigate's hit, which only has hit points during its encounter.
+
+## 2026-12-17 · Handler plan step 2: the frigate's hit
+
+| Build | Decision and evidence |
+|---|---|
+| after `af4fc24` | `src/handlers/frigate-handler.ts` owns the frigate's sprite, hit points, encounter flag and salvo ignition timer (the scene's `frigate`, `frigateHp`, `frigateEncounter`, `frigateIgnition`): the four pieces of state its hit touches. During its encounter a hit flashes it until its hit points run out; downing it then also cancels an igniting salvo. A hit at any other time downs it outright. Either way: 400 points (`frigateKillScore`), hide, drop locks, explode as the frigate. Its age, cooldown, aim and mirror stay in the scene until the frame step. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after; each Shipyard and Reactor recording downs two frigates. Five new unit tests (ownership, flash keeping an igniting salvo, kill cancelling it, the outright kill outside the encounter, foreign sprite). Lint, format, TypeScript (plus strict on the new test), 445 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The raider's hit.
