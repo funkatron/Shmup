@@ -35,6 +35,7 @@ import {
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
+import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
@@ -352,15 +353,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private strikerHandler = new StrikerHandler();
   private strikerAge = 0;
   private strikerMirror = 1;
-  private scouts: {
-    set: ScoutSet;
-    entry: number;
-    fromRight: boolean;
-    leader: boolean;
-    altitude: number;
-    sprite: Phaser.GameObjects.Image;
-    down: boolean;
-  }[] = [];
+  private scoutHandler = new ScoutHandler();
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
   private target!: Phaser.GameObjects.Image;
@@ -444,7 +437,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       : [];
     // Every scout set gets its own sprites; each pass's roster decides which set flies.
     const scoutScale = hullScale(this.textures.get("scout").getSourceImage().width, "scout", enemyWidths.scout);
-    this.scouts = (Object.keys(scoutFlights) as ScoutSet[]).flatMap((set) =>
+    this.scoutHandler.scouts = (Object.keys(scoutFlights) as ScoutSet[]).flatMap((set) =>
       scoutFlights[set].flatMap(({ count, fromRight, start, spacing, altitude }) =>
         Array.from({ length: count }, (_, i) => ({
           set,
@@ -568,7 +561,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.frigate,
       this.patrol,
       this.target,
-      ...this.scouts.map((s) => s.sprite),
+      ...this.scoutHandler.scouts.map((s) => s.sprite),
     ];
     this.ship = beam(this, 180, 360, "fighter");
     this.missiles.clear();
@@ -789,12 +782,12 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       const roster = this.roster();
       if (newWave) {
         this.invalidateTarget(this.carrier);
-        for (const scout of this.scouts) this.invalidateTarget(scout.sprite);
+        for (const scout of this.scoutHandler.scouts) this.invalidateTarget(scout.sprite);
         this.mirrored = !this.mirrored;
         this.carrierHp = carrierRules.hp;
         this.flashes.delete(this.carrier);
         this.carrier.setTexture("carrier").setVisible(roster.carrier);
-        for (const scout of this.scouts) scout.down = false;
+        for (const scout of this.scoutHandler.scouts) scout.down = false;
       }
       this.raiderAge += seconds;
       const newRaider = this.raiderAge >= raiderLifetime;
@@ -884,7 +877,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
           }
         }
       }
-      this.scouts.forEach((scout) => {
+      this.scoutHandler.scouts.forEach((scout) => {
         const { set, sprite, down, entry, fromRight, altitude, leader } = scout;
         const entering = newWave || !sprite.visible;
         const age = this.carrierTime - entry;
@@ -1390,7 +1383,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
 
   /** Roof guns are the only enemies counted as scouts that do not fly in a scout flight. */
   private isBastionGun(actor: Phaser.GameObjects.Image) {
-    return this.enemyKind(actor) === "scout" && !this.scouts.some((scout) => scout.sprite === actor);
+    return this.enemyKind(actor) === "scout" && !this.scoutHandler.scouts.some((scout) => scout.sprite === actor);
   }
 
   private terrainImpact(from: Point, to: Point, fraction: number) {
@@ -1456,14 +1449,11 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.strikerHandler.hit(actor, damage, this);
       return;
     }
-    const scout = this.scouts.find((s) => s.sprite === actor);
-    if (scout) {
-      this.addScore(100);
-      scout.down = true;
-      scout.sprite.setVisible(false);
-      this.invalidateTarget(actor);
-      this.explode(scout.sprite.x, scout.sprite.y, "scout");
-    } else if (actor === this.boss) {
+    if (this.scoutHandler.owns(actor)) {
+      this.scoutHandler.hit(actor, damage, this);
+      return;
+    }
+    if (actor === this.boss) {
       this.bossHp -= damage;
       if (this.bossHp > 0) {
         const stage = Math.floor(4 * (1 - this.bossHp / superWardenRules.hp));

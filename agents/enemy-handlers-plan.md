@@ -82,7 +82,7 @@ with the arguments it needs, and `advance` calls them in today's order.
 | `src/handlers/stalker-handler.ts` | `stalkers` | `updateStalkers`, the stalker branch |
 | `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
 | `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
-| `src/handlers/route-handler.ts` | carrier, raider, frigate, scouts, curtain gates, their clocks and HP | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
+| `src/handlers/route-handler.ts` | carrier, raider, frigate, curtain gates, their clocks and HP (scouts moved to `scout-handler.ts`) | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
 | `src/handlers/boss-handler.ts` | `boss`, `bossHp`, its state | `updateBoss`, the boss branch (its defeat sequence) |
 
 No persisted keys are added or changed.
@@ -123,6 +123,9 @@ merged when green with Copilot clean, as for the split series.
      once: the game ran a varying number of real frames between creating the scene and the trace
      stopping its loop. The harness now wraps Phaser's step from `postBoot`, feeding fixed frames
      until the fighter exists and then stopping, so every recording starts from the same frame.
+   - Scout: done, in its own `src/handlers/scout-handler.ts` rather than the route handler: the
+     scouts are an array of sprites like the strikers, while the carrier, raider and frigate are
+     single sprites with hit points held in the scene. Any hit downs a scout; 9 to 80 per trace.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and
