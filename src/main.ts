@@ -73,7 +73,7 @@ import {
   formationIcons,
   formationNames,
 } from "./formation-hud";
-import { beamHeading, droneRules, droneVolley } from "./drone-fire";
+import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "./drone-fire";
 import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import {
   fullRoster,
@@ -1671,22 +1671,11 @@ class FlightScene extends Phaser.Scene {
   }
 
   private updateDroneBeams(seconds: number, contact: TerrainObstacle, elapsed: number) {
-    const length = playfieldHeight * droneRules.lengthShare,
-      speed = playfieldHeight * droneRules.speedShare;
+    const length = playfieldHeight * droneRules.lengthShare;
     for (let i = this.droneBeams.length - 1; i >= 0; i--) {
       const shot = this.droneBeams[i];
-      // Track lateral drone motion, but retain the launch heading and forward travel.
-      if (shot.drone.active) {
-        const lateral = (shot.drone.x - shot.x) * -shot.dy + (shot.drone.y - shot.y) * shot.dx;
-        shot.x -= shot.dy * lateral;
-        shot.y += shot.dx * lateral;
-      }
-      const previous = shot.distance;
-      shot.distance += speed * seconds;
-      const point = (d: number) => ({ x: shot.x + shot.dx * d, y: shot.y + shot.dy * d });
-      const tail = point(Math.max(0, shot.distance - length));
-      const head = point(shot.distance);
-      const sweptTail = point(Math.max(0, previous - length));
+      const span = stepBeam(shot, shot.drone.active ? shot.drone : undefined, seconds);
+      const { head, sweptTail } = span;
       const blocker = contact(sweptTail, head, 0, 0, true);
       const wall = blocker?.fraction;
       // A beam damages a building once, like an enemy, however long it plays on the wall.
@@ -1694,13 +1683,7 @@ class FlightScene extends Phaser.Scene {
         shot.buildings.add(blocker.obstacle.entry);
         this.damageBuilding(blocker.obstacle, droneRules.damage, elapsed);
       }
-      const end =
-        wall === undefined
-          ? head
-          : {
-              x: sweptTail.x + (head.x - sweptTail.x) * wall,
-              y: sweptTail.y + (head.y - sweptTail.y) * wall,
-            };
+      const end = beamEnd(span, wall);
       const dx = end.x - sweptTail.x,
         dy = end.y - sweptTail.y;
       for (const actor of this.actors) {
@@ -1740,14 +1723,7 @@ class FlightScene extends Phaser.Scene {
           shot.ink.fillPoints(beamOutline(shot, shot.dx, shot.dy, from, shot.distance, width, droneBeamDelta), true);
         }
       }
-      if (
-        wall !== undefined ||
-        shot.distance > length + 1200 ||
-        (tail.x < -20 && head.x < -20) ||
-        (tail.x > 380 && head.x > 380) ||
-        (tail.y < -20 && head.y < -20) ||
-        (tail.y > 500 && head.y > 500)
-      ) {
+      if (beamGone(shot, span, wall !== undefined)) {
         shot.ink.destroy();
         this.droneBeams.splice(i, 1);
       }

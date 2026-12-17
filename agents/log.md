@@ -1532,3 +1532,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max` records every call on the lock overlay and each homing missile's tint for 2,400 frames (radar, lock lines and brackets all present): two baseline runs matched, and the run after the change matched them byte for byte; the input trace from the previous split also still matches. That run drew no drone lock rings because drones only take targets in the Free and Defensive formations and it stayed in Ahead; rerunning the opening and the Super Warden in Free and in Defensive (823 to 9,360 rings each) matched the code before the change byte for byte, as did fresh valley and boss runs in Ahead. New unit tests (`src/lock-overlay.test.ts`, 6) record the draw calls. 383 tests, lint, format, TypeScript (plus strict on the new test file) and the production build pass. **Not played on the iPad.**
 
 **Next question.** Next split candidates: drone beams (`fireBeam`, `updateDroneBeams`) or the drone wing (`deployDrone`, `updateDrones`).
+
+## 2026-12-17 · Drone beam flight out of main.ts
+
+| Build | Decision and evidence |
+|---|---|
+| after `f2eb3f1` | Next `src/main.ts` split. A drone beam's flight (sliding sideways with its drone, travelling forward, where a wall stops it, when it is gone) moves to `src/drone-fire.ts` as `stepBeam`, `beamEnd` and `beamGone`; `src/main.ts` keeps the hit tests against enemies, shots and buildings, and the drawing. The off-screen bounds now come from `src/resolution.ts` (360 × 480 plus a 20 px margin, the same 380 and 500 as before). `src/main.ts` is 2,814 lines (was 2,838). |
+
+**Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max`, the cannon held and drones in a targeting formation records every beam's position, heading, travel and hits each frame, every beam outline drawn, building damage and wall impacts, and the beam stats, over 2,400 frames of the opening (Free), the Lower Valley (Free; 510 building hits) and the Super Warden (Defensive). Two baseline runs matched each other, and the run after the change matched them byte for byte; the lock overlay and input traces from the previous splits also still match. A first draft of the trace fired no beams because it never held the cannon, so it was fixed before the baseline. Six new unit tests in `src/drone-fire.test.ts`. 389 tests, lint, format, TypeScript (plus strict on the test file), the production build and the tools build pass. **Not played on the iPad.**
+
+**Next question.** Next split candidates: the drone wing (`deployDrone`, `damageDrone`, `updateDrones`) or enemy shots (`updateEnemyShots`).
