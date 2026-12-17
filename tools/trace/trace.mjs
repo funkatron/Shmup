@@ -351,18 +351,19 @@ async function record(label, names) {
 
 /** Reports each trace as identical, or the first line where the two recordings part. */
 function compare(first, second) {
-  const files = readdirSync(join(outRoot, first)).filter((file) => file.endsWith(".txt"));
+  const recordings = (label) => readdirSync(join(outRoot, label)).filter((file) => file.endsWith(".txt"));
+  const firstFiles = recordings(first);
+  const secondFiles = recordings(second);
   let same = true;
-  for (const file of files) {
-    let other;
-    try {
-      other = readFileSync(join(outRoot, second, file), "utf8").split("\n");
-    } catch {
-      console.log(`${file}: missing from ${second}`);
+  for (const file of [...new Set([...firstFiles, ...secondFiles])].sort()) {
+    const missing = [first, second].filter((label, i) => ![firstFiles, secondFiles][i].includes(file));
+    if (missing.length) {
+      console.log(`${file}: missing from ${missing[0]}`);
       same = false;
       continue;
     }
     const lines = readFileSync(join(outRoot, first, file), "utf8").split("\n");
+    const other = readFileSync(join(outRoot, second, file), "utf8").split("\n");
     const index = lines.findIndex((line, i) => line !== other[i]);
     const differs = index !== -1 || lines.length !== other.length;
     if (!differs) {
