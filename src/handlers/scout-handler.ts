@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import type { EnemyHandler } from "../enemy-handler";
 import { defaultSpeeds, type ScoutSet } from "../encounters";
 import type { FlightContext, TerrainContact } from "../flight-context";
+import { playfieldWidth } from "../resolution";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules, type ScoutCourse } from "../scout";
 
 /** One scout of a flight set. `down` keeps it out of the sky until the next wave. */
@@ -17,8 +18,6 @@ export type Scout = {
 
 /** Points for downing one scout. */
 export const scoutKillScore = 100;
-/** The playfield's width: a mirrored wave flies its course reflected across it. */
-const playfieldWidth = 360;
 
 /** What the scene tells the scouts each route frame. */
 export type ScoutFrame = {

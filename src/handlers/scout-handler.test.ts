@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { playfieldWidth } from "../resolution";
 import { scoutExitProgress, scoutPosition, scoutProgress, scoutRules } from "../scout";
 import { ScoutHandler, scoutKillScore } from "./scout-handler";
 import { fakeSprite, recordingContext } from "./test-context";
@@ -103,7 +104,7 @@ describe("scout frame step", () => {
     handler.step(frame(0.25, 0.2, { mirrored: true }), context);
     const { x } = scoutPosition(scoutProgress(0.25 * speed, false), false, course);
     expect(leader.flipX).toBe(true);
-    expect((calls[0][2] as { x: number }).x).toBeCloseTo(360 - x);
+    expect((calls[0][2] as { x: number }).x).toBeCloseTo(playfieldWidth - x);
   });
 
   it("hides a scout once it has crossed the screen", () => {
