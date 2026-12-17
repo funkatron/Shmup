@@ -1522,3 +1522,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. A seeded headless Chromium trace at 834 × 1112 drives the fighter with a fake controller, real key events, the steer pad, a real drag on the playfield canvas, the formation and pause keys, a window blur while a key is held and a Ctrl-modified key, printing position, touch, pause, formation and drag every 3 frames: two baseline runs matched each other and the run after the change matched them byte for byte. New unit tests (`src/player-input.test.ts`, 12) fake the page with Node's `EventTarget`; mutating four guards (cleared formation, hidden-page release, secondary button, `preventDefault`) each fails a test. 377 tests, lint, format, TypeScript (plus strict on the new test file) and the production build pass. **Not played on the iPad with the Lite 2**; the touch deck is the part most worth a quick check there.
 
 **Next question.** Next split candidates: the radar and lock drawing (`drawRadar`, `drawLocks`, `lockColor`, `dashedLine`) or the drone beams.
+
+## 2026-12-17 · Radar and lock drawing out of main.ts
+
+| Build | Decision and evidence |
+|---|---|
+| after `1f0158c` | Next `src/main.ts` split. The radar cone and pulse, the dashed lock line and the lock corner brackets move to `src/lock-overlay.ts` as drawing functions that take a Graphics-shaped `LockInk`; `src/main.ts` still decides what is locked, the lock colours, the drone lock rings and the bracket sizes per enemy. `src/main.ts` is 2,838 lines (was 2,901). |
+
+**Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max` records every call on the lock overlay and each homing missile's tint for 2,400 frames (radar, lock lines and brackets all present): two baseline runs matched, and the run after the change matched them byte for byte; the input trace from the previous split also still matches. Drone lock rings were not exercised by this run, and their code did not move. New unit tests (`src/lock-overlay.test.ts`, 6) record the draw calls. 383 tests, lint, format, TypeScript (plus strict on the new test file) and the production build pass. **Not played on the iPad.**
+
+**Next question.** Next split candidates: drone beams (`fireBeam`, `updateDroneBeams`) or the drone wing (`deployDrone`, `updateDrones`).
