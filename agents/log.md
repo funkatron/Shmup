@@ -1757,3 +1757,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Switchyard and Reactor recordings each down two frigates, and the Switchyard free-flight recording draws the launch flames about 12,600 times. Seven new unit tests (nothing between encounters, arrival on the beat from the wave's side, the beat ignored while one flies, leaving when its time runs out, ignition with flames then a missile from each launcher after one sound, a hidden frigate cancelling its salvo, reset). Lint, format, TypeScript (plus strict on every handler test), 500 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The raider's frame step.
+
+## 2026-12-17 · Handler plan step 3: the raider's frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `8b97174` | `RaiderHandler` now owns the raider's clocks (the scene's `raiderAge`, `raiderCooldown`, `raiderMirror`). `reset()` replaces their setup in `create`; `step(seconds, { roster, mirrored, contact }, context)` relaunches and flies it where the route block moved it; `fire(seconds, active, context)` replaces the firing after the enemy rounds move. The relaunch now runs with the move, after the patrol's arrival and the frigate's step rather than before; none reads the others' state. The tuned raider speed comes in through the constructor. `retreatOrigins` stays in the scene, since every enemy uses it. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Neon Port, Switchyard and Reactor recordings down 3 to 6 raiders each. Seven new unit tests (flying the pass, relaunching fresh on the wave's side, relaunching hidden without the roster, holding fire through its entry then one sound and a fan, the interval between fans, no fire while hidden or stood down, reset). Lint, format, TypeScript (plus strict on every handler test), 507 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The carrier, scouts and curtain gates: the rest of the route block.

@@ -82,7 +82,7 @@ with the arguments it needs, and `advance` calls them in today's order.
 | `src/handlers/stalker-handler.ts` | `stalkers` | `updateStalkers`, the stalker branch |
 | `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
 | `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
-| `src/handlers/route-handler.ts` | curtain gates and the route clocks: the carrier's pass and the raider's age and cooldown. The scout, carrier, frigate and raider sprites and HP live in their own handlers, and the frigate's clocks moved into its handler in step 3. | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
+| `src/handlers/route-handler.ts` | curtain gates and the route clocks: the carrier's pass. The scout, carrier, frigate and raider sprites and HP live in their own handlers, and the frigate's and raider's clocks moved into theirs in step 3. | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
 | `src/handlers/boss-handler.ts` | `boss`, `bossHp`, `bossMeter`, `bossBeam` (on the handler since step 2); `bossState` joins with `updateBoss` in step 3 | `updateBoss`, the boss branch (its defeat sequence) |
 
 No persisted keys are added or changed.
@@ -203,6 +203,13 @@ merged when green with Copilot clean, as for the split series.
      different sprites and no shared state. `FlightContext` gains `enemyMissile(x, y, vx, vy,
      rotation)`, which the curtain gates will share. The Switchyard and Reactor traces each down two
      frigates and draw its launch flames thousands of times.
+   - Raider: done. `RaiderHandler` gains the raider's clocks (the scene's `raiderAge`,
+     `raiderCooldown` and `raiderMirror`), `reset()`, `step(seconds, { roster, mirrored, contact },
+     context)` where the scene moved it, and `fire(seconds, active, context)` where the scene fired
+     it, after the enemy rounds move. Its relaunch now runs with its move, after the patrol's
+     arrival and the frigate's step instead of before them; none of them reads another's state.
+     `retreatOrigins` stays in the scene: every enemy retreats from it before the Super Warden. The
+     Neon Port, Switchyard and Reactor traces down 3 to 6 raiders each.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.
