@@ -9,7 +9,6 @@ import {
 } from "./super-warden";
 import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules } from "./scout";
-import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
@@ -116,7 +115,6 @@ const playtest = {
 let applyPlaytest: (() => void) | undefined;
 let redrawHitAreas: (() => void) | undefined;
 // A faster enemy flies the same path in less time, so its loop ends sooner; a slower one takes longer.
-const raiderLifetime = raiderRules.duration / enemySpeeds.raider;
 // Drawn hull widths of the Warden patrol and the Super Warden, in playfield pixels.
 const patrolWidth = 120;
 const superWardenWidth = 300;
@@ -296,11 +294,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private invulnerable = false;
   private patrolHandler = new PatrolHandler();
   private frigateHandler = new FrigateHandler(enemySpeeds.frigate);
-  private raiderHandler = new RaiderHandler();
-  private raiderAge = 0;
-  private raiderMirror = false;
+  private raiderHandler = new RaiderHandler(enemySpeeds.raider);
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
-  private raiderCooldown = raiderRules.firstShot;
   private flashes = new Map<Phaser.GameObjects.Image, number>();
   private bossHandler = new BossHandler();
   private bossState = newSuperWardenState();
@@ -403,11 +398,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.patrolHandler.sprite.setScale(hullScale(this.patrolHandler.sprite.width, "warden", patrolWidth));
     this.raiderHandler.sprite = beam(this, 180, -75, "raider");
     this.raiderHandler.sprite.setScale(hullScale(this.raiderHandler.sprite.width, "raider", enemyWidths.raider));
-    this.raiderHandler.hp = raiderRules.hp;
-    this.raiderAge = 0;
-    this.raiderMirror = false;
+    this.raiderHandler.reset();
     this.retreatOrigins.clear();
-    this.raiderCooldown = raiderRules.firstShot;
     this.bossHandler.sprite = beam(this, 180, -30, "warden").setVisible(false);
     this.bossHandler.meter = this.add.graphics().setDepth(1);
     // Just below the Warden, so its beam comes out from under the hull.
@@ -676,17 +668,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.carrierHandler.sprite.setTexture("carrier").setVisible(roster.carrier);
         for (const scout of this.scoutHandler.scouts) scout.down = false;
       }
-      this.raiderAge += seconds;
-      const newRaider = this.raiderAge >= raiderLifetime;
-      if (newRaider) {
-        this.invalidateTarget(this.raiderHandler.sprite);
-        this.raiderAge -= raiderLifetime;
-        this.raiderMirror = this.mirrored;
-        this.raiderHandler.hp = raiderRules.hp;
-        this.raiderCooldown = raiderRules.firstShot;
-        this.flashes.delete(this.raiderHandler.sprite);
-        this.raiderHandler.sprite.setTexture("raider").setVisible(roster.raider);
-      }
       const fieldX = (x: number) => (this.mirrored ? 360 - x : x);
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       if (section.patrol && encounterBeat && !this.patrolHandler.sprite.visible) {
@@ -701,11 +682,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
         },
         this,
       );
-      this.moveEnemy(
-        this.raiderHandler.sprite,
-        raiderPosition(this.raiderAge * enemySpeeds.raider, this.raiderMirror),
-        newRaider,
-        terrain.firstContact,
+      this.raiderHandler.step(
+        seconds,
+        { roster: roster.raider, mirrored: this.mirrored, contact: terrain.firstContact },
+        this,
       );
       this.moveEnemy(
         this.carrierHandler.sprite,
@@ -937,23 +917,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.hitAreaTerrain = { obstacles: terrain.obstacles, elapsed, shift };
-    this.raiderCooldown -= seconds;
-    if (
-      this.untilBoss > 3 &&
-      this.raiderHandler.sprite.visible &&
-      this.raiderAge >= raiderEntrySeconds &&
-      this.raiderCooldown <= 0
-    ) {
-      this.raiderCooldown += raiderRules.interval;
-      const aim = Math.atan2(this.ship.y - this.raiderHandler.sprite.y, this.ship.x - this.raiderHandler.sprite.x);
-      this.combatAudio.projectile("incoming");
-      for (const angle of raiderShotAngles(aim))
-        this.enemyShots.push({
-          sprite: beam(this, this.raiderHandler.sprite.x, this.raiderHandler.sprite.y, "incoming"),
-          vx: raiderRules.shotSpeed * Math.cos(angle),
-          vy: raiderRules.shotSpeed * Math.sin(angle),
-        });
-    }
+    this.raiderHandler.fire(seconds, this.untilBoss > 3, this);
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
     const cannonHeld = Boolean(
       (this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.chip.visible))) ||

@@ -1,16 +1,82 @@
 import type Phaser from "phaser";
+import { defaultSpeeds } from "../encounters";
 import type { EnemyHandler } from "../enemy-handler";
-import type { FlightContext } from "../flight-context";
-import { raiderRules } from "../raider";
+import type { FlightContext, TerrainContact } from "../flight-context";
+import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "../raider";
 
 /** Points for downing the raider. */
 export const raiderKillScore = 200;
+
+/** What the scene tells the raider each route frame. */
+export type RaiderFrame = {
+  /** Whether this pass's roster includes the raider, which decides if a relaunched raider shows. */
+  roster: boolean;
+  /** The current wave's side, which a relaunched raider keeps for its whole pass. */
+  mirrored: boolean;
+  /** Where a move first meets the valley's terrain this frame. */
+  contact: TerrainContact;
+};
 
 /** The raider's sprite and hit points. It flashes while it holds and is downed at zero. */
 export class RaiderHandler implements EnemyHandler {
   /** Set by the scene when it creates the raider's sprite. */
   sprite!: Phaser.GameObjects.Image;
   hp = raiderRules.hp;
+  /** Seconds into the current pass, and until the next fan may fire. */
+  private age = 0;
+  private cooldown = raiderRules.firstShot;
+  /** The side of the wave the current pass began with. */
+  private mirror = false;
+  /** Seconds one pass lasts before the raider relaunches. */
+  private readonly lifetime: number;
+
+  /** `speed` is the flight's tuned raider speed. */
+  constructor(private readonly speed = defaultSpeeds.raider) {
+    this.lifetime = raiderRules.duration / speed;
+  }
+
+  /** Starts a flight at the beginning of a pass, at full strength. */
+  reset() {
+    this.hp = raiderRules.hp;
+    this.age = 0;
+    this.mirror = false;
+    this.cooldown = raiderRules.firstShot;
+  }
+
+  /** Advances the pass, relaunching fresh and unflashed when it ends, and flies the raider. */
+  step(seconds: number, frame: RaiderFrame, context: FlightContext) {
+    this.age += seconds;
+    const relaunched = this.age >= this.lifetime;
+    if (relaunched) {
+      context.invalidateTarget(this.sprite);
+      this.age -= this.lifetime;
+      this.mirror = frame.mirrored;
+      this.hp = raiderRules.hp;
+      this.cooldown = raiderRules.firstShot;
+      context.clearFlash(this.sprite);
+      this.sprite.setTexture("raider").setVisible(frame.roster);
+    }
+    context.moveEnemy(this.sprite, raiderPosition(this.age * this.speed, this.mirror), relaunched, frame.contact);
+  }
+
+  /**
+   * Counts down to the next fan and, while the route is `active` and the raider is on screen and
+   * past its entry, fires one at the fighter.
+   */
+  fire(seconds: number, active: boolean, context: FlightContext) {
+    this.cooldown -= seconds;
+    if (!active || !this.sprite.visible || this.age < raiderEntrySeconds || this.cooldown > 0) return;
+    this.cooldown += raiderRules.interval;
+    const aim = Math.atan2(context.ship.y - this.sprite.y, context.ship.x - this.sprite.x);
+    context.playIncoming();
+    for (const angle of raiderShotAngles(aim))
+      context.enemyShot(
+        this.sprite.x,
+        this.sprite.y,
+        raiderRules.shotSpeed * Math.cos(angle),
+        raiderRules.shotSpeed * Math.sin(angle),
+      );
+  }
 
   owns(actor: Phaser.GameObjects.Image) {
     return actor === this.sprite;
