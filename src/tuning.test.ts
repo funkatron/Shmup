@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultJoins, enemyWidths } from "./encounters";
+import { defaultJoins, defaultSpeeds, enemyWidths } from "./encounters";
 import { maxWeaponLevel } from "./rules";
 import {
   defaultLoadout,
@@ -31,7 +31,7 @@ describe("reading saved tuning", () => {
     expect(tuning.widths.frigate).toBe(72);
     expect(tuning.widths.scout).toBe(enemyWidths.scout);
     expect(tuning.speeds.striker).toBe(1.5);
-    expect(tuning.speeds.scout).toBe(1);
+    expect(tuning.speeds.scout).toBe(defaultSpeeds.scout);
     expect(tuning.joins).toEqual(defaultJoins);
   });
 
@@ -80,7 +80,7 @@ describe("the text to paste in chat", () => {
     };
     const text = tuningSummary(tuning, "abc1234");
     expect(text).toContain("abc1234");
-    expect(text).toContain("frigate size 80 (default 72)");
+    expect(text).toContain("frigate size 80 (default 86)");
     expect(text).toContain("raider joins pass 0 (default 2)");
     expect(text).not.toContain("scout size");
   });
@@ -179,6 +179,6 @@ describe("the fighter's loadout and invulnerability", () => {
 
   it("lists changed enemy behavior values in the summary", () => {
     const tuning = readTuning(JSON.stringify({ enemies: { stalker: { interval: 1.5 } } }));
-    expect(tuningSummary(tuning, "abc1234")).toContain("- Stalkers: Time between fans: 1.5 s (default 2 s)");
+    expect(tuningSummary(tuning, "abc1234")).toContain("- Stalkers: Time between fans: 1.5 s (default 2.5 s)");
   });
 });

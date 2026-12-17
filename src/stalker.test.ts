@@ -25,13 +25,26 @@ function previousGamePosition(stalkerAge: number, i: number, stalkerWave: number
   return { x, y, z, exit, side, age };
 }
 
+// The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
+const previousRules = {
+  ...stalkerRules,
+  hp: 8,
+  approach: 1.5,
+  weave: 25,
+  stack: 25,
+  firstShot: 0.4,
+  stagger: 0.35,
+  interval: 2,
+  shots: 3,
+};
+
 describe("stalkers", () => {
   it("fly the game's previous path at every moment, index, wave and speed", () => {
     for (const speed of [0.75, 1, 1.35, 2])
       for (let wave = 1; wave <= 3; wave++)
         for (let i = 0; i < 3; i++)
           for (let seconds = 0; seconds <= 12; seconds += 0.05) {
-            const now = stalkerPosition(seconds, i, wave, speed);
+            const now = stalkerPosition(seconds, i, wave, speed, previousRules);
             const before = previousGamePosition(seconds, i, wave, speed);
             expect(now.x).toBeCloseTo(before.x, 9);
             expect(now.y).toBeCloseTo(before.y, 9);
@@ -42,15 +55,21 @@ describe("stalkers", () => {
           }
   });
 
-  it("keep the game's previous numbers", () => {
-    expect(stalkerRules).toMatchObject({ hp: 8, count: 3, interval: 2, shotSpeed: 220 });
+  it("use the numbers from Edward's 2026-12-17 Tune run", () => {
+    expect(stalkerRules).toMatchObject({ hp: 12, count: 3, interval: 2.5, shotSpeed: 220, shots: 5 });
+    expect(stalkerRules).toMatchObject({ approach: 2, weave: 50, stack: 50, firstShot: 0.3, stagger: 0.5 });
+  });
+
+  it("start each stalker's first cooldown as the game did", () => {
     // The game started each stalker's cooldown at 0.4 + i × 0.35.
-    expect([0, 1, 2].map((i) => stalkerFirstCooldown(i))).toEqual([0.4, 0.75, 1.1].map((v) => expect.closeTo(v, 9)));
+    expect([0, 1, 2].map((i) => stalkerFirstCooldown(i, previousRules))).toEqual(
+      [0.4, 0.75, 1.1].map((v) => expect.closeTo(v, 9)),
+    );
   });
 
   it("fire the game's previous fan: three shots 10° apart around the aim", () => {
     const aim = 1.2;
-    const angles = stalkerFanAngles(aim);
+    const angles = stalkerFanAngles(aim, previousRules);
     const before = [-1, 0, 1].map((j) => aim + (j * Math.PI) / 18);
     expect(angles).toHaveLength(3);
     angles.forEach((angle, i) => expect(angle).toBeCloseTo(before[i], 9));

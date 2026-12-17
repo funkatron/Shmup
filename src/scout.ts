@@ -1,23 +1,24 @@
-// Scouts: small fighters that cross the screen in flights, each flight's leader firing one fan.
-// The flights themselves (how many, from which side, when and how high) are in `scoutFlights`
+// Scouts: small fighters that cross the screen in flights, each flight's leader firing one fan. The
+// flights themselves (how many, from which side, when and how high) are in `scoutFlights`
 // (src/encounters.ts), and each district bends their path (src/meridian.ts). Shared by the game
 // (src/main.ts) and the enemy behavior tool (tools/enemy-behavior). Values are the game's as of
-// build 3bf507b.
+// build 3054a3a, with Edward's Tune run on that build as the new defaults (agents/log.md,
+// 2026-12-17).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const scoutRules = {
   /** Crossing speed in pixels per second at speed 1, for a flight entering from the left. */
-  rateLeft: 102,
+  rateLeft: 166,
   /** Crossing speed in pixels per second at speed 1, for a flight entering from the right. */
-  rateRight: 148,
+  rateRight: 182,
   /** Seconds after the leader enters before it fires its fan. */
   fanDelay: 1.2,
   /** Shots in the leader's fan. */
-  fanShots: 3,
-  /** Degrees between the outermost shots of the fan: the game's 0.68 radians. */
-  fanSpread: (0.68 * 180) / Math.PI,
+  fanShots: 2,
+  /** Degrees between the outermost shots of the fan. */
+  fanSpread: 25,
   /** Shot speed in pixels per second. */
-  shotSpeed: 120,
+  shotSpeed: 200,
   /** The leader holds its fan when the fighter is closer than this, to leave room to escape. */
   safe: 90,
 };

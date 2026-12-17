@@ -79,6 +79,21 @@ function oldStep(reaper: OldReaper, seconds: number, ship: { x: number; y: numbe
   return out;
 }
 
+// The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
+const previousRules = {
+  ...reaperRules,
+  sweep: 100,
+  top: 120,
+  interval: 1,
+  fanSpread: 45,
+  bladeEvery: 3,
+  bladeAim: 0.75,
+  bladeSweep: 0.5,
+  bladeArc: 75,
+  bladeLength: 130,
+  bladeFold: 1.25,
+};
+
 const fresh = (lane: ReaperLane) => ({
   age: 0,
   phase: 0,
@@ -93,8 +108,8 @@ describe("Reaper", () => {
   it("drifts on the same paths as before in every lane", () => {
     for (const lane of [-1, 0, 1] as const)
       for (let phase = 0; phase < 20; phase += 0.05) {
-        expect(reaperDrift(lane, phase).x).toBeCloseTo(oldDrift(lane, phase).x, 12);
-        expect(reaperDrift(lane, phase).y).toBeCloseTo(oldDrift(lane, phase).y, 12);
+        expect(reaperDrift(lane, phase, previousRules).x).toBeCloseTo(oldDrift(lane, phase).x, 12);
+        expect(reaperDrift(lane, phase, previousRules).y).toBeCloseTo(oldDrift(lane, phase).y, 12);
       }
   });
 
@@ -108,7 +123,7 @@ describe("Reaper", () => {
         // A fighter that keeps moving, and a Reaper that keeps taking damage, so its rage grows.
         const ship = { x: 180 + 150 * Math.sin(frame / 97), y: 470 + 60 * Math.cos(frame / 61) };
         if (frame % 90 === 0 && before.hp > 2) before.hp -= 2;
-        const a = stepReaper(now, now, 1 / 60, lane, before.hp / 50, ship);
+        const a = stepReaper(now, now, 1 / 60, lane, before.hp / 50, ship, previousRules);
         const b = oldStep(before, 1 / 60, ship);
         for (const key of ["x", "y", "age", "phase", "cooldown", "attackAge", "aim"] as const)
           expect(now[key]).toBeCloseTo(before[key], 9);
@@ -140,13 +155,13 @@ describe("Reaper", () => {
   });
 
   it("shows the blade's cone, sweep and unfolding from its rules", () => {
-    const [a, b] = reaperBladeCone(1);
+    const [a, b] = reaperBladeCone(1, previousRules);
     expect(b - a).toBeCloseTo((75 * Math.PI) / 180, 12);
-    expect(reaperBladeAngle(1, 0)).toBeCloseTo(a, 12);
-    expect(reaperBladeAngle(1, 0.5)).toBeCloseTo(b, 12);
-    expect(reaperBladeDeploy({ ...fresh(0), attack: 1, attackAge: 0.375 })).toBeCloseTo(0.5);
-    expect(reaperBladeDeploy({ ...fresh(0), attack: 3, attackAge: 1.25 })).toBe(0);
-    expect(reaperFanAngles(0)).toHaveLength(5);
+    expect(reaperBladeAngle(1, 0, previousRules)).toBeCloseTo(a, 12);
+    expect(reaperBladeAngle(1, 0.5, previousRules)).toBeCloseTo(b, 12);
+    expect(reaperBladeDeploy({ ...fresh(0), attack: 1, attackAge: 0.375 }, previousRules)).toBeCloseTo(0.5);
+    expect(reaperBladeDeploy({ ...fresh(0), attack: 3, attackAge: 1.25 }, previousRules)).toBe(0);
+    expect(reaperFanAngles(0, previousRules)).toHaveLength(5);
   });
 
   it("rebuilds the game's rules from the slider defaults", () => {

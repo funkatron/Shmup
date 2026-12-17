@@ -13,7 +13,7 @@ import {
   defaultJoins,
 } from "./encounters";
 import { hullFit } from "./hull-art";
-import { reaperAttackX, reaperDrift } from "./reaper";
+import { reaperAttackX, reaperDrift, reaperRules } from "./reaper";
 import { passSeconds, routeSeconds, valleyStart } from "./meridian";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
@@ -74,8 +74,9 @@ describe("enemy sizes", () => {
     expect(enemyWidths.striker).toBe(enemyWidths.scout);
   });
 
-  it("uses the sizes and striker speed from Edward's 2026-12-13 tuning run", () => {
-    expect(enemyWidths).toMatchObject({ raider: 60, stalker: 56, frigate: 72 });
+  it("uses the sizes and speeds from Edward's 2026-12-13 tuning run and 2026-12-17 Tune run", () => {
+    expect(enemyWidths).toMatchObject({ raider: 60, stalker: 56, frigate: 86 });
+    expect(defaultSpeeds.scout).toBe(1.5);
     expect(defaultSpeeds.striker).toBe(1.35);
     expect(defaultSpeeds.raider).toBe(1);
   });
@@ -175,8 +176,11 @@ describe("Reaper arrivals", () => {
 
   it("keeps the valley Reaper's sweep across the middle of the playfield", () => {
     const xs = Array.from({ length: 200 }, (_, i) => reaperDrift(0, i / 10).x);
-    expect(Math.min(...xs)).toBeCloseTo(80, 0);
-    expect(Math.max(...xs)).toBeCloseTo(280, 0);
+    expect(Math.min(...xs)).toBeCloseTo(180 - reaperRules.sweep, 0);
+    expect(Math.max(...xs)).toBeCloseTo(180 + reaperRules.sweep, 0);
+    // The hull stays fully on the 360-pixel playfield.
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(reaperWidth / 2);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(360 - reaperWidth / 2);
   });
 
   it("keeps the twins' hulls apart, each on its own side, while they drift", () => {

@@ -1500,3 +1500,15 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Not checked.** Nothing on the iPad or with the Lite 2. Steering is the part of the game a controller exercises most, so it is worth a short play before or after merging.
 
 **Next.** The next small piece of `src/main.ts`: candidates are the drawing helpers (radar, locks, pickup, hit areas) and the pointer and keyboard bindings.
+
+## 2026-12-17 · Edward's Tune values become the defaults
+
+| Build | Decision and evidence |
+|---|---|
+| `3054a3a` | Edward played `?tune` on build 3054a3a and pasted 59 changed values. On his choice, 54 enemy behavior values, the frigate size (72 → 86) and the scout speed (×1 → ×1.5) ship as the new defaults in each enemy's module (`src/scout.ts`, `raider.ts`, `frigate.ts`, `striker.ts`, `stalker.ts`, `reaper.ts`, `bastion.ts`, `patrol-warden.ts`, `super-warden.ts`) and `src/encounters.ts`. These are player impressions from one run, not measurements. Highlights: frigate 14 HP (was 10), stalker 12 HP (was 8), Super Warden 800 HP (was 600) with its beam from 50% health (was 33%); strikers fly 9 to a squadron (was 7); scouts fan 2 shots (was 3); the Reaper uses its blade on every attack (was every 3rd), so it no longer fires fans; roof guns fire single shots at 300 px/s. |
+| Not shipped | Reaper sweep 110: at that width the valley twins' hulls overlap by up to 10 px (centres 70 px apart against 80 px hulls). Edward chose to keep sweep 100. "Hit areas shown" and "valley full script joins pass 1" stay playtest switches. |
+| Slow frame (note only) | The same run reported the opening fly-in at 41 fps with a 341 ms slowest frame. Logged on Edward's instruction; not investigated. |
+
+**Checks.** The equivalence tests that proved each extraction unchanged now pass the previous values explicitly (`previousRules`), so they still compare against the old verbatim code; tests that pin shipped numbers now pin the new ones. Every new value sits inside its slider range. Simulated only: unit tests, lint, format, TypeScript and the production build. **Not yet played on the iPad with the Lite 2.**
+
+**Next question.** Does the blade-only Reaper and the 800 HP Super Warden feel right on hardware?

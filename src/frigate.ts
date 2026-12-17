@@ -1,11 +1,12 @@
 // The frigate: drops in, patrols the top of the screen and launches salvos of missiles after a
 // warning flare, then retreats upward. Shared by the game (src/main.ts) and the enemy behavior tool
-// (tools/enemy-behavior). Values are the game's as of build 2cd236e.
+// (tools/enemy-behavior). Values are the game's as of build 3054a3a, with Edward's Tune run on that
+// build as the new defaults (agents/log.md, 2026-12-17).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const frigateRules = {
   /** Hit points. */
-  hp: 10,
+  hp: 14,
   /** Seconds one pass lasts at speed 1, entry and retreat included. */
   duration: 12,
   /** Seconds the entry and the retreat each take at speed 1. It holds fire until its entry ends. */
@@ -13,21 +14,21 @@ export const frigateRules = {
   /** How far the patrol reaches to either side of the centre line. */
   sweep: 120,
   /** How fast the patrol swings from side to side. */
-  pace: 70,
+  pace: 50,
   /** The patrol line, from the top of the playfield. */
-  height: 95,
+  height: 75,
   /** Seconds after the pass begins before its first salvo can start. */
   firstSalvo: 1.2,
   /** Seconds between salvos. */
   interval: 2,
   /** Seconds the launchers flare before the missiles leave. */
-  ignition: 0.4,
+  ignition: 0.5,
   /** Missiles in a salvo. */
   missiles: 4,
   /** Degrees between the outermost missiles of a salvo. */
-  spread: 60,
+  spread: 40,
   /** Missile speed in pixels per second. */
-  missileSpeed: 240,
+  missileSpeed: 300,
 };
 export type FrigateRules = typeof frigateRules;
 

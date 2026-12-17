@@ -11,7 +11,18 @@ import {
   frigateSalvoAngles,
 } from "./frigate";
 
-const { duration: frigateDuration, transition: frigateTransition } = frigateRules;
+const { duration: frigateDuration, transition: frigateTransition, height: frigateHeight } = frigateRules;
+
+// The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
+const previousRules = {
+  ...frigateRules,
+  hp: 10,
+  pace: 70,
+  height: 95,
+  ignition: 0.4,
+  spread: 60,
+  missileSpeed: 240,
+};
 
 // The game's path and salvo before they moved here (build 2cd236e), kept verbatim to prove nothing changed.
 function oldFrigatePosition(age: number, mirrored: boolean) {
@@ -28,7 +39,7 @@ describe("frigate encounter path", () => {
   it("flies the same path as before on both sides", () => {
     for (let age = -0.5; age <= 13; age += 0.01)
       for (const mirrored of [false, true]) {
-        const now = frigatePosition(age, mirrored);
+        const now = frigatePosition(age, mirrored, previousRules);
         const before = oldFrigatePosition(age, mirrored);
         expect(now.x).toBeCloseTo(before.x, 9);
         expect(now.y).toBeCloseTo(before.y, 9);
@@ -37,8 +48,8 @@ describe("frigate encounter path", () => {
 
   it("enters and retreats fully above the screen within the existing duration", () => {
     expect(frigatePosition(0, false).y).toBeLessThan(-15);
-    expect(frigatePosition(frigateTransition, false).y).toBe(95);
-    expect(frigatePosition(frigateDuration - frigateTransition, false).y).toBe(95);
+    expect(frigatePosition(frigateTransition, false).y).toBe(frigateHeight);
+    expect(frigatePosition(frigateDuration - frigateTransition, false).y).toBe(frigateHeight);
     expect(frigatePosition(frigateDuration - 0.05, false).y).toBeLessThan(-15);
     expect(frigatePosition(frigateDuration, false).y).toBeLessThan(-15);
   });
@@ -59,17 +70,17 @@ describe("frigate encounter path", () => {
 });
 
 describe("frigate salvo", () => {
-  it("keeps the game's numbers", () => {
-    expect(frigateRules).toMatchObject({ hp: 10, firstSalvo: 1.2, interval: 2, ignition: 0.4, missileSpeed: 240 });
+  it("uses the numbers from Edward's 2026-12-17 Tune run", () => {
+    expect(frigateRules).toMatchObject({ hp: 14, firstSalvo: 1.2, interval: 2, ignition: 0.5, missileSpeed: 300 });
   });
 
   it("launches four missiles from the same launchers and headings as before", () => {
     for (const aim of [-2, 0.3, Math.PI / 2, 2.8]) {
-      const angles = frigateSalvoAngles(aim);
+      const angles = frigateSalvoAngles(aim, previousRules);
       expect(angles).toHaveLength(4);
       angles.forEach((angle, i) => expect(angle).toBeCloseTo(oldHeading(aim, i), 12));
     }
-    expect(frigateLauncherOffsets()).toEqual([0, 1, 2, 3].map(oldLauncherX));
+    expect(frigateLauncherOffsets(previousRules)).toEqual([0, 1, 2, 3].map(oldLauncherX));
   });
 
   it("fires a single missile straight along the aim", () => {
@@ -85,7 +96,7 @@ describe("frigate salvo", () => {
   });
 
   it("still launches when the flare is tuned to zero", () => {
-    expect(frigateFlareSeconds()).toBe(0.4);
+    expect(frigateFlareSeconds()).toBe(0.5);
     expect(frigateFlareSeconds({ ...frigateRules, ignition: 0 })).toBeGreaterThan(0);
   });
 

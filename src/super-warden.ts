@@ -1,12 +1,13 @@
 // The Super Warden: the boss. It sways above the fighter and attacks with fans at first, then fans
 // and curtains, then fans, curtains and a sweeping beam, faster as it takes damage. Shared by the
 // game (src/main.ts) and the enemy behavior tool (tools/enemy-behavior). Values are the game's as
-// of build 1f53f94.
+// of build 3054a3a, with Edward's Tune run on that build as the new defaults (agents/log.md,
+// 2026-12-17).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const superWardenRules = {
   /** Hit points. Approved durability (agents/gameplay-specification.md). */
-  hp: 600,
+  hp: 800,
   /** How far it sways to each side of the middle, in pixels. */
   sway: 22,
   /** How fast it sways. */
@@ -16,9 +17,9 @@ export const superWardenRules = {
   /** Curtains join the fans once its health falls to this percentage or below. */
   stage2: 200 / 3,
   /** The beam joins them once its health falls to this percentage or below. */
-  stage3: 100 / 3,
+  stage3: 50,
   /** Seconds after it appears before its first attack. */
-  firstShot: 2.8,
+  firstShot: 3.2,
   /** Seconds its warning lines show before each fan or curtain. */
   warn: 1,
   /** Seconds between attacks at full health; at no health left they come twice as often, but never under a second apart. */
@@ -34,11 +35,11 @@ export const superWardenRules = {
   /** Seconds the beam's warning band follows the fighter before it fires. */
   beamAim: 2,
   /** Seconds the beam sweeps. */
-  beamSweep: 3,
+  beamSweep: 3.5,
   /** Degrees the beam sweeps through, centred on where it last aimed. */
-  beamArc: 30,
+  beamArc: 40,
   /** Beam width in pixels. */
-  beamWidth: 70,
+  beamWidth: 80,
   /** Seconds it rests after the beam before warning of its next attack. */
   beamRest: 3,
 };
