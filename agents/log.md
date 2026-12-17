@@ -1542,3 +1542,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max`, the cannon held and drones in a targeting formation records every beam's position, heading, travel and hits each frame, every beam outline drawn, building damage and wall impacts, and the beam stats, over 2,400 frames of the opening (Free), the Lower Valley (Free; 510 building hits) and the Super Warden (Defensive). Two baseline runs matched each other, and the run after the change matched them byte for byte; the lock overlay and input traces from the previous splits also still match. A first draft of the trace fired no beams because it never held the cannon, so it was fixed before the baseline. Six new unit tests in `src/drone-fire.test.ts`. 389 tests, lint, format, TypeScript (plus strict on the test file), the production build and the tools build pass. **Not played on the iPad.**
 
 **Next question.** Next split candidates: the drone wing (`deployDrone`, `damageDrone`, `updateDrones`) or enemy shots (`updateEnemyShots`).
+
+## 2026-12-17 · Drone wing flight out of main.ts
+
+| Build | Decision and evidence |
+|---|---|
+| after `c2cca68` | Next `src/main.ts` split, merging each slice when green on Edward's instruction. Where each drone flies in each formation (`droneSlot`), how it moves and turns toward that place each frame (`steerDrone`), and when it touches an enemy (`droneTouches`) move to `src/drone-wing.ts`, with the orbit distances and speeds named there. `src/main.ts` keeps target picking, damage and the fighter's path history. Phaser's `Clamp` and `Angle.Wrap` are reproduced in plain arithmetic so the module needs no Phaser. `src/main.ts` is 2,762 lines (was 2,814). |
+
+**Checks.** Simulated only. A seeded headless Chromium run at 834 × 1112 with `?loadout=max` and the cannon held records every drone's position, heading, hit points and contacts each frame, plus beams, building damage and the lock overlay, for 2,400 frames in each of the six formations, in both the opening and the Super Warden (12 runs, drones taking damage and being replaced in 11 of them). Every run matched the code before the change byte for byte. Twelve new unit tests in `src/drone-wing.test.ts`. 401 tests, lint, format, TypeScript (plus strict on the test file), the production build and the tools build pass. **Not played on the iPad.**
+
+**Next question.** Next split candidates: enemy shots (`updateEnemyShots`) or the pickup drawing (`drawPickup`).

@@ -65,14 +65,7 @@ import { CombatAudio, fragments, type Hull } from "./impact";
 import { cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
-import {
-  deltaSlots,
-  formationHud,
-  formationHudAlpha,
-  formationHudCentres,
-  formationIcons,
-  formationNames,
-} from "./formation-hud";
+import { formationHud, formationHudAlpha, formationHudCentres, formationIcons, formationNames } from "./formation-hud";
 import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "./drone-fire";
 import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import {
@@ -123,19 +116,12 @@ import {
   strikerRules,
   strikerWaveSeconds,
 } from "./striker";
-import {
-  droneGuardRadius,
-  droneHitRadius,
-  fighterHitRadius,
-  fighterLimits,
-  fighterPickupReach,
-  fighterTail,
-  trailingSamples,
-} from "./fighter-shape";
+import { droneGuardRadius, droneHitRadius, fighterHitRadius, fighterLimits, fighterPickupReach } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
 import { PlayerInput } from "./player-input";
+import { droneSlot, droneTouches, steerDrone } from "./drone-wing";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
@@ -239,7 +225,6 @@ const lessons = [
 const formations = formationNames;
 // How far drones hold from the fighter's centre, so they clear its nose and wings (it doubled in size on
 // 2026-12-15; the old distances were 30, 32 and 27).
-const droneOrbit = { ahead: 44, roll: 46, spread: 44 };
 const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 // The formation strip: the fighter, drones and drone beams in their game colours. The current one is lit and underlined.
 const formationShipColor = 0x62fff4;
@@ -1817,54 +1802,17 @@ class FlightScene extends Phaser.Scene {
     }
     for (let i = count - 1; i >= 0; i--) {
       const drone = this.drones[i];
-      const lane = i - (count - 1) / 2;
-      let x = this.ship.x + lane * 18,
-        y = this.ship.y - droneOrbit.ahead,
-        angle = 0;
       const target = this.droneLocks.get(drone);
-      if (mode === "Free" && target) {
-        x = target.x + lane * 16;
-        y = target.y + 44;
-        angle = Math.atan2(target.x - drone.x, drone.y - target.y);
-      } else if (mode === "Defensive") {
-        const slot = deltaSlots(count)[i];
-        x = this.ship.x + slot.x;
-        y = this.ship.y + slot.y;
-      } else if (mode === "Trailing") {
-        const p = this.shipHistory[Math.min(this.shipHistory.length - 1, (i + 1) * trailingSamples)];
-        x = p?.x ?? this.ship.x;
-        y = p?.y ?? this.ship.y + fighterTail + (i + 1) * 12;
-      } else if (mode === "Roll") {
-        angle = this.orbit + (i * 2 * Math.PI) / count;
-        x = this.ship.x + Math.sin(angle) * droneOrbit.roll;
-        y = this.ship.y - Math.cos(angle) * droneOrbit.roll;
-      } else if (mode === "Spread") {
-        angle = ([-1, 1, -3, 3][i] * Math.PI) / 4;
-        x = this.ship.x + droneOrbit.spread * Math.sin(angle);
-        y = this.ship.y - droneOrbit.spread * Math.cos(angle);
-      }
-      const dx = Phaser.Math.Clamp(x, 5, 355) - drone.x,
-        dy = Phaser.Math.Clamp(y, 5, 475) - drone.y;
-      const step = Math.min(1, (seconds * (mode === "Free" ? 90 : 232.5)) / (Math.hypot(dx, dy) || 1));
-      drone.setPosition(drone.x + dx * step, drone.y + dy * step);
-      if (target) angle = Math.atan2(target.x - drone.x, drone.y - target.y);
-      const turn = Phaser.Math.Angle.Wrap(angle - drone.rotation);
-      drone.setRotation(drone.rotation + Phaser.Math.Clamp(turn, -Math.PI * seconds, Math.PI * seconds));
+      const slot = droneSlot(mode, i, count, this.ship, this.shipHistory, this.orbit, target);
+      const pose = steerDrone(drone, slot, target, mode, seconds);
+      drone.setPosition(pose.x, pose.y);
+      drone.setRotation(pose.rotation);
       for (const actor of drone.contacts) {
-        if (
-          !enemies.includes(actor) ||
-          Math.abs(drone.x - actor.x) > this.halfWidth(actor) + 3 ||
-          Math.abs(drone.y - actor.y) > 13
-        )
+        if (!enemies.includes(actor) || !droneTouches(drone, actor, this.halfWidth(actor)))
           drone.contacts.delete(actor);
       }
       for (const actor of enemies) {
-        if (
-          drone.contacts.has(actor) ||
-          Math.abs(drone.x - actor.x) > this.halfWidth(actor) + 3 ||
-          Math.abs(drone.y - actor.y) > 13
-        )
-          continue;
+        if (drone.contacts.has(actor) || !droneTouches(drone, actor, this.halfWidth(actor))) continue;
         drone.contacts.add(actor);
         this.damageDrone(i);
         if (drone.hp === 0) break;
