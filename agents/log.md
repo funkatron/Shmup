@@ -1787,3 +1787,14 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Switchyard and Reactor recordings draw the curtain chevrons 204 and 612 times and down four carriers, and the Neon Port one. Ten new unit tests (the carrier's crossing, mirrored crossing, fresh restart, hidden restart without the roster and reset; the curtain's silence without a gate and well before its beat, its chevrons over the closed lanes, one volley with one sound, and the gap stepping and wrapping). Lint, format, TypeScript (plus strict on every handler test), 525 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The Super Warden's frame step, the last of step 3.
+
+## 2026-12-17 · Handler plan step 3: the Super Warden's frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `b0dd16b` | The last frame step. `BossHandler` now owns the Super Warden's flight state (the scene's `bossState`) and `beamHit`, with `reset()` in `create` and `step(seconds, context)` in place of `updateBoss`. Its width (exported for the scene's hit area), beam geometry, meter, charge band and ring, beam layers, strike margin and volley guides are named beside it. `BossContext` gains `clearSky()`: the scene hides every other enemy, drops their locks and ends their retreats when it arrives. The beam's strike uses `fighterStruck()`, and its shots `enemyShot` and `playIncoming`. `hullScale` moves from the scene to `src/hull-art.ts`, next to `hullFit`, so the handler can scale its own hull. |
+| trace harness | The boss's meter and beam inks are made in `create`, before the trace logs new graphics, so its drawing had never been compared, as with the stage ink before. The flight traces now log both. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after with the new harness; each Super Warden recording downs it twice and logs about 4,800 meter rectangles, 2,300 beam fills and 13,000 volley guide lines. Seven new unit tests (arrival with a growl and a cleared sky, no second arrival, the meter's share and last-stage colour, the opening fan after its charge with one sound, one strike per beam, a fighter clear of the beam spared, reset). Lint, format, TypeScript (plus strict on every handler test), 532 tests and the production build pass. **Not played on the iPad.** Other inks made in `create` (the dive, valley, enemy art, formation and hit-area inks) are still not logged; they belong to no enemy handler, so this plan does not need them.
+
+**Next question.** Step 4: `damageEnemy` as a lookup over the handlers, and `advance` read as the frame order.

@@ -83,7 +83,7 @@ with the arguments it needs, and `advance` calls them in today's order.
 | `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
 | `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
 | `src/handlers/route-handler.ts` | the curtain gates (`stepCurtainGates`) and the enemy missile speed scale. The wave clock (`carrierTime`), new-wave test and mirroring stay in the scene, since every route enemy reads them. The scout, carrier, frigate and raider sprites, HP and clocks live in their own handlers. | the `untilBoss > 3` block of `advance`, `updateFrigateSalvo`, their branches |
-| `src/handlers/boss-handler.ts` | `boss`, `bossHp`, `bossMeter`, `bossBeam` (on the handler since step 2); `bossState` joins with `updateBoss` in step 3 | `updateBoss`, the boss branch (its defeat sequence) |
+| `src/handlers/boss-handler.ts` | `boss`, `bossHp`, `bossMeter`, `bossBeam` (on the handler since step 2); `bossState`, `beamHit` and the beam geometry (step 3) | `updateBoss`, the boss branch (its defeat sequence) |
 
 No persisted keys are added or changed.
 
@@ -222,6 +222,15 @@ merged when green with Copilot clean, as for the split series.
      missile speed scale, with the lanes, warning and chevron numbers named. What is left of the
      block is the wave clock, the mirroring, the patrol's arrival beat and the calls in order. The
      Switchyard and Reactor traces draw the chevrons 204 and 612 times and down four carriers.
+   - Super Warden: done, which finishes step 3. `BossHandler` gains its flight state (the scene's
+     `bossState`), `beamHit`, `reset()` and `step(seconds, context)` in place of `updateBoss`; its
+     width, beam geometry and drawing numbers move beside it, and the scene imports
+     `superWardenWidth` for its hit area. `BossContext` gains `clearSky()`, which hides every other
+     enemy and ends their retreats as it arrives; the beam's strike uses `fighterStruck()`.
+     `hullScale` moves from the scene to `src/hull-art.ts` beside `hullFit`, so the handler can scale
+     its hull. The trace harness now logs the boss's meter and beam inks, which, like the stage ink,
+     exist before new graphics are logged; both Super Warden traces draw them thousands of times
+     and down it twice.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

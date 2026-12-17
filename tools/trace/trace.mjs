@@ -242,7 +242,8 @@ async function recordInput(page, trace) {
 
 /**
  * Flies an encounter with the full loadout while the fighter sweeps side to side, logging every
- * frame: drawing calls on the lock overlay, missile plumes, pickups, the stage ink and new graphics, beams, drones,
+ * frame: drawing calls on the lock overlay, missile plumes, pickups, the stage ink, the Super Warden's
+ * meter and beam, new graphics, beams, drones,
  * enemy shots, building and terrain hits, the score, and every tenth frame the kills, Wardens
  * downed and every visible object on the display list.
  */
@@ -293,6 +294,9 @@ async function recordFlight(page, trace) {
       wrap(scene.enemyMissileInk, "enemy.", inkMethods, points);
       wrap(scene.stageInk, "stage.", inkMethods, points);
       wrap(scene.pickupInk, "pickup.", inkMethods, points);
+      // The Super Warden's meter and beam inks are made with the scene, before new graphics are logged.
+      wrap(scene.bossHandler.meter, "boss.meter.", inkMethods, points);
+      wrap(scene.bossHandler.beam, "boss.beam.", inkMethods, points);
       const addGraphics = scene.add.graphics.bind(scene.add);
       scene.add.graphics = (...args) => {
         const ink = addGraphics(...args);

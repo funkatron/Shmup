@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type Phaser from "phaser";
 import { superWardenRules } from "../super-warden";
 import { BossHandler, bossKillScore, debriefReport, type BossContext, type FlightTally } from "./boss-handler";
-import { recordingContext } from "./test-context";
+import { fakeSprite, recordingContext } from "./test-context";
 
 type FakeInk = { cleared: number; clear(): FakeInk };
 function fakeInk(): Phaser.GameObjects.Graphics & FakeInk {
@@ -81,6 +81,7 @@ function bossWith(hp: number, texture = "warden") {
       calls.push(["after", ms]);
       pending.push({ ms, then });
     },
+    clearSky: () => calls.push(["clearSky"]),
   };
   return { handler, sprite: handler.sprite, context, calls, pending };
 }
@@ -199,5 +200,118 @@ describe("debrief report", () => {
     expect(lines).toContain("missiles    0/0");
     expect(lines).toContain("Power-ups   3");
     expect(lines.at(-1)).toBe("Terrain hits 0");
+  });
+});
+
+describe("boss frame step", () => {
+  /** A Graphics stand-in that records each drawing call as "<name>.<method>" and chains. */
+  function recordingInk(name: string, calls: unknown[][]) {
+    const ink: Phaser.GameObjects.Graphics = new Proxy({} as Phaser.GameObjects.Graphics, {
+      get:
+        (_, method) =>
+        (...args: unknown[]) => {
+          calls.push([name + "." + String(method), ...args]);
+          return ink;
+        },
+    });
+    return ink;
+  }
+
+  function arena(ship = { x: 180, y: 400 }) {
+    const handler = new BossHandler();
+    const { context: shared, calls } = recordingContext(ship);
+    handler.sprite = fakeSprite();
+    handler.sprite.setVisible(false);
+    handler.meter = recordingInk("meter", calls);
+    handler.beam = recordingInk("beam", calls);
+    handler.reset();
+    const context: BossContext = {
+      ...shared,
+      demo: false,
+      score: 0,
+      stats: emptyTally(),
+      burst: (x, y) => calls.push(["burst", x, y]),
+      clearField: () => calls.push(["clearField"]),
+      after: (ms) => calls.push(["after", ms]),
+      clearSky: () => calls.push(["clearSky"]),
+    };
+    return { handler, sprite: handler.sprite as ReturnType<typeof fakeSprite>, context, calls };
+  }
+
+  const named = (calls: unknown[][], name: string) => calls.filter((c) => c[0] === name);
+
+  it("arrives at full strength with a growl, clearing the sky, the first frame it is due", () => {
+    const { handler, sprite, context, calls } = arena();
+    handler.hp = 0;
+    handler.step(0.016, context);
+    expect(sprite.visible).toBe(true);
+    expect(sprite.texture).toBe("warden");
+    expect(handler.hp).toBe(fullHp);
+    expect(calls.slice(0, 2)).toEqual([["cue", "superGrowl"], ["clearSky"]]);
+  });
+
+  it("does not arrive again while it is on screen", () => {
+    const { handler, context, calls } = arena();
+    handler.step(0.016, context);
+    calls.length = 0;
+    handler.step(0.016, context);
+    expect(named(calls, "clearSky")).toEqual([]);
+    expect(named(calls, "cue")).toEqual([]);
+  });
+
+  it("draws its meter at its share of health, hotter in the last stage", () => {
+    const { handler, context, calls } = arena();
+    handler.step(0.016, context);
+    handler.hp = fullHp / 4;
+    calls.length = 0;
+    handler.step(0.016, context);
+    const [back, fill] = named(calls, "meter.fillRect");
+    expect(back.slice(3)).toEqual([336, 6]);
+    expect(fill[3]).toBeCloseTo(336 / 4);
+    expect(named(calls, "meter.fillStyle")[1]).toEqual(["meter.fillStyle", 0xff6948, 1]);
+  });
+
+  it("charges, then fires its first fan with one sound after the opening pause", () => {
+    const { handler, context, calls } = arena();
+    handler.step(0.016, context);
+    calls.length = 0;
+    handler.step(superWardenRules.firstShot, context);
+    const events = calls
+      .filter((c) => c[0] === "cue" || c[0] === "playIncoming" || c[0] === "enemyShot")
+      .map((c) => (c[0] === "cue" ? c[1] : c[0]));
+    expect(events).toEqual(["charge", ...Array(superWardenRules.shots).fill("enemyShot"), "playIncoming"]);
+    expect(named(calls, "enemyShot")).toHaveLength(superWardenRules.shots);
+    expect(named(calls, "meter.lineBetween")).toHaveLength(superWardenRules.shots);
+  });
+
+  function sweeping(ship: { x: number; y: number }) {
+    const fixture = arena(ship);
+    fixture.handler.step(0.016, fixture.context);
+    const middle = superWardenRules.beamAim + superWardenRules.beamSweep / 2;
+    Object.assign(fixture.handler.state, { beamStarted: 0, age: middle - 0.01, aim: Math.PI / 2 });
+    fixture.calls.length = 0;
+    return fixture;
+  }
+
+  it("strikes a fighter under its sweeping beam once per beam", () => {
+    const { handler, context, calls } = sweeping({ x: 180, y: 400 });
+    handler.step(0.005, context);
+    handler.step(0.005, context);
+    expect(named(calls, "fighterStruck")).toHaveLength(1);
+    expect(named(calls, "beam.fillPoints").length).toBeGreaterThan(0);
+  });
+
+  it("spares a fighter clear of its beam", () => {
+    const { handler, context, calls } = sweeping({ x: 0, y: 130 });
+    handler.step(0.005, context);
+    expect(named(calls, "fighterStruck")).toEqual([]);
+  });
+
+  it("starts a flight with a fresh fight ahead", () => {
+    const { handler, context } = arena();
+    handler.step(superWardenRules.firstShot, context);
+    handler.reset();
+    expect(handler.state.age).toBe(0);
+    expect(handler.state.salvo).toBe(0);
   });
 });
