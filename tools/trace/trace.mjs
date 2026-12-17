@@ -265,6 +265,7 @@ async function recordFlight(page, trace) {
           };
         }
       };
+      // Every Graphics drawing method the game calls, so no ink drawing goes unlogged.
       const inkMethods = [
         "clear",
         "lineStyle",
@@ -272,9 +273,22 @@ async function recordFlight(page, trace) {
         "lineBetween",
         "fillPoints",
         "strokePoints",
+        "fillCircle",
         "strokeCircle",
         "fillRect",
+        "strokeRect",
         "fillEllipse",
+        "strokeEllipse",
+        "fillTriangle",
+        "strokeTriangle",
+        "beginPath",
+        "closePath",
+        "moveTo",
+        "lineTo",
+        "arc",
+        "slice",
+        "fillPath",
+        "strokePath",
       ];
       wrap(scene.enemyMissileInk, "enemy.", inkMethods, points);
       wrap(scene.stageInk, "stage.", inkMethods, points);
