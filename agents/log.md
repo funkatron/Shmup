@@ -1604,3 +1604,14 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. `npm run trace` before and after: all thirteen recordings identical, with 28 to 35 strikers downed in each Shipyard and Reactor recording. Four new unit tests use a recording `FlightContext` (survive and flash, kill, ignore a foreign sprite, ownership). Lint, format, TypeScript (plus strict on the new files), 418 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The stalker's hit, which also ignores hits until the stalker is ready.
+
+## 2026-12-17 · Handler plan step 2: the stalker's hit, and steadier traces
+
+| Build | Decision and evidence |
+|---|---|
+| after `79d2a2e` | `src/handlers/stalker-handler.ts` owns the stalker wave (the scene's `stalkers` array) and its hit: no effect until the stalker's approach is over (`ready`), then flash, or hide, 250 points (`stalkerKillScore`), drop locks and explode as a stalker. `damageEnemy` asks it at the stalker branch's old place; `enemyKind` uses `owns`. |
+| trace harness | The first before/after run showed the Reactor (Free) recording differing at line 4, before any traced frame. Re-recorded alone, it matched on both sides three times out of three, so the cause was the harness: the game ran however many real frames fit between creating the scene and the trace stopping Phaser's loop, which varies with machine load. The page now passes Phaser a `postBoot` callback that wraps `game.step`: fixed 1/60 s frames until the fighter exists, then no more. |
+
+**Checks.** Simulated only. After the harness fix, five full recordings agreed, two of them made at the same time (eight traces in parallel), and all thirteen recordings were identical before and after the stalker change, with 3 to 10 stalkers downed in each valley and Reactor recording. Five new unit tests (ownership, hits ignored while approaching, survive and flash, kill, foreign sprite). Lint, format, TypeScript (plus strict on the new files), 423 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The scout's hit, the first that kills in one shot.

@@ -35,6 +35,7 @@ import {
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { FlightContext, TerrainContact } from "./flight-context";
+import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "./enemy-art";
 import { encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
@@ -345,7 +346,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     number,
     { guns: { sprite: Phaser.GameObjects.Image; hp: number; angle: number; cooldown: number; charge: number }[] }
   >();
-  private stalkers: { sprite: Phaser.GameObjects.Image; hp: number; cooldown: number; ready: boolean }[] = [];
+  private stalkerHandler = new StalkerHandler();
   private stalkerAge = 0;
   private stalkerWave = 0;
   private strikerHandler = new StrikerHandler();
@@ -553,7 +554,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     }));
     this.bastions.clear();
     this.stalkerAge = this.stalkerWave = 0;
-    this.stalkers = Array.from({ length: stalkerRules.count }, () => ({
+    this.stalkerHandler.stalkers = Array.from({ length: stalkerRules.count }, () => ({
       sprite: beam(this, 180, -100, "raider").setVisible(false),
       hp: 0,
       cooldown: 0,
@@ -919,7 +920,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       });
     }
     if (this.untilBoss > 0 && this.untilBoss < 3) {
-      for (const actor of new Set([...this.actors, ...this.stalkers.map((s) => s.sprite)])) {
+      for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
         if (!actor.visible) continue;
         if (!this.retreatOrigins.has(actor)) this.retreatOrigins.set(actor, actor.y);
         actor.y = retreatY(this.retreatOrigins.get(actor)!, this.untilBoss, actor.displayHeight / 2);
@@ -1167,7 +1168,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     }
     for (const ink of this.cannonInk.values()) ink.destroy();
     for (const shot of this.droneBeams) shot.ink.destroy();
-    for (const stalker of this.stalkers) stalker.sprite.setVisible(false);
+    for (const stalker of this.stalkerHandler.stalkers) stalker.sprite.setVisible(false);
     this.shots = [];
     this.enemyShots = [];
     this.missiles.clear();
@@ -1363,7 +1364,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   /** The size class of an ordinary enemy. Bastion guns use the scout's hit area. */
   private enemyKind(actor: Phaser.GameObjects.Image): EnemyKind {
     if (this.strikerHandler.owns(actor)) return "striker";
-    if (this.stalkers.some((s) => s.sprite === actor)) return "stalker";
+    if (this.stalkerHandler.owns(actor)) return "stalker";
     if (actor === this.carrier) return "carrier";
     if (actor === this.frigate) return "frigate";
     return actor === this.target ? "raider" : "scout";
@@ -1447,17 +1448,8 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       }
       return;
     }
-    const stalker = this.stalkers.find((s) => s.sprite === actor);
-    if (stalker) {
-      if (!stalker.ready) return;
-      stalker.hp = Math.max(0, stalker.hp - damage);
-      if (stalker.hp > 0) this.flashHull(actor, "raider");
-      else {
-        actor.setVisible(false);
-        this.addScore(250);
-        this.invalidateTarget(actor);
-        this.explode(actor.x, actor.y, "raider", "stalker");
-      }
+    if (this.stalkerHandler.owns(actor)) {
+      this.stalkerHandler.hit(actor, damage, this);
       return;
     }
     if (this.strikerHandler.owns(actor)) {
@@ -1826,7 +1818,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
           this.flashes.has(s.sprite),
         );
     }
-    for (const s of this.stalkers) {
+    for (const s of this.stalkerHandler.stalkers) {
       const unfold = Math.max(
         0,
         Math.min(1, (s.sprite.displayWidth / enemyWidths.stalker - stalkerStartScale) / (1 - stalkerStartScale)),
@@ -2028,11 +2020,11 @@ class FlightScene extends Phaser.Scene implements FlightContext {
   private updateStalkers(seconds: number) {
     const elapsed = routeSeconds - this.untilBoss;
     if (elapsed < valleyStart || this.untilBoss <= 3) {
-      for (const s of this.stalkers) {
+      for (const s of this.stalkerHandler.stalkers) {
         s.sprite.setVisible(false);
         s.ready = false;
       }
-      this.actors = this.actors.filter((a) => !this.stalkers.some((s) => s.sprite === a));
+      this.actors = this.actors.filter((a) => !this.stalkerHandler.stalkers.some((s) => s.sprite === a));
       this.stalkerAge = 0;
       return;
     }
@@ -2041,10 +2033,10 @@ class FlightScene extends Phaser.Scene implements FlightContext {
     if (previous === 0 || this.stalkerAge >= stalkerWaveSeconds(enemySpeeds.stalker)) {
       this.stalkerAge = seconds;
       this.stalkerWave++;
-      this.actors = this.actors.filter((a) => !this.stalkers.some((s) => s.sprite === a));
+      this.actors = this.actors.filter((a) => !this.stalkerHandler.stalkers.some((s) => s.sprite === a));
       // A wave the roster leaves out stays hidden: a stalker with no HP is skipped below.
       const wave = this.roster().stalkers;
-      this.stalkers.forEach((s, i) => {
+      this.stalkerHandler.stalkers.forEach((s, i) => {
         s.hp = wave ? stalkerRules.hp : 0;
         s.cooldown = stalkerFirstCooldown(i);
         s.ready = false;
@@ -2053,7 +2045,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
         s.sprite.setTexture("raider").setVisible(false);
       });
     }
-    for (const [i, s] of this.stalkers.entries()) {
+    for (const [i, s] of this.stalkerHandler.stalkers.entries()) {
       const { x, y, z, exit, side, age } = stalkerPosition(this.stalkerAge, i, this.stalkerWave, enemySpeeds.stalker);
       if (age < 0 || age >= stalkerRules.duration || s.hp <= 0) {
         s.sprite.setVisible(false);
@@ -2323,7 +2315,7 @@ class FlightScene extends Phaser.Scene implements FlightContext {
       this.bossHp = superWardenRules.hp;
       this.bossState = newSuperWardenState();
       this.beamHit = false;
-      for (const actor of new Set([...this.actors, ...this.stalkers.map((s) => s.sprite)])) {
+      for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
         if (actor === this.boss) continue;
         actor.setVisible(false);
         this.invalidateTarget(actor);
