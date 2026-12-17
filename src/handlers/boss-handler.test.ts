@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type Phaser from "phaser";
 import { superWardenRules } from "../super-warden";
 import { BossHandler, bossKillScore, debriefReport, type BossContext, type FlightTally } from "./boss-handler";
@@ -45,6 +45,20 @@ function emptyTally(): FlightTally {
     missiles: { fired: 0, hits: 0 },
     beams: { fired: 0, hits: 0 },
   };
+}
+
+/** A stand-in for the page's stage line and debrief panel, the only elements the debrief writes. */
+function fakeDebriefPage() {
+  const stage = { textContent: "" };
+  const output = { textContent: "" };
+  const report = { textContent: "" };
+  const result = {
+    hidden: true,
+    querySelector: (selector: string) => (selector === "output" ? output : report),
+  };
+  const elements: Record<string, object> = { stage, result };
+  vi.stubGlobal("document", { getElementById: (id: string) => elements[id] ?? null });
+  return { stage, output, report, result };
 }
 
 function bossWith(hp: number, texture = "warden") {
@@ -127,6 +141,46 @@ describe("boss handler", () => {
     handler.hit(fakeBoss(), 5, context);
     expect(handler.hp).toBe(fullHp);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("boss defeat, once the detonation has finished", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("restarts the attract demo instead of showing the debrief", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { reload });
+    const page = fakeDebriefPage();
+    const { handler, sprite, context, pending } = bossWith(1);
+    handler.hit(sprite, 1, { ...context, demo: true });
+    pending.shift()!.then();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(page.result.hidden).toBe(true);
+    expect(pending).toEqual([]);
+  });
+
+  it("shows the score and types out the debrief report", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { reload });
+    const page = fakeDebriefPage();
+    const { handler, sprite, context, calls, pending } = bossWith(1);
+    const stats = emptyTally();
+    stats.killsByClass = { boss: 1 };
+    handler.hit(sprite, 1, { ...context, score: 10000, stats });
+    pending.shift()!.then();
+    expect(reload).not.toHaveBeenCalled();
+    expect(page.stage.textContent).toBe("MERIDIAN CLEAR");
+    expect(page.result.hidden).toBe(false);
+    expect(page.output.textContent).toBe("010000");
+    const report = debriefReport(stats);
+    expect(page.report.textContent).toBe(report.slice(0, 6));
+    const typing = calls.length;
+    while (pending.length) pending.shift()!.then();
+    expect(page.report.textContent).toBe(report);
+    // One step every 20 ms after the first, six characters a step, until the report is shown.
+    const steps = calls.slice(typing - 1);
+    expect(steps.every(([name, ms]) => name === "after" && ms === 20)).toBe(true);
+    expect(steps).toHaveLength(Math.ceil(report.length / 6) - 1);
   });
 });
 
