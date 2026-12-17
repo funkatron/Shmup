@@ -98,16 +98,8 @@ import {
   missileTurn,
   missileVolley,
 } from "./missile-flight";
-import {
-  radarForLevel,
-  radarHalfAngle,
-  radarNose,
-  radarRange,
-  radarPulse,
-  radarPulseSpan,
-  radarReaches,
-  splitVolley,
-} from "./missile-radar";
+import { radarForLevel, radarNose, radarPulseSpan, radarReaches, splitVolley } from "./missile-radar";
+import { drawLockBrackets, drawLockLine, drawRadar } from "./lock-overlay";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
 import { applyWeaponValues } from "./weapon-tuning";
@@ -197,13 +189,6 @@ type Reaper = ReaperState & {
   hp: number;
   bladeHit: boolean;
 };
-// Missile radar look: the cone, and an arc that pulses out from the nose with a fading trail behind it.
-const radarColor = 0x9affdf;
-const radarTrailArcs = 4;
-const radarTrailGap = 6;
-// The dashed line from the fighter to each locked enemy.
-const lockDash = 3;
-const lockGap = 5;
 // A falling building jolts the view: [milliseconds, share of the view].
 const towerFallShake = [260, 0.008] as const;
 const hangarFallShake = [180, 0.005] as const;
@@ -2648,47 +2633,6 @@ class FlightScene extends Phaser.Scene {
     return closest;
   }
 
-  /** The cone, and the arc that pulses out from the nose and locks what it passes over. */
-  private drawRadar() {
-    const rules = radarForLevel(this.missileLevel),
-      ink = this.lockOverlay,
-      nose = radarNose(this.ship),
-      range = radarRange(rules),
-      half = radarHalfAngle(rules),
-      pulse = radarPulse(this.radarSeconds, rules);
-    // Phaser measures arcs clockwise from the +x axis; the radar measures from straight up.
-    const up = -Math.PI / 2;
-    const arc = (radius: number, width: number, alpha: number) => {
-      if (radius <= 0) return;
-      ink.lineStyle(width, radarColor, alpha);
-      ink.beginPath();
-      ink.arc(nose.x, nose.y, radius, up - half, up + half);
-      ink.strokePath();
-    };
-    ink.fillStyle(radarColor, 0.05);
-    ink.slice(nose.x, nose.y, range, up - half, up + half);
-    ink.fillPath();
-    ink.lineStyle(1, radarColor, 0.35);
-    ink.strokePath();
-    // The arc fades as it reaches the rim.
-    const strength = 1 - 0.7 * pulse.travelled;
-    for (let i = 1; i <= radarTrailArcs; i++)
-      arc(pulse.radius - i * radarTrailGap, 4, 0.18 * strength * (1 - i / (radarTrailArcs + 1)));
-    arc(pulse.radius, 2, strength);
-  }
-
-  private dashedLine(x1: number, y1: number, x2: number, y2: number, color: number) {
-    const length = Math.hypot(x2 - x1, y2 - y1);
-    if (!length) return;
-    const dx = (x2 - x1) / length,
-      dy = (y2 - y1) / length;
-    this.lockOverlay.lineStyle(1.5, color, 0.8);
-    for (let at = 0; at < length; at += lockDash + lockGap) {
-      const end = Math.min(length, at + lockDash);
-      this.lockOverlay.lineBetween(x1 + dx * at, y1 + dy * at, x1 + dx * end, y1 + dy * end);
-    }
-  }
-
   private lockColor(target?: Phaser.GameObjects.Image) {
     if (!target?.visible) return 0xbaffda;
     let color = this.lockColors.get(target);
@@ -2702,7 +2646,8 @@ class FlightScene extends Phaser.Scene {
 
   private drawLocks() {
     this.lockOverlay.clear();
-    if (this.missileLevel) this.drawRadar();
+    if (this.missileLevel)
+      drawRadar(this.lockOverlay, radarNose(this.ship), radarForLevel(this.missileLevel), this.radarSeconds);
     this.lockOverlay.lineStyle(1, 0xdf9eff, 0.95);
     for (const target of this.droneLocks.values()) {
       if (!target.visible || target.active === false) continue;
@@ -2714,7 +2659,7 @@ class FlightScene extends Phaser.Scene {
     for (const lock of this.missileLocks) {
       if (!this.isLockable(lock)) continue;
       active.add(lock);
-      this.dashedLine(nose.x, nose.y, lock.x, lock.y, this.lockColor(lock));
+      drawLockLine(this.lockOverlay, nose, lock, this.lockColor(lock));
     }
     for (const [shot, { target }] of this.missiles) {
       shot.setTint(this.lockColor(target));
@@ -2725,18 +2670,10 @@ class FlightScene extends Phaser.Scene {
         this.lockColors.delete(target);
         continue;
       }
-      const radius = target === this.boss ? 150 : target === this.patrol ? 60 : this.halfWidth(target) + 4;
-      this.lockOverlay.lineStyle(1, color, 0.9);
-      for (const side of [-1, 1]) {
-        for (const end of [-1, 1]) {
-          const x = target.x + side * radius,
-            y =
-              target.y +
-              end * (target === this.boss ? this.boss.displayHeight / 2 : Math.max(11, target.displayHeight / 2 + 2));
-          this.lockOverlay.lineBetween(x, y, x - side * 4, y);
-          this.lockOverlay.lineBetween(x, y, x, y - end * 4);
-        }
-      }
+      const halfWidth = target === this.boss ? 150 : target === this.patrol ? 60 : this.halfWidth(target) + 4;
+      const halfHeight =
+        target === this.boss ? this.boss.displayHeight / 2 : Math.max(11, target.displayHeight / 2 + 2);
+      drawLockBrackets(this.lockOverlay, target, halfWidth, halfHeight, color);
     }
   }
 
