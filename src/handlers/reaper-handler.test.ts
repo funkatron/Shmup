@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ReaperArrival } from "../encounters";
 import { reaperCrackedShare, reaperRules } from "../reaper";
 import { ReaperHandler, reaperKillScore } from "./reaper-handler";
 import { fakeSprite, recordingContext } from "./test-context";
@@ -71,5 +72,81 @@ describe("reaper handler", () => {
     handler.hit(fakeSprite(), 5, context);
     expect(handler.reapers[0].hp).toBe(10);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("Reaper flight", () => {
+  const frame = 1 / 60;
+
+  function route(arrivals: ReaperArrival[] = [{ time: 10, lane: 0 }]) {
+    const handler = new ReaperHandler();
+    handler.reset(arrivals, () => fakeSprite(180, -100).setVisible(false));
+    return handler;
+  }
+
+  it("starts each flight with one hidden, full-strength Reaper per arrival", () => {
+    const handler = route([
+      { time: 10, lane: 0 },
+      { time: 50, lane: 1 },
+    ]);
+    expect(handler.reapers.map((r) => [r.arrives, r.lane, r.spawned, r.hp])).toEqual([
+      [10, 0, false, reaperRules.hp],
+      [50, 1, false, reaperRules.hp],
+    ]);
+  });
+
+  it("waits for its arrival time, then drops in with a growl and its health bar", () => {
+    const handler = route();
+    const { context, calls } = recordingContext();
+    handler.step(frame, { elapsed: 9, untilBoss: 100 }, context);
+    expect(calls).toEqual([]);
+    handler.step(frame, { elapsed: 10, untilBoss: 100 }, context);
+    const reaper = handler.reapers[0];
+    expect(reaper.spawned).toBe(true);
+    expect(reaper.sprite.visible).toBe(true);
+    expect(reaper.sprite.texture).toBe("warden");
+    expect(calls[0]).toEqual(["cue", "wardenGrowl"]);
+    expect(calls.filter(([name]) => name === "ink.fillRect")).toHaveLength(2);
+  });
+
+  it("lets only one twin growl, since they arrive together", () => {
+    const handler = route([
+      { time: 10, lane: -1 },
+      { time: 10, lane: 1 },
+    ]);
+    const { context, calls } = recordingContext();
+    handler.step(frame, { elapsed: 10, untilBoss: 100 }, context);
+    expect(calls.filter(([name]) => name === "cue")).toEqual([["cue", "wardenGrowl"]]);
+  });
+
+  it("does not arrive in the last three seconds before the Super Warden", () => {
+    const handler = route();
+    const { context, calls } = recordingContext();
+    handler.step(frame, { elapsed: 10, untilBoss: 3 }, context);
+    expect(handler.reapers[0].spawned).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("strikes a fighter in its blade's path once per sweep, warning with a cone first", () => {
+    const handler = route();
+    const ship = { x: 180, y: 200 };
+    const { context, calls } = recordingContext(ship);
+    for (let t = 0; t < 30; t += frame) {
+      handler.step(frame, { elapsed: 10 + t, untilBoss: 100 }, context);
+      // Keep the fighter just under the Reaper, inside any sweep.
+      ship.x = handler.reapers[0].sprite.x;
+      ship.y = handler.reapers[0].sprite.y + 40;
+    }
+    const firstCone = calls.findIndex(([name]) => name === "ink.strokePoints");
+    const firstStrike = calls.findIndex(([name]) => name === "fighterStruck");
+    expect(firstCone).toBeGreaterThan(-1);
+    expect(firstStrike).toBeGreaterThan(firstCone);
+    // Each sweep strikes at most once: between any two strikes the Reaper aims again.
+    const strikes = calls.flatMap(([name], i) => (name === "fighterStruck" ? [i] : []));
+    for (const [n, at] of strikes.entries()) {
+      if (n === 0) continue;
+      const between = calls.slice(strikes[n - 1], at);
+      expect(between.some(([name]) => name === "ink.strokePoints")).toBe(true);
+    }
   });
 });

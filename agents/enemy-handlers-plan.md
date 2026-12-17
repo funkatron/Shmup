@@ -173,6 +173,14 @@ merged when green with Copilot clean, as for the split series.
      wave }, context)` in place of `updateStalkers`. `FlightContext` gains `addActor`,
      `removeActors` (the Bastions will share it) and `groundShadow`. The shadow and fade numbers
      are named. The Lower Valley and Reactor traces down 3 to 10 stalkers each.
+   - Reapers: done. `ReaperHandler` gains `reset(arrivals, makeSprite)` and `step(seconds,
+     { elapsed, untilBoss }, context)` in place of `updateReaper`, with the blade's layers, reach
+     and hit area (`reaperHit`, still read by the scene's hit areas) moved beside it. `cue` moves
+     from `BossContext` up to `FlightContext`, which also gains a read-only `stageInk` and
+     `fighterStruck()`; the Super Warden's beam can share the latter in its own step. A harness
+     gap showed up here: the traces did not log the stage ink, so neither the stalkers' shadows
+     nor the Reaper's blade had been compared. The traces now log it; recordings before the
+     stalker PR, before this one and after it are identical.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

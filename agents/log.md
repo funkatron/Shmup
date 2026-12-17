@@ -1716,3 +1716,14 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after; the Lower Valley and Reactor recordings down 3 to 10 stalkers each. Seven new unit tests (reset, standing down before the valley and before the Super Warden, the first wave, a wave the roster leaves out, climbing with a shadow before becoming a target, the fan of rounds with one sound). Lint, format, TypeScript (plus strict on every handler test), 476 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The Reapers' frame step.
+
+## 2026-12-17 · Handler plan step 3: the Reapers' frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `a4ab45c` | `ReaperHandler` now owns the Reapers' frame step: `reset(arrivals, makeSprite)` replaces their setup in `create`, and `step(seconds, { elapsed, untilBoss }, context)` replaces the per-Reaper `updateReaper` loop at the same point in `advance`. The blade's glow layers, reach and delta and the Reaper's hit area (`reaperHit`, which the scene's hit areas still read) move beside it; the warning cone, health bar, arrival cut-off and tip reach are named. `cue` moves from `BossContext` up to `FlightContext`, which also gains a read-only `stageInk` and `fighterStruck()` (count the hit, burst, cue). |
+| trace harness | The flight traces never logged the stage ink: it exists before the trace starts wrapping new graphics. So the stalker PR's shadows and this PR's blade, cone and health bar had not been compared. The traces now wrap the stage ink too, and every ink logs every Graphics drawing method the game calls (Copilot found `fillTriangle` and `fillCircle` missing; `strokeRect`, the ellipses, triangles and path calls were missing too). Recorded with the new harness: before the stalker PR (`1f22b1e`), main (`a4ab45c`) and this change are all identical, about 11,700 stage-ink lines in each Lower Valley trace. |
+
+**Checks.** Simulated only. All thirteen recordings identical across the three builds above; the Lower Valley and Reactor recordings each down a Reaper. Five new unit tests (reset, arrival on time with a growl and health bar, one growl for the twins, no arrival just before the Super Warden, a cone before each blade strike and at most one strike per sweep). The test context now records stage-ink drawing. Lint, format, TypeScript (plus strict on every handler test), 481 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The Warden patrol's frame step.

@@ -242,7 +242,7 @@ async function recordInput(page, trace) {
 
 /**
  * Flies an encounter with the full loadout while the fighter sweeps side to side, logging every
- * frame: drawing calls on the lock overlay, missile plumes, pickups and new graphics, beams, drones,
+ * frame: drawing calls on the lock overlay, missile plumes, pickups, the stage ink and new graphics, beams, drones,
  * enemy shots, building and terrain hits, the score, and every tenth frame the kills, Wardens
  * downed and every visible object on the display list.
  */
@@ -265,6 +265,7 @@ async function recordFlight(page, trace) {
           };
         }
       };
+      // Every Graphics drawing method the game calls, so no ink drawing goes unlogged.
       const inkMethods = [
         "clear",
         "lineStyle",
@@ -272,9 +273,25 @@ async function recordFlight(page, trace) {
         "lineBetween",
         "fillPoints",
         "strokePoints",
+        "fillCircle",
         "strokeCircle",
+        "fillRect",
+        "strokeRect",
+        "fillEllipse",
+        "strokeEllipse",
+        "fillTriangle",
+        "strokeTriangle",
+        "beginPath",
+        "closePath",
+        "moveTo",
+        "lineTo",
+        "arc",
+        "slice",
+        "fillPath",
+        "strokePath",
       ];
       wrap(scene.enemyMissileInk, "enemy.", inkMethods, points);
+      wrap(scene.stageInk, "stage.", inkMethods, points);
       wrap(scene.pickupInk, "pickup.", inkMethods, points);
       const addGraphics = scene.add.graphics.bind(scene.add);
       scene.add.graphics = (...args) => {

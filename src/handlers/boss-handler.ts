@@ -1,7 +1,6 @@
 import type Phaser from "phaser";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
-import type { Cue } from "../impact";
 import { superWardenRules } from "../super-warden";
 
 /** Points for downing the Super Warden. */
@@ -62,8 +61,6 @@ export type BossContext = FlightContext & {
   readonly demo: boolean;
   readonly score: number;
   readonly stats: FlightTally;
-  /** Plays a combat audio cue. */
-  cue(kind: Cue): void;
   /** A small hit burst at (`x`, `y`). */
   burst(x: number, y: number): void;
   /** Removes every enemy shot and missile and stops the flight: nothing is left to fight. */

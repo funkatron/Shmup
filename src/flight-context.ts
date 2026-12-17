@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import type { Hull } from "./impact";
+import type { Cue, Hull } from "./impact";
 import type { BlastClass } from "./phosphor";
 import type { obstacleField, Point } from "./valley";
 
@@ -22,6 +22,12 @@ export type FlightContext = {
   moveEnemy(actor: Image, to: Point, entering: boolean, contact: TerrainContact): void;
   /** Drops `actor` from missile locks, missile targets and drone locks. */
   invalidateTarget(actor: Image): void;
+  /** The ink the scene clears each frame for enemy effects drawn over the ground: shadows, blades, health bars. */
+  readonly stageInk: Phaser.GameObjects.Graphics;
+  /** Plays a combat audio cue. */
+  cue(kind: Cue): void;
+  /** Counts a blade or beam striking the fighter, with its burst and cue. */
+  fighterStruck(): void;
   /** Makes `actor` a target for missiles, drones and the lock overlay. */
   addActor(actor: Image): void;
   /** Stops `sprites` being targets; they keep any locks until those are dropped separately. */

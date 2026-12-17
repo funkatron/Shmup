@@ -1,5 +1,6 @@
 // Test doubles for enemy handler tests: a FlightContext that records what a handler asked of the
-// scene, and a stand-in for a Phaser image with only the members handlers use.
+// scene, its stage-ink drawing included, and a stand-in for a Phaser image with only the members
+// handlers use.
 import type Phaser from "phaser";
 import type { FlightContext } from "../flight-context";
 
@@ -63,9 +64,21 @@ export function recordingContext(ship = { x: 180, y: 400 }) {
     (...args: unknown[]) => {
       calls.push([name, ...args]);
     };
+  // The stage ink records each drawing call as "ink.<method>" and chains like Phaser's graphics.
+  const stageInk: Phaser.GameObjects.Graphics = new Proxy({} as Phaser.GameObjects.Graphics, {
+    get:
+      (_, method) =>
+      (...args: unknown[]) => {
+        calls.push(["ink." + String(method), ...args]);
+        return stageInk;
+      },
+  });
   const context: FlightContext = {
     ship,
     mirrored: false,
+    stageInk,
+    cue: record("cue"),
+    fighterStruck: record("fighterStruck"),
     moveEnemy: record("moveEnemy"),
     invalidateTarget: record("invalidateTarget"),
     addActor: record("addActor"),
