@@ -39,6 +39,7 @@ describe("pickup chip", () => {
     expect(new Set(kinds.map((kind) => kind.color)).size).toBe(3);
     expect(new Set(kinds.map((kind) => JSON.stringify(kind.letter))).size).toBe(3);
     expect(draw("chip-unknown")).toEqual(kinds[0]);
+    for (const inherited of ["toString", "__proto__", "constructor"]) expect(draw(inherited)).toEqual(kinds[0]);
   });
 
   it("pulses between 12 and 18 px around its centre", () => {

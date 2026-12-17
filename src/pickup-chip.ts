@@ -53,7 +53,7 @@ const letterColor = 0xffffff;
 
 /** The chip of `kind` (a texture key; any other key draws as cannon) at (`x`, `y`); `now` is the clock in milliseconds. */
 export function drawPickupChip(ink: ChipInk, x: number, y: number, kind: string, now: number) {
-  const known = (kind in chipColors ? kind : "chip-cannon") as ChipKind;
+  const known = (Object.hasOwn(chipColors, kind) ? kind : "chip-cannon") as ChipKind;
   const color = chipColors[known];
   const r = chipRadius + chipPulse * Math.sin(now * chipPulseRate);
   const points = Array.from({ length: 6 }, (_, i) => ({
