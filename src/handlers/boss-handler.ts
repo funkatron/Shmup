@@ -138,7 +138,7 @@ export function debriefReport(stats: FlightTally) {
  * The Super Warden's sprite, hit points, meter and beam ink, and its hit: each quarter of its hit
  * points lost shows a more damaged hull with its cue, and downing it ends the flight with the debrief.
  */
-export class BossHandler implements EnemyHandler {
+export class BossHandler implements EnemyHandler<BossContext> {
   /** Set by the scene when it creates the Super Warden's sprite and inks. */
   sprite!: Phaser.GameObjects.Image;
   meter!: Phaser.GameObjects.Graphics;

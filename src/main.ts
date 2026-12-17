@@ -4,6 +4,7 @@ import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
+import type { EnemyHandler } from "./enemy-handler";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
 import { BossHandler, superWardenWidth, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
@@ -291,6 +292,19 @@ class FlightScene extends Phaser.Scene implements BossContext {
   stageInk!: Phaser.GameObjects.Graphics;
   private carrierTime = 0;
   private carrierHandler = new CarrierHandler(enemySpeeds.carrier, enemyWidths.carrier);
+  /** Asked in this order which one owns a struck enemy; the order is behaviour (agents/enemy-handlers-plan.md). */
+  private readonly hitOrder: readonly EnemyHandler<BossContext>[] = [
+    this.reaperHandler,
+    this.bastionHandler,
+    this.stalkerHandler,
+    this.strikerHandler,
+    this.scoutHandler,
+    this.bossHandler,
+    this.carrierHandler,
+    this.patrolHandler,
+    this.frigateHandler,
+    this.raiderHandler,
+  ];
   private chipDrift = 0;
   stats = newFlightStats();
   private paused = false;
@@ -628,6 +642,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       for (const drone of this.drones) drone.setPosition(this.ship.x, this.ship.y).setVisible(true);
     }
     if (this.demo) this.updateDemo(seconds);
+    // Enemies, stage 1: the Super Warden once the route is flown; before that, the route's wave clock
+    // drives the patrol's arrival, the frigate, raider, carrier, curtain gates and scouts, in that order.
     if (this.untilBoss <= 0) {
       this.bossHandler.step(seconds, this);
     } else if (this.untilBoss > 3) {
@@ -686,6 +702,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this,
       );
     }
+    // Enemies, stage 2: in the last seconds before the Super Warden, everything on screen retreats upward.
     if (this.untilBoss > 0 && this.untilBoss < 3) {
       for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
         if (!actor.visible) continue;
@@ -822,6 +839,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.shots.splice(i, 1);
       }
     }
+    // Enemies, stage 3, after the pickup and the fighter's shots: strikers, stalkers, Reapers, the patrol, Bastions.
     if (this.untilBoss > 3) {
       this.strikerHandler.step(seconds, { untilBoss: this.untilBoss, squadron: () => this.roster().strikers }, this);
       this.stalkerHandler.step(
@@ -847,6 +865,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.updateDrones(seconds);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.hitAreaTerrain = { obstacles: terrain.obstacles, elapsed, shift };
+    // Enemies, stage 4, after enemy rounds move: the raider fires.
     this.raiderHandler.fire(seconds, this.untilBoss > 3, this);
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
     const cannonHeld = Boolean(
@@ -1188,37 +1207,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private damageEnemy(actor: Phaser.GameObjects.Image, damage: number) {
     this.stats.hits++;
-    if (this.reaperHandler.owns(actor)) {
-      this.reaperHandler.hit(actor, damage, this);
-      return;
-    }
-    if (this.bastionHandler.owns(actor)) {
-      this.bastionHandler.hit(actor, damage, this);
-      return;
-    }
-    if (this.stalkerHandler.owns(actor)) {
-      this.stalkerHandler.hit(actor, damage, this);
-      return;
-    }
-    if (this.strikerHandler.owns(actor)) {
-      this.strikerHandler.hit(actor, damage, this);
-      return;
-    }
-    if (this.scoutHandler.owns(actor)) {
-      this.scoutHandler.hit(actor, damage, this);
-      return;
-    }
-    if (this.bossHandler.owns(actor)) {
-      this.bossHandler.hit(actor, damage, this);
-    } else if (this.carrierHandler.owns(actor)) {
-      this.carrierHandler.hit(actor, damage, this);
-    } else if (this.patrolHandler.owns(actor)) {
-      this.patrolHandler.hit(actor, damage, this);
-    } else if (this.frigateHandler.owns(actor)) {
-      this.frigateHandler.hit(actor, damage, this);
-    } else if (this.raiderHandler.owns(actor)) {
-      this.raiderHandler.hit(actor, damage, this);
-    }
+    this.hitOrder.find((handler) => handler.owns(actor))?.hit(actor, damage, this);
   }
 
   flashHull(actor: Phaser.GameObjects.Image, hull: string) {

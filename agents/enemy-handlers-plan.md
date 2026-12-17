@@ -59,18 +59,17 @@ keep in sync.
 ### Handler shape (`src/enemy-handler.ts`, new)
 
 ```ts
-export type EnemyHandler = {
+export type EnemyHandler<Context extends FlightContext = FlightContext> = {
   /** True if this handler owns `actor`. Checked in the fixed order above. */
   owns(actor: Image): boolean;
   /** Applies a hit; the scene has already counted it in stats.hits. */
-  hit(actor: Image, damage: number, context: FlightContext): void;
-  /** Clears state for a new flight or practice restart. */
-  reset(): void;
+  hit(actor: Image, damage: number, context: Context): void;
 };
 ```
 
-The frame step is not in the shared type: enemies are stepped at different points of the frame and
-with different inputs (route clock, terrain, roof scroll). Each handler exposes its own `step(...)`
+Neither `reset` nor the frame step is in the shared type (step 4 settled this): enemies are reset
+with different inputs and stepped at different points of the frame and with different inputs (route
+clock, terrain, roof scroll). Each handler exposes its own `step(...)`
 with the arguments it needs, and `advance` calls them in today's order.
 
 ### Modules
@@ -234,6 +233,16 @@ merged when green with Copilot clean, as for the split series.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.
+   - Done in part. `damageEnemy` counts the hit and asks `hitOrder`, the handlers in the fixed
+     order, which one owns the actor. `EnemyHandler` takes the context its hit needs as a type
+     parameter, so the Super Warden's `BossContext` is checked rather than assumed. `advance` marks
+     its four enemy stages with a comment each. `reset` and `step` stay per handler: their inputs
+     and frame positions differ. Every enemy kind is downed in at least one trace, through the
+     lookup, and all thirteen traces are identical.
+   - Not done: `main.ts` still branches on enemy kinds in `enemyKind`, `halfWidth`, `halfHeight`
+     and `isBastionGun` (hit areas and the lock overlay), the Super Warden's lock colour, and
+     `clearSky`. Proposed step 5: each handler reports its actors' kind and hit area, and those
+     lookups go through `hitOrder` too. It needs Edward's OK, since it widens the handler type.
 
 ## Risks and what to check first
 
