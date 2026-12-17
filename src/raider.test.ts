@@ -13,11 +13,14 @@ function previousGamePosition(age: number, mirrored: boolean) {
   return { x: mirrored ? 360 - x : x, y: patrolY + (-55 - patrolY) * retreat * retreat };
 }
 
+// The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
+const previousRules = { ...raiderRules, sweep: 90, pace: 1.5, top: 65, dive: 210, interval: 1 / 0.75 };
+
 describe("the raider", () => {
   it("flies the game's previous path at every moment, on either side", () => {
     for (const mirrored of [false, true])
       for (let age = 0; age <= 7; age += 0.01) {
-        const now = raiderPosition(age, mirrored);
+        const now = raiderPosition(age, mirrored, previousRules);
         const before = previousGamePosition(age, mirrored);
         expect(now.x).toBeCloseTo(before.x, 9);
         expect(now.y).toBeCloseTo(before.y, 9);
@@ -32,9 +35,9 @@ describe("the raider", () => {
     }
   });
 
-  it("keeps the game's previous numbers", () => {
+  it("uses the numbers from Edward's 2026-12-17 Tune run", () => {
     expect(raiderRules).toMatchObject({ hp: 6, duration: 7, firstShot: 0.8, shotSpeed: 350 });
-    expect(raiderRules.interval).toBe(1 / 0.75);
+    expect(raiderRules).toMatchObject({ sweep: 60, pace: 1.8, top: 45, dive: 220, interval: 2 });
   });
 
   it("fires one shot straight along the aim, as before", () => {

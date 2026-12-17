@@ -105,11 +105,22 @@ function oldUpdate(
   return events;
 }
 
+// The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
+const previousRules = {
+  ...superWardenRules,
+  hp: 600,
+  stage3: 100 / 3,
+  firstShot: 2.8,
+  beamSweep: 3,
+  beamArc: 30,
+  beamWidth: 70,
+};
+
 describe("Super Warden", () => {
   it("sways, warns, fires and sweeps its beam exactly as before through all three stages", () => {
     const drop = 95.4;
     const coreRise = (300 * 25) / 104;
-    const now = newSuperWardenState();
+    const now = newSuperWardenState(previousRules);
     const before: Old = {
       bossAge: 0,
       bossPhase: 0,
@@ -126,7 +137,14 @@ describe("Super Warden", () => {
     for (let frame = 0; frame < 60 * 70; frame++) {
       const hp = Math.max(0, 600 - frame / 6);
       const ship = { x: 180 + 150 * Math.sin(frame / 71), y: 470 - 40 * Math.cos(frame / 37) };
-      const step = stepSuperWarden(now, 1 / 60, superWardenHealth(hp), ship, { muzzleDrop: drop, coreRise });
+      const step = stepSuperWarden(
+        now,
+        1 / 60,
+        superWardenHealth(hp, previousRules),
+        ship,
+        { muzzleDrop: drop, coreRise },
+        previousRules,
+      );
       const old = oldUpdate(before, hp, 1 / 60, ship, drop, coreRise);
       expect(now).toEqual({
         age: before.bossAge,
@@ -158,7 +176,9 @@ describe("Super Warden", () => {
   it("changes stage at the same hit points as before", () => {
     for (let hp = 0; hp <= 600; hp += 0.125) {
       const fraction = Math.max(0, hp / 600);
-      expect(superWardenStage(superWardenHealth(hp))).toBe(fraction > 2 / 3 ? 0 : fraction > 1 / 3 ? 1 : 2);
+      expect(superWardenStage(superWardenHealth(hp, previousRules), previousRules)).toBe(
+        fraction > 2 / 3 ? 0 : fraction > 1 / 3 ? 1 : 2,
+      );
     }
   });
 

@@ -39,21 +39,33 @@ function oldUpdate(
   return undefined;
 }
 
+// The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
+const previousRules = {
+  ...patrolRules,
+  bob: 55,
+  height: 140,
+  pace: 70,
+  interval: 1 / 0.75,
+  shots: 5,
+  fanSpread: 70,
+  shotSpeed: 220,
+};
+
 describe("Warden patrol", () => {
   it("flies, rages and fires exactly as before while it takes damage", () => {
     const drop = 25.208423515647848;
-    const now = newPatrolState();
+    const now = newPatrolState(previousRules);
     const before = { age: 0, phase: 0, cooldown: 1.5, x: 180, y: -40 };
     let fans = 0;
     for (let frame = 0; frame < 60 * 30; frame++) {
       const hp = Math.max(0, 100 - Math.floor(frame / 20));
       const ship = { x: 180 + 150 * Math.sin(frame / 71), y: 470 - 40 * Math.cos(frame / 37) };
-      const step = stepPatrol(now, 1 / 60, patrolCondition(hp).health, ship, drop);
+      const step = stepPatrol(now, 1 / 60, patrolCondition(hp, previousRules).health, ship, drop, previousRules);
       const fan = oldUpdate(before, hp, 1 / 60, ship, drop);
       expect(now).toEqual({ age: before.age, phase: before.phase, cooldown: before.cooldown });
       expect([step.x, step.y]).toEqual([before.x, before.y]);
       expect(step.fan).toEqual(fan);
-      expect(patrolCondition(hp)).toEqual(oldCondition(hp));
+      expect(patrolCondition(hp, previousRules)).toEqual(oldCondition(hp));
       if (fan) fans++;
     }
     expect(fans).toBeGreaterThan(15);

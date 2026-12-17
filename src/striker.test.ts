@@ -24,12 +24,15 @@ function previousGamePosition(age: number, lane: number, direction: number) {
   return { x: x + (outside - x) * exit, y: 95 - Math.abs(lane) * 22 - 190 * (1 - entry) + p * 30, entry, exit };
 }
 
+// The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
+const previousRules = { ...strikerRules, count: 7, vee: 22, height: 95, descent: 30 };
+
 describe("strikers", () => {
   it("fly the game's previous path at every moment, lane and side", () => {
     for (const direction of [1, -1])
       for (let lane = -3; lane <= 3; lane++)
         for (let age = 0; age <= 6; age += 0.02) {
-          const now = strikerPosition(age, lane, direction);
+          const now = strikerPosition(age, lane, direction, previousRules);
           const before = previousGamePosition(age, lane, direction);
           expect(now.x).toBeCloseTo(before.x, 9);
           expect(now.y).toBeCloseTo(before.y, 9);
@@ -38,16 +41,21 @@ describe("strikers", () => {
         }
   });
 
-  it("keep the game's previous numbers", () => {
-    expect(strikerRules).toMatchObject({ hp: 2, count: 7, interval: 4, shotSpeed: 240 });
+  it("use the numbers from Edward's 2026-12-17 Tune run", () => {
+    expect(strikerRules).toMatchObject({ hp: 2, count: 9, interval: 4, shotSpeed: 240 });
+    expect(strikerRules).toMatchObject({ vee: 36, height: 125, descent: 45 });
+  });
+
+  it("place lanes and first cooldowns as the game did", () => {
     // The game used lanes i - 3 and first cooldowns 1.2 + i × 0.16.
-    expect([0, 3, 6].map((i) => strikerLane(i))).toEqual([-3, 0, 3]);
-    expect(strikerFirstCooldown(6)).toBeCloseTo(1.2 + 6 * 0.16, 9);
+    expect([0, 3, 6].map((i) => strikerLane(i, previousRules))).toEqual([-3, 0, 3]);
+    expect(strikerFirstCooldown(6, previousRules)).toBeCloseTo(1.2 + 6 * 0.16, 9);
   });
 
   it("clear the exit edge before the squadron's time is up", () => {
     const half = enemyWidths.striker / 2;
-    for (let lane = -3; lane <= 3; lane++) {
+    const outerLane = (strikerRules.count - 1) / 2;
+    for (let lane = -outerLane; lane <= outerLane; lane++) {
       expect(strikerPosition(5.99, lane, 1).x - half).toBeGreaterThan(360);
       expect(strikerPosition(5.99, lane, -1).x + half).toBeLessThan(0);
     }

@@ -1,6 +1,7 @@
 // The Warden patrol: a mid-boss that sweeps in a figure of eight and fires wide fans, faster as it
-// takes damage. Shared by the game (src/main.ts) and the enemy behavior tool (tools/enemy-behavior).
-// Values are the game's as of build 3523b8d.
+// takes damage. Shared by the game (src/main.ts) and the enemy behavior tool (tools/enemy-
+// behavior). Values are the game's as of build 3054a3a, with Edward's Tune run on that build as the
+// new defaults (agents/log.md, 2026-12-17).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const patrolRules = {
@@ -9,23 +10,23 @@ export const patrolRules = {
   /** How far the figure of eight reaches to each side of the middle, in pixels. */
   sweep: 108,
   /** How far it reaches above and below its patrol height, in pixels. */
-  bob: 55,
+  bob: 80,
   /** Height of the middle of the figure of eight, in pixels from the top. */
-  height: 140,
+  height: 170,
   /** How fast it flies the figure of eight. */
-  pace: 70,
+  pace: 110,
   /** Extra speed at no hit points left, in percent; it grows evenly as the Warden takes damage. */
   rage: 70,
   /** Seconds after it appears before its first fan, counted faster as it rages. */
   firstShot: 1.5,
   /** Seconds between fans, counted faster as it rages. */
-  interval: 1 / 0.75,
+  interval: 1.98,
   /** Shots in a fan. */
-  shots: 5,
+  shots: 6,
   /** Degrees between the outermost shots of a fan. */
-  fanSpread: 70,
+  fanSpread: 60,
   /** Shot speed in pixels per second. */
-  shotSpeed: 220,
+  shotSpeed: 250,
 };
 export type PatrolRules = typeof patrolRules;
 

@@ -31,6 +31,16 @@ function oldScout(
 }
 const oldOffsets = [-0.34, 0, 0.34];
 
+// The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
+const previousRules = {
+  ...scoutRules,
+  rateLeft: 102,
+  rateRight: 148,
+  fanShots: 3,
+  fanSpread: (0.68 * 180) / Math.PI,
+  shotSpeed: 120,
+};
+
 describe("scout path", () => {
   it("crosses on the same path as before from both sides, at every district bend", () => {
     for (const fromRight of [false, true])
@@ -43,7 +53,7 @@ describe("scout path", () => {
           for (const altitude of [0, -58])
             for (let age = 0; age <= 6; age += 0.05) {
               const before = oldScout(fromRight, speed, age, bend, arcs, depth, altitude);
-              const progress = scoutProgress(age * speed, fromRight);
+              const progress = scoutProgress(age * speed, fromRight, previousRules);
               const now = scoutPosition(progress, fromRight, { bend, arcs, depth }, altitude);
               expect(progress).toBeCloseTo(before.progress, 9);
               expect(scoutOnScreen(progress)).toBe(before.onScreen);
@@ -56,7 +66,7 @@ describe("scout path", () => {
 describe("scout fan", () => {
   it("fires the same three shots as before", () => {
     for (const aim of [-2, 0.4, Math.PI / 2]) {
-      const angles = scoutFanAngles(aim);
+      const angles = scoutFanAngles(aim, previousRules);
       expect(angles).toHaveLength(3);
       angles.forEach((angle, i) => expect(angle).toBeCloseTo(aim + oldOffsets[i], 12));
     }
@@ -67,8 +77,9 @@ describe("scout fan", () => {
     expect(scoutFanAngles(1, { ...scoutRules, fanShots: 1 })).toEqual([1]);
   });
 
-  it("keeps the game's numbers", () => {
-    expect(scoutRules).toMatchObject({ fanDelay: 1.2, shotSpeed: 120, safe: 90 });
+  it("uses the numbers from Edward's 2026-12-17 Tune run", () => {
+    expect(scoutRules).toMatchObject({ rateLeft: 166, rateRight: 182, fanDelay: 1.2, fanShots: 2, safe: 90 });
+    expect(scoutRules).toMatchObject({ fanSpread: 25, shotSpeed: 200 });
   });
 
   it("rebuilds the game's rules from the slider defaults", () => {

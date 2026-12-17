@@ -1,7 +1,8 @@
-// The Reaper: drifts in its lane firing fans at the fighter, and on every third attack closes in,
-// aims and sweeps a blade, then folds it away. One arrives in the valley and twins arrive near the
-// end of the route (`reaperArrivals` in src/encounters.ts). Shared by the game (src/main.ts) and the
-// enemy behavior tool (tools/enemy-behavior). Values are the game's as of build d559eca.
+// The Reaper: drifts in its lane and attacks: every `bladeEvery`th attack (by default every one, so
+// it fires no fans) it closes in, aims and sweeps a blade, then folds it away; other attacks are fans. One arrives in the valley and twins arrive near the
+// end of the route (`reaperArrivals` in src/encounters.ts). Shared by the game (src/main.ts) and
+// the enemy behavior tool (tools/enemy-behavior). Values are the game's as of build 3054a3a, with
+// Edward's Tune run on that build as the new defaults (agents/log.md, 2026-12-17).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 import type { ReaperLane } from "./encounters";
 
@@ -11,7 +12,7 @@ export const reaperRules = {
   /** How far the lone Reaper drifts to either side of the centre line; twins drift half as far. */
   sweep: 100,
   /** The highest point of its drift, from the top of the playfield. */
-  top: 120,
+  top: 110,
   /** How far down the screen its drift reaches below the top. */
   dive: 125,
   /** How fast it drifts. */
@@ -21,25 +22,25 @@ export const reaperRules = {
   /** Seconds after arrival before its first attack; the right twin waits `reaperTwinStagger` longer. */
   firstShot: 1.5,
   /** Seconds between fans. */
-  interval: 1,
+  interval: 1.5,
   /** Shots in a fan. */
   shots: 5,
   /** Degrees between the outermost shots of a fan. */
-  fanSpread: 45,
+  fanSpread: 35,
   /** Shot speed in pixels per second. */
   shotSpeed: 220,
   /** The blade comes out on every nth attack; 0 for never. */
-  bladeEvery: 3,
+  bladeEvery: 1,
   /** Seconds it aims the blade, showing its reach, before sweeping. */
-  bladeAim: 0.75,
+  bladeAim: 1,
   /** Seconds a sweep takes. */
-  bladeSweep: 0.5,
+  bladeSweep: 0.35,
   /** Degrees the blade sweeps across. */
-  bladeArc: 75,
+  bladeArc: 80,
   /** The blade's length in pixels. */
-  bladeLength: 130,
+  bladeLength: 145,
   /** Seconds it takes to fold the blade away before drifting again. */
-  bladeFold: 1.25,
+  bladeFold: 1.4,
 };
 export type ReaperRules = typeof reaperRules;
 

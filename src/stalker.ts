@@ -1,31 +1,32 @@
 // Stalkers: valley hunters that rise from the street, hold beside the fighter and fire tight fans.
 // Shared by the game (src/main.ts) and the enemy behavior tool (tools/enemy-behavior), so both fly
-// the same path from the same numbers. Values are the game's as of build e828dc5.
+// the same path from the same numbers. Values are the game's as of build 3054a3a, with Edward's
+// Tune run on that build as the new defaults (agents/log.md, 2026-12-17).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const stalkerRules = {
   /** Hit points of each stalker. */
-  hp: 8,
+  hp: 12,
   /** Stalkers in a wave. */
   count: 3,
   /** Seconds each stalker stays on screen, rise and exit included. */
   duration: 8,
   /** Seconds a stalker takes to rise from the street to full size. */
-  approach: 1.5,
+  approach: 2,
   /** How far a risen stalker sits beyond its inner 15 px from the centre line. */
   spread: 85,
   /** Width of the side-to-side weave once risen. */
-  weave: 25,
+  weave: 50,
   /** Vertical gap between stalkers in a wave. */
-  stack: 25,
+  stack: 50,
   /** Seconds after rising before the first stalker's first fan. */
-  firstShot: 0.4,
+  firstShot: 0.3,
   /** Extra seconds before each later stalker's first fan. */
-  stagger: 0.35,
+  stagger: 0.5,
   /** Seconds between fans. */
-  interval: 2,
+  interval: 2.5,
   /** Shots in a fan. */
-  shots: 3,
+  shots: 5,
   /** Degrees between the outermost shots of a fan. */
   fanSpread: 20,
   /** Shot speed in pixels per second. */

@@ -159,7 +159,7 @@ export const enemyWidths = {
   striker: 24,
   stalker: 56,
   carrier: 48,
-  frigate: 72,
+  frigate: 86,
 } as const;
 
 export type EnemyKind = keyof typeof enemyWidths;
@@ -167,9 +167,10 @@ export type EnemyKind = keyof typeof enemyWidths;
 /**
  * How fast each enemy flies its designed path by default, as a multiple of that path's speed.
  * Strikers fly 1.35 times faster, from Edward's iPad tuning run on 2026-12-13.
+ * Scouts fly 1.5 times faster, from Edward's Tune run on build 3054a3a (2026-12-17).
  */
 export const defaultSpeeds: Record<EnemyKind, number> = {
-  scout: 1,
+  scout: 1.5,
   raider: 1,
   striker: 1.35,
   stalker: 1,

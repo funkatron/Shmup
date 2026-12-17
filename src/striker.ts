@@ -1,13 +1,14 @@
 // Strikers: a fast vee of interceptors that weaves down the screen, fires single aimed shots and
 // leaves past one side, alternating sides squadron by squadron. Shared by the game (src/main.ts)
-// and the enemy behavior tool (tools/enemy-behavior). Values are the game's as of build c7ea940.
+// and the enemy behavior tool (tools/enemy-behavior). Values are the game's as of build 3054a3a,
+// with Edward's Tune run on that build as the new defaults (agents/log.md, 2026-12-17).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const strikerRules = {
   /** Hit points of each striker. */
   hp: 2,
   /** Ships in a squadron; odd, so the leader flies the centre lane. */
-  count: 7,
+  count: 9,
   /** Seconds a squadron stays on screen, at speed 1. */
   duration: 6,
   /** How fast a ship moves along its entry and weave. */
@@ -15,15 +16,15 @@ export const strikerRules = {
   /** Gap between neighbouring lanes. */
   lane: 40,
   /** How far each lane out from the leader sits above it, making the vee. */
-  vee: 22,
+  vee: 36,
   /** The leader's height once the squadron has entered. */
-  height: 95,
+  height: 125,
   /** Width of the side-to-side weave. */
   weave: 45,
   /** How fast the weave swings. */
   weaveRate: 2.5,
   /** How fast the squadron drifts down the screen once entered, in pixels per unit of pace. */
-  descent: 30,
+  descent: 45,
   /** Seconds after launch before the first ship's first shot. */
   firstShot: 1.2,
   /** Extra seconds before each later ship's first shot. */
