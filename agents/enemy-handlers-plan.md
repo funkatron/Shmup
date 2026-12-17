@@ -129,6 +129,11 @@ merged when green with Copilot clean, as for the split series.
    - Reaper: done. `src/handlers/reaper-handler.ts` owns the Reapers and their `Reaper` type; the
      scene's `reaperOf` became `owns`. The hull flashes cracked at or below `reaperCrackedShare`.
      Each valley and Reactor trace downs one Reaper and shows the cracked hull.
+   - Bastion gun: done. `src/handlers/bastion-handler.ts` owns the installations (keyed by roof
+     entry). A falling gun needs a phosphor blast without an explosion's sound or kill count, so the
+     context gained `blast(x, y, kind)`. `isBastionGun` stays in the scene: it works by elimination
+     (an enemy kind of "scout" that is not a scout), and swapping in `owns` could change its answer
+     for a gun whose roof has scrolled away. The Lower Valley (Free) trace silences one installation.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and

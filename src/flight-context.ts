@@ -27,6 +27,8 @@ export type FlightContext = {
   addScore(points: number): void;
   /** Counts a kill in the debrief without an explosion, as when a Bastion's last gun falls. */
   recordKill(kind: string): void;
+  /** A phosphor blast of `kind` at (`x`, `y`) alone: no sound, fragments or kill count. */
+  blast(x: number, y: number, kind: BlastClass): void;
   /** Explodes at (`x`, `y`) with `hull`'s sound and fragments, and counts the kill as `kind`. */
   explode(x: number, y: number, hull: Hull, kind?: BlastClass): void;
 };
