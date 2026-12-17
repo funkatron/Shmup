@@ -1615,3 +1615,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. After the harness fix, five full recordings agreed, two of them made at the same time (eight traces in parallel), and all thirteen recordings were identical before and after the stalker change, with 3 to 10 stalkers downed in each valley and Reactor recording. Five new unit tests (ownership, hits ignored while approaching, survive and flash, kill, foreign sprite). Lint, format, TypeScript (plus strict on the new files), 423 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The scout's hit, the first that kills in one shot.
+
+## 2026-12-17 · Handler plan step 2: the scout's hit
+
+| Build | Decision and evidence |
+|---|---|
+| after `d15660b` | `src/handlers/scout-handler.ts` owns every scout flight set (the scene's `scouts` array) and its hit: any hit marks the scout down until the next wave, hides it, scores 100 (`scoutKillScore`), drops its locks and explodes as a scout. It is its own handler rather than part of the planned route handler, since the scouts are an array of sprites like the strikers; the plan's module table now says so. `damageEnemy` asks it at the scout branch's old place. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after, with 9 to 80 scouts downed per flight recording. Three new unit tests (ownership, one-hit kill, foreign sprite). Lint, format, TypeScript (plus strict on the new files), 426 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The Reaper's hit, the first with a cracked hull stage.
