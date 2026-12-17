@@ -186,6 +186,12 @@ merged when green with Copilot clean, as for the split series.
      place of `updatePatrol`. When it arrives is still the route's decision, so the scene calls
      `arrive` from the route block until that block's own step moves. The Shipyard and Reactor
      traces each down the patrol.
+   - Bastions: done. `BastionHandler` gains `reset()` and `step(seconds, { roofs, roster,
+     makeGun }, context)` in place of `updateBastions`. Which roofs stand is the valley's and the
+     buildings' business, so the scene's `bastionRoofs()` lists them (entry and the centre of the
+     roof's lower edge) and the handler mounts, aims, fires and draws. Removing a gone roof's guns
+     uses `removeActors`; arming a new roof uses `addActor`. The Lower Valley free-flight trace
+     silences an installation.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

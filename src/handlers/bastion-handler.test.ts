@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { bastionGunOffset, bastionRules } from "../bastion";
 import { BastionHandler, bastionKillScore } from "./bastion-handler";
 import { fakeSprite, recordingContext } from "./test-context";
 
@@ -59,5 +60,104 @@ describe("bastion handler", () => {
     handler.hit(fakeSprite(), 5, context);
     expect(handler.bastions.get(7)!.guns[0].hp).toBe(3);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("bastion frame step", () => {
+  const roof = { entry: 7, x: 100, y: 200 };
+
+  function frame(roofs: { entry: number; x: number; y: number }[], roster = true) {
+    const made: ReturnType<typeof fakeSprite>[] = [];
+    return {
+      made,
+      frame: {
+        roofs,
+        roster: () => roster,
+        makeGun: () => {
+          const sprite = fakeSprite();
+          made.push(sprite);
+          return sprite;
+        },
+      },
+    };
+  }
+
+  it("arms a new roof with its guns, each a target, below the roof's lower edge", () => {
+    const handler = new BastionHandler();
+    const { context, calls } = recordingContext();
+    const { made, frame: f } = frame([roof]);
+    handler.step(0.016, f, context);
+    expect(made).toHaveLength(bastionRules.guns);
+    expect(calls.filter((c) => c[0] === "addActor")).toEqual(made.map((s) => ["addActor", s]));
+    expect(made.map((s) => [s.x, s.y])).toEqual(made.map((_, i) => [roof.x + bastionGunOffset(i), roof.y + 15]));
+    expect(made.every((s) => s.visible)).toBe(true);
+  });
+
+  it("leaves a roof unarmed when the roster has no Bastions", () => {
+    const handler = new BastionHandler();
+    const { context, calls } = recordingContext();
+    const { made, frame: f } = frame([roof], false);
+    handler.step(0.016, f, context);
+    expect(made).toEqual([]);
+    expect(handler.bastions.size).toBe(0);
+    expect(calls).toEqual([]);
+  });
+
+  it("keeps an armed roof's guns without asking the roster again", () => {
+    const handler = new BastionHandler();
+    const { context } = recordingContext();
+    handler.step(0.016, frame([roof]).frame, context);
+    const { made, frame: f } = frame([roof], false);
+    handler.step(0.016, f, context);
+    expect(made).toEqual([]);
+    expect(handler.bastions.get(7)!.guns).toHaveLength(bastionRules.guns);
+  });
+
+  it("removes and destroys an installation once its roof has gone", () => {
+    const handler = new BastionHandler();
+    const { context, calls } = recordingContext();
+    const armed = frame([roof]);
+    handler.step(0.016, armed.frame, context);
+    calls.length = 0;
+    handler.step(0.016, frame([]).frame, context);
+    expect(handler.bastions.size).toBe(0);
+    expect(calls).toEqual([["removeActors", armed.made], ...armed.made.map((s) => ["invalidateTarget", s])]);
+    expect(armed.made.every((s) => s.destroyed)).toBe(true);
+  });
+
+  it("fires a fan with one sound when a gun finishes charging", () => {
+    const handler = new BastionHandler();
+    const { context, calls } = recordingContext({ x: 100, y: 600 });
+    const { frame: f } = frame([roof]);
+    handler.step(0.016, f, context);
+    const gun = handler.bastions.get(7)!.guns[0];
+    gun.charge = 0.01;
+    calls.length = 0;
+    handler.step(0.016, f, context);
+    expect(calls.filter((c) => c[0] === "enemyShot")).toHaveLength(bastionRules.shots);
+    expect(calls.filter((c) => c[0] === "playIncoming")).toHaveLength(1);
+  });
+
+  it("draws a fallen gun's turret but neither shows nor steps it", () => {
+    const handler = new BastionHandler();
+    const { context, calls } = recordingContext({ x: 100, y: 600 });
+    const { made, frame: f } = frame([roof]);
+    handler.step(0.016, f, context);
+    for (const gun of handler.bastions.get(7)!.guns) {
+      gun.hp = 0;
+      gun.charge = 0.01;
+    }
+    calls.length = 0;
+    handler.step(0.016, f, context);
+    expect(made.every((s) => !s.visible)).toBe(true);
+    expect(calls.filter((c) => c[0] === "enemyShot" || c[0] === "playIncoming")).toEqual([]);
+  });
+
+  it("clears every installation on reset", () => {
+    const handler = new BastionHandler();
+    const { context } = recordingContext();
+    handler.step(0.016, frame([roof]).frame, context);
+    handler.reset();
+    expect(handler.bastions.size).toBe(0);
   });
 });
