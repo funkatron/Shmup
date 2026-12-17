@@ -1482,3 +1482,21 @@ The tenth step of breaking up `src/main.ts`, behavior kept as before. With it, e
 **Not checked.** Nothing on the iPad.
 
 **Next.** Edward's call: split the drawing, input and encounter loop out of `src/main.ts`, or return to the roadmap (#57, #58).
+
+## 2026-12-17 · Steering moves out of main.ts
+
+The first step of splitting `src/main.ts` beyond the enemies (Edward chose this over an iPad check first), behavior kept exactly as before.
+
+**Decision.** `src/steering.ts` holds the flight speed and the pure parts of steering: `eightWay` (the eight-way snap, now shared by the controller's stick and the touch steer pad, which each had their own copy), `padDirection` (the d-pad, or else the stick past its 0.3 dead zone), `touchDirection` (the steer pad's still centre and eight ways), `steerDirection` (keys override the controller, the steer pad overrides keys, and a drag overrides everything while the finger is down, even resting) and `moveShip` (speed, slower for a short drag, kept inside the playfield). `src/main.ts` keeps the event listeners, the demo flight and the wing pods.
+
+**How "as before" was checked.**
+- `src/steering.test.ts` keeps the old steering and the old steer-pad reading verbatim and compares them with the new ones over every mix of 250 controller states (each d-pad combination, the stick at 48 angles and five reaches), five key sets, three touch directions, four drags and three starting points, and the steer pad over a 81 × 81 grid of finger positions.
+- A trace drove the whole game update with fixed 1/60 s steps and `Math.random` seeded while a fake controller (d-pad, then the stick around the dial), real key events, Playwright's mouse on the touch steer pad and a playfield drag (including a resting finger over a held key) steered the fighter, printing its position every 3 frames. A second trace flew the demo for 40 s. Both repeated before the change and are identical after it, line for line.
+
+**Checks run (simulated).** Lint, format, compiler check and build passed; 363 tests. No console errors.
+
+**Size of main.ts.** 3,026 lines before this step, 3,005 after.
+
+**Not checked.** Nothing on the iPad or with the Lite 2. Steering is the part of the game a controller exercises most, so it is worth a short play before or after merging.
+
+**Next.** The next small piece of `src/main.ts`: candidates are the drawing helpers (radar, locks, pickup, hit areas) and the pointer and keyboard bindings.
