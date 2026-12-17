@@ -243,7 +243,8 @@ async function recordInput(page, trace) {
 /**
  * Flies an encounter with the full loadout while the fighter sweeps side to side, logging every
  * frame: drawing calls on the lock overlay, missile plumes, pickups and new graphics, beams, drones,
- * enemy shots, building and terrain hits, the score, and every visible object on the display list.
+ * enemy shots, building and terrain hits, the score, and every tenth frame the kills, Wardens
+ * downed and every visible object on the display list.
  */
 async function recordFlight(page, trace) {
   return page.evaluate(
@@ -313,14 +314,18 @@ async function recordFlight(page, trace) {
         log.push("score " + scene.score);
         if (i % 10 !== 0) continue;
         log.push("frame " + i + " chip " + scene.chip.visible + " " + scene.chip.texture.key);
-        log.push("kills " + JSON.stringify(scene.stats.killsByClass));
+        log.push("kills " + JSON.stringify(scene.stats.killsByClass) + " wardens " + scene.stats.wardens);
         // Hidden objects are skipped: the hidden fold layer keeps the wall-clock scroll from before
-        // the trace stopped Phaser's loop, which would differ between runs.
+        // the trace stopped Phaser's loop, which would differ between runs. The lines are sorted
+        // because Phaser reorders the display list by depth only when it renders, which the trace
+        // never does, so the list's order depends on whether a render ran before the loop froze.
+        const objects = [];
         for (const o of scene.children.list) {
           if (!o.visible) continue;
           const values = [o.x, o.y, o.rotation, o.alpha, o.scaleX, o.scaleY].map(round);
-          log.push("object " + o.type + " " + (o.texture?.key ?? "-") + " " + values.join(","));
+          objects.push("object " + o.type + " " + (o.texture?.key ?? "-") + " " + values.join(","));
         }
+        log.push(...objects.sort());
         for (const [missile] of scene.missiles) tints.push(i + " " + missile.tintTopLeft);
       }
       return log.concat(tints);

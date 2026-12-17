@@ -35,6 +35,7 @@ export function recordingContext(ship = { x: 180, y: 400 }) {
     invalidateTarget: record("invalidateTarget"),
     flashHull: record("flashHull"),
     addScore: record("addScore"),
+    countWarden: record("countWarden"),
     recordKill: record("recordKill"),
     blast: record("blast"),
     explode: record("explode"),

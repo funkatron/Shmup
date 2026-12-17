@@ -134,6 +134,12 @@ merged when green with Copilot clean, as for the split series.
      context gained `blast(x, y, kind)`. `isBastionGun` stays in the scene: it works by elimination
      (an enemy kind of "scout" that is not a scout), and swapping in `owns` could change its answer
      for a gun whose roof has scrolled away. The Lower Valley (Free) trace silences one installation.
+   - Warden patrol: done. `src/handlers/patrol-handler.ts` owns the patrol's sprite and hit points
+     (`patrolState` follows with the frame step). The debrief's Warden count joined the context as
+     `countWarden()`, and the traces now log it. The Shipyard and Reactor traces each down the
+     patrol. A second harness defect showed up here: the display list's order depends on whether
+     Phaser rendered before the loop froze (it sorts by depth only when rendering), so the trace now
+     sorts each frame's object lines.
 3. **Frame steps, one enemy per PR:** strikers, stalkers, Reapers, Warden patrol, Bastions, then the
    route block, then the Super Warden. `advance` calls `handler.step(...)` at the same point as
    today's `update…` call. Done when: all traces are identical across the opening, Lower Valley and

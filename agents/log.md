@@ -1645,3 +1645,14 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after; the Lower Valley (Free) recording silences one installation. Five new unit tests (ownership across installations, silent damage, a gun falling while its partner stands, the last gun scoring, foreign sprite). Lint, format, TypeScript (plus strict on every handler test), 436 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The Warden patrol's hit.
+
+## 2026-12-17 · Handler plan step 2: the Warden patrol's hit
+
+| Build | Decision and evidence |
+|---|---|
+| after `4ce30e0` | `src/handlers/patrol-handler.ts` owns the Warden patrol's sprite and hit points (the scene's `patrol` and `patrolHp`) and its hit: flash the whole or cracked hull by `patrolCondition`; at zero count a Warden, 400 points (`patrolKillScore`), hide, drop locks and explode as the patrol. `FlightContext` gained `countWarden()` for the debrief's Warden count. `patrolState` stays in the scene until the patrol's frame step moves. |
+| trace harness | The traces now log the Warden count beside kills by class. One parallel run of the Super Warden recording listed the same objects in a different order: Phaser sorts the display list by depth only when it renders, and whether a render ran before the trace froze the loop varies. Each frame's object lines are now sorted before logging. |
+
+**Checks.** Simulated only. Five full recordings agreed (two pairs made at the same time plus one alone, before and after the change), and all thirteen were identical before and after; the Shipyard and Reactor recordings each down the patrol, and the Warden counts match. Four new unit tests (ownership, whole and cracked flash, kill with the Warden count, foreign sprite). Lint, format, TypeScript (plus strict on every handler test), 440 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The frigate's hit, which only has hit points during its encounter.
