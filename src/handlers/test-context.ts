@@ -15,6 +15,7 @@ export type FakeSprite = {
   /** The texture's width, as Phaser reports it before scaling. */
   width: number;
   displayHeight: number;
+  flipX: boolean;
   /** Set once the sprite has been destroyed. */
   destroyed: boolean;
 };
@@ -31,12 +32,17 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
     alpha: 1,
     width: 48,
     displayHeight: 40,
+    flipX: false,
     destroyed: false,
     destroy() {
       sprite.destroyed = true;
     },
     setVisible(visible: boolean) {
       sprite.visible = visible;
+      return sprite;
+    },
+    setFlipX(flip: boolean) {
+      sprite.flipX = flip;
       return sprite;
     },
     setTexture(key: string) {

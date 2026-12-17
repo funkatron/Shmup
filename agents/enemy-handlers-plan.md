@@ -210,6 +210,11 @@ merged when green with Copilot clean, as for the split series.
      arrival and the frigate's step instead of before them; none of them reads another's state.
      `retreatOrigins` stays in the scene: every enemy retreats from it before the Super Warden. The
      Neon Port, Switchyard and Reactor traces down 3 to 6 raiders each.
+   - Scouts: done. `ScoutHandler` gains `step({ newWave, waveTime, lastWaveTime, roster,
+     mirrored, course, contact }, context)` in place of the scouts' loop at the end of the route
+     block. A new wave's untargeting and un-downing of the scouts moves with it, from the top of the
+     block to the scouts' step; nothing between reads either. The tuned scout speed comes in through
+     the constructor. Every flight trace but the Super Warden's downs 17 to 80 scouts.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

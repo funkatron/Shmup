@@ -8,7 +8,6 @@ import {
   superWardenRules,
 } from "./super-warden";
 import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
-import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules } from "./scout";
 import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
@@ -284,7 +283,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private bastionHandler = new BastionHandler();
   private stalkerHandler = new StalkerHandler(enemySpeeds.stalker, enemyWidths.stalker);
   private strikerHandler = new StrikerHandler(enemySpeeds.striker, enemyWidths.striker);
-  private scoutHandler = new ScoutHandler();
+  private scoutHandler = new ScoutHandler(enemySpeeds.scout);
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
   private chip!: Phaser.GameObjects.Image;
@@ -661,12 +660,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const roster = this.roster();
       if (newWave) {
         this.invalidateTarget(this.carrierHandler.sprite);
-        for (const scout of this.scoutHandler.scouts) this.invalidateTarget(scout.sprite);
         this.mirrored = !this.mirrored;
         this.carrierHandler.hp = carrierRules.hp;
         this.flashes.delete(this.carrierHandler.sprite);
         this.carrierHandler.sprite.setTexture("carrier").setVisible(roster.carrier);
-        for (const scout of this.scoutHandler.scouts) scout.down = false;
       }
       const fieldX = (x: number) => (this.mirrored ? 360 - x : x);
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
@@ -721,40 +718,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
           }
         }
       }
-      this.scoutHandler.scouts.forEach((scout) => {
-        const { set, sprite, down, entry, fromRight, altitude, leader } = scout;
-        const entering = newWave || !sprite.visible;
-        const age = this.carrierTime - entry;
-        const progress = scoutProgress(age * enemySpeeds.scout, fromRight);
-        sprite.setVisible(set === roster.scouts && !down && age >= 0 && scoutOnScreen(progress));
-        if (!sprite.visible) return;
-        sprite.setFlipX(fromRight !== this.mirrored);
-        const course = { bend: section.bend, arcs: section.scoutArcs, depth: section.depth };
-        const { x, y } = scoutPosition(progress, fromRight, course, altitude);
-        this.moveEnemy(sprite, { x: fieldX(x), y }, entering, terrain.firstContact);
-        if (!sprite.visible) {
-          scout.down = true;
-          return;
-        }
-        // One fan per formation. A close pass gives the fighter room to escape.
-        if (
-          leader &&
-          age >= scoutRules.fanDelay &&
-          lastWaveTime < entry + scoutRules.fanDelay &&
-          Math.hypot(sprite.x - this.ship.x, sprite.y - this.ship.y) >= scoutRules.safe
-        ) {
-          const aim = Math.atan2(this.ship.y - sprite.y, this.ship.x - sprite.x);
-          const angles = scoutFanAngles(aim);
-          if (angles.length > 0) this.combatAudio.projectile("incoming");
-          for (const angle of angles) {
-            this.enemyShots.push({
-              sprite: beam(this, sprite.x, sprite.y, "incoming"),
-              vx: scoutRules.shotSpeed * Math.cos(angle),
-              vy: scoutRules.shotSpeed * Math.sin(angle),
-            });
-          }
-        }
-      });
+      this.scoutHandler.step(
+        {
+          newWave,
+          waveTime: this.carrierTime,
+          lastWaveTime,
+          roster: roster.scouts,
+          mirrored: this.mirrored,
+          course: { bend: section.bend, arcs: section.scoutArcs, depth: section.depth },
+          contact: terrain.firstContact,
+        },
+        this,
+      );
     }
     if (this.untilBoss > 0 && this.untilBoss < 3) {
       for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {

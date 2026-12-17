@@ -1767,3 +1767,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Neon Port, Switchyard and Reactor recordings down 3 to 6 raiders each. Seven new unit tests (flying the pass, relaunching fresh on the wave's side, relaunching hidden without the roster, holding fire through its entry then one sound and a fan, the interval between fans, no fire while hidden or stood down, reset). Lint, format, TypeScript (plus strict on every handler test), 507 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The carrier, scouts and curtain gates: the rest of the route block.
+
+## 2026-12-17 · Handler plan step 3: the scouts' frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `1364f0e` | `ScoutHandler` now owns the scouts' frame step: `step({ newWave, waveTime, lastWaveTime, roster, mirrored, course, contact }, context)` replaces the scouts' loop at the end of the route block. A new wave's untargeting and un-downing of the scouts moves into it, from the top of the block; nothing in between reads either. The wave clock and the mirroring stay in the scene, since the carrier and curtain gates share them. Mirroring uses the shared `playfieldWidth` from `src/resolution.ts` (Copilot noted a local copy). The tuned scout speed comes in through the constructor. The test fake sprite gains `setFlipX`. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; every flight recording but the Super Warden's downs 17 to 80 scouts. Eight new unit tests (a new wave, flying only the rostered set once entered, another set kept hidden, a mirrored course, leaving the screen, a terrain strike keeping a scout down, the leader's single fan with one sound, holding the fan when the fighter is close). Lint, format, TypeScript (plus strict on every handler test), 515 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The carrier and the curtain gates: the last of the route block.
