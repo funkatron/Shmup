@@ -1,8 +1,18 @@
 import type Phaser from "phaser";
+import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare } from "../beam-delta";
 import type { EnemyHandler } from "../enemy-handler";
-import type { ReaperLane } from "../encounters";
+import type { ReaperArrival, ReaperLane } from "../encounters";
 import type { FlightContext } from "../flight-context";
-import { reaperCrackedShare, reaperRules, type ReaperState } from "../reaper";
+import {
+  reaperBladeCone,
+  reaperCrackedShare,
+  reaperDrift,
+  reaperFirstCooldown,
+  reaperMuzzleDrop,
+  reaperRules,
+  stepReaper,
+  type ReaperState,
+} from "../reaper";
 
 /** One Reaper of the route: the valley's opener or one of the twins. */
 export type Reaper = ReaperState & {
@@ -17,10 +27,133 @@ export type Reaper = ReaperState & {
 
 /** Points for downing one Reaper. */
 export const reaperKillScore = 750;
+/** A Reaper's hit area. */
+export const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
+/** Seconds before the Super Warden after which no Reaper arrives. */
+const lastArrivalSeconds = 3;
+/** A Reaper's displayed width. */
+const reaperWidth = 80;
+/** The blade's glow layers, outermost first: width, colour and opacity. */
+const reaperBladeLayers = [
+  [19, 0xff481a, 0.35],
+  [10, 0xff8548, 1],
+  [3, 0xfff7db, 1],
+] as const;
+const reaperBladeWidth = reaperBladeLayers[0][0];
+// How far outside the blade's drawn edge the Reaper's sweep still catches the ship.
+const reaperBladeReach = 5.5;
+// How far past the blade's drawn length its tip still catches the ship.
+const reaperBladeTipReach = 8;
+// The blade starts under the hull, so its flare runs past the nose (34 pixels out) to show.
+const reaperBladeDelta = beamDelta(reaperHit.halfWidth * 2 * reaperCoreShare, reaperBladeWidth, 70);
+/** The warning cone drawn while a Reaper aims its blade: segments along its arc, fill and outline. */
+const coneSegments = 16;
+const coneFill = [0xff7437, 0.15] as const;
+const coneLine = [1, 0xffa36c, 0.8] as const;
+/** The health bar above a Reaper: offset from its centre, size and colours. */
+const healthBar = { left: -40, top: -48, width: 80, height: 4, back: 0x452e34, fill: 0xdba17b };
 
 /** The route's Reapers, and how a Reaper takes a hit: its hull cracks below a share of its hit points. */
 export class ReaperHandler implements EnemyHandler {
   reapers: Reaper[] = [];
+
+  /** Starts a flight with one hidden Reaper per arrival, each sprite made by `makeSprite`. */
+  reset(arrivals: readonly ReaperArrival[], makeSprite: () => Phaser.GameObjects.Image) {
+    this.reapers = arrivals.map(({ time, lane }) => ({
+      sprite: makeSprite(),
+      arrives: time,
+      lane,
+      // The second twin opens half a second after the first, so their volleys alternate.
+      firstCooldown: reaperFirstCooldown(lane),
+      spawned: false,
+      hp: reaperRules.hp,
+      age: 0,
+      phase: 0,
+      cooldown: 0,
+      attack: 0,
+      attackAge: 0,
+      volley: 0,
+      aim: 0,
+      bladeHit: false,
+    }));
+  }
+
+  /** Brings in each Reaper when its time comes, then flies it, fires its fans and swings its blade. */
+  step(seconds: number, frame: { elapsed: number; untilBoss: number }, context: FlightContext) {
+    for (const reaper of this.reapers) this.stepOne(reaper, seconds, frame, context);
+  }
+
+  private stepOne(
+    reaper: Reaper,
+    seconds: number,
+    frame: { elapsed: number; untilBoss: number },
+    context: FlightContext,
+  ) {
+    const r = reaper.sprite;
+    if (!reaper.spawned && frame.elapsed >= reaper.arrives && frame.untilBoss > lastArrivalSeconds) {
+      reaper.spawned = true;
+      reaper.hp = reaperRules.hp;
+      reaper.age = reaper.phase = reaper.attack = reaper.attackAge = reaper.volley = 0;
+      reaper.cooldown = reaper.firstCooldown;
+      const { x } = reaperDrift(reaper.lane, 0);
+      r.setTexture("warden")
+        .setScale(reaperWidth / r.width)
+        .setPosition(x, -100)
+        .setVisible(true);
+      // Twins arrive together; one growl announces both.
+      if (reaper.lane !== 1) context.cue("wardenGrowl");
+    }
+    if (!r.visible) return;
+    const step = stepReaper(reaper, r, seconds, reaper.lane, reaper.hp / reaperRules.hp, context.ship);
+    if (step.fan) {
+      for (const a of step.fan) {
+        context.enemyShot(
+          r.x,
+          r.y + reaperMuzzleDrop,
+          reaperRules.shotSpeed * Math.cos(a),
+          reaperRules.shotSpeed * Math.sin(a),
+        );
+      }
+      context.playIncoming();
+    }
+    if (step.bladeStarted) reaper.bladeHit = false;
+    const ink = context.stageInk;
+    if (step.aiming !== undefined) {
+      const [a, b] = reaperBladeCone(step.aiming);
+      const points = [
+        { x: r.x, y: r.y },
+        ...Array.from({ length: coneSegments + 1 }, (_, i) => ({
+          x: r.x + reaperRules.bladeLength * Math.cos(a + ((b - a) * i) / coneSegments),
+          y: r.y + reaperRules.bladeLength * Math.sin(a + ((b - a) * i) / coneSegments),
+        })),
+      ];
+      ink.fillStyle(...coneFill).fillPoints(points, true);
+      ink.lineStyle(...coneLine).strokePoints(points, true);
+    }
+    if (step.sweeping !== undefined) {
+      const a = step.sweeping;
+      for (const [width, color, alpha] of reaperBladeLayers) {
+        const blade = beamOutline(r, Math.cos(a), Math.sin(a), 0, reaperRules.bladeLength, width, reaperBladeDelta);
+        ink.fillStyle(color, alpha).fillPoints(blade, true);
+      }
+      const dx = context.ship.x - r.x,
+        dy = context.ship.y - r.y;
+      const along = dx * Math.cos(a) + dy * Math.sin(a),
+        perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
+      if (
+        !reaper.bladeHit &&
+        along >= 0 &&
+        along <= reaperRules.bladeLength + reaperBladeTipReach &&
+        perp < beamWidthAt(along, reaperBladeWidth, reaperBladeDelta) / 2 + reaperBladeReach
+      ) {
+        reaper.bladeHit = true;
+        context.fighterStruck();
+      }
+    }
+    const { left, top, width, height, back, fill } = healthBar;
+    ink.fillStyle(back, 1).fillRect(r.x + left, r.y + top, width, height);
+    ink.fillStyle(fill, 1).fillRect(r.x + left, r.y + top, (width * reaper.hp) / reaperRules.hp, height);
+  }
 
   owns(actor: Phaser.GameObjects.Image) {
     return this.reapers.some((r) => r.sprite === actor);

@@ -9,16 +9,7 @@ import {
   superWardenRules,
 } from "./super-warden";
 import { newPatrolState, patrolCondition, patrolMuzzleShare, patrolRules, stepPatrol } from "./patrol-warden";
-import {
-  reaperBladeAngle,
-  reaperBladeCone,
-  reaperBladeDeploy,
-  reaperDrift,
-  reaperFirstCooldown,
-  reaperMuzzleDrop,
-  reaperRules,
-  stepReaper,
-} from "./reaper";
+import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules } from "./scout";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "./raider";
 import {
@@ -39,7 +30,7 @@ import { CarrierHandler } from "./handlers/carrier-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
 import { PatrolHandler } from "./handlers/patrol-handler";
-import { type Reaper, ReaperHandler } from "./handlers/reaper-handler";
+import { ReaperHandler, reaperHit } from "./handlers/reaper-handler";
 import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
@@ -76,7 +67,7 @@ import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
 import { formationHud, formationHudAlpha, formationHudCentres, formationIcons, formationNames } from "./formation-hud";
 import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "./drone-fire";
-import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
+import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "./beam-delta";
 import {
   fullRoster,
   bastionGunHit,
@@ -156,7 +147,6 @@ const hitAreaInk = {
   limit: 0x8fa3ad,
   shotMark: 3,
 };
-const reaperHit = { halfWidth: 40, halfHeight: (40 * 58) / 104 };
 
 /** One Reaper: its sprite and arrival, with its flight and attack state from src/reaper.ts. */
 // A falling building jolts the view: [milliseconds, share of the view].
@@ -170,16 +160,6 @@ const wardenBeamDelta = beamDelta(
   superWardenRules.beamWidth,
   wardenCoreBehindNose + 120,
 );
-const reaperBladeLayers = [
-  [19, 0xff481a, 0.35],
-  [10, 0xff8548, 1],
-  [3, 0xfff7db, 1],
-] as const;
-const reaperBladeWidth = reaperBladeLayers[0][0];
-// How far outside the blade's drawn edge the Reaper's sweep still catches the ship.
-const reaperBladeReach = 5.5;
-// The blade starts under the hull, so its flare runs past the nose (34 pixels out) to show.
-const reaperBladeDelta = beamDelta(reaperHit.halfWidth * 2 * reaperCoreShare, reaperBladeWidth, 70);
 // A drone laser starts as thin as its white-hot core and flares to its full glow.
 const droneBeamLayers = [
   [12, 0x197bff, 0.18],
@@ -354,7 +334,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private simRemainder = 0;
   private cleared = false;
   private enemyArtInk!: Phaser.GameObjects.Graphics;
-  private stageInk!: Phaser.GameObjects.Graphics;
+  stageInk!: Phaser.GameObjects.Graphics;
   private carrierTime = 0;
   private carrierHandler = new CarrierHandler();
   private chipDrift = 0;
@@ -478,23 +458,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.chip.setAlpha(0);
     this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
-    this.reaperHandler.reapers = reaperArrivals(tuning.joins).map(({ time, lane }) => ({
-      sprite: beam(this, 180, -100, "warden").setVisible(false),
-      arrives: time,
-      lane,
-      // The second twin opens half a second after the first, so their volleys alternate.
-      firstCooldown: reaperFirstCooldown(lane),
-      spawned: false,
-      hp: reaperRules.hp,
-      age: 0,
-      phase: 0,
-      cooldown: 0,
-      attack: 0,
-      attackAge: 0,
-      volley: 0,
-      aim: 0,
-      bladeHit: false,
-    }));
+    this.reaperHandler.reset(reaperArrivals(tuning.joins), () => beam(this, 180, -100, "warden").setVisible(false));
     this.bastionHandler.bastions.clear();
     this.stalkerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.actors = [
@@ -1002,7 +966,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss, wave: () => this.roster().stalkers },
         this,
       );
-      for (const reaper of this.reaperHandler.reapers) this.updateReaper(reaper, seconds);
+      this.reaperHandler.step(seconds, { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss }, this);
       this.updatePatrol(seconds);
     }
     this.updateBastions(seconds);
@@ -1677,74 +1641,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
-  private updateReaper(reaper: Reaper, seconds: number) {
-    const elapsed = routeSeconds - this.untilBoss;
-    const r = reaper.sprite;
-    if (!reaper.spawned && elapsed >= reaper.arrives && this.untilBoss > 3) {
-      reaper.spawned = true;
-      reaper.hp = reaperRules.hp;
-      reaper.age = reaper.phase = reaper.attack = reaper.attackAge = reaper.volley = 0;
-      reaper.cooldown = reaper.firstCooldown;
-      const { x } = reaperDrift(reaper.lane, 0);
-      r.setTexture("warden")
-        .setScale(80 / r.width)
-        .setPosition(x, -100)
-        .setVisible(true);
-      // Twins arrive together; one growl announces both.
-      if (reaper.lane !== 1) this.combatAudio.cue("wardenGrowl");
-    }
-    if (!r.visible) return;
-    const step = stepReaper(reaper, r, seconds, reaper.lane, reaper.hp / reaperRules.hp, this.ship);
-    if (step.fan) {
-      for (const a of step.fan) {
-        this.enemyShots.push({
-          sprite: beam(this, r.x, r.y + reaperMuzzleDrop, "incoming"),
-          vx: reaperRules.shotSpeed * Math.cos(a),
-          vy: reaperRules.shotSpeed * Math.sin(a),
-        });
-      }
-      this.combatAudio.projectile("incoming");
-    }
-    if (step.bladeStarted) reaper.bladeHit = false;
-    const ink = this.stageInk;
-    if (step.aiming !== undefined) {
-      const [a, b] = reaperBladeCone(step.aiming);
-      const points = [
-        { x: r.x, y: r.y },
-        ...Array.from({ length: 17 }, (_, i) => ({
-          x: r.x + reaperRules.bladeLength * Math.cos(a + ((b - a) * i) / 16),
-          y: r.y + reaperRules.bladeLength * Math.sin(a + ((b - a) * i) / 16),
-        })),
-      ];
-      ink.fillStyle(0xff7437, 0.15).fillPoints(points, true);
-      ink.lineStyle(1, 0xffa36c, 0.8).strokePoints(points, true);
-    }
-    if (step.sweeping !== undefined) {
-      const a = step.sweeping;
-      for (const [width, color, alpha] of reaperBladeLayers) {
-        const blade = beamOutline(r, Math.cos(a), Math.sin(a), 0, reaperRules.bladeLength, width, reaperBladeDelta);
-        ink.fillStyle(color, alpha).fillPoints(blade, true);
-      }
-      const dx = this.ship.x - r.x,
-        dy = this.ship.y - r.y;
-      const along = dx * Math.cos(a) + dy * Math.sin(a),
-        perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
-      if (
-        !reaper.bladeHit &&
-        along >= 0 &&
-        along <= reaperRules.bladeLength + 8 &&
-        perp < beamWidthAt(along, reaperBladeWidth, reaperBladeDelta) / 2 + reaperBladeReach
-      ) {
-        reaper.bladeHit = true;
-        this.stats.hitsTaken++;
-        this.burst(this.ship.x, this.ship.y);
-        this.combatAudio.cue("playerHit");
-      }
-    }
-    this.stageInk.fillStyle(0x452e34, 1).fillRect(r.x - 40, r.y - 48, 80, 4);
-    this.stageInk.fillStyle(0xdba17b, 1).fillRect(r.x - 40, r.y - 48, (80 * reaper.hp) / reaperRules.hp, 4);
-  }
-
   private updateBastions(seconds: number) {
     const elapsed = routeSeconds - this.untilBoss;
     // Mount on the lower edge of alternating side roofs, outside their collision footprint.
@@ -2261,6 +2157,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   groundShadow(x: number, y: number, width: number, height: number) {
     this.stageInk.fillStyle(0x000000, 0.25).fillEllipse(x, y, width, height);
+  }
+
+  fighterStruck() {
+    this.stats.hitsTaken++;
+    this.burst(this.ship.x, this.ship.y);
+    this.combatAudio.cue("playerHit");
   }
 
   clearFlash(actor: Phaser.GameObjects.Image) {
