@@ -94,6 +94,7 @@ export function recordingContext(ship = { x: 180, y: 400 }) {
     groundShadow: record("groundShadow"),
     clearFlash: record("clearFlash"),
     enemyShot: record("enemyShot"),
+    enemyMissile: record("enemyMissile"),
     playIncoming: record("playIncoming"),
     flashHull: record("flashHull"),
     addScore: record("addScore"),

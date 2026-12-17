@@ -1747,3 +1747,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Lower Valley free-flight recording silences an installation. Seven new unit tests (arming with targets below the roof, no guns without the roster, an armed roof kept without asking again, a gone roof's guns removed and destroyed, a fan with one sound, a fallen gun neither shown nor fired, reset). Lint, format, TypeScript (plus strict on every handler test), 493 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** The route block's frame step (raider, carrier and frigate timing and the frigate salvo).
+
+## 2026-12-17 · Handler plan step 3: the frigate's frame step
+
+| Build | Decision and evidence |
+|---|---|
+| after `046113a` | The route block holds four enemies' steps, so it moves one enemy per PR, frigate first. `FrigateHandler` now owns the frigate's clocks (the scene's `frigateAge`, `frigateCooldown`, `frigateAim`, `frigateMirror`) and its frame step: `reset()` in `create`, and `step(seconds, { arrives, mirrored, contact }, context)` in place of the frigate's part of the route block and `updateFrigateSalvo`. The route still decides the arrival beat. The end-of-flight check now runs just after the patrol's arrival instead of just before; they touch different sprites. `FlightContext` gains `enemyMissile(x, y, vx, vy, rotation)`. The launch flame's size and colours are named. The tuned frigate speed comes in through the constructor. |
+
+**Checks.** Simulated only. All thirteen recordings identical before and after, stage ink included; the Switchyard and Reactor recordings each down two frigates, and the Switchyard free-flight recording draws the launch flames about 12,600 times. Seven new unit tests (nothing between encounters, arrival on the beat from the wave's side, the beat ignored while one flies, leaving when its time runs out, ignition with flames then a missile from each launcher after one sound, a hidden frigate cancelling its salvo, reset). Lint, format, TypeScript (plus strict on every handler test), 500 tests and the production build pass. **Not played on the iPad.**
+
+**Next question.** The raider's frame step.

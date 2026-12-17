@@ -82,7 +82,7 @@ with the arguments it needs, and `advance` calls them in today's order.
 | `src/handlers/stalker-handler.ts` | `stalkers` | `updateStalkers`, the stalker branch |
 | `src/handlers/striker-handler.ts` | `strikers` | `updateStrikers`, the striker branch |
 | `src/handlers/patrol-handler.ts` | `patrol`, `patrolHp`, `patrolState` | `updatePatrol`, the patrol branch, the patrol spawn in `advance` |
-| `src/handlers/route-handler.ts` | curtain gates and the route clocks: the carrier's pass and the raider's and frigate's age, cooldown and aim. The scout, carrier, frigate and raider sprites and HP live in their own handlers. | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
+| `src/handlers/route-handler.ts` | curtain gates and the route clocks: the carrier's pass and the raider's age and cooldown. The scout, carrier, frigate and raider sprites and HP live in their own handlers, and the frigate's clocks moved into its handler in step 3. | the `untilBoss > 3` block of `advance` (lines ~69–205), `updateFrigateSalvo`, their branches |
 | `src/handlers/boss-handler.ts` | `boss`, `bossHp`, `bossMeter`, `bossBeam` (on the handler since step 2); `bossState` joins with `updateBoss` in step 3 | `updateBoss`, the boss branch (its defeat sequence) |
 
 No persisted keys are added or changed.
@@ -192,6 +192,17 @@ merged when green with Copilot clean, as for the split series.
      roof's lower edge) and the handler mounts, aims, fires and draws. Removing a gone roof's guns
      uses `removeActors`; arming a new roof uses `addActor`. The Lower Valley free-flight trace
      silences an installation.
+   - Route block, split by enemy: it holds four enemies' steps, so each moves in its own PR
+     (frigate, raider, then the carrier, scouts and curtain gates), keeping each diff small enough
+     to review against the traces.
+   - Frigate: done. `FrigateHandler` gains the frigate's clocks (the scene's `frigateAge`,
+     `frigateCooldown`, `frigateAim` and `frigateMirror`), `reset()` and `step(seconds, { arrives,
+     mirrored, contact }, context)`, in place of the frigate's part of the route block and
+     `updateFrigateSalvo`. The route still decides the beat it may arrive on. Its end-of-flight
+     check now runs just after the patrol's arrival rather than just before; the two touch
+     different sprites and no shared state. `FlightContext` gains `enemyMissile(x, y, vx, vy,
+     rotation)`, which the curtain gates will share. The Switchyard and Reactor traces each down two
+     frigates and draw its launch flames thousands of times.
 4. **`damageEnemy` becomes a lookup** over the handlers in the fixed order, and `advance` reads as
    the frame order with a one-line comment per stage. Done when: `main.ts` has no enemy-specific
    branches, and the traces are identical.

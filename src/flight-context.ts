@@ -38,6 +38,8 @@ export type FlightContext = {
   clearFlash(actor: Image): void;
   /** Fires an enemy round from (`x`, `y`) with velocity (`vx`, `vy`) in playfield pixels a second. */
   enemyShot(x: number, y: number, vx: number, vy: number): void;
+  /** Launches an enemy missile from (`x`, `y`) with velocity (`vx`, `vy`), its sprite turned by `rotation` radians. */
+  enemyMissile(x: number, y: number, vx: number, vy: number, rotation: number): void;
   /** The sound of an enemy firing. */
   playIncoming(): void;
   /** Briefly shows `hull`'s hit flash on `actor`, or `hull` itself if it has no flash texture. */
