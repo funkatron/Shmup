@@ -1830,3 +1830,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. All thirteen recordings identical before and after. To show they cover the Wardens' brackets, widening each by a pixel changed both Super Warden recordings and the Switchyard and Reactor ones; the change was then undone. Four new unit tests (standard brackets around the hit area and sprite height, their shortest height, the Super Warden's hull and the patrol's width). Lint, format, TypeScript (plus strict on every handler test), 539 tests and the production build pass. **Not played on the iPad.**
 
 **Next question.** Edward: the handler plan is complete. Next, the deferred items (the dead `fireFrigateMissiles`, test files outside the project type check, the build's chunk-size warning), or back to play feel?
+
+## 2026-12-18 · Remove two unused scene methods
+
+| Build | Decision and evidence |
+|---|---|
+| after `9e812d9` | Edward chose to clear the deferred items, one small PR each. First, dead code in `main.ts`: `fireFrigateMissiles`, unused since the frigate's salvo moved to `FrigateHandler` in #93, and `frontTarget`, unused since crosshair locking returned in `ce6692e`. The compiler's unused-member check (`--noUnusedLocals`) found the second; it finds nothing else in the scene. `missileSpeedScale` now serves only the curtain gates, and its comment says so. |
+
+**Checks.** Simulated only. Lint, format, TypeScript, 539 tests and the production build pass. No test or trace was added: nothing referenced either method, which the compiler confirms, so behaviour cannot change. **Not played on the iPad** (nothing to feel).
+
+**Next question.** The next deferred item: bring the handler test files under the project's type check, so a test that no longer matches its handler fails in CI.
