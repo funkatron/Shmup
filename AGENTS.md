@@ -60,6 +60,7 @@ Read the [README](README.md) for controls and the Raiden preview workflow. Read 
 ### Verify and release
 
 - Run the production build. For TypeScript changes, run the explicit compiler check listed under Commands from the repository root.
+- When asking Edward to playtest, give each test as a clickable link to the live build with the full loadout and the right encounter, such as [Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=yard), never as URL arguments for him to type. *(Edward, 2026-12-18)*
 - Report simulated checks separately from physical iPad and Lite 2 playtests. Record pending hardware checks in the PR checklist. Preserve stable positions for the playfield, controls, and diagnostics.
 - Before a release, review the changes since the previous milestone, align the version metadata and release notes, and verify the relevant tests, CI, and Copilot reviews. Obtain authorization to merge, tag, or deploy, and confirm the deployment independently afterward.
 

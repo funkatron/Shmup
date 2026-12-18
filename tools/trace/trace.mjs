@@ -20,6 +20,9 @@ const outRoot = "tools/trace/out";
 const viewport = { width: 834, height: 1112 };
 const frameMs = 1000 / 60;
 const flightFrames = 2400;
+// Long enough to cross from one district into the next, or from Crown Gate's retreat into the
+// Super Warden: each district is 80 s, and the boss arrives 80 s after Crown Gate begins.
+const crossingFrames = 5400;
 const parallelTraces = 4;
 
 /** Every recording: the input trace drives the controls, the flight traces log the encounter. */
@@ -37,6 +40,8 @@ const traces = {
   "flight-reactor-free": { kind: "flight", encounter: "reactor", cycles: 1, fire: true },
   "flight-boss-ahead": { kind: "flight", encounter: "boss", cycles: 0, fire: true },
   "flight-boss-free": { kind: "flight", encounter: "boss", cycles: 1, fire: true },
+  "crossing-port-yard": { kind: "flight", encounter: "port", cycles: 0, fire: true, frames: crossingFrames },
+  "crossing-crown-boss": { kind: "flight", encounter: "crown", cycles: 0, fire: true, frames: crossingFrames },
 };
 
 /** Replaces Math.random with mulberry32 before the game loads, so every run sees the same numbers. */
@@ -351,7 +356,7 @@ async function recordFlight(page, trace) {
       }
       return log.concat(tints);
     },
-    [trace, flightFrames, frameMs],
+    [trace, trace.frames ?? flightFrames, frameMs],
   );
 }
 

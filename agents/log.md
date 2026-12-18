@@ -1880,3 +1880,14 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Documentation only; format check passes.
 
 **Next question.** Edward's answers to those design questions, after his playtest.
+
+## 2026-12-18 · Recordings across district borders and into the Super Warden
+
+| Build | Decision and evidence |
+|---|---|
+| after `57c4e3e` | Edward asked whether splitting `main.ts` could affect the section transitions. The section logic (which section is current, the header title, new waves and mirroring, the encounter beat, the valley fly-in, the retreat) never left `advance`, and the recordings already crossed three or four section boundaries each. But every flight recording ran 40 s from a district's start, so none crossed from one district into the next, none flew Crown Gate, and none saw the retreat and the Super Warden's arrival. Two new recordings fly 90 s each: `crossing-port-yard` (the Neon Port into the Switchyard, downing its patrol) and `crossing-crown-boss` (Crown Gate's two patrols, the retreat, and the Super Warden's arrival). Every later split must keep them identical too. |
+| AGENTS.md | Edward asked for playtest requests as clickable links, never URL arguments to type. The rule is now in the Shmup project rules. |
+
+**Checks.** Simulated only. Both new recordings repeat exactly on a second run. Recorded with today's harness on `e2b07f5`, the last commit before the enemy split began, both are identical to today's `main` apart from the Super Warden's meter and beam lines, which that code did not log. So the enemy split left these transitions unchanged. The two take about 45 s together. **Not played on the iPad**: [Neon Port into Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=port) (fly about 80 s) and [Crown Gate into the Super Warden](https://funkatron.github.io/Shmup/?loadout=max&encounter=crown) (the boss arrives at 80 s).
+
+**Next question.** Edward's playtest, then the plan for splitting out the drones.
