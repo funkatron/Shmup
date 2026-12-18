@@ -1312,7 +1312,10 @@ const tuneStrings = {
   otherTools: (count: number) =>
     `${count} ${count === 1 ? "line is" : "lines are"} for the fighter, weapons or join passes.`,
   unmatched: (lines: string[]) => `Not recognised, perhaps renamed since that build: ${lines.join("; ")}.`,
+  undone: "Your values from before the load are back.",
 };
+// The tool's own values from before the last load, so a load never loses unsent changes.
+let beforeLoad: Record<string, P> | null = null;
 /** The tool's id for each enemy the game's Tune panel names differently. */
 const toolIds: Record<string, string> = { bastion: "guns" };
 
@@ -1332,9 +1335,11 @@ $("tuneLoad").onclick = () => {
   }
   const count = Object.values(loaded).reduce((total, values) => total + Object.keys(values).length, 0);
   if (count) {
+    beforeLoad = structuredClone(saved);
     saved = loaded;
     store();
     gallery();
+    $("tuneUndo").hidden = false;
   }
   $("tuneStatus").textContent = [
     count ? tuneStrings.loaded(count, Object.keys(loaded).length) : tuneStrings.none,
@@ -1343,6 +1348,15 @@ $("tuneLoad").onclick = () => {
   ]
     .filter(Boolean)
     .join(" ");
+};
+$("tuneUndo").onclick = () => {
+  if (!beforeLoad) return;
+  saved = beforeLoad;
+  beforeLoad = null;
+  store();
+  gallery();
+  $("tuneUndo").hidden = true;
+  $("tuneStatus").textContent = tuneStrings.undone;
 };
 
 gallery();
