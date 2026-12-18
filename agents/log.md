@@ -1955,3 +1955,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Format, lint, typecheck, the tests (8 new, for the guides) and the tools build pass. In headless Chromium the twins fly both lanes with no console errors, and the reach, height and fan guides line up with the drawn paths and the fighter. **Not checked on the iPad**: the published tool is republished after the merge.
 
 **Next question.** Opening the tool with the values from the game's Tune panel.
+
+## 2026-12-18 · Enemy tool: load the game's Tune values
+
+| Build | Decision and evidence |
+|---|---|
+| after `92fca53` | Edward asked to see his in-game Tune values in the enemy tool. The game (GitHub Pages) and the tool (a claude.ai page) cannot share saved values, and the tool's page takes nothing but a plain `#name` in its link, so the tool reads the text the Tune panel already copies. **Load values from the game's Tune panel** (`tools/enemy-behavior/tune-import.ts`) replaces the tool's enemy values with the pasted ones: behavior sliders matched by enemy name and label, and sizes and speeds. It says how many lines belong to the fighter, weapons or join passes, and names any enemy line it cannot match, such as one whose label has changed since that build (today's relabelling means copies from before `ac2d20d` will list most position values that way). |
+
+**Checks.** Format, lint, typecheck, the tests (5 new, which round-trip through the game's own `tuningSummary`) and the tools build pass. In headless Chromium a pasted copy loaded three values, counted one weapon line and named one old label, with no console errors. **Not checked on the iPad**; the tool pages are updated after the merge.
+
+**Next question.** Build the Warden fear behaviour (#57).
