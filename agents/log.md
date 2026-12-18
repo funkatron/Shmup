@@ -1984,4 +1984,20 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 
 **Checks.** Format, lint, typecheck, all 569 tests (13 new: the fear module, raider push and hold-fire, carrier bend, frigate hold-fire, Reaper hold-fire, the curtain pause, the tool's circles), the production build and the tools build pass. Flight recordings: Neon Port, Lower Valley and Super Warden are identical, as are the inputs and the lock recording. Arc Reactor and both crossings change from the first Warden pass; in the recorded Switchyard runs the Warden is shot down before any enemy comes within 191 px or a curtain falls due, so those are identical too. In headless Chromium, Arc Reactor and Crown Gate fly with no console errors. **Not checked on the iPad.**
 
-**Next question.** Do 110 px and 160 px read as fear on the iPad, or should the circle be larger? Then the drone split plan.
+**Device feedback.** After the merge (`b574f6a`), Edward played it on the iPad: "It looked great." The starting values stay.
+
+**Next question.** The drone split plan.
+
+## 2026-12-18 · Plan: move the drones out of `main.ts`
+
+| Build | Decision and evidence |
+|---|---|
+| after `b574f6a` | First area of roadmap phase 6. [drone-split-plan.md](drone-split-plan.md) moves the drones' state and frame steps into three modules under `src/drones/` (formation strip, drone wing, drone beams), one PR each with identical traces, plus a closing PR. Each module gets a context type and unit tests, including the reserve rule from phase 4. The expansion airframes stay put: they draw enemies, not drones. |
+
+**Checks.** Documentation only; format check passes.
+
+Edward then added his Defensive formation design (guard circle three fighter-widths across, 4 × fire rate, smaller beams, 3 × turn speed, guard locks with red dashed lines, and a ram that costs 1 HP); it is step 5, built on the new modules.
+
+Edward approved the plan, splitting first, and asked that Defensive drones fire without the cannon held.
+
+**Next question.** Step 1, the formation strip.
