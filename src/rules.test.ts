@@ -172,20 +172,20 @@ describe("simSlices", () => {
 });
 
 describe("Glass Meridian", () => {
-  it("runs for 400 seconds before the boss and visits each district in order", () => {
-    expect(routeSeconds).toBe(400);
-    expect([0, 80, 160, 240, 320].map((time) => routeSection(time).sector)).toEqual([
+  it("runs for 440 seconds before the boss and visits each district in order", () => {
+    expect(routeSeconds).toBe(440);
+    expect([0, 120, 200, 280, 360].map((time) => routeSection(time).sector)).toEqual([
       "Neon Port",
       "Switchyard",
       "Lower Valley",
       "Arc Reactor",
       "Crown Gate",
     ]);
-    expect(routeSection(239.99).sector).toBe("Lower Valley");
+    expect(routeSection(279.99).sector).toBe("Lower Valley");
   });
 
   it("descends smoothly, gives each obstacle a clear lane, and clears before climbing", () => {
-    expect([159, 160, 165, 170, 230, 235, 240, 241].map(valleyDescent)).toEqual([0, 0, 0.5, 1, 1, 0.5, 0, 0]);
+    expect([199, 200, 205, 210, 270, 275, 280, 281].map(valleyDescent)).toEqual([0, 0, 0.5, 1, 1, 0.5, 0, 0]);
     expect(activeObstacles(valleyStart)).toHaveLength(0);
     expect(activeObstacles(valleyEnd - 10)).toHaveLength(0);
     for (const obstacle of valleyObstacles) {

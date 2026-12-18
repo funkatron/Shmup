@@ -1924,3 +1924,14 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Format, lint, typecheck, the 540 tests, the build and the tools all pass. Tests that pinned the old numbers now pin Edward's; the equivalence tests set the old values explicitly. As expected for new values, the recordings change (all but `input`, the plain-input recording); `input-demo` changes because the demo pilot reacts to the enemies. **Not played on the iPad**: [Neon Port](https://funkatron.github.io/Shmup/?loadout=max&encounter=port) and [Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=yard).
 
 **Next question.** How many passes to add to the Neon Port, and clearer Tune labels that say where each value is measured from.
+
+## 2026-12-18 · A twelve-pass Neon Port
+
+| Build | Decision and evidence |
+|---|---|
+| after `2889679` | Edward's new join passes start the full script on the tenth pass (90 s), two passes into the Switchyard. He chose to lengthen the Neon Port instead: it now has 12 passes (120 s), so the build-up fits, followed by three full passes as before. The four new passes keep alternating bends with no gates. Every later district, the twin Reapers and the Super Warden arrive 40 s later: the boss at 7:20. The README's route table moves with it. |
+| Recordings | The Neon Port-to-Switchyard crossing now flies 130 s (7800 frames). |
+
+**Checks.** Format, lint, typecheck, 540 tests, the build and the tools pass. Tests that pinned district times move by 40 s. Recordings against `main`: Port, Reactor, boss, Crown-to-boss crossing, lock and input recordings are identical. The Switchyard changes as intended: its first two passes now fly the full script instead of the end of the build-up. The valley changes only in the route time stamped on building damage (40 s later). The Port crossing differs because it now flies longer. **Not played on the iPad**: [Neon Port into Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=port) (fly about 2 minutes).
+
+**Next question.** Tune labels that say where each value is measured from, then the enemy tool's twin Reapers, measurement guides and Tune link.
