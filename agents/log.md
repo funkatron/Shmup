@@ -2066,7 +2066,7 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 
 **Checks.**
 - Format, lint, typecheck, the build and the tools build pass.
-- All 614 tests pass, 13 of them new:
+- All 615 tests pass, 14 of them new:
   - locking only inside the circle, at once
   - dropping a lock once its shot leaves the circle
   - the circle following its slider
@@ -2075,6 +2075,7 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
   - the 3× turn
   - the ram dash
   - auto-fire every guard interval
+  - no wait carried over from a slower formation
   - half-size beams
   - the cannon still needed elsewhere
   - the dashes and the marks
@@ -2084,5 +2085,7 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 - **Measured, not caused by this change:** with the fighter left idle at the start position, all four drones are lost within about 3 s of the loadout arriving. `main` loses them the same way (0 of 4 left, 5–6 hits taken in both).
 
 **Not checked on the iPad.**
+
+**Review.** An independent review agent found no must-fix bugs. Fixed from its notes: a wait left over from a slower formation no longer delays the first Defensive volley (the clock is capped at the current interval, with a test); the hit-area ram ring no longer shows during the valley fly-in; and a test line that only compared two shipped defaults is gone.
 
 **Next question.** Edward's playtest of Defensive: are the ring, the rams and the fire rate right?

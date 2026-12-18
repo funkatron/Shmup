@@ -1071,7 +1071,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const droneRadius = this.strip.name === "Defensive" ? droneGuardRadius : droneHitRadius;
     for (const drone of this.wing.drones) if (drone.visible) ink.strokeCircle(drone.x, drone.y, droneRadius);
     // In Defensive, a shot inside this circle sends a drone to ram it.
-    if (this.strip.name === "Defensive" && this.wing.drones.length)
+    if (this.strip.name === "Defensive" && this.wing.drones.some((drone) => drone.visible))
       ink.strokeCircle(this.ship.x, this.ship.y, droneRules.ramRadius);
     if (this.chip.visible) {
       ink.lineStyle(width, reach, 1);

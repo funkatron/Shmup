@@ -91,7 +91,17 @@ describe("Defensive volleys", () => {
     expect(beams.beams).toHaveLength(1);
     beams.volley(frame, false, "Defensive", drones, locks, context);
     expect(beams.beams).toHaveLength(2);
-    expect(droneRules.guardVolleySeconds * 4).toBeCloseTo(droneVolleyInterval);
+  });
+
+  it("are not held back by the longer wait left from a forward formation", () => {
+    const beams = new DroneBeams();
+    const { context } = beamContext();
+    const { drones, locks } = locked();
+    beams.volley(frame, true, "Ahead", drones, new Map(), context);
+    beams.volley(frame, false, "Defensive", drones, locks, context);
+    expect(beams.beams).toHaveLength(1);
+    beams.volley(droneRules.guardVolleySeconds, false, "Defensive", drones, locks, context);
+    expect(beams.beams).toHaveLength(2);
   });
 
   it("fire half-length, half-width beams", () => {

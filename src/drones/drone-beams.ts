@@ -111,7 +111,15 @@ export class DroneBeams {
       }
       return fired;
     };
-    this.cooldown = droneVolley(this.cooldown, seconds, cannonHeld || guarding, fire, droneRules, interval);
+    // A wait left from a slower formation never holds back a faster one.
+    this.cooldown = droneVolley(
+      Math.min(this.cooldown, interval),
+      seconds,
+      cannonHeld || guarding,
+      fire,
+      droneRules,
+      interval,
+    );
   }
 
   private fire(drone: Image, scale: number, context: BeamContext) {
