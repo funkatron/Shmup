@@ -110,4 +110,10 @@ These come from Edward's playtests and do not wait on the phases above. Each is 
 
 - Keyboard controls ([#49](https://github.com/funkatron/Shmup/issues/49)): a first key map is built (arrows or WASD, Z/X/C or J/K/L, P to pause). Edward has not yet agreed the keys.
 - Pylon redesign ([#47](https://github.com/funkatron/Shmup/issues/47)): make the indestructible pylons read as something other than a building, such as a spear into the sky. Built as Edward's picks (energy gate, cold white, slow pulse); awaiting his playtest.
+- Change ship speed while playing (Edward, 2026-12-18): let the player raise or lower the fighter's speed in flight. Today it is fixed at 210 px/s (`flightSpeed` in `src/steering.ts`, shown in the header). Not yet designed. Open questions for Edward:
+  - Which control changes it on the Lite 2, on touch and on the keyboard.
+  - Whether it steps through set gears or slides smoothly, and over what range.
+  - How the current speed shows on screen.
+  - Whether the choice persists between runs.
+  - Whether the demo flight and the seeded traces stay at 210 px/s.
 - Debug overlay in tune mode ([#48](https://github.com/funkatron/Shmup/issues/48)): a first "Show hit areas" switch is built. Still open: muzzle and rail positions, radar range, and labels.

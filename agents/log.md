@@ -1870,3 +1870,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Documentation only; format check passes.
 
 **Next question.** Which area to plan first; drones are the largest left.
+
+## 2026-12-18 · Roadmap: ship speed in flight
+
+| Build | Decision and evidence |
+|---|---|
+| after `3a4f6d2` | Edward asked to add changing the ship's speed while playing. It is on the roadmap under "Controls and tools", with the speed as it stands (fixed at 210 px/s in `src/steering.ts`) and the design questions to settle first: the control on each input, gears or a smooth range, how it shows, whether it persists, and whether the demo and traces stay fixed. |
+
+**Checks.** Documentation only; format check passes.
+
+**Next question.** Edward's answers to those design questions, after his playtest.
