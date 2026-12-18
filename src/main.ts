@@ -51,8 +51,7 @@ import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
 import { chipBanksReserve, DroneWing, type DroneContext } from "./drones/drone-wing-state";
-import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "./drone-fire";
-import { beamDelta, beamOutline } from "./beam-delta";
+import { DroneBeams, type BeamContext } from "./drones/drone-beams";
 import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutSet } from "./encounters";
 import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
@@ -119,14 +118,6 @@ const hitAreaInk = {
 // A falling building jolts the view: [milliseconds, share of the view].
 const towerFallShake = [260, 0.008] as const;
 const hangarFallShake = [180, 0.005] as const;
-// A drone laser starts as thin as its white-hot core and flares to its full glow.
-const droneBeamLayers = [
-  [12, 0x197bff, 0.18],
-  [7, 0x197bff, 0.65],
-  [4, 0x5bdcff, 1],
-  [1.5, 0xefffff, 1],
-] as const;
-const droneBeamDelta = beamDelta(4, droneBeamLayers[0][0], 30);
 
 const lessons = [
   "Steer · left stick or drag",
@@ -137,8 +128,6 @@ const lessons = [
 // How far drones hold from the fighter's centre, so they clear its nose and wings (it doubled in size on
 // 2026-12-15; the old distances were 30, 32 and 27).
 const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
-
-type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
 
 const newFlightStats = () => ({
   fired: 0,
@@ -221,18 +210,21 @@ class FlightScene extends Phaser.Scene implements BossContext {
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
   }))(this);
   private formationHeld = false;
-  private droneVolleyCooldown = 0;
-  private droneBeams: {
-    drone: Phaser.GameObjects.Image;
-    ink: Phaser.GameObjects.Graphics;
-    x: number;
-    y: number;
-    dx: number;
-    dy: number;
-    distance: number;
-    hits: Set<Phaser.GameObjects.Image>;
-    buildings: Set<number>;
-  }[] = [];
+  private beams = new DroneBeams();
+  // What the drone beams ask of the scene; `stats` follows the flight's, which create() replaces.
+  private beamContext: BeamContext = ((scene: FlightScene) => ({
+    addInk: () => scene.add.graphics().setDepth(0.4),
+    get stats() {
+      return scene.stats;
+    },
+    volleyCue: () => scene.combatAudio.projectile("beam"),
+    damageEnemy: (actor: Phaser.GameObjects.Image, damage: number) => scene.damageEnemy(actor, damage),
+    damageBuilding: (obstacle: Obstacle, damage: number, elapsed: number) =>
+      scene.damageBuilding(obstacle, damage, elapsed),
+    terrainImpact: (from: Point, to: Point, fraction: number) => scene.terrainImpact(from, to, fraction),
+    halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
+    halfHeight: (actor: Phaser.GameObjects.Image) => scene.halfHeight(actor),
+  }))(this);
   private dropIndex = 0;
   private status = document.getElementById("controller")!;
 
@@ -437,10 +429,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.wing.reset();
     this.formationHeld = false;
     this.dropIndex = 0;
-    this.droneVolleyCooldown = 0;
+    this.beams.reset();
     this.missileLocks = [];
     this.radarSeconds = 0;
-    this.droneBeams = [];
     this.overheadHidden = 0;
     this.invulnerable = playtest.invulnerable;
     this.hitAreaTerrain = undefined;
@@ -861,8 +852,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     } else {
       this.fireCooldown = 0;
     }
-    this.updateDroneBeams(seconds, terrain.firstObstacle, elapsed);
-    this.droneVolleyCooldown = droneVolley(this.droneVolleyCooldown, seconds, cannonHeld, () => this.fireDroneVolley());
+    this.beams.update(seconds, terrain.firstObstacle, elapsed, this.actors, this.enemyShots, this.beamContext);
+    this.beams.volley(seconds, cannonHeld, this.strip.name, this.wing.drones, this.wing.locks, this.beamContext);
     const previousShip = { x: this.ship.x, y: this.ship.y };
     this.steerShip(pad, seconds);
 
@@ -935,14 +926,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
       missile.exhaust.destroy();
     }
     for (const ink of this.cannonInk.values()) ink.destroy();
-    for (const shot of this.droneBeams) shot.ink.destroy();
+    this.beams.clear();
     for (const stalker of this.stalkerHandler.stalkers) stalker.sprite.setVisible(false);
     this.shots = [];
     this.enemyShots = [];
     this.missiles.clear();
     this.cannonInk.clear();
-    this.droneBeams = [];
-    this.droneVolleyCooldown = 0;
     this.missileLocks = [];
     this.radarSeconds = 0;
     this.enemyArtInk.clear();
@@ -1158,98 +1147,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const flash = hull + "-flash";
     actor.setTexture(this.textures.exists(flash) ? flash : hull);
     this.flashes.set(actor, 0.085);
-  }
-
-  // Free and Defensive drones fire only at a target; the other formations fire on every volley.
-  private fireDroneVolley() {
-    const auto = this.strip.name === "Free" || this.strip.name === "Defensive";
-    let fired = 0;
-    for (const drone of this.wing.drones) {
-      if (auto && !this.wing.locks.get(drone)?.visible) continue;
-      this.fireBeam(drone);
-      fired++;
-    }
-    if (fired) {
-      this.stats.fired += fired;
-      this.stats.beams.fired += fired;
-      this.combatAudio.projectile("beam");
-    }
-    return fired;
-  }
-
-  private fireBeam(drone: Phaser.GameObjects.Image) {
-    const { dx, dy } = beamHeading(drone.rotation);
-    this.droneBeams.push({
-      drone,
-      ink: this.add.graphics().setDepth(0.4),
-      x: drone.x,
-      y: drone.y,
-      dx,
-      dy,
-      distance: 0,
-      hits: new Set(),
-      buildings: new Set(),
-    });
-  }
-
-  private updateDroneBeams(seconds: number, contact: TerrainObstacle, elapsed: number) {
-    const length = playfieldHeight * droneRules.lengthShare;
-    for (let i = this.droneBeams.length - 1; i >= 0; i--) {
-      const shot = this.droneBeams[i];
-      const span = stepBeam(shot, shot.drone.active ? shot.drone : undefined, seconds);
-      const { head, sweptTail } = span;
-      const blocker = contact(sweptTail, head, 0, 0, true);
-      const wall = blocker?.fraction;
-      // A beam damages a building once, like an enemy, however long it plays on the wall.
-      if (blocker && !shot.buildings.has(blocker.obstacle.entry)) {
-        shot.buildings.add(blocker.obstacle.entry);
-        this.damageBuilding(blocker.obstacle, droneRules.damage, elapsed);
-      }
-      const end = beamEnd(span, wall);
-      const dx = end.x - sweptTail.x,
-        dy = end.y - sweptTail.y;
-      for (const actor of this.actors) {
-        if (!actor.visible || shot.hits.has(actor)) continue;
-        if (
-          segmentBoxEntry(
-            actor.x - sweptTail.x,
-            actor.y - sweptTail.y,
-            dx,
-            dy,
-            this.halfWidth(actor) + 2,
-            this.halfHeight(actor) + 2,
-          ) !== undefined
-        ) {
-          if (shot.hits.size === 0) this.stats.beams.hits++;
-          shot.hits.add(actor);
-          this.damageEnemy(actor, droneRules.damage);
-        }
-      }
-      for (let j = this.enemyShots.length - 1; j >= 0; j--) {
-        const sprite = this.enemyShots[j].sprite;
-        if (segmentBoxEntry(sprite.x - sweptTail.x, sprite.y - sweptTail.y, dx, dy, 5, 5) !== undefined) {
-          if (shot.hits.size === 0) this.stats.beams.hits++;
-          shot.hits.add(sprite);
-          this.enemyShots.splice(j, 1);
-          sprite.destroy();
-          this.stats.hits++;
-        }
-      }
-      shot.ink.clear();
-      if (wall !== undefined) {
-        this.terrainImpact(sweptTail, head, wall);
-      } else {
-        const from = Math.max(0, shot.distance - length);
-        for (const [width, color, alpha] of droneBeamLayers) {
-          shot.ink.fillStyle(color, alpha);
-          shot.ink.fillPoints(beamOutline(shot, shot.dx, shot.dy, from, shot.distance, width, droneBeamDelta), true);
-        }
-      }
-      if (beamGone(shot, span, wall !== undefined)) {
-        shot.ink.destroy();
-        this.droneBeams.splice(i, 1);
-      }
-    }
   }
 
   /** Sets the fighter's weapons for playtesting: cannon and missile levels, and the drones flying. */

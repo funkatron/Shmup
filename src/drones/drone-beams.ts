@@ -1,0 +1,192 @@
+// Drone lasers in flight: the shared volley clock, firing a volley from the wing, and each beam's
+// sweep through enemies, enemy shots and valley buildings, drawn as it goes. Beam speed, length and
+// damage, and the beam's geometry, are pure rules in src/drone-fire.ts.
+import type Phaser from "phaser";
+import { beamDelta, beamOutline } from "../beam-delta";
+import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "../drone-fire";
+import type { FormationName } from "../formation-hud";
+import { playfieldHeight } from "../resolution";
+import { segmentBoxEntry } from "../rules";
+import type { Obstacle, obstacleField } from "../valley";
+
+type Image = Phaser.GameObjects.Image;
+type Point = { x: number; y: number };
+/** The first valley building a segment meets, as this frame's obstacle field reports it. */
+export type TerrainContact = ReturnType<typeof obstacleField>["firstObstacle"];
+
+/** A beam in flight, from the drone that fired it. */
+export type DroneBeam = {
+  drone: Image;
+  ink: Phaser.GameObjects.Graphics;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  distance: number;
+  /** Enemies and shots it has already struck, each once. */
+  hits: Set<Image>;
+  /** Buildings it has already damaged, by entry time, each once. */
+  buildings: Set<number>;
+};
+
+/** What the beams ask of the scene. */
+export type BeamContext = {
+  /** Fresh graphics for one beam. */
+  addInk(): Phaser.GameObjects.Graphics;
+  readonly stats: { fired: number; hits: number; beams: { fired: number; hits: number } };
+  /** The volley's sound. */
+  volleyCue(): void;
+  damageEnemy(actor: Image, damage: number): void;
+  damageBuilding(obstacle: Obstacle, damage: number, elapsed: number): void;
+  /** Sparks where a beam meets a wall, `fraction` of the way from `from` to `to`. */
+  terrainImpact(from: Point, to: Point, fraction: number): void;
+  halfWidth(actor: Image): number;
+  halfHeight(actor: Image): number;
+};
+
+// A drone laser starts as thin as its white-hot core and flares to its full glow.
+const beamLayers = [
+  [12, 0x197bff, 0.18],
+  [7, 0x197bff, 0.65],
+  [4, 0x5bdcff, 1],
+  [1.5, 0xefffff, 1],
+] as const;
+const beamFlare = beamDelta(4, beamLayers[0][0], 30);
+/** Beams reach this far past an enemy's hit box, and this far around an enemy shot. */
+const enemyReach = 2;
+const shotReach = 5;
+
+export class DroneBeams {
+  beams: DroneBeam[] = [];
+  private cooldown = 0;
+
+  /** Forgets every beam and the volley clock, as at the start of a flight. */
+  reset() {
+    this.beams = [];
+    this.cooldown = 0;
+  }
+
+  /** Removes every beam from the screen, then resets. */
+  clear() {
+    for (const beam of this.beams) beam.ink.destroy();
+    this.reset();
+  }
+
+  /**
+   * Runs the volley clock for one frame and fires a volley when it is due while the cannon is held.
+   * Free and Defensive drones fire only at a target they have locked; the other formations fire on every volley.
+   */
+  volley(
+    seconds: number,
+    cannonHeld: boolean,
+    mode: FormationName,
+    drones: readonly Image[],
+    locks: ReadonlyMap<Image, Image>,
+    context: BeamContext,
+  ) {
+    this.cooldown = droneVolley(this.cooldown, seconds, cannonHeld, () => {
+      const auto = mode === "Free" || mode === "Defensive";
+      let fired = 0;
+      for (const drone of drones) {
+        if (auto && !locks.get(drone)?.visible) continue;
+        this.fire(drone, context);
+        fired++;
+      }
+      if (fired) {
+        context.stats.fired += fired;
+        context.stats.beams.fired += fired;
+        context.volleyCue();
+      }
+      return fired;
+    });
+  }
+
+  private fire(drone: Image, context: BeamContext) {
+    const { dx, dy } = beamHeading(drone.rotation);
+    this.beams.push({
+      drone,
+      ink: context.addInk(),
+      x: drone.x,
+      y: drone.y,
+      dx,
+      dy,
+      distance: 0,
+      hits: new Set(),
+      buildings: new Set(),
+    });
+  }
+
+  /**
+   * Moves every beam one frame: it damages each enemy and building once, destroys the enemy shots
+   * it crosses (removing them from `enemyShots`), stops at a wall, and is dropped once it is gone.
+   */
+  update(
+    seconds: number,
+    contact: TerrainContact,
+    elapsed: number,
+    actors: readonly Image[],
+    enemyShots: { sprite: Image }[],
+    context: BeamContext,
+  ) {
+    const { stats } = context;
+    const length = playfieldHeight * droneRules.lengthShare;
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      const shot = this.beams[i];
+      const span = stepBeam(shot, shot.drone.active ? shot.drone : undefined, seconds);
+      const { head, sweptTail } = span;
+      const blocker = contact(sweptTail, head, 0, 0, true);
+      const wall = blocker?.fraction;
+      // A beam damages a building once, like an enemy, however long it plays on the wall.
+      if (blocker && !shot.buildings.has(blocker.obstacle.entry)) {
+        shot.buildings.add(blocker.obstacle.entry);
+        context.damageBuilding(blocker.obstacle, droneRules.damage, elapsed);
+      }
+      const end = beamEnd(span, wall);
+      const dx = end.x - sweptTail.x,
+        dy = end.y - sweptTail.y;
+      for (const actor of actors) {
+        if (!actor.visible || shot.hits.has(actor)) continue;
+        if (
+          segmentBoxEntry(
+            actor.x - sweptTail.x,
+            actor.y - sweptTail.y,
+            dx,
+            dy,
+            context.halfWidth(actor) + enemyReach,
+            context.halfHeight(actor) + enemyReach,
+          ) !== undefined
+        ) {
+          if (shot.hits.size === 0) stats.beams.hits++;
+          shot.hits.add(actor);
+          context.damageEnemy(actor, droneRules.damage);
+        }
+      }
+      for (let j = enemyShots.length - 1; j >= 0; j--) {
+        const sprite = enemyShots[j].sprite;
+        if (
+          segmentBoxEntry(sprite.x - sweptTail.x, sprite.y - sweptTail.y, dx, dy, shotReach, shotReach) !== undefined
+        ) {
+          if (shot.hits.size === 0) stats.beams.hits++;
+          shot.hits.add(sprite);
+          enemyShots.splice(j, 1);
+          sprite.destroy();
+          stats.hits++;
+        }
+      }
+      shot.ink.clear();
+      if (wall !== undefined) {
+        context.terrainImpact(sweptTail, head, wall);
+      } else {
+        const from = Math.max(0, shot.distance - length);
+        for (const [width, color, alpha] of beamLayers) {
+          shot.ink.fillStyle(color, alpha);
+          shot.ink.fillPoints(beamOutline(shot, shot.dx, shot.dy, from, shot.distance, width, beamFlare), true);
+        }
+      }
+      if (beamGone(shot, span, wall !== undefined)) {
+        shot.ink.destroy();
+        this.beams.splice(i, 1);
+      }
+    }
+  }
+}
