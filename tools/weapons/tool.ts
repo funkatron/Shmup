@@ -1,7 +1,10 @@
 // Weapon editor for Surrender. The missile, cannon and drone laser rules are the game's own
 // (src/missile-flight.ts, src/cannon-fire.ts, src/drone-fire.ts), run here with an edited copy of their numbers.
+// The Defensive drone preview runs the game's drone wing and beams (./guard-preview.ts).
+import type Phaser from "phaser";
 import { cannonPods, cannonVolley } from "../../src/cannon-fire";
-import { droneVolley } from "../../src/drone-fire";
+import { droneRules, droneVolley } from "../../src/drone-fire";
+import { drawGuardMarks } from "../../src/drones/guard-marks";
 import { droneBox, droneTraces, fighterBox, fighterTraces } from "../../src/fighter-shape";
 import {
   missileBearing,
@@ -20,6 +23,7 @@ import {
   radarPulseSpan,
   radarReaches,
 } from "../../src/missile-radar";
+import { drawEnemyPlume } from "../../src/missile-plume";
 import { playfieldHeight } from "../../src/resolution";
 import { segmentBoxEntry } from "../../src/rules";
 import {
@@ -32,6 +36,7 @@ import {
   type WeaponParam,
   type WeaponValues,
 } from "../../src/weapon-tuning";
+import { BeamInk, GuardPreview, incomingIds, Stand, type Incoming, type Round } from "./guard-preview";
 
 declare const BUILD: string;
 const W = 360,
@@ -67,7 +72,7 @@ const weapons: Weapon[] = [
     name: "Drone lasers",
     intro:
       "Each drone fires a laser beam with the cannon. Every drone fires at once, and a beam damages each enemy it passes through once.",
-    hint: "Drag the fighter. Here the drones fly in a fixed row and fire straight ahead; in the game their formation sets where they aim.",
+    hint: "Drag the fighter. In Fixed row the drones fly in a row and fire straight ahead, as if B were held. Choose Defensive to watch them guard the fighter against incoming fire.",
     params: weaponParams.drones,
   },
 ];
@@ -78,6 +83,8 @@ type Saved = Partial<Record<WeaponId, Values>> & {
   target?: string;
   weapon?: string;
   noLock?: boolean;
+  formation?: string;
+  incoming?: string;
 };
 let saved: Saved = {};
 try {
@@ -107,7 +114,10 @@ const refreshRules = () => {
   rules = missileRulesFrom(values.missiles);
   cannon = cannonRulesFrom(values.cannon);
   drones = droneRulesFrom(values.drones);
+  // The Defensive preview's wing and beams read the game's own rule object, as tune mode does.
+  Object.assign(droneRules, drones);
 };
+refreshRules();
 let weapon = weapons.find((w) => w.id === saved.weapon) ?? weapons[0];
 const changed = (w: Weapon) => w.params.filter((q) => values[w.id][q.key] !== q.def);
 const show = weaponValueText;
@@ -127,6 +137,12 @@ let kind = targetKinds.find((k) => k.id === saved.target) ?? targetKinds[0];
 const defaultLevel = 2;
 // A stale or hand-edited save can hold anything; only a finite number is a level.
 let level = Number.isFinite(saved.level) ? clamp(Math.round(saved.level as number), 1, 4) : defaultLevel;
+// The drone page flies a fixed row, or the game's Defensive formation against incoming fire.
+type Formation = "row" | "Defensive";
+const formationIds: readonly Formation[] = ["row", "Defensive"];
+let formation: Formation = saved.formation === "Defensive" ? "Defensive" : "row";
+let incoming: Incoming = incomingIds.find((id) => id === saved.incoming) ?? "both";
+const guarding = () => weapon.id === "drones" && formation === "Defensive";
 
 // ---------- simulation ----------
 type Missile = {
@@ -167,6 +183,9 @@ const sim = {
   // The wing a lone missile leaves from; it alternates each volley.
   side: -1 as 1 | -1,
 };
+const guard = new GuardPreview(sim.ship);
+// The target as the Defensive wing and beams see it.
+const targetStand = new Stand(sim.target.x, sim.target.y);
 const dronePlaces = () =>
   droneSlots.slice(0, level).map(([dx, dy]) => ({ x: clamp(sim.ship.x + dx, 4, W - 4), y: sim.ship.y + dy }));
 function spawnTarget() {
@@ -187,6 +206,7 @@ function restart() {
   sim.droneCooldown = 0;
   sim.time = 0;
   sim.lastKill = null;
+  guard.reset();
   spawnTarget();
 }
 function moveTarget() {
@@ -330,6 +350,17 @@ function stepDrones(dt: number) {
     return beam.y - (beam.distance - length) > -20;
   });
 }
+function stepGuard(dt: number) {
+  const t = sim.target;
+  targetStand.setPosition(t.x, t.y);
+  targetStand.visible = t.alive;
+  guard.step(dt, "Defensive", level, incoming, {
+    sprite: targetStand,
+    halfWidth: kind.halfWidth,
+    halfHeight: kind.halfHeight,
+    strike: (damage) => t.alive && strike(damage),
+  });
+}
 function step(dt: number) {
   sim.time += dt;
   const t = sim.target;
@@ -338,6 +369,7 @@ function step(dt: number) {
   t.flash = Math.max(0, t.flash - dt);
   if (weapon.id === "missiles") stepMissiles(dt);
   else if (weapon.id === "cannon") stepCannon(dt);
+  else if (guarding()) stepGuard(dt);
   else stepDrones(dt);
 }
 
@@ -486,10 +518,96 @@ function drawPod(x: number, y: number) {
   c.lineWidth = 1.4;
   line([x, y - 6, x + 3, y + 4, x - 3, y + 4, x, y - 6]);
 }
-function drawDrone(x: number, y: number) {
-  c.strokeStyle = "#c499ff";
+const droneColor = 0xc499ff;
+const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
+/** A colour as Phaser tints it: each channel multiplied by the tint's. */
+const tinted = (color: number, tint: number) =>
+  [16, 8, 0].reduce(
+    (sum, shift) => sum + ((Math.round((((color >> shift) & 255) * ((tint >> shift) & 255)) / 255) & 255) << shift),
+    0,
+  );
+/** Draws `traces`, drawn in a `w` × `h` box, centred on (`x`, `y`) and turned by `rotation`. */
+function traced(traces: number[][], box: { w: number; h: number }, x: number, y: number, rotation: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rotation);
+  for (const trace of traces) line(trace, -box.w / 2, -box.h / 2);
+  c.restore();
+}
+function drawDrone(x: number, y: number, rotation = 0, tint = 0xffffff) {
+  c.strokeStyle = hex(tinted(droneColor, tint));
   c.lineWidth = 1.2;
-  for (const trace of droneTraces) line(trace, x - droneBox.w / 2, y - droneBox.h / 2);
+  traced(droneTraces, droneBox, x, y, rotation);
+}
+// An enemy shot and an enemy missile, as traced in src/beam.ts.
+const incomingBox = { w: 18, h: 18 },
+  incomingTraces = [
+    [9, 4, 14, 9, 9, 14, 4, 9, 9, 4],
+    [9, 8, 9, 10],
+  ];
+const enemyMissileBox = { w: 12, h: 24 },
+  enemyMissileTraces = [
+    [6, 2, 8, 7, 8, 18, 4, 18, 4, 7, 6, 2],
+    [4, 9, 8, 9],
+    [4, 14, 1, 20, 4, 18],
+    [8, 14, 11, 20, 8, 18],
+  ];
+// Lets the game's overlay and plume drawing paint on the preview canvas.
+const canvasInk = {
+  lineStyle(width: number, color: number, alpha: number) {
+    c.lineWidth = width;
+    c.strokeStyle = hex(color);
+    c.globalAlpha = alpha;
+  },
+  lineBetween(x1: number, y1: number, x2: number, y2: number) {
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.lineTo(x2, y2);
+    c.stroke();
+  },
+  strokeCircle(x: number, y: number, radius: number) {
+    c.beginPath();
+    c.arc(x, y, radius, 0, Math.PI * 2);
+    c.stroke();
+  },
+};
+// The lock circle the game draws round each shot a Defensive drone has locked (src/main.ts).
+const lockRing = { radius: 6, color: 0xdf9eff, alpha: 0.95 };
+function drawRound(round: Round) {
+  const { sprite } = round;
+  if (round.missileAge === undefined) {
+    c.globalAlpha = 1;
+    c.strokeStyle = "#ff50ff";
+    c.lineWidth = 1.2;
+    traced(incomingTraces, incomingBox, sprite.x, sprite.y, 0);
+    return;
+  }
+  drawEnemyPlume(canvasInk, sprite, round.vx, round.vy, round.missileAge, sim.time * 1000);
+  c.globalAlpha = 1;
+  c.strokeStyle = "#ff648a";
+  c.lineWidth = 1.2;
+  traced(enemyMissileTraces, enemyMissileBox, sprite.x, sprite.y, sprite.rotation);
+}
+function drawGuard() {
+  const { wing, beams, rounds } = guard;
+  for (const beam of beams.beams)
+    for (const { color, alpha, points } of (beam.ink as unknown as BeamInk).fills) {
+      c.globalAlpha = alpha;
+      c.fillStyle = hex(color);
+      c.beginPath();
+      for (const [i, p] of points.entries())
+        if (i) c.lineTo(p.x, p.y);
+        else c.moveTo(p.x, p.y);
+      c.closePath();
+      c.fill();
+    }
+  for (const round of rounds) drawRound(round);
+  if (wing.drones.length) drawGuardMarks(canvasInk as unknown as Phaser.GameObjects.Graphics, sim.ship, wing.locks);
+  canvasInk.lineStyle(1, lockRing.color, lockRing.alpha);
+  for (const target of wing.locks.values())
+    if (target.visible) canvasInk.strokeCircle(target.x, target.y, lockRing.radius);
+  c.globalAlpha = 1;
+  for (const drone of wing.drones) drawDrone(drone.x, drone.y, drone.rotation, (drone as unknown as Stand).tint);
 }
 function frame() {
   c.setTransform(scale, 0, 0, scale, 0, 0);
@@ -502,7 +620,8 @@ function frame() {
     for (const b of sim.bolts) drawBolt(b);
     for (const pod of cannonPods(level, sim.ship, cannon)) drawPod(pod.x, pod.y);
   }
-  if (weapon.id === "drones") {
+  if (guarding()) drawGuard();
+  else if (weapon.id === "drones") {
     for (const beam of sim.beams) drawBeam(beam);
     for (const place of dronePlaces()) drawDrone(place.x, place.y);
   }
@@ -528,6 +647,19 @@ const text = {
   droneVolley: (count: number) => `${count} ${count === 1 ? "drone" : "drones"}`,
   missileVolley: (count: number) => `${count} a volley`,
   damageRate: (perSecond: number) => `up to ${+perSecond.toFixed(1)} damage/s`,
+  guardHint:
+    "Drag the fighter into the fire. In Defensive the drones circle the fighter, lock rounds inside the faint guard ring and fire on their own, faster and with smaller beams. A round that gets inside the ram radius sends a drone into it. A drone hit three times is lost and a new one launches. The Defensive sliders change all of this live.",
+  formations: { row: "Fixed row", Defensive: "Defensive" } as Record<Formation, string>,
+  incoming: {
+    none: "Nothing",
+    shots: "Enemy shots",
+    missiles: "Enemy missiles",
+    both: "Shots and missiles",
+  } as Record<Incoming, string>,
+  stopped: (n: number) => `Shot down: ${n}`,
+  caught: (n: number) => `Taken by drones: ${n}`,
+  fighterHits: (n: number) => `Hits on the fighter: ${n}`,
+  dronesLost: (n: number) => `Drones lost: ${n}`,
   canvasLabel: (name: string) =>
     `Live preview of the fighter firing its ${name.toLowerCase()}. Drag, or use the arrow keys, to move the fighter.`,
 };
@@ -535,6 +667,16 @@ function weaponStats() {
   if (weapon.id === "cannon") {
     const bolts = cannonVolley(level, sim.ship, cannonPods(level, sim.ship, cannon), cannon).length;
     return [text.cannonVolley(bolts), text.damageRate(bolts * cannon.shotsPerSecond * cannon.damage)];
+  }
+  if (guarding()) {
+    const { stopped, caught, hits, lost } = guard.tally;
+    return [
+      text.droneVolley(level),
+      text.stopped(stopped),
+      text.caught(caught),
+      text.fighterHits(hits),
+      text.dronesLost(lost),
+    ];
   }
   if (weapon.id === "drones")
     return [text.droneVolley(level), text.damageRate((level * drones.damage) / drones.volleySeconds)];
@@ -582,7 +724,9 @@ function showWeapon() {
     .join("");
   $("heading").textContent = weapon.name;
   $("intro").textContent = weapon.intro;
-  $("hint").textContent = weapon.hint;
+  $("hint").textContent = guarding() ? text.guardHint : weapon.hint;
+  $("guardbar").hidden = weapon.id !== "drones";
+  $("incomingrow").hidden = formation !== "Defensive";
   $("reset").textContent = text.reset(weapon.name);
   $("nolock").hidden = weapon.id !== "missiles";
   $("nolock").textContent = noLock ? text.radarOff : text.radarOn;
@@ -666,6 +810,25 @@ targetSelect.onchange = () => {
   store();
   restart();
 };
+const formationSelect = $("formation") as HTMLSelectElement,
+  incomingSelect = $("incoming") as HTMLSelectElement;
+formationSelect.innerHTML = formationIds.map((id) => `<option value="${id}">${text.formations[id]}</option>`).join("");
+formationSelect.value = formation;
+incomingSelect.innerHTML = incomingIds.map((id) => `<option value="${id}">${text.incoming[id]}</option>`).join("");
+incomingSelect.value = incoming;
+formationSelect.onchange = () => {
+  formation = formationIds.find((id) => id === formationSelect.value) ?? "row";
+  saved.formation = formation;
+  store();
+  showWeapon();
+  restart();
+};
+incomingSelect.onchange = () => {
+  incoming = incomingIds.find((id) => id === incomingSelect.value) ?? "both";
+  saved.incoming = incoming;
+  store();
+  restart();
+};
 function levels() {
   $("levels").innerHTML = [1, 2, 3, 4]
     .map((n) => `<button data-level="${n}" aria-pressed="${n === level}">Level ${n}</button>`)
@@ -731,7 +894,7 @@ levels();
 restart();
 size();
 // The test harness steps the preview without waiting on the clock.
-(window as any).surrenderWeapons = { sim, step, summary };
+(window as any).surrenderWeapons = { sim, step, summary, guard };
 requestAnimationFrame((now) => {
   last = now;
   tick(now);

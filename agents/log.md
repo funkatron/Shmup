@@ -2089,3 +2089,19 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 **Review.** An independent review agent found no must-fix bugs. Fixed from its notes: a wait left over from a slower formation no longer delays the first Defensive volley (the clock is capped at the current interval, with a test); the hit-area ram ring no longer shows during the valley fly-in; and a test line that only compared two shipped defaults is gone.
 
 **Next question.** Edward's playtest of Defensive: are the ring, the rams and the fire rate right?
+
+## 2026-12-18 · Defensive in the weapons tool
+
+| Build | Decision and evidence |
+|---|---|
+| after `7ec074b` | Edward could not test Defensive against missiles in the weapons tool: its drone page flew a fixed row firing straight ahead, with nothing firing back. The **Drone lasers** page now has a **Formation** choice, Fixed row (as before) or Defensive, and with Defensive an **Incoming** choice: nothing, enemy shots, enemy missiles, or both. Defensive runs the game's own `DroneWing` and `DroneBeams` (src/drones) and the game's catch and fighter-hit rules (src/enemy-shot.ts), in the game's frame order, through the new `tools/weapons/guard-preview.ts`. The incoming fire is the tool's own: one round every 0.45 s from nine points around the top and upper sides, in turn, aimed at the fighter at the raider's shot speed (350 px/s) or the frigate's missile speed (220 px/s). Lost drones are replaced so the preview keeps going; the stats line counts rounds shot down, rounds taken by drones, hits on the fighter and drones lost. The page draws the game's guard ring, lock circles, red dashed lines and enemy missile plume. The Defensive sliders write onto the game's rule object, as tune mode does, so they change the preview live. |
+
+**Checks.**
+- Format, lint, typecheck, the build and the tools build pass. The tool, which the project typecheck does not cover, also passes `tsc` with `tools/weapons` included.
+- All 627 tests pass, 12 of them new (tools/weapons/guard-preview.test.ts): aiming, the shot and missile mix, nothing fired with nothing incoming, every round reaching a fighter with no drones, four Defensive drones stopping shots, missiles and both, lost drones replaced, beams striking the target, and reset.
+- **Measured** over 20 s with the fighter still: with no drones 40–41 rounds hit the fighter; with one, two or four Defensive drones none do, and 6–9 drones are lost.
+- In headless Chromium at 834 × 1112: the choices show only on the drone page, Incoming only with Defensive, both persist across a reload, and there are no console errors.
+
+**Not checked on the iPad.**
+
+**Next question.** Does the preview show what Edward needs to tune Defensive against missiles?

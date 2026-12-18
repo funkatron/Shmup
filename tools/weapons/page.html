@@ -57,6 +57,8 @@ legend{font-size:18px;padding:0 6px}
 <canvas id="view" tabindex="0" role="img" aria-label="Live preview of the fighter firing. Drag, or use the arrow keys, to move the fighter."></canvas>
 <div class="bar"><button id="play">Pause</button><button id="restart">Restart</button>
 <label for="target" class="note" style="margin:0">Target</label><select id="target"></select><button id="nolock" aria-pressed="true">Radar on</button></div>
+<div class="bar" id="guardbar" hidden><label for="formation" class="note" style="margin:0">Formation</label><select id="formation"></select>
+<span class="bar" id="incomingrow" style="margin:0"><label for="incoming" class="note" style="margin:0">Incoming</label><select id="incoming"></select></span></div>
 <div class="bar" role="group" aria-label="Weapon level in the preview" id="levels"></div>
 <p class="stats" id="stats"></p>
 <p class="note" style="text-align:center" id="hint"></p>
