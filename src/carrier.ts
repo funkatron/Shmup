@@ -33,7 +33,7 @@ export const carrierParams: SliderParam[] = [
   // Each pass restarts the carrier, so even the slowest, widest carrier Tune allows (×0.75, 96 px)
   // must cross in one 10 s pass: 62 px/s × 0.75 × 10 s = 465 px, past the 458 px it needs.
   sliderParam("rate", "Base speed", "Flight", carrierRules.rate, 62, 240, 2, "px/s"),
-  sliderParam("height", "Height on screen", "Flight", carrierRules.height, 40, 400, 5, "px"),
+  sliderParam("height", "Crossing line, below the top of the screen", "Flight", carrierRules.height, 40, 400, 5, "px"),
 ];
 
 /** Carrier rules from slider values; the slider keys are the rule names. */

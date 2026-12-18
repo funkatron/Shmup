@@ -100,15 +100,33 @@ export function stepPatrol(
 /** The Warden patrol sliders shown by the enemy behavior tool and the ?tune panel. */
 export const patrolParams: SliderParam[] = [
   sliderParam("hp", "Hit points", "Body", patrolRules.hp, 10, 200, 5),
-  sliderParam("sweep", "Side-to-side reach", "Flight", patrolRules.sweep, 0, 160, 4, "px"),
-  sliderParam("bob", "Up-and-down reach", "Flight", patrolRules.bob, 0, 120, 5, "px"),
-  sliderParam("height", "Patrol height", "Flight", patrolRules.height, 60, 260, 5, "px"),
+  sliderParam(
+    "sweep",
+    "Side-to-side reach, either side of the screen's centre",
+    "Flight",
+    patrolRules.sweep,
+    0,
+    160,
+    4,
+    "px",
+  ),
+  sliderParam("bob", "Up-and-down reach, above and below its patrol line", "Flight", patrolRules.bob, 0, 120, 5, "px"),
+  sliderParam(
+    "height",
+    "Patrol line (middle of its figure of eight), below the top of the screen",
+    "Flight",
+    patrolRules.height,
+    60,
+    260,
+    5,
+    "px",
+  ),
   sliderParam("pace", "Patrol pace", "Flight", patrolRules.pace, 20, 200, 5),
   sliderParam("rage", "Extra speed when nearly destroyed", "Flight", patrolRules.rage, 0, 200, 5, "%"),
   sliderParam("firstShot", "First fan after", "Attack", patrolRules.firstShot, 0.3, 5, 0.1, "s"),
   sliderParam("interval", "Time between fans", "Attack", patrolRules.interval, 0.3, 5, 0.01, "s"),
   sliderParam("shots", "Shots in a fan", "Attack", patrolRules.shots, 1, 13, 1),
-  sliderParam("fanSpread", "Fan spread", "Attack", patrolRules.fanSpread, 0, 180, 5, "°"),
+  sliderParam("fanSpread", "Fan spread, between the outermost shots", "Attack", patrolRules.fanSpread, 0, 180, 5, "°"),
   sliderParam("shotSpeed", "Shot speed", "Attack", patrolRules.shotSpeed, 60, 500, 10, "px/s"),
 ];
 

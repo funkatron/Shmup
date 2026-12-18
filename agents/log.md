@@ -1935,3 +1935,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Format, lint, typecheck, 540 tests, the build and the tools pass. Tests that pinned district times move by 40 s. Recordings against `main`: Port, Reactor, boss, Crown-to-boss crossing, lock and input recordings are identical. The Switchyard changes as intended: its first two passes now fly the full script instead of the end of the build-up. The valley changes only in the route time stamped on building damage (40 s later). The Port crossing differs because it now flies longer. **Not played on the iPad**: [Neon Port into Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=port) (fly about 2 minutes).
 
 **Next question.** Tune labels that say where each value is measured from, then the enemy tool's twin Reapers, measurement guides and Tune link.
+
+## 2026-12-18 · Tune labels name their zero point
+
+| Build | Decision and evidence |
+|---|---|
+| after `bfabc42` | Edward could not tell what a Tune value was measured from: "150 pixels from where, the top?" Every enemy height now says "below the top of the screen", every side-to-side reach says "either side of" the screen's centre, its lane or its centre line, dives say "below its highest point", fan and salvo spreads say "between the outermost shots", and the beam and blade arcs say "centred on where it aimed". The Enemy behavior note adds that distances are pixels on the 360 × 480 play area. Only the wording changes: keys, saved values and exports are unchanged. The enemy tool shares the same labels. |
+
+**Checks.** Format, lint, typecheck, 543 tests (3 new, which fail on the old labels), the build and the tools pass. In headless Chromium at 834 × 1112 the longer labels wrap onto a second line in the Tune panel without overlapping the sliders, and the console shows only the usual audio and WebGL notices. **Not checked on the iPad**: [open Tune](https://funkatron.github.io/Shmup/?loadout=max&encounter=port&tune) and read a few enemy sections.
+
+**Next question.** The enemy tool: twin Reapers, measurement guides while dragging, and opening it with the Tune panel's values.

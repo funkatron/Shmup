@@ -35,7 +35,8 @@ const strings = {
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
   hitAreas: "Show hit areas: outlines what can hit and be hit",
   enemyBehavior: "Enemy behavior",
-  enemyBehaviorNote: "The same sliders as the enemy behavior tool. Changes apply when you restart.",
+  enemyBehaviorNote:
+    "The same sliders as the enemy behavior tool. Changes apply when you restart. Distances are pixels on the 360 × 480 play area; heights count down from its top edge.",
   sizes: "Enemy size (pixels wide)",
   speeds: "Enemy speed (× designed speed)",
   opening: "Opening: pass each type joins",
