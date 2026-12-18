@@ -50,15 +50,33 @@ Exit: a red test fails the playtest signal, and those two behaviors fail a test 
 
 ## Phase 5 · City cost, only with numbers from phase 2
 
-If the iPad pass holds frame time, stop. If it does not, profile `City.draw` and cut the per-frame allocations in that function. Do not split `FlightScene` as a prerequisite. It is 1,112 lines, and the rules that already have a second caller live in `src/rules.ts`.
+If the iPad pass holds frame time, stop. If it does not, profile `City.draw` and cut the per-frame allocations in that function. This does not wait on phase 6's splits.
 
 Exit: either the log says the city is fast enough, or a measured change drops iPad frame time without a new stage or a new control.
 
-## Phase 6 · Split FlightScene where a test needs a seam
+## Phase 6 · Split the rest of `main.ts`
 
-`FlightScene` stays one class through phase 5. Split it when a test cannot reach a behavior without booting Phaser and the DOM. The first candidates are the ones phase 4 had to reach through the scene: chip pickup and reserve banking, patrol Warden death, and the separation of `City.draw` from the combat step. Each new module gets a caller and a test in the same change. A folder of systems with no test is not this phase.
+Edward's direction (2026-12-17, reaffirmed 2026-12-18): break `src/main.ts` into small parts, with behaviour unchanged at every step. This runs alongside the other phases rather than after them.
 
-Exit: the behaviors that moved have tests that fail if they regress, and `FlightScene` no longer owns that code.
+Done: steering input, the encounter table and tuning, and every enemy kind's state, frame step, hits, hit area and lock brackets ([enemy-handlers-plan.md](enemy-handlers-plan.md), PRs #91 to #100). `main.ts` is still about 1,900 lines.
+
+Still in `FlightScene`, as the next candidates:
+
+- **Drones:** deploying, damage, volleys, beams, formations, the formation strip and the expansion airframes.
+- **The fighter's weapons:** missile launch, lock picking, the lock overlay, cannon pods and the enemies' shots.
+- **Effects:** explosions, blasts, bursts, hull flashes and ground shadows.
+- **The page around the game:** pause, the stats debrief, controls, pointer binding and the demo.
+- **The frame loop:** `advance`, about 360 lines, read down to the frame order.
+- **The opening:** the valley fly-in.
+
+Each area follows the enemy handlers' method:
+
+1. Write a plan in `agents/` first.
+2. Ship one PR per piece, with all seeded traces identical before and after.
+3. Add unit tests for whatever moves, so a behaviour no longer needs the scene to be tested. The phase 4 behaviours (chip pickup and reserve banking, patrol Warden death) are the first to reach that way.
+4. Merge when green.
+
+Exit: `main.ts` holds only the scene's wiring and the frame order, and each moved area has tests that fail if it regresses.
 
 ## Phase 7 · Impact synth
 
