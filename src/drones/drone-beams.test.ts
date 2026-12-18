@@ -90,6 +90,18 @@ describe("drone beams in flight", () => {
     expect(stats.beams.hits).toBe(1);
   });
 
+  it("reaches 2 px past an enemy's hit box and 5 px around an enemy shot, and no further", () => {
+    // The context gives every enemy a 10 px half width, so the beam reaches 12 px either side.
+    const { beams, context, calls } = fired();
+    const inside = sprite(180 + 11.5, 330),
+      outside = sprite(180 - 12.5, 330);
+    const shots = [{ sprite: sprite(180 + 4.5, 360) }, { sprite: sprite(180 - 5.5, 360) }];
+    const missed = shots[1].sprite;
+    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [inside, outside], shots, context);
+    expect(named(calls, "damageEnemy").map(([, actor]) => actor)).toEqual([inside]);
+    expect(shots.map((shot) => shot.sprite)).toEqual([missed]);
+  });
+
   it("passes enemies out of its path untouched", () => {
     const { beams, context, calls } = fired();
     for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [sprite(60, 330)], [], context);
