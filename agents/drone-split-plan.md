@@ -1,6 +1,6 @@
 # Plan: move the drones out of `main.ts`
 
-Status: **draft for Edward's OK** (2026-12-18). Phase 6 of the [roadmap](roadmap.md), first area. Revised the same
+Status: **approved by Edward** (2026-12-18), with Defensive auto-fire added. Phase 6 of the [roadmap](roadmap.md), first area. Revised the same
 day to add Edward's new Defensive formation (step 5), which lands in the modules this split creates.
 
 ## Goal
@@ -182,7 +182,7 @@ values to tune on the iPad.
 |---|---|---|
 | Guard circle | 156 px across (78 px radius), around the fighter's centre | Three times the fighter's 52 px width (Edward). Drawn as a faint ring while Defensive has drones. |
 | Targets | Enemy shots and missiles inside the guard circle only | Today Defensive locks the shot nearest the fighter anywhere on screen. Enemies are never targeted in this mode. |
-| Fire rate | 4 × today: a volley every 0.125 s | Today's 0.5 s stays for the other formations. |
+| Fire rate | 4 × today: a volley every 0.125 s, without the cannon held | Today's 0.5 s, on the cannon, stays for the other formations. |
 | Beam | Half today's length and half its width | Starting values; Edward asked for smaller. |
 | Turn speed | 3 × today (3π rad/s) | In Defensive only. |
 | Lock overlay | A circle around each target and a red dashed line from the drone to it | The circle exists today (a 6 px ring); the dashed line is new. |
@@ -197,7 +197,8 @@ values to tune on the iPad.
   - `main.ts`: draws the ring and the dashed lines through the lock overlay, as today's lock rings.
 - **Tests, which fail before the change:**
   - Only shots inside 78 px are locked, and enemies never are.
-  - The volley interval is 0.125 s in Defensive and 0.5 s otherwise.
+  - The volley interval is 0.125 s in Defensive and 0.5 s otherwise; Defensive fires with the
+    cannon released, and the others do not.
   - The beam is half length and half width in Defensive.
   - The turn per frame is 3 × in Defensive only.
   - A shot crossing 32 px triggers exactly one lunging drone, the nearest; the drone catches it
@@ -205,8 +206,8 @@ values to tune on the iPad.
   - The guard circle and lunge circle scale with their sliders.
 - **Checks:** traces identical (Ahead and Free); a headless Chromium run in Defensive against the
   Switchyard; then an iPad playtest link with the full loadout.
-- **Open for Edward on the iPad:** whether the volleys should fire without holding the cannon. The
-  plan keeps the cannon as the trigger, as in every other formation.
+- **Trigger:** in Defensive the drones fire on their own, without the cannon held (Edward,
+  2026-12-18). The other formations still fire only while the cannon is held.
 
 ## Risks and what to check first
 
