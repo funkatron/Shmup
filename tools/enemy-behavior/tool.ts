@@ -960,13 +960,18 @@ function frame() {
 }
 // The slider being changed or focused, whose measurement the play area shows.
 let guideKey: string | null = null;
+// iPad Safari does not focus a range input it drags, so a guide shown by dragging fades after this
+// long without a change unless its slider has focus.
+const guideLingerMs = 1500;
+let guideTimer = 0;
 const guideColor = "#9ad7ff";
 
-/** Where the first ship is now, for guides that hang off it. */
-function guideAnchor(): { x: number; y: number } {
-  if (st?.ships?.[0]) return st.ships[0];
-  if (typeof st?.x === "number" && typeof st?.y === "number") return { x: st.x, y: st.y };
-  return cur?.pos(st, e, st.age)[0] ?? { x: W / 2, y: H / 4 };
+/** Where every ship is now, for guides that hang off them. */
+function guideAnchors(): { x: number; y: number }[] {
+  if (st?.ships?.length) return st.ships;
+  if (typeof st?.x === "number" && typeof st?.y === "number") return [{ x: st.x, y: st.y }];
+  const ships = cur?.pos(st, e, st.age) ?? [];
+  return ships.length ? ships : [{ x: W / 2, y: H / 4 }];
 }
 
 /** A guide's label on a dark backing, so it stays readable over ships and paths. */
@@ -1051,7 +1056,11 @@ function drawGuides() {
   const centres = lanes
     ? lanes.map((lane) => ({ x: reaperLanes[lane].center, share: reaperLanes[lane].swingShare }))
     : [{ x: W / 2, share: 1 }];
-  const context = { enemy: cur.id, anchor: guideAnchor(), ship: sim.ship, centres };
+  const anchors = guideAnchors();
+  // The middle ship (a squadron's leader) with this value at 0, which is where a weave swings from.
+  const still = cur.pos(st, { ...e, [param.key]: 0 }, st.age);
+  const zeroed = still[Math.floor(still.length / 2)] ?? anchors[0];
+  const context = { enemy: cur.id, anchor: anchors[0], anchors, zeroed, ship: sim.ship, centres };
   for (const guide of measurementGuides(param.key, param.unit ?? "", e, context)) drawGuide(guide);
 }
 let last = 0;
@@ -1202,6 +1211,10 @@ $("controls").addEventListener("input", (event) => {
     k = el.dataset.k;
   if (!k || !cur) return;
   guideKey = k;
+  clearTimeout(guideTimer);
+  guideTimer = window.setTimeout(() => {
+    if ((document.activeElement as HTMLElement | null)?.dataset.k !== k) guideKey = null;
+  }, guideLingerMs);
   const q = cur.params.find((x) => x.key === k)!;
   p[k] = +el.value;
   const o = document.getElementById("o-" + k);

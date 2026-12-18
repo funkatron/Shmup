@@ -4,6 +4,8 @@ import { measurementGuides, type GuideContext } from "./guides";
 const context = (overrides: Partial<GuideContext> = {}): GuideContext => ({
   enemy: "frigate",
   anchor: { x: 180, y: 145 },
+  anchors: [{ x: 180, y: 145 }],
+  zeroed: { x: 180, y: 145 },
   ship: { x: 180, y: 400 },
   centres: [{ x: 180, share: 1 }],
   ...overrides,
@@ -51,6 +53,24 @@ describe("measurement guides", () => {
       (guide) => guide.kind === "measure",
     );
     expect(measure).toMatchObject({ from: { x: 195 }, to: { x: 255 } });
+  });
+
+  it("swing a weave about the ship's weave-free centre, not where the weave has carried it", () => {
+    const swung = context({ enemy: "striker", anchor: { x: 210, y: 100 }, zeroed: { x: 180, y: 100 } });
+    const [measure] = measurementGuides("weave", "px", { weave: 30 }, swung);
+    expect(measure).toMatchObject({ from: { x: 150 }, to: { x: 210 } });
+  });
+
+  it("draw a blade's reach around each twin", () => {
+    const twins = context({
+      enemy: "reaper",
+      anchors: [
+        { x: 90, y: 120 },
+        { x: 270, y: 120 },
+      ],
+    });
+    const circles = measurementGuides("bladeLength", "px", { bladeLength: 145 }, twins);
+    expect(circles.map((guide) => guide.kind === "circle" && guide.at.x)).toEqual([90, 270]);
   });
 
   it("draw nothing for a value that measures no place", () => {

@@ -22,6 +22,10 @@ export type GuideContext = {
   enemy: string;
   /** The first ship's position now. */
   anchor: Point;
+  /** Every ship's position now; arcs and blade reach are drawn around each. */
+  anchors: Point[];
+  /** The middle ship's position with the measured value set to 0, the centre its weave swings about. */
+  zeroed: Point;
   /** The fighter's position. */
   ship: Point;
   /** Each ship's centre line and the share of `sweep` it reaches (the Reaper twins reach half). */
@@ -43,15 +47,11 @@ const onScreen = (y: number) => Math.min(460, Math.max(20, y));
 export function measurementGuides(key: string, unit: string, values: P, context: GuideContext): Guide[] {
   const value = values[key];
   const { anchor, ship } = context;
-  const aim = Math.atan2(ship.y - anchor.y, ship.x - anchor.x);
-  const wedge = (radius: number, label: string): Guide => ({
-    kind: "wedge",
-    at: anchor,
-    radius,
-    from: aim - degrees(value) / 2,
-    to: aim + degrees(value) / 2,
-    label,
-  });
+  const wedges = (radius: number, label: string): Guide[] =>
+    context.anchors.map((at) => {
+      const aim = Math.atan2(ship.y - at.y, ship.x - at.x);
+      return { kind: "wedge", at, radius, from: aim - degrees(value) / 2, to: aim + degrees(value) / 2, label };
+    });
   // Reaches are drawn along the enemy's patrol line when it has one, else where it is now.
   const reachY = onScreen(values.height ?? values.top ?? anchor.y);
   switch (key) {
@@ -85,17 +85,17 @@ export function measurementGuides(key: string, unit: string, values: P, context:
       return [
         {
           kind: "measure",
-          from: { x: anchor.x - value, y: onScreen(anchor.y + 30) },
-          to: { x: anchor.x + value, y: onScreen(anchor.y + 30) },
+          from: { x: context.zeroed.x - value, y: onScreen(context.zeroed.y + 30) },
+          to: { x: context.zeroed.x + value, y: onScreen(context.zeroed.y + 30) },
           label: `${value} px either side`,
         },
       ];
     case "fanSpread":
     case "beamArc":
     case "bladeArc":
-      return [wedge(key === "bladeArc" ? values.bladeLength : wedgeRadius, `${value}°, centred on the aim`)];
+      return wedges(key === "bladeArc" ? values.bladeLength : wedgeRadius, `${value}°, centred on the aim`);
     case "spread":
-      if (unit === "°") return [wedge(wedgeRadius, `${value}°, centred on the aim`)];
+      if (unit === "°") return wedges(wedgeRadius, `${value}°, centred on the aim`);
       return [
         { kind: "line", from: { x: W / 2, y: 0 }, to: { x: W / 2, y: 480 } },
         {
@@ -115,7 +115,7 @@ export function measurementGuides(key: string, unit: string, values: P, context:
         },
       ];
     case "bladeLength":
-      return [{ kind: "circle", at: anchor, radius: value, label: `${value} px from its centre` }];
+      return context.anchors.map((at) => ({ kind: "circle", at, radius: value, label: `${value} px from its centre` }));
     case "safe":
       return [{ kind: "circle", at: ship, radius: value, label: `holds fire inside ${value} px` }];
     default:
