@@ -1860,3 +1860,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. The build no longer warns. Changing a game constant renamed `main` but left `phaser-Jt__PiWe.js` as it was. The built game loads all three scripts and runs the Switchyard in headless Chromium at 834 × 1112, with the same console warnings as before the split (the autoplay notice and the headless GPU's ReadPixels notices). Lint, format, `npm run typecheck`, 539 tests and the tools build pass. **Not played on the iPad**: the first load after this deploy should fetch Phaser once, and later deploys should not fetch it again.
 
 **Next question.** The deferred list is clear. Edward: an iPad playtest of the current build, then play feel?
+
+## 2026-12-18 · Roadmap: keep splitting main.ts
+
+| Build | Decision and evidence |
+|---|---|
+| after `90be5b3` | Edward asked that splitting the rest of `main.ts` stay on the roadmap. The roadmap still said to keep `FlightScene` whole and split only where a test needs a seam, which predates his decision of 2026-12-17. Phase 6 now records that decision and what is done (steering, the encounter table, the enemy handlers), and lists the areas left: drones, the fighter's weapons, effects, the page around the game, the frame loop and the opening. Each will follow the handlers' method: a plan first, one PR per piece with identical traces, and tests for what moves. Phase 5 no longer forbids splitting first. |
+
+**Checks.** Documentation only; format check passes.
+
+**Next question.** Which area to plan first; drones are the largest left.
