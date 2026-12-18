@@ -13,7 +13,7 @@ Each section is written from the point of view of a senior practitioner in that 
   - Install: `npm ci`
   - Run: `npm run dev`, or `npm run build` and then `npm exec -- vite preview --host 127.0.0.1 --port 4173 --strictPort`
   - Test: `npm test`
-  - Type check: `npm exec -- tsc --noEmit --skipLibCheck --target es2022 --module esnext --moduleResolution bundler src/main.ts src/timeline-page.ts`
+  - Type check: `npm run typecheck` (strict `tsconfig.json` over all of `src`, tests included)
   - Build: `npm run build`
   - Lint: `npm run lint` (ESLint with the recommended JavaScript and typescript-eslint rules)
   - Format: `npm run format` to apply Prettier, `npm run format:check` to check. CI runs lint and the format check before the tests. *(found: package.json, eslint.config.js, .prettierrc.json, .github/workflows/integration-check.yml)*
