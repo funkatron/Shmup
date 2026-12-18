@@ -71,9 +71,18 @@ export const scoutParams: SliderParam[] = [
   sliderParam("rateRight", "Base speed from the right", "Flight", scoutRules.rateRight, 40, 260, 2, "px/s"),
   sliderParam("fanDelay", "Leader fires after", "Attack", scoutRules.fanDelay, 0.2, 4, 0.1, "s"),
   sliderParam("fanShots", "Shots in the fan", "Attack", scoutRules.fanShots, 0, 9, 1),
-  sliderParam("fanSpread", "Fan spread", "Attack", scoutRules.fanSpread, 0, 120, 1, "°"),
+  sliderParam("fanSpread", "Fan spread, between the outermost shots", "Attack", scoutRules.fanSpread, 0, 120, 1, "°"),
   sliderParam("shotSpeed", "Shot speed", "Attack", scoutRules.shotSpeed, 60, 400, 10, "px/s"),
-  sliderParam("safe", "Holds fire when the fighter is closer than", "Attack", scoutRules.safe, 0, 200, 5, "px"),
+  sliderParam(
+    "safe",
+    "Holds fire when the fighter is closer than (centre to centre)",
+    "Attack",
+    scoutRules.safe,
+    0,
+    200,
+    5,
+    "px",
+  ),
 ];
 
 /** Scout rules from slider values; the slider keys are the rule names. */

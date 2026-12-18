@@ -108,7 +108,7 @@ export const bastionParams: SliderParam[] = [
   sliderParam("interval", "Time between fans", "Attack", bastionRules.interval, 0.3, 6, 0.1, "s"),
   sliderParam("charge", "Charge time (aim line shown)", "Attack", bastionRules.charge, 0, 2, 0.05, "s"),
   sliderParam("shots", "Shots in a fan", "Attack", bastionRules.shots, 1, 9, 1),
-  sliderParam("fanSpread", "Fan spread", "Attack", bastionRules.fanSpread, 0, 120, 1, "°"),
+  sliderParam("fanSpread", "Fan spread, between the outermost shots", "Attack", bastionRules.fanSpread, 0, 120, 1, "°"),
   sliderParam("shotSpeed", "Shot speed", "Attack", bastionRules.shotSpeed, 60, 500, 10, "px/s"),
 ];
 
