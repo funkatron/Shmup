@@ -71,6 +71,19 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
   return sprite as unknown as Phaser.GameObjects.Image & FakeSprite;
 }
 
+/** Graphics whose drawing calls land in `calls` as "ink.<method>", chaining like Phaser's. */
+export function recordingInk(calls: unknown[][]): Phaser.GameObjects.Graphics {
+  const ink: Phaser.GameObjects.Graphics = new Proxy({} as Phaser.GameObjects.Graphics, {
+    get:
+      (_, method) =>
+      (...args: unknown[]) => {
+        calls.push(["ink." + String(method), ...args]);
+        return ink;
+      },
+  });
+  return ink;
+}
+
 /**
  * A context whose calls land in `calls`, one entry per call: the member's name and arguments. With
  * `fear`, a patrol Warden is feared at full strength there; without it no enemy fears anything.
@@ -82,15 +95,7 @@ export function recordingContext(ship = { x: 180, y: 400 }, fear: WardenFear = n
     (...args: unknown[]) => {
       calls.push([name, ...args]);
     };
-  // The stage ink records each drawing call as "ink.<method>" and chains like Phaser's graphics.
-  const stageInk: Phaser.GameObjects.Graphics = new Proxy({} as Phaser.GameObjects.Graphics, {
-    get:
-      (_, method) =>
-      (...args: unknown[]) => {
-        calls.push(["ink." + String(method), ...args]);
-        return stageInk;
-      },
-  });
+  const stageInk = recordingInk(calls);
   const context: FlightContext = {
     ship,
     mirrored: false,

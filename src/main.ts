@@ -48,7 +48,8 @@ import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
 import { cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
-import { formationHud, formationHudAlpha, formationHudCentres, formationIcons, formationNames } from "./formation-hud";
+import { formationNames } from "./formation-hud";
+import { FormationStrip } from "./drones/formation-strip";
 import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "./drone-fire";
 import { beamDelta, beamOutline } from "./beam-delta";
 import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutSet } from "./encounters";
@@ -133,15 +134,9 @@ const lessons = [
   "Hold Y · homing missiles",
   "Tap X · cycle drone formations",
 ];
-const formations = formationNames;
 // How far drones hold from the fighter's centre, so they clear its nose and wings (it doubled in size on
 // 2026-12-15; the old distances were 30, 32 and 27).
 const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
-// The formation strip: the fighter, drones and drone beams in their game colours. The current one is lit and underlined.
-const formationShipColor = 0x62fff4;
-const formationDroneColor = 0xe1bfff;
-const formationBeamColor = 0x5bdcff;
-const formationDimAlpha = 0.3;
 
 type TerrainObstacle = ReturnType<typeof obstacleField>["firstObstacle"];
 
@@ -185,15 +180,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
   >();
   private lockOverlay!: Phaser.GameObjects.Graphics;
   private formationInk!: Phaser.GameObjects.Graphics;
+  private strip = new FormationStrip();
   private hitInk!: Phaser.GameObjects.Graphics;
   /** The terrain as of the last simulated step, kept so the overlay can be drawn after every position has settled. */
   private hitAreaTerrain?: { obstacles: readonly Obstacle[]; elapsed: number; shift: number };
-  // What the formation strip last drew, so it redraws only when that changes.
-  private formationDrawn = "";
-  // The strip shows for a moment after the formation or the number of drones changes, then hides.
-  private formationShowSeconds = 0;
   private missileSide: 1 | -1 = -1;
-  private formationDroneCount = 0;
   private lockColors = new Map<Phaser.GameObjects.Image, number>();
   private nextHue = 0.44;
   private cannonLevel = 1;
@@ -225,7 +216,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private droneLocks = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Image>();
   private drones: (Phaser.GameObjects.Image & { hp: number; contacts: Set<Phaser.GameObjects.Image> })[] = [];
   private reserves = 0;
-  private formation = 0;
   private orbit = 0;
   private formationHeld = false;
   private droneVolleyCooldown = 0;
@@ -437,9 +427,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.lockOverlay = this.add.graphics().setDepth(0.5);
     this.formationInk = this.add.graphics().setDepth(0.45);
     this.hitInk = this.add.graphics().setDepth(hitAreaInk.depth);
-    this.formationDrawn = "";
-    this.formationShowSeconds = 0;
-    this.formationDroneCount = 0;
+    this.strip.reset();
     this.missileCooldown = 0;
     this.cannonLevel = 1;
     this.missileLevel = 0;
@@ -447,7 +435,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.drones = [];
     this.droneLocks.clear();
     this.reserves = 0;
-    this.formation = this.orbit = 0;
+    this.orbit = 0;
     this.formationHeld = false;
     this.dropIndex = 0;
     this.droneVolleyCooldown = 0;
@@ -1051,44 +1039,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** The strip of formation pictograms at the foot of the playfield; up briefly after a change, then hidden. */
   private drawFormationHud(seconds: number) {
-    const flying = this.drones.filter((drone) => drone.visible).length;
-    if (flying !== this.formationDroneCount) {
-      this.formationDroneCount = flying;
-      this.formationShowSeconds = formationHud.showSeconds;
-    }
-    const ink = this.formationInk;
-    const alpha = flying ? formationHudAlpha(this.formationShowSeconds) : 0;
-    this.formationShowSeconds = Math.max(0, this.formationShowSeconds - seconds);
-    ink.setAlpha(alpha);
-    const state = alpha > 0 ? String(this.formation) : "hidden";
-    if (state === this.formationDrawn) return;
-    this.formationDrawn = state;
-    ink.clear();
-    if (!alpha) return;
-    const half = formationHud.box / 2;
-    formationHudCentres().forEach((centre, index) => {
-      const icon = formationIcons[formations[index]],
-        current = index === this.formation,
-        alpha = current ? 1 : formationDimAlpha;
-      const at = (point: { x: number; y: number }) => ({ x: centre.x + point.x, y: centre.y + point.y });
-      ink.lineStyle(1, formationBeamColor, alpha * 0.7);
-      for (const mark of icon.marks) ink.strokePoints(mark.map(at), false);
-      ink.fillStyle(formationDroneColor, alpha);
-      for (const pip of icon.pips.map(at)) ink.fillCircle(pip.x, pip.y, 1.3);
-      const ship = at(icon.ship);
-      ink.lineStyle(1.2, formationShipColor, alpha);
-      ink.strokeTriangle(ship.x, ship.y - 3, ship.x + 2.5, ship.y + 2, ship.x - 2.5, ship.y + 2);
-      if (!current) return;
-      ink.lineStyle(1.5, formationDroneColor, 1);
-      ink.lineBetween(centre.x - half + 2, centre.y + half + 1, centre.x + half - 2, centre.y + half + 1);
-    });
+    this.strip.draw(this.formationInk, seconds, this.drones.filter((drone) => drone.visible).length);
   }
 
   private cycleFormation() {
-    this.formation = (this.formation + 1) % formations.length;
-    this.formationShowSeconds = formationHud.showSeconds;
-    document.getElementById("formation-name")!.textContent = formations[this.formation];
-    this.combatAudio.voice(formationVoice[formations[this.formation]]);
+    const name = this.strip.cycle();
+    document.getElementById("formation-name")!.textContent = name;
+    this.combatAudio.voice(formationVoice[name]);
   }
 
   /** The ?tune "Show hit areas" overlay: every shape the collision code tests, drawn where it tests it. */
@@ -1122,7 +1079,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.valleyFlyIn || !this.ship.visible) return;
     ink.lineStyle(width, own, 1);
     ink.strokeCircle(this.ship.x, this.ship.y, fighterHitRadius);
-    const droneRadius = formations[this.formation] === "Defensive" ? droneGuardRadius : droneHitRadius;
+    const droneRadius = this.strip.name === "Defensive" ? droneGuardRadius : droneHitRadius;
     for (const drone of this.drones) if (drone.visible) ink.strokeCircle(drone.x, drone.y, droneRadius);
     if (this.chip.visible) {
       ink.lineStyle(width, reach, 1);
@@ -1207,7 +1164,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   // Free and Defensive drones fire only at a target; the other formations fire on every volley.
   private fireDroneVolley() {
-    const auto = formations[this.formation] === "Free" || formations[this.formation] === "Defensive";
+    const auto = this.strip.name === "Free" || this.strip.name === "Defensive";
     let fired = 0;
     for (const drone of this.drones) {
       if (auto && !this.droneLocks.get(drone)?.visible) continue;
@@ -1343,7 +1300,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (!this.drones.length) return;
     this.orbit += seconds * 2.25;
     const enemies = this.actors.filter((a) => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480);
-    const mode = formations[this.formation],
+    const mode = this.strip.name,
       count = this.drones.length;
     const available = new Set(
       mode === "Defensive"
@@ -1539,7 +1496,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       },
       { signal },
     );
-    document.getElementById("formation-name")!.textContent = formations[0];
+    document.getElementById("formation-name")!.textContent = formationNames[0];
     document.getElementById("formation")!.addEventListener(
       "click",
       () => {
@@ -1645,7 +1602,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.lockOverlay.lineStyle(1, 0xdf9eff, 0.95);
     for (const target of this.droneLocks.values()) {
       if (!target.visible || target.active === false) continue;
-      const radius = formations[this.formation] === "Defensive" ? 6 : this.halfWidth(target) + 3;
+      const radius = this.strip.name === "Defensive" ? 6 : this.halfWidth(target) + 3;
       this.lockOverlay.strokeEllipse(target.x, target.y, radius * 2, Math.min(28, radius * 2));
     }
     const active = new Set<Phaser.GameObjects.Image>();
@@ -1856,7 +1813,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const intercept = catchingDrone(this.drones, sprite, droneCatchRadius(formations[this.formation]));
+      const intercept = catchingDrone(this.drones, sprite, droneCatchRadius(this.strip.name));
       if (intercept >= 0) {
         this.damageDrone(intercept);
         sprite.destroy();
