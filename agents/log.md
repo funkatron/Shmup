@@ -1965,3 +1965,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Format, lint, typecheck, the tests (5 new, which round-trip through the game's own `tuningSummary`) and the tools build pass. In headless Chromium a pasted copy loaded three values, counted one weapon line and named one old label, with no console errors. **Not checked on the iPad**; the tool pages are updated after the merge.
 
 **Next question.** Build the Warden fear behaviour (#57).
+
+## 2026-12-18 · Independent agent reviews replace Copilot
+
+| Build | Decision and evidence |
+|---|---|
+| after `0cb049b` | Copilot ran out of review quota on #109, and Edward asked to turn its reviews off and have a separate review agent check significant changes before merge, kept token friendly. AGENTS.md now says what counts as significant and how to brief the reviewer: a smaller model, the diff by reference, focused questions, about 250 words of verified findings. The repository's "Copilot review for default branch" ruleset could not be changed from this session (the GitHub proxy refuses ruleset writes), so Edward disables it in Settings → Rules → Rulesets. |
+
+**Checks.** Documentation only; format check passes.
+
+**Next question.** Build the Warden fear behaviour (#57).
