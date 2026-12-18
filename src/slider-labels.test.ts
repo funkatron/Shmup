@@ -7,7 +7,8 @@ const allParams = Object.entries(enemyBehaviorParams).flatMap(([enemy, params]) 
   params.map((param) => ({ enemy, ...param })),
 );
 const heightKeys = ["height", "top"];
-const reachKeys = ["sweep", "sway"];
+const reachKeys = ["sweep", "sway", "weave", "bob"];
+const angleSpreadKeys = ["fanSpread", "spread", "curtainWidth"];
 
 describe("enemy slider labels", () => {
   it("say that every height counts down from the top of the screen", () => {
@@ -19,11 +20,14 @@ describe("enemy slider labels", () => {
   it("say where every side-to-side reach is measured from", () => {
     const reaches = allParams.filter((param) => reachKeys.includes(param.key));
     expect(reaches.length).toBeGreaterThan(0);
-    for (const param of reaches) expect(param.label, param.enemy).toMatch(/either side of/);
+    for (const param of reaches) expect(param.label, param.enemy).toMatch(/either side of|above and below/);
   });
 
   it("say that every fan or salvo spread is measured between its outermost shots", () => {
-    const spreads = allParams.filter((param) => param.unit === "°" && /spread/i.test(param.label));
+    // The stalker's `spread` is a distance in pixels, not a fan, so only the angles and the curtain count.
+    const spreads = allParams.filter(
+      (param) => angleSpreadKeys.includes(param.key) && (param.unit === "°" || param.key === "curtainWidth"),
+    );
     expect(spreads.length).toBeGreaterThan(0);
     for (const param of spreads) expect(param.label, param.enemy).toMatch(/between the outermost/);
   });
