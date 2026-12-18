@@ -87,6 +87,21 @@ const droneParams: WeaponParam[] = [
   param("speed", "Beam speed", "Fire", d.speedShare * playfieldHeight, 240, 2880, 24, "px/s"),
   param("length", "Beam length", "Fire", d.lengthShare * playfieldHeight, 48, 480, 12, "px"),
   param("damage", "Damage to each enemy a beam passes through", "Damage", d.damage, 1, 10, 1),
+  param("guardRadius", "Guard circle radius, from the fighter's centre", "Defensive", d.guardRadius, 20, 180, 1, "px"),
+  param("guardVolley", "Time between Defensive volleys", "Defensive", d.guardVolleySeconds, 0.05, 1, 0.025, "s"),
+  param(
+    "guardBeam",
+    "Defensive beam size, against a normal beam",
+    "Defensive",
+    d.guardBeamScale * 100,
+    10,
+    100,
+    5,
+    "%",
+  ),
+  param("guardTurn", "Defensive turn speed, times the normal speed", "Defensive", d.guardTurnScale, 1, 6, 0.5, "×"),
+  param("ramRadius", "Ram shots nearer the fighter's centre than", "Defensive", d.ramRadius, 16, 80, 1, "px"),
+  param("ramSpeed", "Ram speed", "Defensive", d.ramSpeed, 300, 3000, 50, "px/s"),
 ];
 
 export const weaponIds: WeaponId[] = ["missiles", "cannon", "drones"];
@@ -139,6 +154,12 @@ export const droneRulesFrom = (v: WeaponValues): DroneRules => ({
   speedShare: v.speed / playfieldHeight,
   lengthShare: v.length / playfieldHeight,
   damage: v.damage,
+  guardRadius: v.guardRadius,
+  guardVolleySeconds: v.guardVolley,
+  guardBeamScale: v.guardBeam / 100,
+  guardTurnScale: v.guardTurn,
+  ramRadius: v.ramRadius,
+  ramSpeed: v.ramSpeed,
 });
 
 /**

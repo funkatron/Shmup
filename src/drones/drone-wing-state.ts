@@ -2,7 +2,8 @@
 // target each drone has locked, and the fighter's recent path that Trailing follows. Where each
 // formation puts a drone and how it steers there are pure rules in src/drone-wing.ts.
 import type Phaser from "phaser";
-import { droneSlot, droneTouches, steerDrone } from "../drone-wing";
+import { droneRules } from "../drone-fire";
+import { droneSlot, droneTouches, ramDrone, steerDrone } from "../drone-wing";
 import type { FormationName } from "../formation-hud";
 import { maxWeaponLevel } from "../rules";
 
@@ -37,6 +38,7 @@ const scanSeconds = 0.25;
 const orbitSpeed = 2.25;
 
 const inPlayfield = (a: Image) => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480;
+const within = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.y - b.y) <= radius;
 
 /** Whether a chip banks a reserve drone: only when cannon, missiles and drones are all at the top level. */
 export const chipBanksReserve = (levels: { cannon: number; missiles: number; drones: number }) =>
@@ -48,6 +50,8 @@ export class DroneWing {
   reserves = 0;
   /** Each drone's locked target: an enemy, or in Defensive an enemy shot. */
   readonly locks = new Map<Image, Image>();
+  /** In Defensive, the drones ramming a shot this frame, and the shot each is ramming. */
+  readonly rams = new Map<Image, Image>();
   private orbit = 0;
   private history: Point[] = [];
   private historyTime = 0;
@@ -56,6 +60,7 @@ export class DroneWing {
   reset() {
     this.drones = [];
     this.locks.clear();
+    this.rams.clear();
     this.reserves = 0;
     this.orbit = 0;
     this.restartHistory();
@@ -94,6 +99,7 @@ export class DroneWing {
     }
     this.drones.splice(index, 1);
     this.locks.delete(drone);
+    this.rams.delete(drone);
     drone.destroy();
     if (this.reserves > 0) {
       this.reserves--;
@@ -108,7 +114,9 @@ export class DroneWing {
 
   /**
    * One frame: records the fighter's path, picks targets in Free and Defensive, flies each drone to
-   * its place in `mode`, and damages a drone each time it first touches an enemy hull.
+   * its place in `mode`, and damages a drone each time it first touches an enemy hull. In Defensive
+   * the targets are enemy shots inside the guard circle, picked every frame, and a shot that gets
+   * within the ram radius sends the nearest free drone dashing into it.
    */
   step(
     seconds: number,
@@ -128,9 +136,9 @@ export class DroneWing {
     this.orbit += seconds * orbitSpeed;
     const enemies = actors.filter(inPlayfield);
     const count = this.drones.length;
-    const available = new Set(
-      mode === "Defensive" ? enemyShots.map((shot) => shot.sprite).filter(inPlayfield) : enemies,
-    );
+    const guarding = mode === "Defensive";
+    const shots = guarding ? enemyShots.map((shot) => shot.sprite).filter(inPlayfield) : [];
+    const available = new Set(guarding ? shots.filter((shot) => within(shot, ship, droneRules.guardRadius)) : enemies);
     const shared = mode !== "Defensive" && enemies.length === 1;
     const auto = mode === "Free" || mode === "Defensive";
     if (!auto) {
@@ -138,8 +146,9 @@ export class DroneWing {
       available.clear();
     }
     this.scanTime += seconds;
-    const scanning = this.scanTime >= scanSeconds;
-    if (scanning) this.scanTime %= scanSeconds;
+    const scanDue = this.scanTime >= scanSeconds;
+    if (scanDue) this.scanTime %= scanSeconds;
+    const scanning = scanDue || guarding;
     for (const [drone, target] of this.locks) {
       if (!(shared ? available.has(target) : available.delete(target))) this.locks.delete(drone);
     }
@@ -161,11 +170,13 @@ export class DroneWing {
         if (!shared) available.delete(best);
       }
     }
+    this.assignRams(guarding ? shots : [], ship);
     for (let i = count - 1; i >= 0; i--) {
       const drone = this.drones[i];
       const target = this.locks.get(drone);
+      const rammed = this.rams.get(drone);
       const slot = droneSlot(mode, i, count, ship, this.history, this.orbit, target);
-      const pose = steerDrone(drone, slot, target, mode, seconds);
+      const pose = rammed ? ramDrone(drone, rammed, seconds) : steerDrone(drone, slot, target, mode, seconds);
       drone.setPosition(pose.x, pose.y);
       drone.setRotation(pose.rotation);
       for (const actor of drone.contacts) {
@@ -178,6 +189,28 @@ export class DroneWing {
         this.damage(i, context);
         if (drone.hp === 0) break;
       }
+    }
+  }
+
+  /** Sends the nearest free drone at each shot inside the ram radius, nearest the fighter first. */
+  private assignRams(shots: readonly Image[], ship: Point) {
+    this.rams.clear();
+    const threats = shots
+      .filter((shot) => within(shot, ship, droneRules.ramRadius))
+      .sort((a, b) => Math.hypot(a.x - ship.x, a.y - ship.y) - Math.hypot(b.x - ship.x, b.y - ship.y));
+    for (const shot of threats) {
+      let nearest: Image | undefined;
+      let range = Infinity;
+      for (const drone of this.drones) {
+        if (this.rams.has(drone)) continue;
+        const distance = Math.hypot(shot.x - drone.x, shot.y - drone.y);
+        if (distance < range) {
+          nearest = drone;
+          range = distance;
+        }
+      }
+      if (!nearest) return;
+      this.rams.set(nearest, shot);
     }
   }
 }

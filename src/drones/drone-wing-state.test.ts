@@ -1,5 +1,8 @@
 import type Phaser from "phaser";
 import { describe, expect, it } from "vitest";
+import { droneRules } from "../drone-fire";
+import { catchingDrone, droneCatchRadius } from "../enemy-shot";
+import { fighterHitRadius } from "../fighter-shape";
 import { fakeSprite, type FakeSprite } from "../handlers/test-context";
 import { chipBanksReserve, DroneWing, type DroneContext } from "./drone-wing-state";
 
@@ -137,6 +140,73 @@ describe("drone wing: targets", () => {
     wing.step(scan, "Free", [lone], [], context);
     wing.forget(lone);
     expect(wing.locks.size).toBe(0);
+  });
+});
+
+describe("drone wing: Defensive guard", () => {
+  const ship = { x: 180, y: 400 };
+
+  it("locks only shots inside the guard circle, at once rather than on the scan", () => {
+    const { wing, context } = wingOf(2, ship);
+    const inside = enemy(180, 400 - droneRules.guardRadius + 2),
+      outside = enemy(180, 400 - droneRules.guardRadius - 2);
+    wing.step(frame, "Defensive", [enemy(180, 380)], [{ sprite: outside }, { sprite: inside }], context);
+    expect([...wing.locks.values()]).toEqual([inside]);
+  });
+
+  it("drops a lock once its shot leaves the guard circle", () => {
+    const { wing, context } = wingOf(1, ship);
+    const shot = enemy(180, 360);
+    wing.step(frame, "Defensive", [], [{ sprite: shot }], context);
+    shot.setPosition(180, 400 - droneRules.guardRadius - 5);
+    wing.step(frame, "Defensive", [], [{ sprite: shot }], context);
+    expect(wing.locks.size).toBe(0);
+  });
+
+  it("follows the guard circle's slider", () => {
+    const radius = droneRules.guardRadius;
+    droneRules.guardRadius = 120;
+    try {
+      const { wing, context } = wingOf(1, ship);
+      const shot = enemy(180, 300);
+      wing.step(frame, "Defensive", [], [{ sprite: shot }], context);
+      expect([...wing.locks.values()]).toEqual([shot]);
+    } finally {
+      droneRules.guardRadius = radius;
+    }
+  });
+
+  it("sends only the nearest drone to ram a shot inside the ram radius, and none in other formations", () => {
+    const { wing, context } = wingOf(4, ship);
+    wing.step(1, "Defensive", [], [], context);
+    const shot = enemy(180 + droneRules.ramRadius - 4, 400);
+    const nearest = [...wing.drones].sort(
+      (a, b) => Math.hypot(a.x - shot.x, a.y - shot.y) - Math.hypot(b.x - shot.x, b.y - shot.y),
+    )[0];
+    wing.step(frame, "Defensive", [], [{ sprite: shot }], context);
+    expect([...wing.rams]).toEqual([[nearest, shot]]);
+    wing.step(frame, "Ahead", [], [{ sprite: shot }], context);
+    expect(wing.rams.size).toBe(0);
+  });
+
+  it("rams a fast shot from the side before it reaches the fighter, at the cost of 1 HP", () => {
+    const { wing, context } = wingOf(4, ship);
+    wing.step(1, "Defensive", [], [], context);
+    // The fastest enemy shot (a raider's, 350 px/s) comes in level from the right, away from the delta.
+    const shot = enemy(180 + droneRules.guardRadius, 400);
+    let caught = -1;
+    let distance = Infinity;
+    for (let i = 0; i < 60 && caught < 0; i++) {
+      wing.step(frame, "Defensive", [], [{ sprite: shot }], context);
+      shot.setPosition(shot.x - 350 * frame, shot.y);
+      distance = Math.hypot(shot.x - ship.x, shot.y - ship.y);
+      caught = catchingDrone(wing.drones, shot, droneCatchRadius("Defensive"));
+    }
+    expect(caught).toBeGreaterThanOrEqual(0);
+    expect(distance).toBeGreaterThan(fighterHitRadius);
+    const rammer = wing.drones[caught];
+    wing.damage(caught, context);
+    expect(rammer.hp).toBe(2);
   });
 });
 

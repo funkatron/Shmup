@@ -42,6 +42,15 @@ describe("weapon tuning", () => {
     expect(drones.lengthShare).toBeCloseTo(shipped.drones.lengthShare);
     expect(drones.volleySeconds).toBe(shipped.drones.volleySeconds);
     expect(drones.damage).toBe(shipped.drones.damage);
+    for (const key of [
+      "guardRadius",
+      "guardVolleySeconds",
+      "guardBeamScale",
+      "guardTurnScale",
+      "ramRadius",
+      "ramSpeed",
+    ] as const)
+      expect(drones[key], key).toBeCloseTo(shipped.drones[key]);
   });
 
   it("keeps every default inside its slider's range", () => {

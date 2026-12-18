@@ -1,4 +1,5 @@
 // Drone lasers: every drone fires together while the cannon is held, each along its own heading.
+import { fighterHalfSpan, fighterHitRadius } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
 // Beam speed and length from Edward's weapons tool paste, build 9a18a99 (agents/log.md).
@@ -11,6 +12,24 @@ export const droneRules = {
   speedShare: 3.75,
   /** Damage a beam deals each enemy it passes through (Edward's weapons tool paste, 2026-12-16; was 1). */
   damage: 2,
+  // Defensive formation (Edward, 2026-12-18): the drones guard a circle around the fighter, firing
+  // on their own at enemy shots inside it, and ram any shot that gets close to the fighter.
+  /** Radius of the guard circle around the fighter's centre: the circle is three fighter widths across. */
+  guardRadius: 3 * fighterHalfSpan,
+  /** Seconds between Defensive volleys: four times as often as the other formations. */
+  guardVolleySeconds: 0.125,
+  /** Defensive beams' length and width, as a share of a normal beam's. */
+  guardBeamScale: 0.5,
+  /** How much faster Defensive drones turn than in the other formations. */
+  guardTurnScale: 3,
+  /**
+   * A shot nearer the fighter's centre than this sends the nearest drone to ram it: twice the
+   * fighter's hit radius, so the drone meets it before it hits (Edward asked for 25% larger than the
+   * hit circle, but a shot crosses that last gap in under a frame).
+   */
+  ramRadius: 2 * fighterHitRadius,
+  /** A ramming drone's speed, in pixels per second. */
+  ramSpeed: 1500,
 };
 export type DroneRules = typeof droneRules;
 
@@ -29,10 +48,11 @@ export function droneVolley(
   cannonHeld: boolean,
   fire: () => number,
   rules: DroneRules = droneRules,
+  interval: number = rules.volleySeconds,
 ) {
   const remaining = Math.max(0, cooldown - seconds);
   if (!cannonHeld || remaining > 0.000001) return remaining;
-  return fire() > 0 ? rules.volleySeconds : remaining;
+  return fire() > 0 ? interval : remaining;
 }
 
 /** Unit direction of a beam from a drone rotated `rotation` radians clockwise from straight up. */

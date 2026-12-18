@@ -2057,3 +2057,35 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 **Checks.** Documentation only; format check passes.
 
 **Next question.** Step 5, the Defensive guard.
+
+## 2026-12-18 · Defensive guard (drone plan step 5)
+
+| Build | Decision and evidence |
+|---|---|
+| after `eadbfa5` | Edward's Defensive design, built in the modules the drone split created ([plan, step 5](drone-split-plan.md)). Defensive drones guard a circle around the fighter, three fighter widths across (78 px radius), drawn as a faint ring. They lock only enemy shots and missiles inside it, picking every frame rather than every quarter second. Each lock is marked with the existing circle and a new red dashed line from its drone (`src/drones/guard-marks.ts`). They fire on their own without the cannon, every 0.125 s (four times as often), with beams half as long and half as wide, and turn three times as fast. A shot within 32 px of the fighter's centre (twice its hit radius) sends the nearest free drone dashing at it at 1,500 px/s (`ramDrone`). The existing Defensive catch then destroys the shot and costs the drone 1 HP, so a third ram loses it. All six values are new **Defensive** sliders under **Drone lasers**, in the Tune panel and the weapons tool, and the hit-area overlay draws the ram circle. |
+
+**Checks.**
+- Format, lint, typecheck, the build and the tools build pass.
+- All 615 tests pass, 14 of them new:
+  - locking only inside the circle, at once
+  - dropping a lock once its shot leaves the circle
+  - the circle following its slider
+  - only the nearest drone rams, and only in Defensive
+  - a 350 px/s side shot is rammed before it reaches the fighter, costing 1 HP
+  - the 3× turn
+  - the ram dash
+  - auto-fire every guard interval
+  - no wait carried over from a slower formation
+  - half-size beams
+  - the cannon still needed elsewhere
+  - the dashes and the marks
+  - the slider round trip
+- All 15 recordings are identical: they fly Ahead and Free.
+- In headless Chromium at 834 × 1112, Switchyard in Defensive with the full loadout shows the ring, the delta and the strip, with no console errors.
+- **Measured, not caused by this change:** with the fighter left idle at the start position, all four drones are lost within about 3 s of the loadout arriving. `main` loses them the same way (0 of 4 left, 5–6 hits taken in both).
+
+**Not checked on the iPad.**
+
+**Review.** An independent review agent found no must-fix bugs. Fixed from its notes: a wait left over from a slower formation no longer delays the first Defensive volley (the clock is capped at the current interval, with a test); the hit-area ram ring no longer shows during the valley fly-in; and a test line that only compared two shipped defaults is gone.
+
+**Next question.** Edward's playtest of Defensive: are the ring, the rams and the fire rate right?
