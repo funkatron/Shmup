@@ -2,8 +2,8 @@
 // sweep through enemies, enemy shots and valley buildings, drawn as it goes. Beam speed, length and
 // damage, and the beam's geometry, are pure rules in src/drone-fire.ts.
 import type Phaser from "phaser";
-import { beamDelta, beamOutline } from "../beam-delta";
-import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "../drone-fire";
+import { beamDelta, beamOutline, type BeamDelta } from "../beam-delta";
+import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam, type DroneRules } from "../drone-fire";
 import type { FormationName } from "../formation-hud";
 import { playfieldHeight } from "../resolution";
 import { segmentBoxEntry } from "../rules";
@@ -27,6 +27,12 @@ export type DroneBeam = {
   hits: Set<Image>;
   /** Buildings it has already damaged, by entry time, each once. */
   buildings: Set<number>;
+  /** Its length and width against a normal beam: smaller in Defensive. */
+  scale: number;
+  /** The rules it flies by, with its own length. */
+  rules: DroneRules;
+  /** How its glow flares from the muzzle, scaled with it. */
+  flare: BeamDelta;
 };
 
 /** What the beams ask of the scene. */
@@ -51,7 +57,9 @@ const beamLayers = [
   [4, 0x5bdcff, 1],
   [1.5, 0xefffff, 1],
 ] as const;
-const beamFlare = beamDelta(4, beamLayers[0][0], 30);
+const muzzleWidth = 4;
+const flareLength = 30;
+const beamFlare = beamDelta(muzzleWidth, beamLayers[0][0], flareLength);
 /** Beams reach this far past an enemy's hit box, and this far around an enemy shot. */
 const enemyReach = 2;
 const shotReach = 5;
@@ -73,8 +81,9 @@ export class DroneBeams {
   }
 
   /**
-   * Runs the volley clock for one frame and fires a volley when it is due while the cannon is held.
-   * Free and Defensive drones fire only at a target they have locked; the other formations fire on every volley.
+   * Runs the volley clock for one frame and fires a volley when it is due while the cannon is held,
+   * or at any time in Defensive, which also fires four times as often with smaller beams. Free and
+   * Defensive drones fire only at a target they have locked; the other formations fire on every volley.
    */
   volley(
     seconds: number,
@@ -84,12 +93,15 @@ export class DroneBeams {
     locks: ReadonlyMap<Image, Image>,
     context: BeamContext,
   ) {
-    this.cooldown = droneVolley(this.cooldown, seconds, cannonHeld, () => {
-      const auto = mode === "Free" || mode === "Defensive";
+    const guarding = mode === "Defensive";
+    const interval = guarding ? droneRules.guardVolleySeconds : droneRules.volleySeconds;
+    const fire = () => {
+      const auto = mode === "Free" || guarding;
+      const scale = guarding ? droneRules.guardBeamScale : 1;
       let fired = 0;
       for (const drone of drones) {
         if (auto && !locks.get(drone)?.visible) continue;
-        this.fire(drone, context);
+        this.fire(drone, scale, context);
         fired++;
       }
       if (fired) {
@@ -98,10 +110,11 @@ export class DroneBeams {
         context.volleyCue();
       }
       return fired;
-    });
+    };
+    this.cooldown = droneVolley(this.cooldown, seconds, cannonHeld || guarding, fire, droneRules, interval);
   }
 
-  private fire(drone: Image, context: BeamContext) {
+  private fire(drone: Image, scale: number, context: BeamContext) {
     const { dx, dy } = beamHeading(drone.rotation);
     this.beams.push({
       drone,
@@ -113,6 +126,9 @@ export class DroneBeams {
       distance: 0,
       hits: new Set(),
       buildings: new Set(),
+      scale,
+      rules: scale === 1 ? droneRules : { ...droneRules, lengthShare: droneRules.lengthShare * scale },
+      flare: scale === 1 ? beamFlare : beamDelta(muzzleWidth * scale, beamLayers[0][0] * scale, flareLength * scale),
     });
   }
 
@@ -129,10 +145,10 @@ export class DroneBeams {
     context: BeamContext,
   ) {
     const { stats } = context;
-    const length = playfieldHeight * droneRules.lengthShare;
     for (let i = this.beams.length - 1; i >= 0; i--) {
       const shot = this.beams[i];
-      const span = stepBeam(shot, shot.drone.active ? shot.drone : undefined, seconds);
+      const length = playfieldHeight * shot.rules.lengthShare;
+      const span = stepBeam(shot, shot.drone.active ? shot.drone : undefined, seconds, shot.rules);
       const { head, sweptTail } = span;
       const blocker = contact(sweptTail, head, 0, 0, true);
       const wall = blocker?.fraction;
@@ -180,10 +196,11 @@ export class DroneBeams {
         const from = Math.max(0, shot.distance - length);
         for (const [width, color, alpha] of beamLayers) {
           shot.ink.fillStyle(color, alpha);
-          shot.ink.fillPoints(beamOutline(shot, shot.dx, shot.dy, from, shot.distance, width, beamFlare), true);
+          const outline = beamOutline(shot, shot.dx, shot.dy, from, shot.distance, width * shot.scale, shot.flare);
+          shot.ink.fillPoints(outline, true);
         }
       }
-      if (beamGone(shot, span, wall !== undefined)) {
+      if (beamGone(shot, span, wall !== undefined, shot.rules)) {
         shot.ink.destroy();
         this.beams.splice(i, 1);
       }

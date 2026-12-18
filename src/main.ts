@@ -52,6 +52,8 @@ import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
 import { chipBanksReserve, DroneWing, type DroneContext } from "./drones/drone-wing-state";
 import { DroneBeams, type BeamContext } from "./drones/drone-beams";
+import { drawGuardMarks } from "./drones/guard-marks";
+import { droneRules } from "./drone-fire";
 import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutSet } from "./encounters";
 import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
@@ -1068,6 +1070,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     ink.strokeCircle(this.ship.x, this.ship.y, fighterHitRadius);
     const droneRadius = this.strip.name === "Defensive" ? droneGuardRadius : droneHitRadius;
     for (const drone of this.wing.drones) if (drone.visible) ink.strokeCircle(drone.x, drone.y, droneRadius);
+    // In Defensive, a shot inside this circle sends a drone to ram it.
+    if (this.strip.name === "Defensive" && this.wing.drones.length)
+      ink.strokeCircle(this.ship.x, this.ship.y, droneRules.ramRadius);
     if (this.chip.visible) {
       ink.lineStyle(width, reach, 1);
       ink.strokeCircle(this.chip.x, this.chip.y, pickupRadius + fighterPickupReach);
@@ -1399,6 +1404,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.lockOverlay.clear();
     if (this.missileLevel)
       drawRadar(this.lockOverlay, radarNose(this.ship), radarForLevel(this.missileLevel), this.radarSeconds);
+    if (this.strip.name === "Defensive" && this.wing.drones.some((drone) => drone.visible))
+      drawGuardMarks(this.lockOverlay, this.ship, this.wing.locks);
     this.lockOverlay.lineStyle(1, 0xdf9eff, 0.95);
     for (const target of this.wing.locks.values()) {
       if (!target.visible || target.active === false) continue;

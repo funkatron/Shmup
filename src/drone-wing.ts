@@ -1,7 +1,8 @@
 // The drone wing: where each drone flies in each formation, and how it moves and turns toward that
-// place each frame. Which enemy a drone has picked, its hits and its damage are kept by the game
-// (src/main.ts); the formations' pictograms are in src/formation-hud.ts.
+// place each frame. Which enemy a drone has picked, its hits and its damage are kept by the wing
+// (src/drones/drone-wing-state.ts); the formations' pictograms are in src/formation-hud.ts.
 import { fighterTail, trailingSamples } from "./fighter-shape";
+import { droneRules, type DroneRules } from "./drone-fire";
 import { deltaSlots, type FormationName } from "./formation-hud";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
@@ -83,7 +84,8 @@ const wrapAngle = (angle: number) => {
 
 /**
  * One frame of flight toward `slot`, kept inside the playfield: the drone moves at its formation's
- * speed and turns at most `turnRate`, toward `target` when it has one, else toward the slot's heading.
+ * speed and turns at most `turnRate` (faster in Defensive), toward `target` when it has one, else
+ * toward the slot's heading.
  */
 export function steerDrone(
   drone: DronePose,
@@ -91,7 +93,9 @@ export function steerDrone(
   target: Point | undefined,
   mode: FormationName,
   seconds: number,
+  rules: DroneRules = droneRules,
 ): DronePose {
+  const rate = mode === "Defensive" ? turnRate * rules.guardTurnScale : turnRate;
   const dx = clamp(slot.x, edgeMargin, playfieldWidth - edgeMargin) - drone.x,
     dy = clamp(slot.y, edgeMargin, playfieldHeight - edgeMargin) - drone.y;
   const step = Math.min(1, (seconds * (mode === "Free" ? freeSpeed : wingSpeed)) / (Math.hypot(dx, dy) || 1));
@@ -99,7 +103,15 @@ export function steerDrone(
     y = drone.y + dy * step;
   const angle = target ? Math.atan2(target.x - x, y - target.y) : slot.angle;
   const turn = wrapAngle(angle - drone.rotation);
-  return { x, y, rotation: drone.rotation + clamp(turn, -turnRate * seconds, turnRate * seconds) };
+  return { x, y, rotation: drone.rotation + clamp(turn, -rate * seconds, rate * seconds) };
+}
+
+/** One frame of a ram: the drone dashes straight at `shot` at the ram speed, nose first. */
+export function ramDrone(drone: Point, shot: Point, seconds: number, rules: DroneRules = droneRules): DronePose {
+  const dx = shot.x - drone.x,
+    dy = shot.y - drone.y;
+  const step = Math.min(1, (seconds * rules.ramSpeed) / (Math.hypot(dx, dy) || 1));
+  return { x: drone.x + dx * step, y: drone.y + dy * step, rotation: Math.atan2(dx, -dy) };
 }
 
 /** Vertical reach of a drone's contact with an enemy, and the extra sideways reach beyond its half width. */

@@ -9,6 +9,7 @@ type Image = Phaser.GameObjects.Image;
 const frame = 1 / 60;
 const sprite = (x: number, y: number) => fakeSprite(x, y) as Image;
 const open: TerrainContact = () => undefined;
+type Point = { x: number; y: number };
 
 function beamContext() {
   const calls: unknown[][] = [];
@@ -71,6 +72,54 @@ describe("drone volleys", () => {
     expect(beams.beams).toHaveLength(2);
     beams.volley(droneVolleyInterval / 2, true, "Ahead", wing, new Map(), context);
     expect(beams.beams).toHaveLength(4);
+  });
+});
+
+describe("Defensive volleys", () => {
+  const locked = () => {
+    const drone = sprite(180, 360);
+    return { drones: [drone], locks: new Map([[drone, sprite(180, 330)]]) };
+  };
+
+  it("fire on their own, without the cannon, every guard interval", () => {
+    const beams = new DroneBeams();
+    const { context } = beamContext();
+    const { drones, locks } = locked();
+    beams.volley(frame, false, "Defensive", drones, locks, context);
+    expect(beams.beams).toHaveLength(1);
+    beams.volley(droneRules.guardVolleySeconds - frame, false, "Defensive", drones, locks, context);
+    expect(beams.beams).toHaveLength(1);
+    beams.volley(frame, false, "Defensive", drones, locks, context);
+    expect(beams.beams).toHaveLength(2);
+    expect(droneRules.guardVolleySeconds * 4).toBeCloseTo(droneVolleyInterval);
+  });
+
+  it("fire half-length, half-width beams", () => {
+    // Fly one beam of each kind straight up for a while, then compare its length and widest glow.
+    const flown = (mode: "Defensive" | "Ahead") => {
+      const beams = new DroneBeams();
+      const { context, calls } = beamContext();
+      const { drones, locks } = locked();
+      beams.volley(frame, mode === "Ahead", mode, drones, mode === "Ahead" ? new Map() : locks, context);
+      // Ten frames carry the head 300 px, past both beams' full length.
+      for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [], [], context);
+      const outlines = calls.filter(([name]) => name === "ink.fillPoints").map(([, points]) => points as Point[]);
+      const span = (pick: (p: Point) => number) =>
+        Math.max(...outlines.map((points) => Math.max(...points.map(pick)) - Math.min(...points.map(pick))));
+      return { width: span((p) => p.x), length: span((p) => p.y) };
+    };
+    const guard = flown("Defensive"),
+      normal = flown("Ahead");
+    expect(guard.width).toBeCloseTo(normal.width * droneRules.guardBeamScale, 5);
+    expect(guard.length).toBeCloseTo(normal.length * droneRules.guardBeamScale, 5);
+  });
+
+  it("still need the cannon in the other formations", () => {
+    const beams = new DroneBeams();
+    const { context } = beamContext();
+    const { drones, locks } = locked();
+    beams.volley(frame, false, "Free", drones, locks, context);
+    expect(beams.beams).toEqual([]);
   });
 });
 

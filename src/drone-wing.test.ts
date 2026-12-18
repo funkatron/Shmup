@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { droneOrbit, droneSlot, droneTouches, steerDrone } from "./drone-wing";
+import { droneRules } from "./drone-fire";
+import { droneOrbit, droneSlot, droneTouches, ramDrone, steerDrone } from "./drone-wing";
 import { deltaSlots } from "./formation-hud";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
@@ -118,5 +119,26 @@ describe("drone turning at the half-turn boundary", () => {
         expect(turn.rotation).toBe(expected);
       }
     }
+  });
+});
+
+describe("Defensive flight", () => {
+  it("turns three times as fast in Defensive as in the other formations", () => {
+    const pose = { x: 180, y: 300, rotation: 0 };
+    const slot = { x: 180, y: 300, angle: 0 };
+    const target = { x: 300, y: 300 };
+    const normal = steerDrone(pose, slot, target, "Ahead", frame).rotation;
+    const defensive = steerDrone(pose, slot, target, "Defensive", frame).rotation;
+    expect(normal).toBeCloseTo(Math.PI * frame, 9);
+    expect(defensive).toBeCloseTo(normal * droneRules.guardTurnScale, 9);
+  });
+
+  it("rams at the ram speed, nose first, and stops on the shot", () => {
+    const drone = { x: 180, y: 300 };
+    const shot = { x: 180, y: 400 };
+    const step = ramDrone(drone, shot, frame);
+    expect(step.y - drone.y).toBeCloseTo(droneRules.ramSpeed * frame, 9);
+    expect(step.rotation).toBeCloseTo(Math.PI, 9);
+    expect(ramDrone(drone, shot, 1)).toMatchObject(shot);
   });
 });
