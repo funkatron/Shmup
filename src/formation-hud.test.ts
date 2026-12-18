@@ -9,6 +9,10 @@ import {
 } from "./formation-hud";
 
 describe("formation strip", () => {
+  it("cycles from Ahead, with Free last", () => {
+    expect(formationNames).toEqual(["Ahead", "Defensive", "Roll", "Spread", "Trailing", "Free"]);
+  });
+
   it("has a pictogram with four drones for every formation", () => {
     for (const name of formationNames) expect(formationIcons[name].pips).toHaveLength(4);
   });

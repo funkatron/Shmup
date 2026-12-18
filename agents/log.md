@@ -2001,3 +2001,13 @@ Edward then added his Defensive formation design (guard circle three fighter-wid
 Edward approved the plan, splitting first, and asked that Defensive drones fire without the cannon held.
 
 **Next question.** Step 1, the formation strip.
+
+## 2026-12-18 · Free moves to the end of the formation cycle
+
+| Build | Decision and evidence |
+|---|---|
+| after `005dbf8` | Edward asked to move Free to the end of the drone formation cycle. The order is now Ahead → Defensive → Roll → Spread → Trailing → Free (`formationNames` in `src/formation-hud.ts`), which also orders the formation strip's pictograms. The flight recordings that fly Free now cycle five times rather than once. The demo's "Tap X" lesson cycles once, so it now shows Defensive. |
+
+**Checks.** Format, lint, typecheck, all 570 tests (1 new, the cycle order) and the build pass. All 13 flight recordings are identical. The two input recordings differ only in the formation name they log. A small change inside one module, so no agent review. **Not checked on the iPad.**
+
+**Next question.** Step 1 of the [drone split](drone-split-plan.md), the formation strip.

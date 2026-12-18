@@ -2,7 +2,7 @@
 // order X cycles them, with the current one lit. Asked for by Edward on 2026-12-15 (agents/log.md).
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
-export const formationNames = ["Ahead", "Free", "Defensive", "Roll", "Spread", "Trailing"] as const;
+export const formationNames = ["Ahead", "Defensive", "Roll", "Spread", "Trailing", "Free"] as const;
 export type FormationName = (typeof formationNames)[number];
 
 type Point = { x: number; y: number };

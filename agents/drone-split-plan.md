@@ -103,7 +103,7 @@ review, since the change touches shared code. It merges when green.
   - Every `formations[this.formation]` becomes `this.strip.name`, in `fireDroneVolley`,
     `updateDrones`, `drawLocks`, `drawHitAreas` and the enemy shot loop.
 - New `src/drones/formation-strip.test.ts`:
-  - cycling wraps after Trailing
+  - cycling wraps after Free
   - the strip shows after a cycle and after the flying count changes, then hides once
     `formationHud.showSeconds` has passed
   - it redraws only when the lit formation or its visibility changes (the count of ink calls
