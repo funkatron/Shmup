@@ -3,7 +3,7 @@ import { playfieldHeight, playfieldWidth } from "./resolution";
 
 // Beam speed and length from Edward's weapons tool paste, build 9a18a99 (agents/log.md).
 export const droneRules = {
-  /** Seconds between drone volleys (approved rate: one shot per second per drone). */
+  /** Seconds between drone volleys (two shots per second per drone, from Edward's Tune run on 7d3dafa). */
   volleySeconds: 0.5,
   /** A beam's length, as a share of the playfield's height. */
   lengthShare: 0.5,
@@ -14,7 +14,7 @@ export const droneRules = {
 };
 export type DroneRules = typeof droneRules;
 
-/** Seconds between drone volleys (approved rate: one shot per second per drone). */
+/** Seconds between drone volleys (two shots per second per drone, from Edward's Tune run on 7d3dafa). */
 export const droneVolleyInterval = droneRules.volleySeconds;
 
 /**
