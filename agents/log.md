@@ -1996,4 +1996,6 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 
 **Checks.** Documentation only; format check passes.
 
+Edward then added his Defensive formation design (guard circle three fighter-widths across, 4 × fire rate, smaller beams, 3 × turn speed, guard locks with red dashed lines, and a ram that costs 1 HP); it is step 5, built on the new modules.
+
 **Next question.** Edward's OK on the plan, then step 1.

@@ -1,6 +1,7 @@
 # Plan: move the drones out of `main.ts`
 
-Status: **draft for Edward's OK** (2026-12-18). Phase 6 of the [roadmap](roadmap.md), first area.
+Status: **draft for Edward's OK** (2026-12-18). Phase 6 of the [roadmap](roadmap.md), first area. Revised the same
+day to add Edward's new Defensive formation (step 5), which lands in the modules this split creates.
 
 ## Goal
 
@@ -34,7 +35,7 @@ layout). This plan moves the **state and the frame steps** that use them.
   wing.
 - `drawExpansionAirframes`. The roadmap lists it under drones, but it draws the strikers and
   stalkers. It belongs with the enemy art, so it waits for the effects area.
-- New drone kinds or behaviours (Edward's ideas). These come after this series.
+- New drone kinds or behaviours, apart from the Defensive guard in step 5.
 
 ## Assumptions
 
@@ -168,6 +169,45 @@ review, since the change touches shared code. It merges when green.
   names change, and this plan's status.
 - `main.ts` should be about 300 lines shorter.
 
+### Step 5 · Defensive guard (gameplay change)
+
+Edward's design (2026-12-18). In **Defensive**, the drones guard a short-range circle around the
+fighter and shoot down enemy projectiles and missiles inside it, ramming any that get too close.
+This is the only step that changes behaviour. The recordings fly Ahead and Free, so they should
+stay identical, and any difference is a defect in another formation. Every number below is a Tune
+slider under **Drone lasers**. All but the circle's width and the lunge circle's size are starting
+values to tune on the iPad.
+
+| Rule | Value | Notes |
+|---|---|---|
+| Guard circle | 156 px across (78 px radius), around the fighter's centre | Three times the fighter's 52 px width (Edward). Drawn as a faint ring while Defensive has drones. |
+| Targets | Enemy shots and missiles inside the guard circle only | Today Defensive locks the shot nearest the fighter anywhere on screen. Enemies are never targeted in this mode. |
+| Fire rate | 4 × today: a volley every 0.125 s | Today's 0.5 s stays for the other formations. |
+| Beam | Half today's length and half its width | Starting values; Edward asked for smaller. |
+| Turn speed | 3 × today (3π rad/s) | In Defensive only. |
+| Lock overlay | A circle around each target and a red dashed line from the drone to it | The circle exists today (a 6 px ring); the dashed line is new. |
+| Ram | A shot within 32 px of the fighter's centre (2 × its 16 px hit circle) sends the nearest drone lunging at it, at high speed, to meet it before it reaches 20 px | Edward asked for 25% larger than the hit circle (20 px), but a shot crosses the 4 px between 20 and 16 px in under a frame, so the lunge starts further out (Edward, 2026-12-18). Contact uses today's catch: the shot is destroyed. |
+| Ram cost | 1 HP, as a catch costs today | At 0 HP the drone is lost and a reserve launches (Edward). |
+
+- **Where it goes:**
+  - `src/drone-wing.ts`: the guard slot, turn rate and lunge steering, as pure functions.
+  - `src/drones/drone-wing-state.ts`: guard targeting, picking the lunging drone, and the ram catch.
+  - `src/drones/drone-beams.ts`: the Defensive volley clock and beam size.
+  - `src/drone-fire.ts`: the new rules object, `droneGuardRules`.
+  - `main.ts`: draws the ring and the dashed lines through the lock overlay, as today's lock rings.
+- **Tests, which fail before the change:**
+  - Only shots inside 78 px are locked, and enemies never are.
+  - The volley interval is 0.125 s in Defensive and 0.5 s otherwise.
+  - The beam is half length and half width in Defensive.
+  - The turn per frame is 3 × in Defensive only.
+  - A shot crossing 32 px triggers exactly one lunging drone, the nearest; the drone catches it
+    before the 20 px line at the fastest enemy shot speed (350 px/s); the drone loses 1 HP.
+  - The guard circle and lunge circle scale with their sliders.
+- **Checks:** traces identical (Ahead and Free); a headless Chromium run in Defensive against the
+  Switchyard; then an iPad playtest link with the full loadout.
+- **Open for Edward on the iPad:** whether the volleys should fire without holding the cannon. The
+  plan keeps the cannon as the trigger, as in every other formation.
+
 ## Risks and what to check first
 
 - **Iteration order.** If a trace differs at a lock or beam line, check first that `droneLocks` and
@@ -183,4 +223,5 @@ review, since the change touches shared code. It merges when green.
 
 ## Effort
 
-Four PRs. Steps 1 and 3 are small. Step 2 is the largest, at about 150 lines moved plus the tests.
+Five PRs. Steps 1 and 3 are small. Step 2 is the largest of the moves, at about 150 lines plus the
+tests. Step 5 is a feature of about the same size, mostly rules and tests.
