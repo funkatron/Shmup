@@ -114,6 +114,9 @@ const previousRules = {
   beamSweep: 3,
   beamArc: 30,
   beamWidth: 70,
+  warn: 1,
+  shots: 10,
+  interval: 1 / 0.75,
 };
 
 describe("Super Warden", () => {

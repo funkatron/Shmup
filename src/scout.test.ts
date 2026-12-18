@@ -39,6 +39,7 @@ const previousRules = {
   fanShots: 3,
   fanSpread: (0.68 * 180) / Math.PI,
   shotSpeed: 120,
+  fanDelay: 1.2,
 };
 
 describe("scout path", () => {
@@ -77,8 +78,8 @@ describe("scout fan", () => {
     expect(scoutFanAngles(1, { ...scoutRules, fanShots: 1 })).toEqual([1]);
   });
 
-  it("uses the numbers from Edward's 2026-12-17 Tune run", () => {
-    expect(scoutRules).toMatchObject({ rateLeft: 166, rateRight: 182, fanDelay: 1.2, fanShots: 2, safe: 90 });
+  it("uses the numbers from Edward's 2026-12-18 Tune run", () => {
+    expect(scoutRules).toMatchObject({ rateLeft: 130, rateRight: 140, fanDelay: 2, fanShots: 1, safe: 90 });
     expect(scoutRules).toMatchObject({ fanSpread: 25, shotSpeed: 200 });
   });
 

@@ -36,6 +36,7 @@ const previousRules = {
   stagger: 0.35,
   interval: 2,
   shots: 3,
+  fanSpread: 20,
 };
 
 describe("stalkers", () => {
@@ -55,9 +56,9 @@ describe("stalkers", () => {
           }
   });
 
-  it("use the numbers from Edward's 2026-12-17 Tune run", () => {
-    expect(stalkerRules).toMatchObject({ hp: 12, count: 3, interval: 2.5, shotSpeed: 220, shots: 5 });
-    expect(stalkerRules).toMatchObject({ approach: 2, weave: 50, stack: 50, firstShot: 0.3, stagger: 0.5 });
+  it("use the numbers from Edward's 2026-12-18 Tune run", () => {
+    expect(stalkerRules).toMatchObject({ hp: 12, count: 3, interval: 3, shotSpeed: 220, shots: 3, fanSpread: 15 });
+    expect(stalkerRules).toMatchObject({ approach: 2, weave: 40, stack: 60, firstShot: 0.3, stagger: 0.5 });
   });
 
   it("start each stalker's first cooldown as the game did", () => {

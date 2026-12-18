@@ -9,7 +9,7 @@ export const carrierRules = {
   /** Crossing speed in pixels per second at speed 1. */
   rate: 76,
   /** Height of its crossing, from the top of the playfield. */
-  height: 180,
+  height: 210,
 };
 export type CarrierRules = typeof carrierRules;
 

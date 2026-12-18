@@ -1,7 +1,8 @@
 // Stalkers: valley hunters that rise from the street, hold beside the fighter and fire tight fans.
 // Shared by the game (src/main.ts) and the enemy behavior tool (tools/enemy-behavior), so both fly
-// the same path from the same numbers. Values are the game's as of build 3054a3a, with Edward's
-// Tune run on that build as the new defaults (agents/log.md, 2026-12-17).
+// the same path from the same numbers. Values are the game's as of build 7d3dafa, with Edward's
+// Tune runs on builds 3054a3a and 7d3dafa as the new defaults (agents/log.md, 2026-12-17 and
+// 2026-12-18).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const stalkerRules = {
@@ -16,19 +17,19 @@ export const stalkerRules = {
   /** How far a risen stalker sits beyond its inner 15 px from the centre line. */
   spread: 85,
   /** Width of the side-to-side weave once risen. */
-  weave: 50,
+  weave: 40,
   /** Vertical gap between stalkers in a wave. */
-  stack: 50,
+  stack: 60,
   /** Seconds after rising before the first stalker's first fan. */
   firstShot: 0.3,
   /** Extra seconds before each later stalker's first fan. */
   stagger: 0.5,
   /** Seconds between fans. */
-  interval: 2.5,
+  interval: 3,
   /** Shots in a fan. */
-  shots: 5,
+  shots: 3,
   /** Degrees between the outermost shots of a fan. */
-  fanSpread: 20,
+  fanSpread: 15,
   /** Shot speed in pixels per second. */
   shotSpeed: 220,
 };

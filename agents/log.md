@@ -1911,3 +1911,16 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Documentation only; format check passes.
 
 **Next question.** Edward's playtest, then the drone split plan.
+
+## 2026-12-18 · Edward's Tune run on 7d3dafa becomes the defaults
+
+| Build | Decision and evidence |
+|---|---|
+| after `7d3dafa` | Edward slowed the game and spread out the enemies' arrivals, because three enemy types often crossed the screen at once. He chose to ship all of his gameplay values (59 of them, across the drones, scouts, raider, carrier, frigate, strikers, stalkers, Reapers, bastions, both Wardens, the enemy speeds and the join passes). Not shipped: his playtest switches (cannon and missiles at level 4, four drones, invulnerable, hit areas shown) and the Reapers' side-to-side reach of 110, since the valley twins would overlap by 10 px; it stays at 100. |
+| Frigate entry | At the new patrol height of 145 px, the fixed 150 px drop-in would start the frigate on screen at y = −5 and pop it in. It now drops from at least 55 px above the screen whatever the height, with a test for every height the slider allows. |
+| Opening ramp | With the new join passes, the full script now starts on the tenth pass (90 s), two passes into the Switchyard. Edward would rather lengthen the Neon Port to hold the extra passes; that is the next change. |
+| Speed note | Edward's export showed the opening fly-in as slow as 2 fps, with an 838 ms frame (341 ms on `3054a3a`). Noted, not investigated, at his request. |
+
+**Checks.** Format, lint, typecheck, the 540 tests, the build and the tools all pass. Tests that pinned the old numbers now pin Edward's; the equivalence tests set the old values explicitly. As expected for new values, the recordings change (all but `input`, the plain-input recording); `input-demo` changes because the demo pilot reacts to the enemies. **Not played on the iPad**: [Neon Port](https://funkatron.github.io/Shmup/?loadout=max&encounter=port) and [Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=yard).
+
+**Next question.** How many passes to add to the Neon Port, and clearer Tune labels that say where each value is measured from.

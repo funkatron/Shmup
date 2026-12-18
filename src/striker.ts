@@ -1,7 +1,8 @@
 // Strikers: a fast vee of interceptors that weaves down the screen, fires single aimed shots and
 // leaves past one side, alternating sides squadron by squadron. Shared by the game (src/main.ts)
-// and the enemy behavior tool (tools/enemy-behavior). Values are the game's as of build 3054a3a,
-// with Edward's Tune run on that build as the new defaults (agents/log.md, 2026-12-17).
+// and the enemy behavior tool (tools/enemy-behavior). Values are the game's as of build 7d3dafa,
+// with Edward's Tune runs on builds 3054a3a and 7d3dafa as the new defaults (agents/log.md,
+// 2026-12-17 and 2026-12-18).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const strikerRules = {
@@ -12,7 +13,7 @@ export const strikerRules = {
   /** Seconds a squadron stays on screen, at speed 1. */
   duration: 6,
   /** How fast a ship moves along its entry and weave. */
-  pace: 1.7,
+  pace: 1.4,
   /** Gap between neighbouring lanes. */
   lane: 40,
   /** How far each lane out from the leader sits above it, making the vee. */
@@ -20,19 +21,19 @@ export const strikerRules = {
   /** The leader's height once the squadron has entered. */
   height: 125,
   /** Width of the side-to-side weave. */
-  weave: 45,
+  weave: 30,
   /** How fast the weave swings. */
   weaveRate: 2.5,
   /** How fast the squadron drifts down the screen once entered, in pixels per unit of pace. */
-  descent: 45,
+  descent: 60,
   /** Seconds after launch before the first ship's first shot. */
-  firstShot: 1.2,
+  firstShot: 1,
   /** Extra seconds before each later ship's first shot. */
   stagger: 0.16,
   /** Seconds between a ship's shots. */
-  interval: 4,
+  interval: 2,
   /** Shot speed in pixels per second. */
-  shotSpeed: 240,
+  shotSpeed: 140,
 };
 export type StrikerRules = typeof strikerRules;
 

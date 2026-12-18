@@ -37,7 +37,15 @@ function oldStep(g: BastionGun, gx: number, y: number, seconds: number, ship: { 
 }
 
 // The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
-const previousRules = { ...bastionRules, turn: 60, firstShot: 0.8, shots: 3, shotSpeed: 200 };
+const previousRules = {
+  ...bastionRules,
+  turn: 60,
+  firstShot: 0.8,
+  shots: 3,
+  shotSpeed: 200,
+  stagger: 0.35,
+  fanSpread: 25,
+};
 
 describe("Bastion roof guns", () => {
   it("turn, charge and fire exactly as before as their roof scrolls past a moving fighter", () => {

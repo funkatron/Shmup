@@ -32,14 +32,18 @@ describe("opening build-up", () => {
     expect(scoutCount("light")).toBeLessThan(scoutCount("full") / 2);
   });
 
-  it("adds the raider, then the carrier, then the frigate, one per pass", () => {
-    expect(others(passRoster(2))).toEqual(["raider"]);
+  // Edward's 2026-12-18 Tune run spreads the build-up over nine passes.
+  it("adds the carrier, then the raider, then the frigate, then the strikers, a pass or two apart", () => {
+    expect(others(passRoster(2))).toEqual(["carrier"]);
     expect(others(passRoster(3))).toEqual(["carrier", "raider"]);
-    expect(others(passRoster(4))).toEqual(["carrier", "raider", "frigate"]);
+    expect(others(passRoster(4))).toEqual(["carrier", "raider"]);
+    expect(others(passRoster(5))).toEqual(["carrier", "raider", "frigate"]);
+    expect(others(passRoster(7))).toEqual(["carrier", "raider", "frigate", "strikers"]);
+    expect(passRoster(8).scouts).toBe("light");
   });
 
-  it("reaches the full script on the sixth pass", () => {
-    expect(passRoster(5)).toEqual(fullRoster);
+  it("reaches the full script on the tenth pass", () => {
+    expect(passRoster(9)).toEqual(fullRoster);
   });
 });
 
@@ -53,16 +57,16 @@ describe("valley return", () => {
     expect(others(passRoster(valleyPass + 1))).toEqual([]);
   });
 
-  it("opens with the Reaper over light scouts, then the stalkers and roof guns, then the full script", () => {
+  // Edward's 2026-12-18 Tune run brings the full script back before the stalkers and roof guns.
+  it("opens with the Reaper over light scouts, then the full script, then the stalkers and roof guns", () => {
     expect(reaperTime()).toBe(valleyStart + passSeconds);
     expect(others(passRoster(valleyPass + 2))).toEqual([]);
-    expect(others(passRoster(valleyPass + 3))).toEqual(["stalkers", "bastions"]);
-    expect(passRoster(valleyPass + 3).scouts).toBe("light");
+    expect(passRoster(valleyPass + 3)).toEqual({ ...fullRoster, stalkers: false, bastions: false });
     expect(passRoster(valleyPass + 4)).toEqual(fullRoster);
   });
 
   it("leaves the passes between the opening and the valley at full strength", () => {
-    for (let pass = 5; pass < valleyPass; pass++) expect(passRoster(pass)).toEqual(fullRoster);
+    for (let pass = 9; pass < valleyPass; pass++) expect(passRoster(pass)).toEqual(fullRoster);
   });
 });
 
@@ -74,9 +78,9 @@ describe("enemy sizes", () => {
     expect(enemyWidths.striker).toBe(enemyWidths.scout);
   });
 
-  it("uses the sizes and speeds from Edward's 2026-12-13 tuning run and 2026-12-17 Tune run", () => {
+  it("uses the sizes and speeds from Edward's 2026-12-13 tuning run and 2026-12-18 Tune run", () => {
     expect(enemyWidths).toMatchObject({ raider: 60, stalker: 56, frigate: 86 });
-    expect(defaultSpeeds.scout).toBe(1.5);
+    expect(defaultSpeeds).toMatchObject({ scout: 1, stalker: 1.35, carrier: 0.8, frigate: 0.8 });
     expect(defaultSpeeds.striker).toBe(1.35);
     expect(defaultSpeeds.raider).toBe(1);
   });
@@ -112,7 +116,7 @@ describe("tuned join passes", () => {
   });
 
   it("stretches the opening until the last type has joined", () => {
-    const joins = { ...defaultJoins, strikers: 8 };
+    const joins = { ...defaultJoins, fullScouts: 5, strikers: 8 };
     expect(passRoster(7, joins).strikers).toBe(false);
     expect(passRoster(7, joins).scouts).toBe("full");
     expect(passRoster(8, joins)).toEqual(fullRoster);

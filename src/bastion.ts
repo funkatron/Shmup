@@ -1,7 +1,8 @@
 // Bastion roof guns: twin turrets on the valley's side towers. Each turns toward the fighter,
 // charges with its aim line showing, then fires a fan. Shared by the game (src/main.ts) and the
-// enemy behavior tool (tools/enemy-behavior). Values are the game's as of build 3054a3a, with
-// Edward's Tune run on that build as the new defaults (agents/log.md, 2026-12-17).
+// enemy behavior tool (tools/enemy-behavior). Values are the game's as of build 7d3dafa, with
+// Edward's Tune runs on builds 3054a3a and 7d3dafa as the new defaults (agents/log.md, 2026-12-17
+// and 2026-12-18).
 import { bastionGunHp } from "./rules";
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
@@ -11,21 +12,21 @@ export const bastionRules = {
   /** Guns on a roof: two side by side, or one in the middle. */
   guns: 2,
   /** How fast a gun turns, in degrees per second. */
-  turn: 100,
+  turn: 150,
   /** Seconds after the roof appears before the first gun starts charging. */
-  firstShot: 0.6,
+  firstShot: 1,
   /** Extra seconds each further gun waits, so they do not fire together. */
-  stagger: 0.35,
+  stagger: 0.3,
   /** Seconds between a gun's fans. */
   interval: 1.5,
   /** Seconds a gun charges, with its aim line showing, before it fires. */
   charge: 0.5,
   /** Shots in a fan. */
-  shots: 1,
+  shots: 2,
   /** Degrees between the outermost shots of a fan. */
-  fanSpread: 25,
+  fanSpread: 9,
   /** Shot speed in pixels per second. */
-  shotSpeed: 300,
+  shotSpeed: 200,
 };
 export type BastionRules = typeof bastionRules;
 

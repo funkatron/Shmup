@@ -2,19 +2,19 @@
 // flights themselves (how many, from which side, when and how high) are in `scoutFlights`
 // (src/encounters.ts), and each district bends their path (src/meridian.ts). Shared by the game
 // (src/main.ts) and the enemy behavior tool (tools/enemy-behavior). Values are the game's as of
-// build 3054a3a, with Edward's Tune run on that build as the new defaults (agents/log.md,
-// 2026-12-17).
+// build 7d3dafa, with Edward's Tune runs on builds 3054a3a and 7d3dafa as the new defaults
+// (agents/log.md, 2026-12-17 and 2026-12-18).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const scoutRules = {
   /** Crossing speed in pixels per second at speed 1, for a flight entering from the left. */
-  rateLeft: 166,
+  rateLeft: 130,
   /** Crossing speed in pixels per second at speed 1, for a flight entering from the right. */
-  rateRight: 182,
+  rateRight: 140,
   /** Seconds after the leader enters before it fires its fan. */
-  fanDelay: 1.2,
+  fanDelay: 2,
   /** Shots in the leader's fan. */
-  fanShots: 2,
+  fanShots: 1,
   /** Degrees between the outermost shots of the fan. */
   fanSpread: 25,
   /** Shot speed in pixels per second. */

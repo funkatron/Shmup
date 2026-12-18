@@ -18,9 +18,9 @@ describe("route timeline", () => {
   it("reads the opening build-up from the encounter table", () => {
     const rows = timelineRows(defaultTuning);
     expect(rows[0].enemies).toEqual(["light scouts (6)"]);
-    expect(rows[2].enemies).toEqual(["light scouts (6)", "raider"]);
-    expect(rows[5].enemies).toContain("full scouts (20)");
-    expect(rows[5].enemies).toContain("striker squadron");
+    expect(rows[2].enemies).toEqual(["light scouts (6)", "carrier"]);
+    expect(rows[9].enemies).toContain("full scouts (20)");
+    expect(rows[9].enemies).toContain("striker squadron");
   });
 
   it("follows tuned join passes", () => {
@@ -33,8 +33,10 @@ describe("route timeline", () => {
     expect(rows[valleyPass].enemies).toEqual([]);
     expect(rows[valleyPass].notes).toContain("fly-in, no combat");
     expect(rows[valleyPass + 1].notes).toContain("Reaper arrives");
-    expect(rows[valleyPass + 3].enemies).toContain("stalkers");
-    expect(rows[valleyPass + 3].enemies.some((enemy) => enemy.startsWith("roof guns"))).toBe(true);
+    const stalkerPass = valleyPass + defaultTuning.joins.valleyStalkers;
+    expect(rows[stalkerPass - 1].enemies).not.toContain("stalkers");
+    expect(rows[stalkerPass].enemies).toContain("stalkers");
+    expect(rows[stalkerPass].enemies.some((enemy) => enemy.startsWith("roof guns"))).toBe(true);
   });
 
   it("marks the two Reapers about 30 seconds before the Super Warden", () => {
@@ -51,6 +53,7 @@ describe("route timeline", () => {
       (o) =>
         o.kind === "tower" &&
         o.x !== 180 &&
+        Math.floor(o.entry / passSeconds) >= valleyPass + defaultTuning.joins.valleyStalkers &&
         Math.floor(o.entry / passSeconds) !== Math.floor((o.entry + 5) / passSeconds),
     )!;
     const nextPass = Math.floor(tower.entry / passSeconds) + 1;
