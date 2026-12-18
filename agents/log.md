@@ -1901,3 +1901,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Documentation only; format check passes.
 
 **Next question.** Still open on #57: should the roof guns, which cannot move, hold fire near the Warden (proposed yes), and should the curtain gates pause for it (proposed no)?
+
+## 2026-12-18 · Warden fear: the last two answers
+
+| Build | Decision and evidence |
+|---|---|
+| after `c1704a4` | Edward settled the two open questions on [#57](https://github.com/funkatron/Shmup/issues/57#issuecomment-7843564706). The roof guns hold fire near the patrol Warden, as every other enemy does, though they cannot move. The curtain gates pause while it is on screen: a curtain due then is skipped, not saved up, so the Warden fight stays clear. The design is now complete; it is built after the drone and weapon splits. |
+
+**Checks.** Documentation only; format check passes.
+
+**Next question.** Edward's playtest, then the drone split plan.
