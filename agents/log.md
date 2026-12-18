@@ -2047,3 +2047,13 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 **Review.** An independent review agent found no behaviour changes. Its nit, that the reaches were tested only far from their edges, is covered by a new edge test.
 
 **Next question.** Step 4 closes the area; then step 5, the Defensive guard.
+
+## 2026-12-18 · Drone split, step 4: area closed
+
+| Build | Decision and evidence |
+|---|---|
+| after `f2321fd` | The drones are out of `main.ts` (PRs #118–#120). The roadmap's phase 6 list now counts them as done and moves the expansion airframes under the effects, since they draw enemies. The plan's status is updated. |
+
+**Checks.** Documentation only; format check passes.
+
+**Next question.** Step 5, the Defensive guard.
