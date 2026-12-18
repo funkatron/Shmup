@@ -56,31 +56,31 @@ describe("frame meter", () => {
 
 describe("slow moment text", () => {
   it("names the route time and district of each slow second", () => {
-    const lines = slowMomentLines([{ routeSecond: 171, frames: 41, worstMs: 52 }]);
+    const lines = slowMomentLines([{ routeSecond: 211, frames: 41, worstMs: 52 }]);
     expect(lines[0]).toContain(String(slowFrameMs));
-    expect(lines[1]).toBe("- 2:51 Lower Valley: 41 fps, slowest frame 52 ms");
+    expect(lines[1]).toBe("- 3:31 Lower Valley: 41 fps, slowest frame 52 ms");
   });
 
   it("joins slow seconds in a row into one span with its lowest rate and slowest frame", () => {
     const lines = slowMomentLines([
-      { routeSecond: 171, frames: 50, worstMs: 40 },
-      { routeSecond: 172, frames: 41, worstMs: 52 },
-      { routeSecond: 173, frames: 45, worstMs: 38 },
-      { routeSecond: 190, frames: 55, worstMs: 35 },
+      { routeSecond: 211, frames: 50, worstMs: 40 },
+      { routeSecond: 212, frames: 41, worstMs: 52 },
+      { routeSecond: 213, frames: 45, worstMs: 38 },
+      { routeSecond: 230, frames: 55, worstMs: 35 },
     ]);
     expect(lines.slice(1)).toEqual([
-      "- 2:51–2:53 Lower Valley: as low as 41 fps, slowest frame 52 ms",
-      "- 3:10 Lower Valley: 55 fps, slowest frame 35 ms",
+      "- 3:31–3:33 Lower Valley: as low as 41 fps, slowest frame 52 ms",
+      "- 3:50 Lower Valley: 55 fps, slowest frame 35 ms",
     ]);
   });
 
   it("names both districts when a span crosses into the valley", () => {
     const lines = slowMomentLines([
-      { routeSecond: 158, frames: 30, worstMs: 60 },
-      { routeSecond: 159, frames: 30, worstMs: 60 },
-      { routeSecond: 160, frames: 25, worstMs: 70 },
+      { routeSecond: 198, frames: 30, worstMs: 60 },
+      { routeSecond: 199, frames: 30, worstMs: 60 },
+      { routeSecond: 200, frames: 25, worstMs: 70 },
     ]);
-    expect(lines[1]).toBe("- 2:38–2:40 Switchyard to Lower Valley: as low as 25 fps, slowest frame 70 ms");
+    expect(lines[1]).toBe("- 3:18–3:20 Switchyard to Lower Valley: as low as 25 fps, slowest frame 70 ms");
   });
 
   it("names the opening fly-in instead of a route time, as one line", () => {
