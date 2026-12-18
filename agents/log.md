@@ -1850,3 +1850,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. `npm run typecheck` passes. A wrong type added to a handler test fails it, while the old command passed; the change was then undone. Lint, format, 539 tests and the production build pass. **Not played on the iPad** (nothing to feel).
 
 **Next question.** The last deferred item: the build's chunk-size warning.
+
+## 2026-12-18 · Phaser in a chunk of its own
+
+| Build | Decision and evidence |
+|---|---|
+| after `f5f8a77` | The last deferred item, the build's chunk-size warning. The one 1.35 MB `main` chunk was almost all Phaser, so every deploy, even a one-line game change, renamed it and the iPad fetched all of it again. Phaser now gets its own chunk (`vite.config.ts`): the game's code is 144 kB, and Phaser's 1.2 MB file keeps its name until Phaser itself changes. Phaser ships as one prebuilt file that cannot be split further, so the warning limit sits just above it (1,250 kB); any other chunk that large still warns. |
+
+**Checks.** Simulated only. The build no longer warns. Changing a game constant renamed `main` but left `phaser-Jt__PiWe.js` as it was. The built game loads all three scripts and runs the Switchyard in headless Chromium at 834 × 1112, with the same console warnings as before the split (the autoplay notice and the headless GPU's ReadPixels notices). Lint, format, `npm run typecheck`, 539 tests and the tools build pass. **Not played on the iPad**: the first load after this deploy should fetch Phaser once, and later deploys should not fetch it again.
+
+**Next question.** The deferred list is clear. Edward: an iPad playtest of the current build, then play feel?
