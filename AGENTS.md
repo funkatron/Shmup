@@ -20,7 +20,7 @@ Each section is written from the point of view of a senior practitioner in that 
 - **Supported locales:** English now, with more expected later. There is no localization mechanism yet. Keep each module's strings together per section 9, and propose a mechanism before the second locale is added. *(Edward, intake 2026-12-13)*
 - **Accessibility target:** WCAG 2.2 AA for the page UI: the header buttons, touch deck, and pause and debrief panels. Fast gameplay is exempt, but the HUD keeps readable contrast. *(Edward, intake 2026-12-13)* The game ignores the reduced-motion setting: it is constant movement by nature, so sections 6 and 8 on reduced motion do not apply to gameplay. *(Edward, 2026-12-16)*
 - **Branch and merge policy:**
-  - Work on a branch and open a PR with a verification checklist, then check its Copilot review.
+  - Work on a branch and open a PR with a verification checklist. Copilot reviews are off. Before merging a significant change, have an independent review agent check it (see Review below). *(Edward, 2026-12-18)*
   - Successful builds on `main` deploy to GitHub Pages automatically, so merge, tag, and deploy only on Edward's explicit OK. Confirm the deployed commit independently after each merge.
   - Use semantic versions for intentional milestones only. During 0.x, a significant feature or breaking change gets a minor increment and a fix or small improvement gets a patch. 1.0.0 is reserved for an approved stable release. Keep build timestamps and commit IDs separate from the version.
   - *(found: previous AGENTS.md, .github/workflows/integration-check.yml)*
@@ -62,7 +62,8 @@ Read the [README](README.md) for controls and the Raiden preview workflow. Read 
 - Run the production build. For TypeScript changes, run the explicit compiler check listed under Commands from the repository root.
 - When asking Edward to playtest, give each test as a clickable link to the live build with the full loadout and the right encounter, such as [Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=yard), never as URL arguments for him to type. *(Edward, 2026-12-18)*
 - Report simulated checks separately from physical iPad and Lite 2 playtests. Record pending hardware checks in the PR checklist. Preserve stable positions for the playfield, controls, and diagnostics.
-- Before a release, review the changes since the previous milestone, align the version metadata and release notes, and verify the relevant tests, CI, and Copilot reviews. Obtain authorization to merge, tag, or deploy, and confirm the deployment independently afterward.
+- **Review before merging something significant.** Significant means a change to gameplay behaviour, the route, saved values or their keys, the build or CI, or shared code across several modules. Documentation-only changes, wording, and small fixes inside one module skip it. The reviewer is a separate agent that did not write the change. Keep it token friendly: use a smaller model, point it at `git diff origin/main...HEAD` and the files it needs rather than pasting them, ask only the questions that matter for that change, and cap its report at about 250 words of verified findings with file, line and a failure scenario. Fix or answer each finding, note the review in the PR, then merge when CI is green. *(Edward, 2026-12-18)*
+- Before a release, review the changes since the previous milestone, align the version metadata and release notes, and verify the relevant tests, CI, and independent reviews. Obtain authorization to merge, tag, or deploy, and confirm the deployment independently afterward.
 
 ---
 

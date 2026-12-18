@@ -89,7 +89,7 @@ No persisted keys are added or changed.
 ## Steps
 
 Each step builds, passes the full suite, and leaves every trace below identical. Each is its own PR,
-merged when green with Copilot clean, as for the split series.
+merged when green after an independent agent review, as for the split series.
 
 0. **Keep the trace harness in the repository.** Done: `tools/trace/trace.mjs` merges the seeded
    Playwright traces used for the split series (input, lock overlay, beams, drone wing, plumes,

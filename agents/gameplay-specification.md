@@ -20,7 +20,7 @@ Cannon 8 volleys/s, 1500 px/s, 5 degree spread, 41px bolts, twin nose barrels 9p
 
 ## Verification
 - [ ] Automated regression tests for targeting, timing, pickups and counters.
-- [ ] CI and Copilot review check before merge.
+- [ ] CI, and an independent agent review for significant changes, before merge.
 - [ ] Confirm Pages deployment and public build SHA.
 - [ ] Browser playtest; iPad Safari and controller checks separately.
 

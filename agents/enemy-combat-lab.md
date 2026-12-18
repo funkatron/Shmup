@@ -26,6 +26,6 @@ Use isolated encounters with the actual game simulation, not a duplicate combat 
 - [ ] Test hit flashes, projectile interception, terrain and high-speed swept collisions.
 - [ ] Test guided/unguided missiles and laser penetration against multiple targets.
 - [ ] Measure movement and firing cadence, then tune with owner feedback.
-- [ ] Build, TypeScript, automated tests, Copilot review and iPad/controller playtest.
+- [ ] Build, TypeScript, automated tests, independent agent review and iPad/controller playtest.
 
 Depends on PR #6; retarget to main after that PR merges. No balance changes or executed test results yet.
