@@ -3,7 +3,7 @@
 // agents/enemy-handlers-plan.md.
 import type { FlightContext } from "../flight-context";
 
-/** Enemy missiles fly at this share of their listed speeds. */
+/** Curtain missiles fly at this share of their listed speed. */
 export const missileSpeedScale = 0.7;
 
 /** The curtain's lanes, from the left edge, and the number of gap positions it cycles through. */

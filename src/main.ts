@@ -8,7 +8,7 @@ import { type EnemyHandler, standardLockBrackets } from "./enemy-handler";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
 import { BossHandler, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
-import { missileSpeedScale, stepCurtainGates } from "./handlers/route-handler";
+import { stepCurtainGates } from "./handlers/route-handler";
 import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
 import { PatrolHandler, patrolWidth } from "./handlers/patrol-handler";
@@ -1475,22 +1475,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
       .map((o) => ({ entry: o.entry, x: o.x + this.valleyShift, y: obstacleY(o, elapsed) + o.depth / 2 }));
   }
 
-  private fireFrigateMissiles() {
-    const y = this.frigateHandler.sprite.y + 8;
-    this.combatAudio.projectile("incoming");
-    for (const side of [-1, 1]) {
-      const x = this.frigateHandler.sprite.x + side * 11;
-      const heading = Math.atan2(this.ship.y - y, this.ship.x - x);
-      const sprite = beam(this, x, y, "enemy-missile").setRotation(heading + Math.PI / 2);
-      this.enemyShots.push({
-        sprite,
-        vx: 155 * missileSpeedScale * Math.cos(heading),
-        vy: 155 * missileSpeedScale * Math.sin(heading),
-        missileAge: 0,
-      });
-    }
-  }
-
   /** A shorter cousin of the fighter missile's plume and trail, drawn for every enemy missile in one layer. */
   private drawMissileExhaust(shot: Phaser.GameObjects.Image, ink: Phaser.GameObjects.Graphics, power: number) {
     ink.clear();
@@ -1633,28 +1617,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private signalLock() {
     if (!this.lockCuePlayed) this.combatAudio.cue("lock");
     this.lockCuePlayed = true;
-  }
-
-  private frontTarget(x: number, y: number) {
-    const locks = new Map<Phaser.GameObjects.Image, number>();
-    for (const { target } of this.missiles.values()) {
-      if (target) locks.set(target, (locks.get(target) ?? 0) + 1);
-    }
-    let fewestLocks = Infinity;
-    let closest: Phaser.GameObjects.Image | undefined;
-    let distance = Infinity;
-    const visible = this.actors.filter((a) => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480);
-    for (const actor of visible) {
-      if (visible.length > 1 && actor.y >= y) continue;
-      const range = Math.hypot(actor.x - x, actor.y - y);
-      const count = locks.get(actor) ?? 0;
-      if (count < fewestLocks || (count === fewestLocks && range < distance)) {
-        fewestLocks = count;
-        closest = actor;
-        distance = range;
-      }
-    }
-    return closest;
   }
 
   private lockColor(target?: Phaser.GameObjects.Image) {
