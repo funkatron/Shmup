@@ -1896,8 +1896,8 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 
 | Build | Decision and evidence |
 |---|---|
-| after `f60a593` | Edward remembered asking for enemies to keep away from a Warden out of fear. It was recorded in [#57](https://github.com/funkatron/Shmup/issues/57) but never built or designed. His answers: they keep their distance and hold fire, for the patrol Warden only (the Super Warden already clears the sky), designed now and built after the drone and weapon splits. The design is [on #57](https://github.com/funkatron/Shmup/issues/57#issuecomment-7829752748): an eased push out of a circle that moves with the Warden, since its figure of eight covers most of the upper screen; no firing within a wider circle; roof guns only hold fire; pure functions in a new `src/warden-fear.ts`, applied by each handler. The roadmap's pacing entry now points to it. |
+| after `f60a593` | Edward remembered asking for enemies to keep away from a Warden out of fear. It was recorded in [#57](https://github.com/funkatron/Shmup/issues/57) but never built or designed. His answers: they keep their distance and hold fire, for the patrol Warden only (the Super Warden already clears the sky), designed now and built after the drone and weapon splits. The design is [on #57](https://github.com/funkatron/Shmup/issues/57#issuecomment-7829752748): an eased push out of a circle that moves with the Warden, since its figure of eight covers most of the upper screen; no firing within a wider circle; pure functions in a new `src/warden-fear.ts`, applied by each handler. The roadmap's pacing entry now points to it. |
 
 **Checks.** Documentation only; format check passes.
 
-**Next question.** On #57: should the curtain gates pause for the Warden (proposed no), and should roof guns hold fire (proposed yes)?
+**Next question.** Still open on #57: should the roof guns, which cannot move, hold fire near the Warden (proposed yes), and should the curtain gates pause for it (proposed no)?
