@@ -72,11 +72,15 @@ export class StrikerHandler implements EnemyHandler {
         context.invalidateTarget(s.sprite);
         continue;
       }
-      const { x, y, entry, exit } = strikerPosition(age, strikerLane(i), this.mirror);
+      const flown = strikerPosition(age, strikerLane(i), this.mirror);
+      const { entry, exit } = flown;
+      const { x, y } = context.fearPush(flown);
       const bank = Math.max(-maxBank, Math.min(maxBank, (x - s.sprite.x) * bankPerPixel));
       s.sprite.setRotation(bank).setPosition(x, y);
       s.cooldown -= seconds;
       if (s.cooldown <= 0 && entry >= 1 && x > 0 && x < 360 && y > 0 && y < strikerFireFloor && exit === 0) {
+        s.cooldown = strikerRules.interval;
+        if (context.holdsFire({ x, y })) continue;
         const aim = Math.atan2(context.ship.y - y, context.ship.x - x);
         context.enemyShot(
           x,
@@ -85,7 +89,6 @@ export class StrikerHandler implements EnemyHandler {
           strikerRules.shotSpeed * Math.sin(aim),
         );
         context.playIncoming();
-        s.cooldown = strikerRules.interval;
       }
     }
   }

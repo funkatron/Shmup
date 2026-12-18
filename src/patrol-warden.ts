@@ -27,6 +27,12 @@ export const patrolRules = {
   fanSpread: 20,
   /** Shot speed in pixels per second. */
   shotSpeed: 250,
+  /** Other enemies keep at least this far from its centre, in pixels; its hull is 120 px wide (issue #57). */
+  fearRadius: 110,
+  /** Other enemies nearer its centre than this hold their fire, in pixels. */
+  holdFireRadius: 160,
+  /** Seconds the others take to start and stop keeping away as it arrives and leaves. */
+  fearEase: 0.4,
 };
 export type PatrolRules = typeof patrolRules;
 
@@ -128,6 +134,18 @@ export const patrolParams: SliderParam[] = [
   sliderParam("shots", "Shots in a fan", "Attack", patrolRules.shots, 1, 13, 1),
   sliderParam("fanSpread", "Fan spread, between the outermost shots", "Attack", patrolRules.fanSpread, 0, 180, 5, "°"),
   sliderParam("shotSpeed", "Shot speed", "Attack", patrolRules.shotSpeed, 60, 500, 10, "px/s"),
+  sliderParam("fearRadius", "Others keep this far from its centre", "Fear", patrolRules.fearRadius, 0, 240, 5, "px"),
+  sliderParam(
+    "holdFireRadius",
+    "Others hold fire nearer its centre than",
+    "Fear",
+    patrolRules.holdFireRadius,
+    0,
+    300,
+    5,
+    "px",
+  ),
+  sliderParam("fearEase", "Time to start and stop keeping away", "Fear", patrolRules.fearEase, 0, 2, 0.05, "s"),
 ];
 
 /** Warden patrol rules from slider values; the slider keys are the rule names. */

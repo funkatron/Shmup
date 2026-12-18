@@ -3,6 +3,7 @@ import type { ReaperArrival } from "../encounters";
 import { reaperCrackedShare, reaperRules } from "../reaper";
 import { ReaperHandler, reaperKillScore } from "./reaper-handler";
 import { fakeSprite, recordingContext } from "./test-context";
+import type { WardenFear } from "../warden-fear";
 
 function reaperWith(hp: number) {
   const handler = new ReaperHandler();
@@ -147,6 +148,30 @@ describe("Reaper flight", () => {
       if (n === 0) continue;
       const between = calls.slice(strikes[n - 1], at);
       expect(between.some(([name]) => name === "ink.strokePoints")).toBe(true);
+    }
+  });
+
+  it("holds its fans while a feared Warden stays beside it", () => {
+    const shotsOver30s = (feared: boolean) => {
+      const handler = route();
+      const fear: WardenFear = { x: 0, y: 0, strength: 0 };
+      const { context, calls } = recordingContext({ x: 180, y: 400 }, fear);
+      for (let t = 0; t < 30; t += frame) {
+        const { sprite } = handler.reapers[0];
+        // A Warden parked on the Reaper: it pushes nowhere in particular, but is always in range.
+        Object.assign(fear, { x: sprite.x, y: sprite.y - 1, strength: feared ? 1 : 0 });
+        handler.step(frame, { elapsed: 10 + t, untilBoss: 100 }, context);
+      }
+      return calls.filter(([name]) => name === "enemyShot").length;
+    };
+    // By default every attack is a blade; fans need blades off.
+    const bladeEvery = reaperRules.bladeEvery;
+    reaperRules.bladeEvery = 0;
+    try {
+      expect(shotsOver30s(false)).toBeGreaterThan(0);
+      expect(shotsOver30s(true)).toBe(0);
+    } finally {
+      reaperRules.bladeEvery = bladeEvery;
     }
   });
 });

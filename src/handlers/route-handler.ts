@@ -27,11 +27,13 @@ export type CurtainFrame = {
   /** Seconds into the current wave, this frame and last frame. */
   waveTime: number;
   lastWaveTime: number;
+  /** While the patrol Warden is on screen the gates pause: a curtain due then is skipped, not saved up (issue #57). */
+  wardenOnScreen: boolean;
 };
 
 /** Warns of each curtain with chevrons over its lanes, then fires it as its beat passes. */
 export function stepCurtainGates(frame: CurtainFrame, context: FlightContext) {
-  if (frame.gate < 0) return;
+  if (frame.gate < 0 || frame.wardenOnScreen) return;
   for (const [index, beat] of frame.beats.entries()) {
     const gap = (frame.gate + index) % gapPositions;
     const closed = (lane: number) => lane !== gap && lane !== gap + 1;

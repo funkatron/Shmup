@@ -132,6 +132,19 @@ describe("frigate frame step", () => {
     expect(Math.hypot(vx, vy)).toBeCloseTo(frigateRules.missileSpeed);
   });
 
+  it("skips a salvo near a feared Warden, and ignites the next one once clear", () => {
+    const { handler, sprite } = waiting();
+    const fear = { x: 0, y: 0, strength: 0 };
+    const { context } = recordingContext({ x: 200, y: 500 }, fear);
+    handler.step(0, frame(true), context);
+    Object.assign(fear, { x: sprite.x, y: sprite.y - 1, strength: 1 });
+    handler.step(frigateRules.transition, frame(false), context);
+    expect(handler.ignition).toBe(0);
+    fear.strength = 0;
+    handler.step(frigateRules.interval, frame(false), context);
+    expect(handler.ignition).toBeGreaterThan(0);
+  });
+
   it("cancels an igniting salvo when the frigate is hidden", () => {
     const { handler, sprite } = waiting();
     const { context } = recordingContext({ x: 200, y: 500 });

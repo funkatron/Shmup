@@ -136,4 +136,4 @@ The route lasts **7:20 before the Super Warden**. It builds up over the twelve-p
 
 The rotating crown surrounds a 1000-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
 
-Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 100 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.
+Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 100 HP and flashes pale on impact. The other enemies fear a patrol Warden: while one is on screen they keep at least 110 px from its centre and hold fire within 160 px, roof guns included, and no missile curtain falls (a curtain due then is skipped). The **Fear** sliders under **Warden patrol** in the Tune panel set these distances and how quickly enemies start and stop keeping away. The Super Warden is 30% larger and growls again as its armor breaks.

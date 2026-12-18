@@ -40,6 +40,10 @@ export type FlightContext = {
   enemyShot(x: number, y: number, vx: number, vy: number): void;
   /** Launches an enemy missile from (`x`, `y`) with velocity (`vx`, `vy`), its sprite turned by `rotation` radians. */
   enemyMissile(x: number, y: number, vx: number, vy: number, rotation: number): void;
+  /** Where an enemy flying to `point` is drawn: pushed away from a patrol Warden it fears (src/warden-fear.ts). */
+  fearPush(point: Point): Point;
+  /** Whether an enemy at `point` holds its fire because a patrol Warden is near. */
+  holdsFire(point: Point): boolean;
   /** The sound of an enemy firing. */
   playIncoming(): void;
   /** Briefly shows `hull`'s hit flash on `actor`, or `hull` itself if it has no flash texture. */

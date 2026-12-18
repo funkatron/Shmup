@@ -7,6 +7,7 @@ const frame = (waveTime: number, lastWaveTime: number, overrides = {}) => ({
   beats: [2],
   waveTime,
   lastWaveTime,
+  wardenOnScreen: false,
   ...overrides,
 });
 
@@ -16,6 +17,15 @@ describe("curtain gates", () => {
   it("does nothing in a section without curtains", () => {
     const { context, calls } = recordingContext();
     stepCurtainGates(frame(2, 1.9, { gate: -1 }), context);
+    expect(calls).toEqual([]);
+  });
+
+  it("pauses while the patrol Warden is on screen: no warning, and a curtain due then is skipped", () => {
+    const { context, calls } = recordingContext();
+    stepCurtainGates(frame(1.5, 1.4, { wardenOnScreen: true }), context);
+    stepCurtainGates(frame(2, 1.98, { wardenOnScreen: true }), context);
+    stepCurtainGates(frame(2.02, 2, { wardenOnScreen: false }), context);
+    expect(launches(calls)).toEqual([]);
     expect(calls).toEqual([]);
   });
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { carrierRules, carrierX } from "../carrier";
 import { playfieldWidth } from "../resolution";
 import { CarrierHandler, carrierKillScore } from "./carrier-handler";
+import { patrolRules } from "../patrol-warden";
 import { fakeSprite, recordingContext } from "./test-context";
 
 function carrierWith(hp: number) {
@@ -65,16 +66,29 @@ describe("carrier frame step", () => {
 
   function flying() {
     const handler = new CarrierHandler(speed, width);
-    handler.sprite = fakeSprite(240, 60);
+    handler.sprite = fakeSprite(240, carrierRules.height);
     handler.reset();
     return { handler, sprite: handler.sprite };
   }
 
-  it("crosses on the wave clock at its own height", () => {
+  it("crosses on the wave clock along its crossing line", () => {
     const { handler, sprite } = flying();
     const { context, calls } = recordingContext();
     handler.step(frame(2), context);
-    expect(calls).toEqual([["moveEnemy", sprite, { x: carrierX(2 * speed, width), y: 60 }, false, contact]]);
+    expect(calls).toEqual([
+      ["moveEnemy", sprite, { x: carrierX(2 * speed, width), y: carrierRules.height }, false, contact],
+    ]);
+  });
+
+  it("bends away from a feared Warden and returns to its line once clear", () => {
+    const { handler } = flying();
+    const near = { x: carrierX(2 * speed, width), y: carrierRules.height - 50, strength: 1 };
+    const feared = recordingContext(undefined, near);
+    handler.step(frame(2), feared.context);
+    expect((feared.calls[0][2] as { y: number }).y).toBeCloseTo(near.y + patrolRules.fearRadius);
+    const clear = recordingContext();
+    handler.step(frame(2), clear.context);
+    expect((clear.calls[0][2] as { y: number }).y).toBe(carrierRules.height);
   });
 
   it("crosses from the other side on a mirrored wave", () => {
@@ -96,7 +110,7 @@ describe("carrier frame step", () => {
     expect(calls).toEqual([
       ["invalidateTarget", sprite],
       ["clearFlash", sprite],
-      ["moveEnemy", sprite, { x: carrierX(0, width), y: 60 }, true, contact],
+      ["moveEnemy", sprite, { x: carrierX(0, width), y: carrierRules.height }, true, contact],
     ]);
   });
 
