@@ -2018,6 +2018,8 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 |---|---|
 | after `49955d3` | Step 1 of the [drone split](drone-split-plan.md). `src/drones/formation-strip.ts` now owns the formation in use, the strip's show timer, what it last drew and the flying drone count. The class carries the strip's drawing and its colours. `main.ts` keeps the ink, the page's formation label and the cockpit voice, and reads the current formation from `strip.name`. The test double's recording ink is exported as `recordingInk` so non-enemy tests can use it. |
 
-**Checks.** Format, lint, typecheck, all 576 tests (6 new: cycling, showing after a change, showing when the drone count changes, redrawing only on change, nothing drawn with no drones, reset) and the build pass. All 15 recordings are identical.
+**Checks.** Format, lint, typecheck, all 577 tests (7 new: cycling, lighting only the current formation, showing after a change, showing when the drone count changes, redrawing only on change, nothing drawn with no drones, reset) and the build pass. All 15 recordings are identical.
+
+**Review.** An independent review agent found no regressions. Its one optional gap, that nothing tested which pictogram is lit, is now covered.
 
 **Next question.** Step 2, the drone wing.

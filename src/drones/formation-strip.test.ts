@@ -55,6 +55,19 @@ describe("formation strip", () => {
     expect(drawing(calls).length).toBeGreaterThan(0);
   });
 
+  it("lights and underlines only the current formation, dimming the rest", () => {
+    const { strip, ink, calls } = makeStrip();
+    strip.cycle();
+    strip.draw(ink, frame, 2);
+    const droneFills = calls.filter(([name]) => name === "ink.fillStyle").map(([, , alpha]) => alpha);
+    expect(droneFills.filter((alpha) => alpha === 1)).toHaveLength(1);
+    expect(droneFills.filter((alpha) => (alpha as number) < 1)).toHaveLength(formationNames.length - 1);
+    const underline = calls.filter(([name]) => name === "ink.lineBetween");
+    expect(underline).toHaveLength(1);
+    // The underline sits under the second pictogram, Defensive's, left of the strip's centre.
+    expect(underline[0][1] as number).toBeLessThan(180);
+  });
+
   it("draws nothing with no drones flying", () => {
     const { strip, ink, calls } = makeStrip();
     strip.cycle();
