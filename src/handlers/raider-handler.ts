@@ -59,7 +59,8 @@ export class RaiderHandler implements EnemyHandler {
       context.clearFlash(this.sprite);
       this.sprite.setTexture("raider").setVisible(frame.roster);
     }
-    context.moveEnemy(this.sprite, raiderPosition(this.age * this.speed, this.mirror), relaunched, frame.contact);
+    const flown = raiderPosition(this.age * this.speed, this.mirror);
+    context.moveEnemy(this.sprite, context.fearPush(flown), relaunched, frame.contact);
   }
 
   /**
@@ -70,6 +71,7 @@ export class RaiderHandler implements EnemyHandler {
     this.cooldown -= seconds;
     if (!active || !this.sprite.visible || this.age < raiderEntrySeconds || this.cooldown > 0) return;
     this.cooldown += raiderRules.interval;
+    if (context.holdsFire(this.sprite)) return;
     const aim = Math.atan2(context.ship.y - this.sprite.y, context.ship.x - this.sprite.x);
     context.playIncoming();
     for (const angle of raiderShotAngles(aim))

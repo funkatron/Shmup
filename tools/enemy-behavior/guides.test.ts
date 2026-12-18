@@ -73,6 +73,14 @@ describe("measurement guides", () => {
     expect(circles.map((guide) => guide.kind === "circle" && guide.at.x)).toEqual([90, 270]);
   });
 
+  it("draw the Warden's fear and hold-fire circles around its centre", () => {
+    const patrol = context({ enemy: "patrol", anchors: [{ x: 180, y: 100 }] });
+    for (const key of ["fearRadius", "holdFireRadius"]) {
+      const [circle] = measurementGuides(key, "px", { [key]: 120 }, patrol);
+      expect(circle).toMatchObject({ kind: "circle", at: { x: 180, y: 100 }, radius: 120 });
+    }
+  });
+
   it("draw nothing for a value that measures no place", () => {
     expect(measurementGuides("interval", "s", { interval: 2 }, context())).toEqual([]);
   });

@@ -105,7 +105,10 @@ export class ReaperHandler implements EnemyHandler {
     }
     if (!r.visible) return;
     const step = stepReaper(reaper, r, seconds, reaper.lane, reaper.hp / reaperRules.hp, context.ship);
-    if (step.fan) {
+    // It closes on its target from where it was drawn, so a pushed Reaper eases back once clear.
+    const kept = context.fearPush(r);
+    r.setPosition(kept.x, kept.y);
+    if (step.fan && !context.holdsFire(r)) {
       for (const a of step.fan) {
         context.enemyShot(
           r.x,

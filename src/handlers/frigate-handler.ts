@@ -92,7 +92,12 @@ export class FrigateHandler implements EnemyHandler {
       this.sprite.setTexture("frigate").setVisible(true);
     }
     if (!this.encounter) return;
-    context.moveEnemy(this.sprite, frigatePosition(this.age * this.speed, this.mirror), arriving, frame.contact);
+    context.moveEnemy(
+      this.sprite,
+      context.fearPush(frigatePosition(this.age * this.speed, this.mirror)),
+      arriving,
+      frame.contact,
+    );
     if (this.sprite.visible) this.salvo(seconds, context);
     else this.ignition = 0;
   }
@@ -119,8 +124,11 @@ export class FrigateHandler implements EnemyHandler {
     }
     if (this.cooldown <= 0 && frigateReadyToFire(this.age)) {
       this.cooldown += frigateRules.interval;
-      this.ignition = frigateFlareSeconds();
-      this.aim = Math.atan2(context.ship.y - this.sprite.y, context.ship.x - this.sprite.x);
+      // Near a feared Warden it skips this salvo; one already igniting still launches.
+      if (!context.holdsFire(this.sprite)) {
+        this.ignition = frigateFlareSeconds();
+        this.aim = Math.atan2(context.ship.y - this.sprite.y, context.ship.x - this.sprite.x);
+      }
     }
     if (this.ignition > 0) {
       const ink = context.stageInk;

@@ -3,6 +3,7 @@
 // handlers use.
 import type Phaser from "phaser";
 import type { FlightContext } from "../flight-context";
+import { fearPush, holdsFire, noWardenFear, type WardenFear } from "../warden-fear";
 
 export type FakeSprite = {
   x: number;
@@ -70,8 +71,11 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
   return sprite as unknown as Phaser.GameObjects.Image & FakeSprite;
 }
 
-/** A context whose calls land in `calls`, one entry per call: the member's name and arguments. */
-export function recordingContext(ship = { x: 180, y: 400 }) {
+/**
+ * A context whose calls land in `calls`, one entry per call: the member's name and arguments. With
+ * `fear`, a patrol Warden is feared at full strength there; without it no enemy fears anything.
+ */
+export function recordingContext(ship = { x: 180, y: 400 }, fear: WardenFear = noWardenFear) {
   const calls: unknown[][] = [];
   const record =
     (name: string) =>
@@ -102,6 +106,8 @@ export function recordingContext(ship = { x: 180, y: 400 }) {
     enemyShot: record("enemyShot"),
     enemyMissile: record("enemyMissile"),
     playIncoming: record("playIncoming"),
+    fearPush: (point) => fearPush(point, fear),
+    holdsFire: (point) => holdsFire(point, fear),
     flashHull: record("flashHull"),
     addScore: record("addScore"),
     countWarden: record("countWarden"),

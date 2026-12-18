@@ -9,6 +9,7 @@ import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
 import { BossHandler, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { stepCurtainGates } from "./handlers/route-handler";
+import { fearPush, holdsFire, noWardenFear, stepWardenFear, type WardenFear } from "./warden-fear";
 import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
 import { PatrolHandler, patrolWidth } from "./handlers/patrol-handler";
@@ -297,6 +298,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private paused = false;
   private startWasHeld = false;
   mirrored = false;
+  /** How strongly the other enemies fear the patrol Warden, and where it is (issue #57). */
+  private wardenFear: WardenFear = noWardenFear;
   private ledges: Phaser.GameObjects.Image[] = [];
   private ledgeScroll = 0;
   private combatAudio = new CombatAudio();
@@ -429,6 +432,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.lockColors.clear();
     this.flashes.clear();
     this.patrolHandler.reset();
+    this.wardenFear = noWardenFear;
     this.frigateHandler.reset();
     this.lockOverlay = this.add.graphics().setDepth(0.5);
     this.formationInk = this.add.graphics().setDepth(0.45);
@@ -629,6 +633,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
       for (const drone of this.drones) drone.setPosition(this.ship.x, this.ship.y).setVisible(true);
     }
     if (this.demo) this.updateDemo(seconds);
+    const patrol = this.patrolHandler;
+    const wardenOnScreen = patrol.sprite.visible && patrol.hp > 0;
+    this.wardenFear = stepWardenFear(this.wardenFear, wardenOnScreen ? patrol.sprite : undefined, seconds);
     // Enemies, stage 1: the Super Warden once the route is flown; before that, the route's wave clock
     // drives the patrol's arrival, the frigate, raider, carrier, curtain gates and scouts, in that order.
     if (this.untilBoss <= 0) {
@@ -673,6 +680,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
           beats: section.curtainBeats,
           waveTime: this.carrierTime,
           lastWaveTime,
+          wardenOnScreen,
         },
         this,
       );
@@ -1756,6 +1764,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.invalidateTarget(actor);
     }
     this.retreatOrigins.clear();
+  }
+
+  fearPush(point: Point) {
+    return fearPush(point, this.wardenFear);
+  }
+
+  holdsFire(point: Point) {
+    return holdsFire(point, this.wardenFear);
   }
 
   playIncoming() {

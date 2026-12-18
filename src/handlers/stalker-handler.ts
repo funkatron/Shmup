@@ -93,7 +93,9 @@ export class StalkerHandler implements EnemyHandler {
       });
     }
     for (const [i, s] of this.stalkers.entries()) {
-      const { x, y, z, exit, side, age } = stalkerPosition(this.age, i, this.wave, this.speed);
+      const flown = stalkerPosition(this.age, i, this.wave, this.speed);
+      const { z, exit, side, age } = flown;
+      const { x, y } = context.fearPush(flown);
       if (age < 0 || age >= stalkerRules.duration || s.hp <= 0) {
         s.sprite.setVisible(false);
         continue;
@@ -117,6 +119,8 @@ export class StalkerHandler implements EnemyHandler {
       }
       s.cooldown -= seconds;
       if (s.cooldown <= 0 && x > 0 && x < 360 && exit === 0) {
+        s.cooldown = stalkerRules.interval;
+        if (context.holdsFire({ x, y })) continue;
         const aim = Math.atan2(context.ship.y - y, context.ship.x - x);
         for (const a of stalkerFanAngles(aim)) {
           context.enemyShot(
@@ -127,7 +131,6 @@ export class StalkerHandler implements EnemyHandler {
           );
         }
         context.playIncoming();
-        s.cooldown = stalkerRules.interval;
       }
     }
   }

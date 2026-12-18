@@ -116,6 +116,20 @@ export function measurementGuides(key: string, unit: string, values: P, context:
       ];
     case "bladeLength":
       return context.anchors.map((at) => ({ kind: "circle", at, radius: value, label: `${value} px from its centre` }));
+    case "fearRadius":
+      return context.anchors.map((at) => ({
+        kind: "circle",
+        at,
+        radius: value,
+        label: `others keep ${value} px away`,
+      }));
+    case "holdFireRadius":
+      return context.anchors.map((at) => ({
+        kind: "circle",
+        at,
+        radius: value,
+        label: `others hold fire inside ${value} px`,
+      }));
     case "safe":
       return [{ kind: "circle", at: ship, radius: value, label: `holds fire inside ${value} px` }];
     default:

@@ -111,7 +111,7 @@ export class BastionHandler implements EnemyHandler {
         ink
           .lineStyle(aimLine.width, aimLine.colour, aimLine.alpha)
           .lineBetween(gx, y, gx + aimLine.length * Math.cos(g.angle), y + aimLine.length * Math.sin(g.angle));
-      if (step.fan) {
+      if (step.fan && !context.holdsFire({ x: gx, y })) {
         for (const a of step.fan)
           context.enemyShot(
             gx + bastionMuzzle * Math.cos(g.angle),

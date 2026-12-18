@@ -1975,3 +1975,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Documentation only; format check passes.
 
 **Next question.** Build the Warden fear behaviour (#57).
+
+## 2026-12-18 · Warden fear (#57)
+
+| Build | Decision and evidence |
+|---|---|
+| after `c21f26b` | Built the fear behaviour Edward chose for #57. Only the patrol Warden is feared. While it is on screen and alive, a fear strength eases from 0 to 1 over **0.4 s** (and back to 0 once it leaves or falls), centred on the Warden (`src/warden-fear.ts`). Every other enemy is pushed out of a **110 px** circle around its centre (the hull is 120 px wide), by the depth it is inside times the strength, so nothing jumps at the edge and a pushed enemy rejoins its path once clear. Enemies nearer than **160 px** hold fire: scouts, raiders, frigates, strikers, stalkers, Reapers and roof guns skip that volley but restart their cooldown, so they fire on schedule once clear (a frigate salvo already igniting still launches). Missile-curtain gates pause while the Warden is on screen; a curtain due then is skipped, not saved up. The three values are Tune sliders in a new **Fear** group under **Warden patrol**, and the enemy tool draws them as circles around the Warden. The carrier now bends off its crossing line rather than its drawn height, so its push cannot build up; its tests were changed to say so. |
+
+**Checks.** Format, lint, typecheck, all 569 tests (13 new: the fear module, raider push and hold-fire, carrier bend, frigate hold-fire, Reaper hold-fire, the curtain pause, the tool's circles), the production build and the tools build pass. Flight recordings: Neon Port, Lower Valley and Super Warden are identical, as are the inputs and the lock recording. Arc Reactor and both crossings change from the first Warden pass; in the recorded Switchyard runs the Warden is shot down before any enemy comes within 191 px or a curtain falls due, so those are identical too. In headless Chromium, Arc Reactor and Crown Gate fly with no console errors. **Not checked on the iPad.**
+
+**Next question.** Do 110 px and 160 px read as fear on the iPad, or should the circle be larger? Then the drone split plan.

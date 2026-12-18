@@ -68,7 +68,8 @@ export class ScoutHandler implements EnemyHandler {
     if (!sprite.visible) return;
     sprite.setFlipX(fromRight !== frame.mirrored);
     const { x, y } = scoutPosition(progress, fromRight, frame.course, altitude);
-    context.moveEnemy(sprite, { x: frame.mirrored ? playfieldWidth - x : x, y }, entering, frame.contact);
+    const flown = { x: frame.mirrored ? playfieldWidth - x : x, y };
+    context.moveEnemy(sprite, context.fearPush(flown), entering, frame.contact);
     if (!sprite.visible) {
       scout.down = true;
       return;
@@ -79,7 +80,8 @@ export class ScoutHandler implements EnemyHandler {
       leader &&
       age >= scoutRules.fanDelay &&
       frame.lastWaveTime < entry + scoutRules.fanDelay &&
-      Math.hypot(sprite.x - ship.x, sprite.y - ship.y) >= scoutRules.safe
+      Math.hypot(sprite.x - ship.x, sprite.y - ship.y) >= scoutRules.safe &&
+      !context.holdsFire(sprite)
     ) {
       const aim = Math.atan2(ship.y - sprite.y, ship.x - sprite.x);
       const angles = scoutFanAngles(aim);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "../raider";
 import { RaiderHandler, raiderKillScore } from "./raider-handler";
+import { patrolRules } from "../patrol-warden";
 import { fakeSprite, recordingContext } from "./test-context";
 
 function raiderWith(hp: number) {
@@ -104,6 +105,31 @@ describe("raider frame step", () => {
     expect([x, y]).toEqual([sprite.x, sprite.y]);
     expect(vx).toBeCloseTo(0);
     expect(vy).toBeCloseTo(raiderRules.shotSpeed);
+  });
+
+  it("holds a fan near a feared Warden, and fires the next one once clear", () => {
+    const { handler, sprite } = flying();
+    const near = { x: sprite.x, y: sprite.y + 50, strength: 1 };
+    const feared = recordingContext({ x: 180, y: 500 }, near);
+    handler.step(raiderEntrySeconds, frame(), feared.context);
+    handler.fire(raiderRules.firstShot, true, feared.context);
+    expect(feared.calls.filter((c) => c[0] === "enemyShot" || c[0] === "playIncoming")).toEqual([]);
+    const clear = recordingContext({ x: 180, y: 500 });
+    handler.fire(raiderRules.interval, true, clear.context);
+    expect(clear.calls.filter((c) => c[0] === "enemyShot")).toHaveLength(raiderShotAngles(0).length);
+  });
+
+  it("bends its pass away from a feared Warden", () => {
+    const { handler } = flying();
+    const flown = recordingContext();
+    handler.step(1, frame(), flown.context);
+    const path = flown.calls[0][2] as { x: number; y: number };
+    const { handler: other } = flying();
+    const feared = recordingContext(undefined, { x: path.x, y: path.y - 40, strength: 1 });
+    other.step(1, frame(), feared.context);
+    const bent = feared.calls[0][2] as { x: number; y: number };
+    expect(bent.x).toBeCloseTo(path.x);
+    expect(bent.y).toBeCloseTo(path.y - 40 + patrolRules.fearRadius);
   });
 
   it("waits its interval between fans", () => {

@@ -222,7 +222,7 @@ type Sim = {
 type Param = {
   key: string;
   label: string;
-  group: "Body" | "Flight" | "Attack";
+  group: "Body" | "Flight" | "Attack" | "Fear";
   min: number;
   max: number;
   step: number;
@@ -1168,7 +1168,7 @@ function openDef(d: Def) {
   restart();
   $("name").textContent = d.name;
   $("blurb").textContent = d.blurb;
-  $("controls").innerHTML = (["Body", "Flight", "Attack"] as const)
+  $("controls").innerHTML = (["Body", "Flight", "Attack", "Fear"] as const)
     .map((g) => {
       const ps = d.params.filter((q) => q.group === g);
       return ps.length

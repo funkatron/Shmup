@@ -53,7 +53,8 @@ export class CarrierHandler implements EnemyHandler {
     const x = carrierX(frame.waveTime * this.speed, this.width);
     context.moveEnemy(
       this.sprite,
-      { x: frame.mirrored ? playfieldWidth - x : x, y: this.sprite.y },
+      // Its crossing line, not its drawn height, which a feared Warden may have pushed away.
+      context.fearPush({ x: frame.mirrored ? playfieldWidth - x : x, y: carrierRules.height }),
       frame.newWave,
       frame.contact,
     );
