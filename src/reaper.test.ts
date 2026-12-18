@@ -92,6 +92,10 @@ const previousRules = {
   bladeArc: 75,
   bladeLength: 130,
   bladeFold: 1.25,
+  dive: 125,
+  rage: 50,
+  firstShot: 1.5,
+  shots: 5,
 };
 
 const fresh = (lane: ReaperLane) => ({
@@ -141,9 +145,9 @@ describe("Reaper", () => {
   });
 
   it("staggers the right twin's first attack", () => {
-    expect(reaperFirstCooldown(0)).toBe(1.5);
-    expect(reaperFirstCooldown(-1)).toBe(1.5);
-    expect(reaperFirstCooldown(1)).toBe(2);
+    expect(reaperFirstCooldown(0)).toBe(1.3);
+    expect(reaperFirstCooldown(-1)).toBe(1.3);
+    expect(reaperFirstCooldown(1)).toBeCloseTo(1.8, 9);
   });
 
   it("never draws its blade when tuned to 0, firing only fans", () => {

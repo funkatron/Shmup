@@ -73,19 +73,20 @@ export type Joins = {
   valleyFull: number;
 };
 
-// Neon Port opens with two light scout passes, then adds one enemy type per pass, and the full
-// script starts with the sixth pass, 50 seconds in. The Lower Valley opens with the Reaper over
-// light scouts, a scary introduction (Edward, 2026-12-14); the stalkers and roof guns join two
-// passes later, then the full script follows.
+// Neon Port opens with two light scout passes, then adds the carrier, raider, frigate and strikers
+// a pass or two apart, and the full scout flights join on the tenth pass, 90 seconds in, to spread
+// the enemies out (Edward's Tune run, 2026-12-18). The Lower Valley opens with the Reaper over light
+// scouts, a scary introduction (Edward, 2026-12-14); the full script returns on its third pass and
+// the stalkers and roof guns join on its fourth.
 export const defaultJoins: Joins = {
-  raider: 2,
-  carrier: 3,
-  frigate: 4,
-  strikers: 5,
-  fullScouts: 5,
+  raider: 3,
+  carrier: 2,
+  frigate: 5,
+  strikers: 7,
+  fullScouts: 9,
   valleyReaper: 1,
-  valleyStalkers: 3,
-  valleyFull: 4,
+  valleyStalkers: 4,
+  valleyFull: 3,
 };
 
 const valleyPass = valleyStart / passSeconds;
@@ -167,15 +168,16 @@ export type EnemyKind = keyof typeof enemyWidths;
 /**
  * How fast each enemy flies its designed path by default, as a multiple of that path's speed.
  * Strikers fly 1.35 times faster, from Edward's iPad tuning run on 2026-12-13.
- * Scouts fly 1.5 times faster, from Edward's Tune run on build 3054a3a (2026-12-17).
+ * Scouts fly at their designed speed again, and stalkers 1.35, carriers and frigates 0.8 times it,
+ * from Edward's Tune run on build 7d3dafa (2026-12-18).
  */
 export const defaultSpeeds: Record<EnemyKind, number> = {
-  scout: 1.5,
+  scout: 1,
   raider: 1,
   striker: 1.35,
-  stalker: 1,
-  carrier: 1,
-  frigate: 1,
+  stalker: 1.35,
+  carrier: 0.8,
+  frigate: 0.8,
 };
 
 // Strikers and stalkers keep the hit areas set at the 2026-12-13 resize, grown with their drawn

@@ -1,12 +1,12 @@
 // The frigate: drops in, patrols the top of the screen and launches salvos of missiles after a
 // warning flare, then retreats upward. Shared by the game (src/main.ts) and the enemy behavior tool
-// (tools/enemy-behavior). Values are the game's as of build 3054a3a, with Edward's Tune run on that
-// build as the new defaults (agents/log.md, 2026-12-17).
+// (tools/enemy-behavior). Values are the game's as of build 7d3dafa, with Edward's Tune runs on
+// builds 3054a3a and 7d3dafa as the new defaults (agents/log.md, 2026-12-17 and 2026-12-18).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const frigateRules = {
   /** Hit points. */
-  hp: 14,
+  hp: 16,
   /** Seconds one pass lasts at speed 1, entry and retreat included. */
   duration: 12,
   /** Seconds the entry and the retreat each take at speed 1. It holds fire until its entry ends. */
@@ -16,7 +16,7 @@ export const frigateRules = {
   /** How fast the patrol swings from side to side. */
   pace: 50,
   /** The patrol line, from the top of the playfield. */
-  height: 75,
+  height: 145,
   /** Seconds after the pass begins before its first salvo can start. */
   firstSalvo: 1.2,
   /** Seconds between salvos. */
@@ -26,15 +26,18 @@ export const frigateRules = {
   /** Missiles in a salvo. */
   missiles: 4,
   /** Degrees between the outermost missiles of a salvo. */
-  spread: 40,
+  spread: 70,
   /** Missile speed in pixels per second. */
-  missileSpeed: 300,
+  missileSpeed: 220,
 };
 export type FrigateRules = typeof frigateRules;
 
 const centreX = 180;
 const paceScale = 120;
+// It drops in from 150 px above its patrol line, or from further up when the line is low enough that
+// 150 px would leave it in view, so it never pops in or out on screen.
 const entryDrop = 150;
+const offscreenClearance = 55;
 /** Gap between neighbouring launchers, and how far below the hull's centre they sit. */
 const launcherSpacing = 10;
 export const frigateLauncherDrop = 13;
@@ -50,7 +53,8 @@ export function frigatePosition(age: number, mirrored: boolean, rules: FrigateRu
   const x = centreX + rules.sweep * Math.sin((t * rules.pace) / paceScale);
   const entry = Math.min(1, t / rules.transition);
   const exit = Math.max(0, (t - (rules.duration - rules.transition)) / rules.transition);
-  return { x: mirrored ? 2 * centreX - x : x, y: rules.height - entryDrop * (1 - entry + exit * exit) };
+  const drop = Math.max(entryDrop, rules.height + offscreenClearance);
+  return { x: mirrored ? 2 * centreX - x : x, y: rules.height - drop * (1 - entry + exit * exit) };
 }
 
 /** Whether a frigate `seconds` into its pass, unscaled, has finished entering and may fire. */

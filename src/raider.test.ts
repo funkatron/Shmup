@@ -14,7 +14,7 @@ function previousGamePosition(age: number, mirrored: boolean) {
 }
 
 // The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
-const previousRules = { ...raiderRules, sweep: 90, pace: 1.5, top: 65, dive: 210, interval: 1 / 0.75 };
+const previousRules = { ...raiderRules, sweep: 90, pace: 1.5, top: 65, dive: 210, interval: 1 / 0.75, firstShot: 0.8 };
 
 describe("the raider", () => {
   it("flies the game's previous path at every moment, on either side", () => {
@@ -35,8 +35,8 @@ describe("the raider", () => {
     }
   });
 
-  it("uses the numbers from Edward's 2026-12-17 Tune run", () => {
-    expect(raiderRules).toMatchObject({ hp: 6, duration: 7, firstShot: 0.8, shotSpeed: 350 });
+  it("uses the numbers from Edward's 2026-12-18 Tune run", () => {
+    expect(raiderRules).toMatchObject({ hp: 6, duration: 7, firstShot: 1, shotSpeed: 350 });
     expect(raiderRules).toMatchObject({ sweep: 60, pace: 1.8, top: 45, dive: 220, interval: 2 });
   });
 

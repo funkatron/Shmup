@@ -1,7 +1,8 @@
 // The raider: weaves down the middle of the screen firing fast aimed shots, then retreats upward.
 // One flies each loop while the roster includes it. Shared by the game (src/main.ts) and the enemy
-// behavior tool (tools/enemy-behavior). Values are the game's as of build 3054a3a, with Edward's
-// Tune run on that build as the new defaults (agents/log.md, 2026-12-17).
+// behavior tool (tools/enemy-behavior). Values are the game's as of build 7d3dafa, with Edward's
+// Tune runs on builds 3054a3a and 7d3dafa as the new defaults (agents/log.md, 2026-12-17 and
+// 2026-12-18).
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const raiderRules = {
@@ -18,7 +19,7 @@ export const raiderRules = {
   /** How far down the screen its dive reaches below the top. */
   dive: 220,
   /** Seconds after the loop begins before its first shot. */
-  firstShot: 0.8,
+  firstShot: 1,
   /** Seconds between shots. */
   interval: 2,
   /** Shots each time it fires. */

@@ -54,6 +54,14 @@ describe("frigate encounter path", () => {
     expect(frigatePosition(frigateDuration, false).y).toBeLessThan(-15);
   });
 
+  it("starts and ends above the screen at every patrol height the slider allows", () => {
+    for (const height of [40, 75, 145, 240]) {
+      const rules = { ...frigateRules, height };
+      expect(frigatePosition(0, false, rules).y, `height ${height}`).toBeLessThan(-15);
+      expect(frigatePosition(rules.duration, false, rules).y, `height ${height}`).toBeLessThan(-15);
+    }
+  });
+
   it("moves continuously during retreat, including mirrored encounters", () => {
     let previous = frigatePosition(frigateDuration - frigateTransition, false);
     for (let i = 1; i <= 120; i++) {
@@ -61,7 +69,8 @@ describe("frigate encounter path", () => {
       const pos = frigatePosition(t, false);
       const mirror = frigatePosition(t, true);
       expect(pos.y).toBeLessThanOrEqual(previous.y);
-      expect(Math.hypot(pos.x - previous.x, pos.y - previous.y)).toBeLessThan(3);
+      // No jump: a retreat from the 145 px patrol line climbs 200 px and peaks at 3.3 px per 10 ms.
+      expect(Math.hypot(pos.x - previous.x, pos.y - previous.y)).toBeLessThan(4);
       expect(pos.x + mirror.x).toBeCloseTo(360);
       expect(pos.y).toBe(mirror.y);
       previous = pos;
@@ -70,8 +79,9 @@ describe("frigate encounter path", () => {
 });
 
 describe("frigate salvo", () => {
-  it("uses the numbers from Edward's 2026-12-17 Tune run", () => {
-    expect(frigateRules).toMatchObject({ hp: 14, firstSalvo: 1.2, interval: 2, ignition: 0.5, missileSpeed: 300 });
+  it("uses the numbers from Edward's 2026-12-18 Tune run", () => {
+    expect(frigateRules).toMatchObject({ hp: 16, firstSalvo: 1.2, interval: 2, ignition: 0.5, missileSpeed: 220 });
+    expect(frigateRules).toMatchObject({ height: 145, spread: 70 });
   });
 
   it("launches four missiles from the same launchers and headings as before", () => {

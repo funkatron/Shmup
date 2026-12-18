@@ -29,7 +29,7 @@ describe("carrier", () => {
   });
 
   it("keeps the game's numbers", () => {
-    expect(carrierRules).toEqual({ hp: 1, rate: 76, height: 180 });
+    expect(carrierRules).toEqual({ hp: 1, rate: 76, height: 210 });
   });
 
   it("rebuilds the game's rules from the slider defaults", () => {

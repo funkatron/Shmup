@@ -86,7 +86,7 @@ describe("enemy behavior tuning", () => {
   it("lists only the values that differ from the game's", () => {
     const values = defaultEnemyValues();
     expect(changedEnemyParams("stalker", values.stalker)).toEqual([]);
-    values.stalker.weave = 40;
+    values.stalker.weave = 45;
     expect(changedEnemyParams("stalker", values.stalker).map((q) => q.key)).toEqual(["weave"]);
   });
 });

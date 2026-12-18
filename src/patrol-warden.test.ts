@@ -49,6 +49,8 @@ const previousRules = {
   shots: 5,
   fanSpread: 70,
   shotSpeed: 220,
+  rage: 70,
+  firstShot: 1.5,
 };
 
 describe("Warden patrol", () => {
@@ -90,7 +92,7 @@ describe("Warden patrol", () => {
   it("halves the bar and quickens the pace at 50 HP, the old maximum", () => {
     const half = patrolCondition(50);
     expect(half.health).toBeCloseTo(0.5, 6);
-    expect(half.pace).toBeCloseTo(1.35, 6);
+    expect(half.pace).toBeCloseTo(1.125, 6);
     expect(half.cracked).toBe(false);
   });
 
@@ -102,7 +104,7 @@ describe("Warden patrol", () => {
   it("empties the bar and reaches the fastest pace at 0 HP", () => {
     const spent = patrolCondition(0);
     expect(spent.health).toBe(0);
-    expect(spent.pace).toBeCloseTo(1.7, 6);
+    expect(spent.pace).toBeCloseTo(1.25, 6);
   });
 
   it("measures health, rage and cracks against tuned hit points", () => {

@@ -29,11 +29,11 @@ function run(seconds: number, held: (t: number) => boolean, dronesReady: (t: num
 
 describe("drone volleys", () => {
   it("fire together as soon as the cannon is held, then once per interval", () => {
-    expect(droneVolleyInterval).toBe(1);
-    const volleys = run(3.5, () => true);
-    expect(volleys).toHaveLength(4);
+    expect(droneVolleyInterval).toBe(0.5);
+    const volleys = run(3.25, () => true);
+    expect(volleys).toHaveLength(7);
     expect(volleys[0]).toBe(0);
-    for (let i = 1; i < volleys.length; i++) expect(volleys[i] - volleys[i - 1]).toBeCloseTo(1, 1);
+    for (let i = 1; i < volleys.length; i++) expect(volleys[i] - volleys[i - 1]).toBeCloseTo(0.5, 1);
   });
 
   it("do not fire while the cannon is released", () => {
@@ -42,7 +42,7 @@ describe("drone volleys", () => {
 
   it("cannot be fired faster by tapping the cannon", () => {
     const tapping = run(3, (t) => t % 0.2 < 0.1);
-    expect(tapping.length).toBeLessThanOrEqual(3);
+    expect(tapping.length).toBeLessThanOrEqual(3 / droneVolleyInterval);
   });
 
   it("fire as soon as a drone has a target when none did at first", () => {
@@ -71,8 +71,8 @@ describe("beam heading", () => {
 });
 
 describe("drone beam rules", () => {
-  it("fire a 240 px beam that travels 1800 px a second", () => {
-    expect(droneRules).toMatchObject({ volleySeconds: 1, lengthShare: 0.5, speedShare: 3.75, damage: 2 });
+  it("fire a 240 px beam that travels 1800 px a second, every half second (Edward's 2026-12-18 Tune run)", () => {
+    expect(droneRules).toMatchObject({ volleySeconds: 0.5, lengthShare: 0.5, speedShare: 3.75, damage: 2 });
   });
 
   it("use the given volley time", () => {

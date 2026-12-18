@@ -24,8 +24,8 @@ function apply(loadout: ChipLoadout, kind: ChipKind) {
 }
 
 describe("durability", () => {
-  it("gives the Super Warden 800 HP from Edward's 2026-12-17 Tune run, and each Bastion gun 4 HP", () => {
-    expect(superWardenRules.hp).toBe(800);
+  it("gives the Super Warden 1000 HP from Edward's 2026-12-18 Tune run, and each Bastion gun 4 HP", () => {
+    expect(superWardenRules.hp).toBe(1000);
     expect(bastionGunHp).toBe(4);
   });
 });

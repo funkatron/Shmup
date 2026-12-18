@@ -25,7 +25,18 @@ function previousGamePosition(age: number, lane: number, direction: number) {
 }
 
 // The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
-const previousRules = { ...strikerRules, count: 7, vee: 22, height: 95, descent: 30 };
+const previousRules = {
+  ...strikerRules,
+  count: 7,
+  vee: 22,
+  height: 95,
+  descent: 30,
+  pace: 1.7,
+  weave: 45,
+  firstShot: 1.2,
+  interval: 4,
+  shotSpeed: 240,
+};
 
 describe("strikers", () => {
   it("fly the game's previous path at every moment, lane and side", () => {
@@ -41,9 +52,9 @@ describe("strikers", () => {
         }
   });
 
-  it("use the numbers from Edward's 2026-12-17 Tune run", () => {
-    expect(strikerRules).toMatchObject({ hp: 2, count: 9, interval: 4, shotSpeed: 240 });
-    expect(strikerRules).toMatchObject({ vee: 36, height: 125, descent: 45 });
+  it("use the numbers from Edward's 2026-12-18 Tune run", () => {
+    expect(strikerRules).toMatchObject({ hp: 2, count: 9, interval: 2, shotSpeed: 140, firstShot: 1 });
+    expect(strikerRules).toMatchObject({ vee: 36, height: 125, descent: 60, pace: 1.4, weave: 30 });
   });
 
   it("place lanes and first cooldowns as the game did", () => {
