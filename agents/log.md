@@ -1840,3 +1840,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. Lint, format, TypeScript, 539 tests and the production build pass. No test or trace was added: nothing referenced either method, which the compiler confirms, so behaviour cannot change. **Not played on the iPad** (nothing to feel).
 
 **Next question.** The next deferred item: bring the handler test files under the project's type check, so a test that no longer matches its handler fails in CI.
+
+## 2026-12-18 · Type-check every source and test file in CI
+
+| Build | Decision and evidence |
+|---|---|
+| after `f98642b` | CI type-checked only what `src/main.ts` and `src/timeline-page.ts` import, without `strict`, so the test files were never checked and a test that drifted from its handler passed CI as long as Vitest ran it. The repository's `tsconfig.json` is already strict over all of `src`, tests included, and reports no errors. A new `npm run typecheck` runs it, CI uses it in place of the narrow command, and AGENTS.md lists it. The per-file strict checks on handler tests are no longer needed. |
+
+**Checks.** Simulated only. `npm run typecheck` passes. A wrong type added to a handler test fails it, while the old command passed; the change was then undone. Lint, format, 539 tests and the production build pass. **Not played on the iPad** (nothing to feel).
+
+**Next question.** The last deferred item: the build's chunk-size warning.
