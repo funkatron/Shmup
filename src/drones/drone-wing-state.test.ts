@@ -144,15 +144,17 @@ describe("drone wing: Trailing", () => {
   it("follows the path the fighter flew, and only the path after a restart", () => {
     const ship = { x: 100, y: 400 };
     const { wing, context } = wingOf(1, ship);
-    // Fly right for a second, then hold still: the drone settles behind on the old path.
+    // Fly right for a second: the drone trails behind, on the fighter's own line.
     for (let t = 0; t < 1; t += frame) {
       ship.x += 2;
       wing.step(frame, "Trailing", [], [], context);
     }
-    const behind = wing.drones[0].x;
-    expect(behind).toBeLessThan(ship.x);
+    expect(wing.drones[0].x).toBeLessThan(ship.x - 20);
+    expect(wing.drones[0].y).toBeCloseTo(ship.y, 0);
+    // The fighter stops. After a restart the path holds only where it now sits, so the drone closes
+    // on it within 0.3 s; on the old path it would still be about 22 px behind, half a second back.
     wing.restartHistory();
-    for (let t = 0; t < 1; t += frame) wing.step(frame, "Trailing", [], [], context);
+    for (let t = 0; t < 0.3; t += frame) wing.step(frame, "Trailing", [], [], context);
     expect(wing.drones[0].x).toBeCloseTo(ship.x, 0);
   });
 });

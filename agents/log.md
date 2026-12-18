@@ -2032,4 +2032,6 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 
 **Checks.** Format, lint, typecheck, all 590 tests (13 new: launch, damage tints and reserve launch, loss with no reserve, dropping drones and their locks, contact damage once per touch, Free locks own and shared targets, Defensive locks shots nearest the fighter, dropping a target that leaves, clearing locks in Ahead, forgetting a destroyed target, Trailing and its restart, the reserve rule) and the build pass. All 15 recordings are identical.
 
+**Review.** An independent review agent found no behaviour changes. It showed that the Trailing restart test would pass without the restart; the test now fails without it (checked by removing the call).
+
 **Next question.** Step 3, the drone beams.
