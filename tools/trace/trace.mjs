@@ -334,11 +334,13 @@ async function recordFlight(page, trace) {
         log.push("taken " + scene.stats.hitsTaken + " hits " + scene.stats.hits + " shots " + scene.enemyShots.length);
         for (const d of scene.wing.drones)
           log.push("drone " + [d.x, d.y, d.rotation, d.hp, d.contacts.size].map(round).join(","));
-        for (const b of scene.droneBeams) {
+        for (const b of scene.beams.beams) {
           const values = [b.x, b.y, b.dx, b.dy, b.distance, b.hits.size, b.buildings.size];
           log.push("beam " + values.map(round).join(","));
         }
-        log.push("stats " + JSON.stringify(scene.stats.beams) + " " + scene.stats.hits + " " + scene.droneBeams.length);
+        log.push(
+          "stats " + JSON.stringify(scene.stats.beams) + " " + scene.stats.hits + " " + scene.beams.beams.length,
+        );
         log.push("score " + scene.score);
         if (i % 10 !== 0) continue;
         log.push("frame " + i + " chip " + scene.chip.visible + " " + scene.chip.texture.key);

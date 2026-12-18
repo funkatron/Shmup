@@ -1,0 +1,132 @@
+import type Phaser from "phaser";
+import { describe, expect, it } from "vitest";
+import { droneRules, droneVolleyInterval } from "../drone-fire";
+import { fakeSprite, recordingInk, type FakeSprite } from "../handlers/test-context";
+import type { Obstacle } from "../valley";
+import { DroneBeams, type BeamContext, type TerrainContact } from "./drone-beams";
+
+type Image = Phaser.GameObjects.Image;
+const frame = 1 / 60;
+const sprite = (x: number, y: number) => fakeSprite(x, y) as Image;
+const open: TerrainContact = () => undefined;
+
+function beamContext() {
+  const calls: unknown[][] = [];
+  const stats = { fired: 0, hits: 0, beams: { fired: 0, hits: 0 } };
+  const context: BeamContext = {
+    addInk: () => recordingInk(calls),
+    stats,
+    volleyCue: () => calls.push(["volleyCue"]),
+    damageEnemy: (actor, damage) => calls.push(["damageEnemy", actor, damage]),
+    damageBuilding: (obstacle, damage) => calls.push(["damageBuilding", obstacle, damage]),
+    terrainImpact: () => calls.push(["terrainImpact"]),
+    halfWidth: () => 10,
+    halfHeight: () => 10,
+  };
+  return { context, calls, stats };
+}
+const named = (calls: unknown[][], name: string) => calls.filter(([n]) => n === name);
+
+describe("drone volleys", () => {
+  const drones = () => [sprite(150, 400), sprite(210, 400)];
+
+  it("fires every drone in a forward formation while the cannon is held, counting each beam", () => {
+    const beams = new DroneBeams();
+    const { context, calls, stats } = beamContext();
+    beams.volley(frame, true, "Ahead", drones(), new Map(), context);
+    expect(beams.beams).toHaveLength(2);
+    expect(stats).toMatchObject({ fired: 2, beams: { fired: 2 } });
+    expect(named(calls, "volleyCue")).toHaveLength(1);
+  });
+
+  it("holds fire with the cannon released", () => {
+    const beams = new DroneBeams();
+    const { context } = beamContext();
+    beams.volley(frame, false, "Ahead", drones(), new Map(), context);
+    expect(beams.beams).toEqual([]);
+  });
+
+  it("in Free and Defensive fires only from drones locked on a visible target", () => {
+    for (const mode of ["Free", "Defensive"] as const) {
+      const beams = new DroneBeams();
+      const { context, calls } = beamContext();
+      const [locked, idle] = drones();
+      beams.volley(frame, true, mode, [locked, idle], new Map([[locked, sprite(150, 100)]]), context);
+      expect(beams.beams.map((beam) => beam.drone)).toEqual([locked]);
+      // With no lock at all nothing fires, and the clock waits so a new lock fires at once.
+      const quiet = new DroneBeams();
+      quiet.volley(frame, true, mode, [idle], new Map(), context);
+      quiet.volley(frame, true, mode, [locked], new Map([[locked, sprite(150, 100)]]), context);
+      expect(quiet.beams).toHaveLength(1);
+      expect(named(calls, "volleyCue")).toHaveLength(2);
+    }
+  });
+
+  it("fires again only after the volley interval", () => {
+    const beams = new DroneBeams();
+    const { context } = beamContext();
+    const wing = drones();
+    beams.volley(frame, true, "Ahead", wing, new Map(), context);
+    beams.volley(droneVolleyInterval / 2, true, "Ahead", wing, new Map(), context);
+    expect(beams.beams).toHaveLength(2);
+    beams.volley(droneVolleyInterval / 2, true, "Ahead", wing, new Map(), context);
+    expect(beams.beams).toHaveLength(4);
+  });
+});
+
+describe("drone beams in flight", () => {
+  function fired(from = { x: 180, y: 400 }) {
+    const beams = new DroneBeams();
+    const kit = beamContext();
+    beams.volley(frame, true, "Ahead", [sprite(from.x, from.y)], new Map(), kit.context);
+    return { beams, ...kit };
+  }
+
+  it("damages each enemy in its path once, however many frames it overlaps", () => {
+    const { beams, context, calls, stats } = fired();
+    const enemy = sprite(180, 330);
+    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [enemy], [], context);
+    expect(named(calls, "damageEnemy")).toEqual([["damageEnemy", enemy, droneRules.damage]]);
+    expect(stats.beams.hits).toBe(1);
+  });
+
+  it("passes enemies out of its path untouched", () => {
+    const { beams, context, calls } = fired();
+    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [sprite(60, 330)], [], context);
+    expect(named(calls, "damageEnemy")).toEqual([]);
+  });
+
+  it("destroys the enemy shots it crosses and counts them, but one beam hit per beam", () => {
+    const { beams, context, stats } = fired();
+    const shots = [{ sprite: sprite(180, 380) }, { sprite: sprite(180, 360) }, { sprite: sprite(60, 360) }];
+    const [first, second, wide] = shots.map((shot) => shot.sprite);
+    for (let i = 0; i < 3; i++) beams.update(frame, open, 0, [], shots, context);
+    expect(shots.map((shot) => shot.sprite)).toEqual([wide]);
+    expect([first, second].every((shot) => (shot as unknown as FakeSprite).destroyed)).toBe(true);
+    expect(stats.hits).toBe(2);
+    expect(stats.beams.hits).toBe(1);
+  });
+
+  it("stops at a wall: damages the building, sparks, and is gone", () => {
+    const { beams, context, calls } = fired();
+    const tower = { entry: 12 } as Obstacle;
+    const wall: TerrainContact = () => ({ obstacle: tower, fraction: 0.5 }) as ReturnType<TerrainContact>;
+    beams.update(frame, wall, 0, [], [], context);
+    expect(named(calls, "damageBuilding")).toEqual([["damageBuilding", tower, droneRules.damage]]);
+    expect(named(calls, "terrainImpact")).toHaveLength(1);
+    expect(beams.beams).toEqual([]);
+  });
+
+  it("is dropped once it has flown off the playfield", () => {
+    const { beams, context } = fired();
+    for (let i = 0; i < 120 && beams.beams.length; i++) beams.update(frame, open, 0, [], [], context);
+    expect(beams.beams).toEqual([]);
+  });
+
+  it("clears every beam and its ink", () => {
+    const { beams, calls } = fired();
+    beams.clear();
+    expect(beams.beams).toEqual([]);
+    expect(named(calls, "ink.destroy")).toHaveLength(1);
+  });
+});
