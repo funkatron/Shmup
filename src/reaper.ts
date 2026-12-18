@@ -81,7 +81,7 @@ const swayRate = 1.1;
 const bobRate = 0.9;
 
 // Drift centre and swing for each lane, and the band it keeps to when it closes in to strike.
-const reaperLanes: Record<ReaperLane, { center: number; swingShare: number; min: number; max: number }> = {
+export const reaperLanes: Record<ReaperLane, { center: number; swingShare: number; min: number; max: number }> = {
   [-1]: { center: 90, swingShare: 0.5, min: 40, max: 140 },
   0: { center: 180, swingShare: 1, min: 40, max: 320 },
   1: { center: 270, swingShare: 0.5, min: 220, max: 320 },

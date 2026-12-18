@@ -2,7 +2,7 @@
 // the flight and attack rules are restated here with every constant exposed as a parameter.
 import { hullDesign, hullBox, textureFrame, paintHull, type HullKind } from "../../src/hull-art";
 import { drawAirframe, drawBastionBase, drawBastionTurret } from "../../src/enemy-art";
-import { enemyWidths, defaultSpeeds } from "../../src/encounters";
+import { enemyWidths, defaultSpeeds, type ReaperLane } from "../../src/encounters";
 import { beamDelta, beamOutline, wardenCoreShare, wardenNoseDepth } from "../../src/beam-delta";
 import {
   firstStalkerWave,
@@ -70,6 +70,8 @@ import {
   reaperBladeDeploy,
   reaperDrift,
   reaperEntryOffset,
+  reaperFirstCooldown,
+  reaperLanes,
   reaperMuzzleDrop,
   reaperParams,
   reaperRulesFrom,
@@ -85,6 +87,7 @@ import {
   scoutEntryProgress,
 } from "../../src/scout";
 import { clamp, type P } from "./paths";
+import { measurementGuides, type Guide } from "./guides";
 
 declare const BUILD: string;
 const W = 360,
@@ -236,6 +239,8 @@ type Def = {
   init(): any;
   step(s: any, dt: number, p: P, sim: Sim): void;
   pos(s: any, p: P, age: number): { x: number; y: number }[];
+  /** Draw the path preview of every ship `pos` returns, not only the first. */
+  allPaths?: boolean;
   draw(c: CanvasRenderingContext2D, ink: Ink, s: any, p: P, sim: Sim, t: number): void;
 };
 const R = (
@@ -253,6 +258,63 @@ const body = (kind: keyof typeof enemyWidths, hp: number, hpMax = 20) => [
   R("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", hp, 1, hpMax, 1),
   R("speed", "Flight speed multiplier", "Flight", defaultSpeeds[kind], 0.5, 2.5, 0.05, "×"),
 ];
+/** The lanes the tool's Reapers fly: the middle alone, or both sides as the twins. */
+const reaperLanesFor = (p: P): ReaperLane[] => (p.formation === 1 ? [-1, 1] : [0]);
+
+/** One Reaper with its blade, as the game draws it. */
+function drawReaper(ink: Ink, s: any, p: P, sim: Sim, t: number) {
+  const rules = reaperRulesFrom(p);
+  if (s.attack === 1) {
+    const [a, b] = reaperBladeCone(s.aim, rules);
+    const pts = [
+      { x: s.x, y: s.y },
+      ...Array.from({ length: 17 }, (_, i) => ({
+        x: s.x + rules.bladeLength * Math.cos(a + ((b - a) * i) / 16),
+        y: s.y + rules.bladeLength * Math.sin(a + ((b - a) * i) / 16),
+      })),
+    ];
+    ink.fillStyle(0xff7437, 0.15).fillPoints(pts, true);
+    ink.lineStyle(1, 0xffa36c, 0.8).strokePoints(pts, true);
+  }
+  const sweepA = reaperBladeAngle(s.aim, s.attackAge, rules);
+  if (s.attack === 2)
+    for (const [w, col, al] of [
+      [26, 0xff5a2a, 0.35],
+      [14, 0xff9b46, 0.9],
+      [5, 0xfff4bf, 1],
+    ] as const) {
+      const dx = Math.cos(sweepA),
+        dy = Math.sin(sweepA),
+        nx = -dy,
+        ny = dx;
+      ink.fillStyle(col, al).fillPoints(
+        [
+          { x: s.x + nx * w * 0.2, y: s.y + ny * w * 0.2 },
+          { x: s.x + dx * rules.bladeLength + (nx * w) / 2, y: s.y + dy * rules.bladeLength + (ny * w) / 2 },
+          { x: s.x + dx * rules.bladeLength - (nx * w) / 2, y: s.y + dy * rules.bladeLength - (ny * w) / 2 },
+          { x: s.x - nx * w * 0.2, y: s.y - ny * w * 0.2 },
+        ],
+        true,
+      );
+    }
+  const deploy = reaperBladeDeploy(s, rules);
+  drawAirframe(
+    ink as any,
+    "reaper",
+    s.x,
+    s.y,
+    p.width,
+    0,
+    deploy,
+    sim.health,
+    t,
+    false,
+    1,
+    s.attack === 2 ? sweepA : s.attack === 1 ? s.aim : undefined,
+  );
+  bar(ink, s.x, s.y - p.width * 0.6, 80, sim.health);
+}
+
 const aimAt = (sim: Sim, x: number, y: number) => Math.atan2(sim.ship.y - y, sim.ship.x - x);
 const bar = (ink: Ink, x: number, y: number, w: number, f: number) => {
   ink.fillStyle(0x452e34).fillRect(x - w / 2, y, w, 4);
@@ -573,78 +635,55 @@ const defs: Def[] = [
   {
     id: "reaper",
     name: "Reaper",
-    blurb: "Hunts you with five-shot fans, then closes in and sweeps a blade on every third attack.",
+    blurb:
+      "Hunts you with fans, then closes in and sweeps a blade. Fly it alone, as in the valley, or as the Crown Gate twins.",
     loop: () => 20,
     rage: true,
+    allPaths: true,
     params: [
       // The width is the tool's own: the game draws every Reaper 80 px wide.
       R("width", "Size (drawn width)", "Body", 80, 40, 140, 4, "px"),
+      {
+        ...R("formation", "Flies as", "Flight", 0, 0, 1, 1),
+        choices: ["One Reaper (Lower Valley)", "Twins (Crown Gate)"],
+      },
       ...(reaperParams as Param[]),
     ],
-    // The lone valley Reaper flies the middle lane; `s.attack` and friends follow src/reaper.ts.
-    init: () => ({ age: 0, phase: 0, cooldown: -1, attack: 0, attackAge: 0, volley: 0, aim: 0, x: 180, y: -100 }),
+    // Each Reaper keeps its own state, as src/handlers/reaper-handler.ts does: `s.attack` and
+    // friends follow src/reaper.ts, and the right twin opens half a second after the left.
+    init: () => ({ age: 0, ships: null }),
     pos(s, p, age) {
       const rules = reaperRulesFrom(p);
-      const drift = reaperDrift(0, age * rules.pace, rules);
-      return [{ x: drift.x, y: drift.y - reaperEntryOffset(age) }];
+      return reaperLanesFor(p).map((lane) => {
+        const drift = reaperDrift(lane, age * rules.pace, rules);
+        return { x: drift.x, y: drift.y - reaperEntryOffset(age) };
+      });
     },
     step(s, dt, p, sim) {
       const rules = reaperRulesFrom(p);
-      if (s.cooldown < 0) s.cooldown = rules.firstShot;
-      const step = stepReaper(s, s, dt, 0, sim.health, sim.ship, rules);
-      for (const a of step.fan ?? []) sim.fire(s.x, s.y + reaperMuzzleDrop, a, rules.shotSpeed);
-    },
-    draw(c, ink, s, p, sim, t) {
-      const rules = reaperRulesFrom(p);
-      if (s.attack === 1) {
-        const [a, b] = reaperBladeCone(s.aim, rules);
-        const pts = [
-          { x: s.x, y: s.y },
-          ...Array.from({ length: 17 }, (_, i) => ({
-            x: s.x + rules.bladeLength * Math.cos(a + ((b - a) * i) / 16),
-            y: s.y + rules.bladeLength * Math.sin(a + ((b - a) * i) / 16),
-          })),
-        ];
-        ink.fillStyle(0xff7437, 0.15).fillPoints(pts, true);
-        ink.lineStyle(1, 0xffa36c, 0.8).strokePoints(pts, true);
+      s.ships ??= reaperLanesFor(p).map((lane) => {
+        const { x } = reaperDrift(lane, 0, rules);
+        return {
+          lane,
+          age: 0,
+          phase: 0,
+          cooldown: reaperFirstCooldown(lane, rules),
+          attack: 0,
+          attackAge: 0,
+          volley: 0,
+          aim: 0,
+          x,
+          y: -100,
+        };
+      });
+      s.age += dt;
+      for (const ship of s.ships) {
+        const step = stepReaper(ship, ship, dt, ship.lane, sim.health, sim.ship, rules);
+        for (const a of step.fan ?? []) sim.fire(ship.x, ship.y + reaperMuzzleDrop, a, rules.shotSpeed);
       }
-      const sweepA = reaperBladeAngle(s.aim, s.attackAge, rules);
-      if (s.attack === 2)
-        for (const [w, col, al] of [
-          [26, 0xff5a2a, 0.35],
-          [14, 0xff9b46, 0.9],
-          [5, 0xfff4bf, 1],
-        ] as const) {
-          const dx = Math.cos(sweepA),
-            dy = Math.sin(sweepA),
-            nx = -dy,
-            ny = dx;
-          ink.fillStyle(col, al).fillPoints(
-            [
-              { x: s.x + nx * w * 0.2, y: s.y + ny * w * 0.2 },
-              { x: s.x + dx * rules.bladeLength + (nx * w) / 2, y: s.y + dy * rules.bladeLength + (ny * w) / 2 },
-              { x: s.x + dx * rules.bladeLength - (nx * w) / 2, y: s.y + dy * rules.bladeLength - (ny * w) / 2 },
-              { x: s.x - nx * w * 0.2, y: s.y - ny * w * 0.2 },
-            ],
-            true,
-          );
-        }
-      const deploy = reaperBladeDeploy(s, rules);
-      drawAirframe(
-        ink as any,
-        "reaper",
-        s.x,
-        s.y,
-        p.width,
-        0,
-        deploy,
-        sim.health,
-        t,
-        false,
-        1,
-        s.attack === 2 ? sweepA : s.attack === 1 ? s.aim : undefined,
-      );
-      bar(ink, s.x, s.y - p.width * 0.6, 80, sim.health);
+    },
+    draw(c, ink, st, p, sim, t) {
+      for (const s of st.ships ?? []) drawReaper(ink, s, p, sim, t);
     },
   },
   {
@@ -854,23 +893,27 @@ function frame() {
   if (showPath) {
     cx.strokeStyle = "#ffe06655";
     cx.setLineDash([3, 5]);
-    cx.beginPath();
     const L = cur.loop(e);
-    let pen = false;
-    for (let a = 0; a <= L; a += L / 240) {
-      const q = cur.pos(cur.init(), e, a)[0];
-      if (!q) {
-        pen = false;
-        continue;
+    const paths = cur.allPaths ? cur.pos(cur.init(), e, 0).length : 1;
+    for (let index = 0; index < paths; index++) {
+      cx.beginPath();
+      let pen = false;
+      for (let a = 0; a <= L; a += L / 240) {
+        const q = cur.pos(cur.init(), e, a)[index];
+        if (!q) {
+          pen = false;
+          continue;
+        }
+        if (pen) cx.lineTo(q.x, q.y);
+        else cx.moveTo(q.x, q.y);
+        pen = true;
       }
-      if (pen) cx.lineTo(q.x, q.y);
-      else cx.moveTo(q.x, q.y);
-      pen = true;
+      cx.stroke();
     }
-    cx.stroke();
     cx.setLineDash([]);
   }
   cur.draw(cx, ink, st, e, sim, t);
+  drawGuides();
   for (const s of sim.shots) {
     if (s.missile) {
       const a = Math.atan2(s.vy, s.vx);
@@ -914,6 +957,102 @@ function frame() {
     true,
   );
   ink.lineStyle(1, 0x62fff4, 0.35).strokeCircle(f.x, f.y, 16);
+}
+// The slider being changed or focused, whose measurement the play area shows.
+let guideKey: string | null = null;
+const guideColor = "#9ad7ff";
+
+/** Where the first ship is now, for guides that hang off it. */
+function guideAnchor(): { x: number; y: number } {
+  if (st?.ships?.[0]) return st.ships[0];
+  if (typeof st?.x === "number" && typeof st?.y === "number") return { x: st.x, y: st.y };
+  return cur?.pos(st, e, st.age)[0] ?? { x: W / 2, y: H / 4 };
+}
+
+/** A guide's label on a dark backing, so it stays readable over ships and paths. */
+function guideLabel(text: string, x: number, y: number, align: CanvasTextAlign) {
+  const width = cx.measureText(text).width;
+  const left = align === "center" ? x - width / 2 : align === "left" ? x : x - width;
+  cx.save();
+  cx.globalAlpha = 0.8;
+  cx.fillStyle = "#07060f";
+  cx.fillRect(left - 3, y - 11, width + 6, 15);
+  cx.restore();
+  cx.textAlign = align;
+  cx.fillText(text, x, y);
+}
+
+function drawGuide(guide: Guide) {
+  cx.save();
+  cx.strokeStyle = guideColor;
+  cx.fillStyle = guideColor;
+  cx.lineWidth = 1;
+  cx.font = "11px system-ui, sans-serif";
+  if (guide.kind === "line") {
+    cx.setLineDash([4, 4]);
+    cx.globalAlpha = 0.6;
+    cx.beginPath();
+    cx.moveTo(guide.from.x, guide.from.y);
+    cx.lineTo(guide.to.x, guide.to.y);
+    cx.stroke();
+  } else if (guide.kind === "measure") {
+    const { from, to } = guide;
+    const angle = Math.atan2(to.y - from.y, to.x - from.x);
+    cx.beginPath();
+    cx.moveTo(from.x, from.y);
+    cx.lineTo(to.x, to.y);
+    for (const [end, direction] of [
+      [to, angle],
+      [from, angle + Math.PI],
+    ] as const)
+      for (const side of [-1, 1]) {
+        cx.moveTo(end.x, end.y);
+        cx.lineTo(end.x - 6 * Math.cos(direction + side * 0.5), end.y - 6 * Math.sin(direction + side * 0.5));
+      }
+    cx.stroke();
+    const vertical = Math.abs(to.x - from.x) < 1;
+    cx.textAlign = vertical ? "left" : "center";
+    cx.fillText(
+      guide.label,
+      vertical ? from.x + 6 : (from.x + to.x) / 2,
+      vertical ? (from.y + to.y) / 2 + 4 : from.y - 6,
+    );
+  } else if (guide.kind === "wedge") {
+    cx.globalAlpha = 0.18;
+    cx.beginPath();
+    cx.moveTo(guide.at.x, guide.at.y);
+    cx.arc(guide.at.x, guide.at.y, guide.radius, guide.from, guide.to);
+    cx.closePath();
+    cx.fill();
+    cx.globalAlpha = 1;
+    cx.stroke();
+    const middle = (guide.from + guide.to) / 2;
+    cx.textAlign = "center";
+    cx.fillText(
+      guide.label,
+      guide.at.x + (guide.radius + 14) * Math.cos(middle),
+      guide.at.y + (guide.radius + 14) * Math.sin(middle),
+    );
+  } else {
+    cx.setLineDash([4, 4]);
+    cx.beginPath();
+    cx.arc(guide.at.x, guide.at.y, guide.radius, 0, Math.PI * 2);
+    cx.stroke();
+    guideLabel(guide.label, guide.at.x, guide.at.y - guide.radius - 6, "center");
+  }
+  cx.restore();
+}
+
+function drawGuides() {
+  if (!cur || !guideKey) return;
+  const param = cur.params.find((q) => q.key === guideKey);
+  if (!param) return;
+  const lanes = cur.id === "reaper" ? reaperLanesFor(e) : null;
+  const centres = lanes
+    ? lanes.map((lane) => ({ x: reaperLanes[lane].center, share: reaperLanes[lane].swingShare }))
+    : [{ x: W / 2, share: 1 }];
+  const context = { enemy: cur.id, anchor: guideAnchor(), ship: sim.ship, centres };
+  for (const guide of measurementGuides(param.key, param.unit ?? "", e, context)) drawGuide(guide);
 }
 let last = 0;
 function tick(now: number) {
@@ -979,9 +1118,11 @@ function gallery() {
     const at = d.id === "boss" ? 2.5 : d.id === "scout" ? 2.6 : d.id === "carrier" ? 2.6 : 2.2;
     for (let a = 0; a < at; a += 1 / 30) d.step(s, 1 / 30, pp, fake);
     const q =
-      d.id === "reaper" || d.id === "boss"
-        ? { x: s.x, y: s.y }
-        : (d.pos(s, pp, s.age)[Math.floor(d.pos(s, pp, s.age).length / 2)] ?? { x: 180, y: 120 });
+      d.id === "reaper"
+        ? { x: s.ships[0].x, y: s.ships[0].y }
+        : d.id === "boss"
+          ? { x: s.x, y: s.y }
+          : (d.pos(s, pp, s.age)[Math.floor(d.pos(s, pp, s.age).length / 2)] ?? { x: 180, y: 120 });
     const span =
         d.id === "boss"
           ? 330
@@ -1050,10 +1191,17 @@ function mark() {
   $("state").textContent = n ? `${n} changed from the game` : "As in the game";
   ($("resetOne") as HTMLButtonElement).disabled = !n;
 }
+$("controls").addEventListener("focusin", (event) => {
+  guideKey = (event.target as HTMLElement).dataset.k ?? null;
+});
+$("controls").addEventListener("focusout", () => {
+  guideKey = null;
+});
 $("controls").addEventListener("input", (event) => {
   const el = event.target as HTMLInputElement,
     k = el.dataset.k;
   if (!k || !cur) return;
+  guideKey = k;
   const q = cur.params.find((x) => x.key === k)!;
   p[k] = +el.value;
   const o = document.getElementById("o-" + k);

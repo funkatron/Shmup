@@ -1945,3 +1945,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Format, lint, typecheck, 543 tests (3 new, which fail on the old labels), the build and the tools pass. In headless Chromium at 834 × 1112 the longer labels wrap onto a second line in the Tune panel without overlapping the sliders, and the console shows only the usual audio and WebGL notices. **Not checked on the iPad**: [open Tune](https://funkatron.github.io/Shmup/?loadout=max&encounter=port&tune) and read a few enemy sections.
 
 **Next question.** The enemy tool: twin Reapers, measurement guides while dragging, and opening it with the Tune panel's values.
+
+## 2026-12-18 · Enemy tool: twin Reapers and measurement guides
+
+| Build | Decision and evidence |
+|---|---|
+| after `ac2d20d` | Edward asked for the tuning tools to make values clear and animated, for example twin Reapers in the real play area. The enemy behavior tool already animated each enemy at 360 × 480, but flew only the lone valley Reaper. Its Reapers now take a **Flies as** choice: one Reaper (Lower Valley) or the twins (Crown Gate), each with its own state as in `src/handlers/reaper-handler.ts`, the right twin opening half a second later, and both paths drawn. While a slider has focus, the preview draws what it measures (`tools/enemy-behavior/guides.ts`): a ruler down from the top edge for heights, from the highest point for dives, above and below the patrol line for bobs; arrows either side of each centre line for reaches (the twins' at half the value, on their own lanes); a wedge centred on the line to the fighter for fan, blade and beam arcs; a circle for blade length and the scouts' hold-fire distance. `src/reaper.ts` exports its lane table for the guides. |
+
+**Checks.** Format, lint, typecheck, the tests (6 new, for the guides) and the tools build pass. In headless Chromium the twins fly both lanes with no console errors, and the reach, height and fan guides line up with the drawn paths and the fighter. **Not checked on the iPad**: the published tool is republished after the merge.
+
+**Next question.** Opening the tool with the values from the game's Tune panel.
