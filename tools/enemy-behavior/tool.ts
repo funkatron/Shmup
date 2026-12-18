@@ -88,6 +88,7 @@ import {
 } from "../../src/scout";
 import { clamp, type P } from "./paths";
 import { measurementGuides, type Guide } from "./guides";
+import { parseTuneSummary } from "./tune-import";
 
 declare const BUILD: string;
 const W = 360,
@@ -1302,6 +1303,62 @@ $("build").textContent = BUILD;
 addEventListener("resize", () => {
   if (cur) size();
 });
+// ---------- values from the game's Tune panel ----------
+const tuneStrings = {
+  empty: "Paste the text from the game's Tune panel first.",
+  none: "No enemy values found in that text.",
+  loaded: (values: number, enemies: number) =>
+    `Loaded ${values} ${values === 1 ? "value" : "values"} for ${enemies} ${enemies === 1 ? "enemy" : "enemies"}; every other enemy value is back to the game's.`,
+  otherTools: (count: number) =>
+    `${count} ${count === 1 ? "line is" : "lines are"} for the fighter, weapons or join passes.`,
+  unmatched: (lines: string[]) => `Not recognised, perhaps renamed since that build: ${lines.join("; ")}.`,
+  undone: "Your values from before the load are back.",
+};
+// The tool's own values from before the last load, so a load never loses unsent changes.
+let beforeLoad: Record<string, P> | null = null;
+/** The tool's id for each enemy the game's Tune panel names differently. */
+const toolIds: Record<string, string> = { bastion: "guns" };
+
+$("tuneLoad").onclick = () => {
+  const text = ($("tuneText") as HTMLTextAreaElement).value;
+  if (!text.trim()) {
+    $("tuneStatus").textContent = tuneStrings.empty;
+    return;
+  }
+  const result = parseTuneSummary(text);
+  const unmatched = [...result.unmatched];
+  const loaded: Record<string, P> = {};
+  for (const { enemy, key, value } of result.values) {
+    const def = defs.find((d) => d.id === (toolIds[enemy] ?? enemy));
+    if (def?.params.some((q) => q.key === key)) (loaded[def.id] ??= {})[key] = value;
+    else unmatched.push(`${enemy} ${key}`);
+  }
+  const count = Object.values(loaded).reduce((total, values) => total + Object.keys(values).length, 0);
+  if (count) {
+    beforeLoad = structuredClone(saved);
+    saved = loaded;
+    store();
+    gallery();
+    $("tuneUndo").hidden = false;
+  }
+  $("tuneStatus").textContent = [
+    count ? tuneStrings.loaded(count, Object.keys(loaded).length) : tuneStrings.none,
+    result.otherTools ? tuneStrings.otherTools(result.otherTools) : "",
+    unmatched.length ? tuneStrings.unmatched(unmatched) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+};
+$("tuneUndo").onclick = () => {
+  if (!beforeLoad) return;
+  saved = beforeLoad;
+  beforeLoad = null;
+  store();
+  gallery();
+  $("tuneUndo").hidden = true;
+  $("tuneStatus").textContent = tuneStrings.undone;
+};
+
 gallery();
 const start = defs.find((d) => d.id === location.hash.slice(1));
 if (start) openDef(start);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Surrender enemy behavior</title>
-<meta name="claude:search" content="An enemy behavior editor for the arcade shooter Surrender. It lists every enemy, from scouts to the boss. Opening one shows it flying and firing on a loop in a preview, above sliders for its size, hit points, flight path and attacks; the preview updates as you move a slider. A Copy button gives a text summary of the changes. Dark arcade look. Also called an enemy editor, AI tuner or bullet pattern editor.">
+<meta name="claude:search" content="An enemy behavior editor for the arcade shooter Surrender. It lists every enemy, from scouts to the boss. Opening one shows it flying and firing on a loop in a preview, above sliders for its size, hit points, flight path and attacks; the preview updates as you move a slider. A Copy button gives a text summary of the changes, and values copied from the game's Tune panel can be pasted in. Twin Reapers can fly together, and a focused slider draws what it measures on the preview. Dark arcade look. Also called an enemy editor, AI tuner or bullet pattern editor.">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0c0a18;--panel:#16132a;--line:#2e2950;--ink:#ece9ff;--dim:#a9a3cf;--accent:#ffe066;--enemy:#ff6f91}
@@ -52,6 +52,12 @@ legend{font-size:18px;padding:0 6px}
 <p class="note">Every enemy as the game flies it today (build <span id="build"></span>). Choose one to watch it and change how it moves and attacks. Then press <strong>Copy changes</strong> and paste the text in chat. Nothing changes in the game until then.</p>
 <div class="bar"><button id="copy2" class="primary">Copy changes</button><button id="resetAll">Reset every enemy</button><span id="status2" class="status" role="status" aria-live="polite"></span></div>
 <textarea id="out2" readonly hidden aria-label="Your changes as text"></textarea>
+<details id="tuneImport"><summary>Load values from the game's Tune panel</summary>
+<p class="note">In the game, press <strong>Tune</strong>, then <strong>Copy values</strong>, and paste the text here. The enemies then fly as they did in that flight; values for the fighter, weapons and join passes are left out.</p>
+<textarea id="tuneText" aria-label="Values copied from the game's Tune panel"></textarea>
+<div class="bar"><button id="tuneLoad">Load these values</button><button id="tuneUndo" hidden>Undo load</button></div>
+<p class="status" id="tuneStatus" role="status" aria-live="polite"></p>
+</details>
 <p class="note" id="total"></p>
 <div id="list"></div>
 </section>
