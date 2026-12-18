@@ -58,7 +58,7 @@ Exit: either the log says the city is fast enough, or a measured change drops iP
 
 Edward's direction (2026-12-17, reaffirmed 2026-12-18): break `src/main.ts` into small parts, with behaviour unchanged at every step. This runs alongside the other phases rather than after them.
 
-Done: steering input, the encounter table and tuning, and every enemy kind's state, frame step, hits, hit area and lock brackets ([enemy-handlers-plan.md](enemy-handlers-plan.md), PRs #91 to #100). `main.ts` is still about 1,900 lines.
+Done: steering input, the encounter table and tuning, and every enemy kind's state, frame step, hits, hit area and lock brackets ([enemy-handlers-plan.md](enemy-handlers-plan.md)). `main.ts` is still about 1,900 lines.
 
 Still in `FlightScene`, as the next candidates:
 
