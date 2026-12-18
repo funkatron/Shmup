@@ -58,11 +58,18 @@ Exit: either the log says the city is fast enough, or a measured change drops iP
 
 Edward's direction (2026-12-17, reaffirmed 2026-12-18): break `src/main.ts` into small parts, with behaviour unchanged at every step. This runs alongside the other phases rather than after them.
 
-Done: steering input, the encounter table and tuning, and every enemy kind's state, frame step, hits, hit area and lock brackets ([enemy-handlers-plan.md](enemy-handlers-plan.md)). `main.ts` is still about 1,900 lines.
+Done:
+
+- steering input
+- the encounter table and tuning
+- every enemy kind's state, frame step, hits, hit area and lock brackets ([enemy-handlers-plan.md](enemy-handlers-plan.md))
+- the drones: the formation strip, the drone wing and the drone beams, now in `src/drones/` ([drone-split-plan.md](drone-split-plan.md), PRs #118–#120)
+
+`main.ts` is about 1,670 lines.
 
 Still in `FlightScene`, as the next candidates:
 
-- **Drones:** deploying, damage, volleys, beams, formations, the formation strip and the expansion airframes.
+- **Expansion airframes:** `drawExpansionAirframes` draws the strikers and stalkers. It was listed under the drones but belongs with the enemy art, so it moves with the effects.
 - **The fighter's weapons:** missile launch, lock picking, the lock overlay, cannon pods and the enemies' shots.
 - **Effects:** explosions, blasts, bursts, hull flashes and ground shadows.
 - **The page around the game:** pause, the stats debrief, controls, pointer binding and the demo.

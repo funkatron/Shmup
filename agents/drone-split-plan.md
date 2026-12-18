@@ -1,6 +1,6 @@
 # Plan: move the drones out of `main.ts`
 
-Status: **approved by Edward** (2026-12-18), with Defensive auto-fire added. Phase 6 of the [roadmap](roadmap.md), first area. Revised the same
+Status: **steps 1–4 done** (PRs #118–#120 and the step 4 docs PR). Step 5 is next. The plan was approved by Edward (2026-12-18), with Defensive auto-fire added. Phase 6 of the [roadmap](roadmap.md), first area. Revised the same
 day to add Edward's new Defensive formation (step 5), which lands in the modules this split creates.
 
 ## Goal
@@ -168,6 +168,8 @@ review, since the change touches shared code. It merges when green.
 - Update the roadmap's phase 6 list, the module notes in AGENTS.md's "Start here" if any file
   names change, and this plan's status.
 - `main.ts` should be about 300 lines shorter.
+- **Done (2026-12-18):** `main.ts` went from 1,916 to 1,673 lines. No file names in AGENTS.md's
+  "Start here" changed, so it is unchanged.
 
 ### Step 5 · Defensive guard (gameplay change)
 
