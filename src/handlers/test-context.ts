@@ -19,6 +19,8 @@ export type FakeSprite = {
   flipX: boolean;
   /** Set once the sprite has been destroyed. */
   destroyed: boolean;
+  /** The last tint set, white until then. */
+  tint: number;
 };
 
 /** A sprite stand-in, typed as the Phaser image handlers receive. */
@@ -35,6 +37,11 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
     displayHeight: 40,
     flipX: false,
     destroyed: false,
+    tint: 0xffffff,
+    setTint(tint: number) {
+      sprite.tint = tint;
+      return sprite;
+    },
     destroy() {
       sprite.destroyed = true;
     },

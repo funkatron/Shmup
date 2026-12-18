@@ -2023,3 +2023,15 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 **Review.** An independent review agent found no regressions. Its one optional gap, that nothing tested which pictogram is lit, is now covered.
 
 **Next question.** Step 2, the drone wing.
+
+## 2026-12-18 · Drone split, step 2: the drone wing
+
+| Build | Decision and evidence |
+|---|---|
+| after `0995acd` | Step 2 of the [drone split](drone-split-plan.md). `src/drones/drone-wing-state.ts` now owns the drones and their health, the reserves, each drone's lock, the Roll orbit, the scan timer and the fighter's path for Trailing. It carries launching, damage and reserve launch, the loadout count, forgetting a target, and the whole frame step. The scene hands it a small `DroneContext` (fighter, drone sprite, burst, lock cue, enemy half width) and reads `wing.drones` and `wing.locks` for the beams, lock rings, hit areas, shot interception, pause panel and tuning summary. The full-loadout test for banking a reserve on a chip is now `chipBanksReserve`, covering the phase 4 behaviour without the scene. The trace harness reads the drones from the wing. |
+
+**Checks.** Format, lint, typecheck, all 590 tests (13 new: launch, damage tints and reserve launch, loss with no reserve, dropping drones and their locks, contact damage once per touch, Free locks own and shared targets, Defensive locks shots nearest the fighter, dropping a target that leaves, clearing locks in Ahead, forgetting a destroyed target, Trailing and its restart, the reserve rule) and the build pass. All 15 recordings are identical.
+
+**Review.** An independent review agent found no behaviour changes. It showed that the Trailing restart test would pass without the restart; the test now fails without it (checked by removing the call).
+
+**Next question.** Step 3, the drone beams.

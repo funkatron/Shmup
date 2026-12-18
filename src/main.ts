@@ -50,6 +50,7 @@ import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonVolley } from "./cannon-fire";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
+import { chipBanksReserve, DroneWing, type DroneContext } from "./drones/drone-wing-state";
 import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam } from "./drone-fire";
 import { beamDelta, beamOutline } from "./beam-delta";
 import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutSet } from "./encounters";
@@ -78,7 +79,6 @@ import { arrivalSecond, FrameMeter } from "./frame-meter";
 import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
 import { PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
-import { droneSlot, droneTouches, steerDrone } from "./drone-wing";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
@@ -190,7 +190,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private cannonLevel = 1;
   private missileLevel = 0;
   private actors: Phaser.GameObjects.Image[] = [];
-  private scanDrones = false;
   private pickupInk!: Phaser.GameObjects.Graphics;
   // Every enemy the radar has swept, oldest first. A volley is shared among them.
   private missileLocks: Phaser.GameObjects.Image[] = [];
@@ -209,14 +208,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
   });
   private controlsOverride?: boolean;
   private lastPadConnected?: boolean;
-  private droneScanTime = 0;
-  private shipHistory: { x: number; y: number }[] = [];
-  private historyTime = 0;
   private lockCuePlayed = false;
-  private droneLocks = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Image>();
-  private drones: (Phaser.GameObjects.Image & { hp: number; contacts: Set<Phaser.GameObjects.Image> })[] = [];
-  private reserves = 0;
-  private orbit = 0;
+  private wing = new DroneWing();
+  // What the drone wing asks of the scene; `ship` follows the fighter sprite, which create() replaces.
+  private droneContext: DroneContext = ((scene: FlightScene) => ({
+    get ship() {
+      return scene.ship;
+    },
+    spawnDrone: (x: number, y: number) => beam(scene, x, y, "double"),
+    burst: (x: number, y: number) => scene.burst(x, y),
+    signalLock: () => scene.signalLock(),
+    halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
+  }))(this);
   private formationHeld = false;
   private droneVolleyCooldown = 0;
   private droneBeams: {
@@ -431,18 +434,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.missileCooldown = 0;
     this.cannonLevel = 1;
     this.missileLevel = 0;
-    this.scanDrones = false;
-    this.drones = [];
-    this.droneLocks.clear();
-    this.reserves = 0;
-    this.orbit = 0;
+    this.wing.reset();
     this.formationHeld = false;
     this.dropIndex = 0;
     this.droneVolleyCooldown = 0;
     this.missileLocks = [];
     this.radarSeconds = 0;
-    this.shipHistory = [];
-    this.historyTime = this.droneScanTime = 0;
     this.droneBeams = [];
     this.overheadHidden = 0;
     this.invulnerable = playtest.invulnerable;
@@ -616,9 +613,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.valleyFlyIn = false;
       this.positionPods();
       // Trailing drones follow the path flown after the handoff, not the pre-cutscene one.
-      this.shipHistory = [];
-      this.historyTime = 0;
-      for (const drone of this.drones) drone.setPosition(this.ship.x, this.ship.y).setVisible(true);
+      this.wing.restartHistory();
+      for (const drone of this.wing.drones) drone.setPosition(this.ship.x, this.ship.y).setVisible(true);
     }
     if (this.demo) this.updateDemo(seconds);
     const patrol = this.patrolHandler;
@@ -707,11 +703,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.addScore(50);
         this.combatAudio.cue("pickup");
         if (
-          this.cannonLevel === maxWeaponLevel &&
-          this.missileLevel === maxWeaponLevel &&
-          this.drones.length === maxWeaponLevel
+          chipBanksReserve({
+            cannon: this.cannonLevel,
+            missiles: this.missileLevel,
+            drones: this.wing.drones.length,
+          })
         ) {
-          this.reserves++;
+          this.wing.reserves++;
         } else
           switch (this.chip.texture.key) {
             case "chip-cannon":
@@ -721,8 +719,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
               this.missileLevel = Math.min(maxWeaponLevel, this.missileLevel + 1);
               break;
             case "chip-double":
-              if (this.drones.length < maxWeaponLevel) {
-                this.deployDrone();
+              if (this.wing.drones.length < maxWeaponLevel) {
+                this.wing.deploy(this.droneContext);
               }
               break;
           }
@@ -845,7 +843,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.drawExpansionAirframes();
     this.updateMissileLock(seconds);
     this.drawFormationHud(seconds);
-    this.updateDrones(seconds);
+    this.wing.step(seconds, this.strip.name, this.actors, this.enemyShots, this.droneContext);
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.hitAreaTerrain = { obstacles: terrain.obstacles, elapsed, shift };
     // Enemies, stage 4, after enemy rounds move: the raider fires.
@@ -926,7 +924,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (crossedBoundary) this.mirrored = !this.mirrored;
     for (const actor of this.actors) actor.setVisible(false);
     for (const pod of this.pods) pod.setVisible(false);
-    for (const drone of this.drones) drone.setVisible(false);
+    for (const drone of this.wing.drones) drone.setVisible(false);
     // The fly-in skips the normal update, so take the formation strip down with the drones here.
     this.drawFormationHud(0);
     for (const shot of this.shots) shot.destroy();
@@ -948,7 +946,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.missileLocks = [];
     this.radarSeconds = 0;
     this.enemyArtInk.clear();
-    this.droneLocks.clear();
+    this.wing.locks.clear();
     this.lockColors.clear();
     this.lockOverlay.clear();
     // End any frigate pass so its paused timer cannot block the first valley frigate.
@@ -1031,7 +1029,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       panel.querySelector(".caption")!.textContent = lessons[next];
       if (next === 2) this.missileLevel = 2;
       if (next === 3) {
-        while (this.drones.length < 3) this.deployDrone();
+        while (this.wing.drones.length < 3) this.wing.deploy(this.droneContext);
         this.cycleFormation();
       }
     }
@@ -1039,7 +1037,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** The strip of formation pictograms at the foot of the playfield; up briefly after a change, then hidden. */
   private drawFormationHud(seconds: number) {
-    this.strip.draw(this.formationInk, seconds, this.drones.filter((drone) => drone.visible).length);
+    this.strip.draw(this.formationInk, seconds, this.wing.drones.filter((drone) => drone.visible).length);
   }
 
   private cycleFormation() {
@@ -1080,7 +1078,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     ink.lineStyle(width, own, 1);
     ink.strokeCircle(this.ship.x, this.ship.y, fighterHitRadius);
     const droneRadius = this.strip.name === "Defensive" ? droneGuardRadius : droneHitRadius;
-    for (const drone of this.drones) if (drone.visible) ink.strokeCircle(drone.x, drone.y, droneRadius);
+    for (const drone of this.wing.drones) if (drone.visible) ink.strokeCircle(drone.x, drone.y, droneRadius);
     if (this.chip.visible) {
       ink.lineStyle(width, reach, 1);
       ink.strokeCircle(this.chip.x, this.chip.y, pickupRadius + fighterPickupReach);
@@ -1166,8 +1164,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private fireDroneVolley() {
     const auto = this.strip.name === "Free" || this.strip.name === "Defensive";
     let fired = 0;
-    for (const drone of this.drones) {
-      if (auto && !this.droneLocks.get(drone)?.visible) continue;
+    for (const drone of this.wing.drones) {
+      if (auto && !this.wing.locks.get(drone)?.visible) continue;
       this.fireBeam(drone);
       fired++;
     }
@@ -1258,105 +1256,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private setLoadout({ cannon, missiles, drones }: Loadout) {
     this.cannonLevel = cannon;
     this.missileLevel = missiles;
-    while (this.drones.length < drones) this.deployDrone();
-    while (this.drones.length > drones) {
-      const drone = this.drones.pop()!;
-      this.droneLocks.delete(drone);
-      drone.destroy();
-    }
+    this.wing.setCount(drones, this.droneContext);
     // The valley fly-in hides the pods and drones; its handoff shows them again.
-    if (this.valleyFlyIn) for (const drone of this.drones) drone.setVisible(false);
+    if (this.valleyFlyIn) for (const drone of this.wing.drones) drone.setVisible(false);
     else this.positionPods();
-  }
-
-  private deployDrone() {
-    const sprite = beam(this, this.ship.x, this.ship.y - 12, "double");
-    this.drones.push(Object.assign(sprite, { hp: 3, contacts: new Set<Phaser.GameObjects.Image>() }));
-  }
-
-  private damageDrone(index: number) {
-    const drone = this.drones[index];
-    this.burst(drone.x, drone.y);
-    if (--drone.hp > 0) {
-      drone.setTint(drone.hp === 2 ? 0xffccaa : 0xff8877);
-      return;
-    }
-    this.drones.splice(index, 1);
-    this.droneLocks.delete(drone);
-    drone.destroy();
-    if (this.reserves > 0) {
-      this.reserves--;
-      this.deployDrone();
-    }
-  }
-
-  private updateDrones(seconds: number) {
-    this.historyTime += seconds;
-    while (this.historyTime >= 0.04) {
-      this.historyTime -= 0.04;
-      this.shipHistory.unshift({ x: this.ship.x, y: this.ship.y });
-      if (this.shipHistory.length > 64) this.shipHistory.pop();
-    }
-    if (!this.drones.length) return;
-    this.orbit += seconds * 2.25;
-    const enemies = this.actors.filter((a) => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480);
-    const mode = this.strip.name,
-      count = this.drones.length;
-    const available = new Set(
-      mode === "Defensive"
-        ? this.enemyShots
-            .map((shot) => shot.sprite)
-            .filter((a) => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480)
-        : enemies,
-    );
-    const shared = mode !== "Defensive" && enemies.length === 1;
-    const auto = mode === "Free" || mode === "Defensive";
-    if (!auto) {
-      this.droneLocks.clear();
-      available.clear();
-    }
-    this.droneScanTime += seconds;
-    this.scanDrones = this.droneScanTime >= 0.25;
-    if (this.scanDrones) this.droneScanTime %= 0.25;
-    for (const [drone, target] of this.droneLocks) {
-      if (!(shared ? available.has(target) : available.delete(target))) this.droneLocks.delete(drone);
-    }
-    for (const drone of this.drones) {
-      if (!this.scanDrones || this.droneLocks.has(drone)) continue;
-      let best: Phaser.GameObjects.Image | undefined;
-      let range = Infinity;
-      for (const target of available) {
-        const from = mode === "Defensive" ? this.ship : drone;
-        const distance = Math.hypot(target.x - from.x, target.y - from.y);
-        if (distance < range) {
-          best = target;
-          range = distance;
-        }
-      }
-      if (best) {
-        this.droneLocks.set(drone, best);
-        this.signalLock();
-        if (!shared) available.delete(best);
-      }
-    }
-    for (let i = count - 1; i >= 0; i--) {
-      const drone = this.drones[i];
-      const target = this.droneLocks.get(drone);
-      const slot = droneSlot(mode, i, count, this.ship, this.shipHistory, this.orbit, target);
-      const pose = steerDrone(drone, slot, target, mode, seconds);
-      drone.setPosition(pose.x, pose.y);
-      drone.setRotation(pose.rotation);
-      for (const actor of drone.contacts) {
-        if (!enemies.includes(actor) || !droneTouches(drone, actor, this.halfWidth(actor)))
-          drone.contacts.delete(actor);
-      }
-      for (const actor of enemies) {
-        if (drone.contacts.has(actor) || !droneTouches(drone, actor, this.halfWidth(actor))) continue;
-        drone.contacts.add(actor);
-        this.damageDrone(i);
-        if (drone.hp === 0) break;
-      }
-    }
   }
 
   private drawExpansionAirframes() {
@@ -1537,8 +1440,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       `Destroyed    ${kills}`,
       `Wardens      ${wardens}`,
       `Chips        ${chips}`,
-      `Cannon ${this.cannonLevel}/4  Missiles ${this.missileLevel}/4  Drones ${this.drones.length}/4`,
-      `Reserve drones  ${this.reserves}`,
+      `Cannon ${this.cannonLevel}/4  Missiles ${this.missileLevel}/4  Drones ${this.wing.drones.length}/4`,
+      `Reserve drones  ${this.wing.reserves}`,
       `Hits taken   ${hitsTaken}`,
       `Terrain hits ${terrainHits}`,
     ].join("\n");
@@ -1575,7 +1478,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   invalidateTarget(actor: Phaser.GameObjects.Image) {
     this.missileLocks = this.missileLocks.filter((lock) => lock !== actor);
     for (const missile of this.missiles.values()) if (missile.target === actor) missile.target = undefined;
-    for (const [drone, target] of this.droneLocks) if (target === actor) this.droneLocks.delete(drone);
+    this.wing.forget(actor);
     this.lockColors.delete(actor);
   }
 
@@ -1600,7 +1503,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.missileLevel)
       drawRadar(this.lockOverlay, radarNose(this.ship), radarForLevel(this.missileLevel), this.radarSeconds);
     this.lockOverlay.lineStyle(1, 0xdf9eff, 0.95);
-    for (const target of this.droneLocks.values()) {
+    for (const target of this.wing.locks.values()) {
       if (!target.visible || target.active === false) continue;
       const radius = this.strip.name === "Defensive" ? 6 : this.halfWidth(target) + 3;
       this.lockOverlay.strokeEllipse(target.x, target.y, radius * 2, Math.min(28, radius * 2));
@@ -1659,7 +1562,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const drop = nextChip(this.dropIndex, {
       cannonLevel: this.cannonLevel,
       missileLevel: this.missileLevel,
-      drones: this.drones.length,
+      drones: this.wing.drones.length,
     });
     this.dropIndex = drop.nextIndex;
     this.chip.setTexture("chip-" + drop.kind);
@@ -1813,9 +1716,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const intercept = catchingDrone(this.drones, sprite, droneCatchRadius(this.strip.name));
+      const intercept = catchingDrone(this.wing.drones, sprite, droneCatchRadius(this.strip.name));
       if (intercept >= 0) {
-        this.damageDrone(intercept);
+        this.wing.damage(intercept, this.droneContext);
         sprite.destroy();
         this.enemyShots.splice(i, 1);
         continue;
