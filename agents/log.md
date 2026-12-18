@@ -1891,3 +1891,13 @@ The first step of splitting `src/main.ts` beyond the enemies (Edward chose this 
 **Checks.** Simulated only. Both new recordings repeat exactly on a second run. Recorded with today's harness on `e2b07f5`, the last commit before the enemy split began, both are identical to today's `main` apart from the Super Warden's meter and beam lines, which that code did not log. So the enemy split left these transitions unchanged. The two take about 45 s together. **Not played on the iPad**: [Neon Port into Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=port) (fly about 80 s) and [Crown Gate into the Super Warden](https://funkatron.github.io/Shmup/?loadout=max&encounter=crown) (the boss arrives at 80 s).
 
 **Next question.** Edward's playtest, then the plan for splitting out the drones.
+
+## 2026-12-18 · Design: enemies fear the patrol Warden
+
+| Build | Decision and evidence |
+|---|---|
+| after `f60a593` | Edward remembered asking for enemies to keep away from a Warden out of fear. It was recorded in [#57](https://github.com/funkatron/Shmup/issues/57) but never built or designed. His answers: they keep their distance and hold fire, for the patrol Warden only (the Super Warden already clears the sky), designed now and built after the drone and weapon splits. The design is [on #57](https://github.com/funkatron/Shmup/issues/57#issuecomment-7829752748): an eased push out of a circle that moves with the Warden, since its figure of eight covers most of the upper screen; no firing within a wider circle; roof guns only hold fire; pure functions in a new `src/warden-fear.ts`, applied by each handler. The roadmap's pacing entry now points to it. |
+
+**Checks.** Documentation only; format check passes.
+
+**Next question.** On #57: should the curtain gates pause for the Warden (proposed no), and should roof guns hold fire (proposed yes)?
