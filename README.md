@@ -132,8 +132,8 @@ The route lasts **7:20 before the Super Warden**. It builds up over the twelve-p
 | 3:20–4:40 | Lower Valley | Descend for ten seconds, weave between towers, hangars, and energy gates, then climb out. A gate is two white spires with a field of forking lightning between them; it cannot be destroyed, and the whole glowing field hits you. Enemy flights break up if they strike a roof. |
 | 4:40–6:00 | Arc Reactor | Concentric cyan reactor rings pass beneath double-arc scout runs. Three curtains per pass move the opening across the screen. |
 | 6:00–7:20 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. At 6:50 two Reapers arrive together, one on each side, and strike in turn. Ships break away for the final three seconds. |
-| 7:20 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. The last third brings faster volleys. |
+| 7:20 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. Below half hull a sweeping beam joins them, and volleys come faster as the hull falls. |
 
-The rotating crown surrounds a 600-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
+The rotating crown surrounds a 1000-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run.
 
 Patrol Wardens enter twice each in Switchyard, Arc Reactor, and Crown Gate. Each has 100 HP and flashes pale on impact. The Super Warden is 30% larger and growls again as its armor breaks.
