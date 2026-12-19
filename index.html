@@ -19,7 +19,7 @@
     #lesson b {color:#9dfff0;font-size:1.3em} #lesson[data-step="0"] .pad,#lesson:not([data-step="0"]) b{display:none} #flight {position:relative}
     #build { white-space: pre-line; }
     #flight { min-height: 0; overflow: hidden; }
-    #result {position:fixed;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);max-height:85dvh;overflow:auto;max-width:90vw;padding:20px;background:#061119;color:#93fff2;border:1px solid currentColor;text-align:center;font:16px monospace} #result pre{text-align:left;font:12px/1.3 monospace;min-height:25em;margin:0 auto 1em} #result a{color:white} #stage{color:#e9be83}
+    #result {position:fixed;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);max-height:85dvh;overflow:auto;max-width:90vw;padding:20px;background:#061119;color:#93fff2;border:1px solid currentColor;text-align:center;font:16px monospace} #result pre{text-align:left;font:12px/1.3 monospace;min-height:25em;margin:0 auto 1em} #result a{color:white}
     #stats { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 1em 1.4em; background: #060d12; color: #acf5df; border: 1px solid #65a99d; font: 15px/1.6 monospace; pointer-events: none; }
     #pause { width: 5em; }
     #full-screen { float: right; width: 8em; min-height: 32px; font: inherit; background: #102128; color: inherit; border: 1px solid #506970; }
@@ -68,7 +68,7 @@
   </style>
 </head>
 <body>
-  <header><button id="sound" type="button" aria-pressed="false">Enable sound</button><button id="pause" type="button">Pause</button><button id="controls-toggle" type="button" aria-pressed="true">Hide controls</button><div id="controller">Hold to fire · Drag to steer</div><div id="build"></div><div class="hud"><strong>SURRENDER</strong><span id="stage">Neon Port</span><output id="score">000000</output><a id="mode" href="?mode=demo" target="_blank" rel="noopener">Watch demo ↗</a></div></header>
+  <header><button id="sound" type="button" aria-pressed="false">Enable sound</button><button id="pause" type="button">Pause</button><button id="controls-toggle" type="button" aria-pressed="true">Hide controls</button><div id="controller">Hold to fire · Drag to steer</div><div id="build"></div><div class="hud"><strong>SURRENDER</strong><a id="mode" href="?mode=demo" target="_blank" rel="noopener">Watch demo ↗</a></div></header>
   <main id="flight"><div id="lesson" hidden><b aria-hidden="true">✥</b><span class="pad" aria-hidden="true"><i>X</i><i>B</i><i>Y</i><i>A</i></span> <span class="caption"></span></div></main>
   <section id="deck" aria-label="Flight controls">
     <button id="steer" type="button" aria-label="Eight-way directional pad"><span>▲</span><span>◀</span><span>·</span><span>▶</span><span>▼</span></button>

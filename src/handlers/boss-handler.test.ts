@@ -47,18 +47,17 @@ function emptyTally(): FlightTally {
   };
 }
 
-/** A stand-in for the page's stage line and debrief panel, the only elements the debrief writes. */
+/** A stand-in for the page's debrief panel, the only element the debrief writes. */
 function fakeDebriefPage() {
-  const stage = { textContent: "" };
   const output = { textContent: "" };
   const report = { textContent: "" };
   const result = {
     hidden: true,
     querySelector: (selector: string) => (selector === "output" ? output : report),
   };
-  const elements: Record<string, object> = { stage, result };
+  const elements: Record<string, object> = { result };
   vi.stubGlobal("document", { getElementById: (id: string) => elements[id] ?? null });
-  return { stage, output, report, result };
+  return { output, report, result };
 }
 
 function bossWith(hp: number, texture = "warden") {
@@ -170,7 +169,6 @@ describe("boss defeat, once the detonation has finished", () => {
     handler.hit(sprite, 1, { ...context, score: 10000, stats });
     pending.shift()!.then();
     expect(reload).not.toHaveBeenCalled();
-    expect(page.stage.textContent).toBe("MERIDIAN CLEAR");
     expect(page.result.hidden).toBe(false);
     expect(page.output.textContent).toBe("010000");
     const report = debriefReport(stats);

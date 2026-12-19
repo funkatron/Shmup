@@ -8,7 +8,7 @@ Successful builds on `main` automatically rebuild the [public iPad preview](http
 
 [Watch the flight demo](https://funkatron.github.io/Shmup/?mode=demo) to see a power-up collected in live combat. Follow the green ring from the carrier to its dropped chip. The fighter flies through the chip and demonstrates its new twin cannon before the repeating control lessons begin. The highlighted face button follows each lesson on the SN30 Pro. **Play Surrender** starts a fresh scored flight. Every flight opens with a 2.6-second descent from a close side view to overhead.
 
-Each collected chip earns 50 points. Scout, raider, frigate and carrier kills earn 100, 200, 400 and 500 points respectively. Defeating the Super Warden earns 10,000. The score appears above the playfield and on the pause panel.
+Each collected chip earns 50 points. Scout, raider, frigate and carrier kills earn 100, 200, 400 and 500 points respectively. Defeating the Super Warden earns 10,000. The arcade display is traced into the playfield. Along the top are your score (**1UP**, or **DEMO** in the demo), the **HI SCORE**, the stage, and the hits taken. Along the bottom-left edge are the cannon, missile and drone levels in the pickup chips' colours, with **+n** for reserve drones. The high score is the best this browser has flown, and the demo and invulnerable tune-mode flights don't set it. The score also appears on the pause panel.
 
 ## Play the crossing encounter
 
@@ -31,7 +31,7 @@ Each collected chip earns 50 points. Scout, raider, frigate and carrier kills ea
 
 Use **Hide controls** to hide the deck without shifting the flight area. Connecting a controller hides the deck automatically; disconnecting restores it.
 
-Press **Full screen** in the header to give the game the whole screen. The header and the browser's bars disappear, and the playfield grows to fill the space above the touch deck. If the deck is hidden, its space goes to the playfield too. In full screen the score line is not shown, but pausing shows the score in the stats panel. Small **Pause** and **Exit full screen** buttons sit in the top-right corner. You can also leave full screen with Esc. On iPhone, Safari cannot make a page full screen, so the button does not appear there.
+Press **Full screen** in the header to give the game the whole screen. The header and the browser's bars disappear, and the playfield grows to fill the space above the touch deck. If the deck is hidden, its space goes to the playfield too. The arcade display stays in the playfield. Small **Pause** and **Exit full screen** buttons sit in the top-right corner. You can also leave full screen with Esc. On iPhone, Safari cannot make a page full screen, so the button does not appear there.
 
 Every other carrier pass mirrors the raider and both scout flights too. Sound starts enabled. If Safari waits for interaction, tap the playfield or **Enable sound** once. The sound button remembers your mute choice on this browser. Scouts crack quickly and the carrier breaks up with a longer, lower thud. A red-orange and blue fringe briefly splits around each wreck. Tap **Sound on** to mute.
 
@@ -83,7 +83,7 @@ Press **Tune** in the header to open the tuning panel. On a link without `?tune`
 
 **Enemy behavior** holds the enemy behavior tool's sliders for each enemy moved out of the main game file so far (today the **Scout flights**, the **Raider**, the **Carrier**, the **Frigate**, the **Striker squadron**, the **Stalkers**, the **Reapers**, the **Roof guns**, the **Warden patrol** and the **Super Warden**); like the other enemy sliders, they apply when you restart the flight. The enemy sliders set each enemy's size, its speed (a multiple of its designed speed) and the pass on which each type joins, in the opening and after the valley fly-in. Values are saved on that device and apply when you choose **Restart with these values**. **Copy values** copies a short text block listing what changed and the build, ready to paste in chat; **Reset to defaults** clears it. Until you press **Tune**, a link without `?tune` or `?loadout=max` always flies the defaults.
 
-With `?tune`, the score row also shows a frame meter, for example `58 fps · 41 ms`: frames drawn in the last second and the slowest of them. **Copy values** adds the flight's slow moments, each second with a frame of 34 ms or more, joined into spans with their route time and district.
+With `?tune`, the header's title row also shows a frame meter, for example `58 fps · 41 ms`: frames drawn in the last second and the slowest of them. **Copy values** adds the flight's slow moments, each second with a frame of 34 ms or more, joined into spans with their route time and district.
 
 The [route timeline](https://funkatron.github.io/Shmup/timeline.html) (`timeline.html`) lists who flies in each 10-second pass, using the join passes saved on that device. `npm run timeline` prints the default timeline as a markdown table.
 
