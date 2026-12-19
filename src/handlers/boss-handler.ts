@@ -287,8 +287,10 @@ export class BossHandler implements EnemyHandler<BossContext> {
   }
 }
 
+/** The stage title on the arcade display once the Super Warden falls. */
+export const clearedStageTitle = debriefText.stage;
+
 function showDebrief(context: BossContext) {
-  document.getElementById("stage")!.textContent = debriefText.stage;
   const result = document.getElementById("result")!;
   result.hidden = false;
   result.querySelector("output")!.textContent = String(context.score).padStart(6, "0");

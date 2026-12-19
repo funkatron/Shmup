@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import {
+  arcadeDisplay,
+  displayKey,
+  displayTexts,
+  drawDisplay,
+  type DisplayState,
+  type DisplayText,
+} from "./arcade-display";
+import { recordingInk } from "./handlers/test-context";
+import { playfieldHeight, playfieldWidth } from "./resolution";
+import { textSegments } from "./vector-font";
+
+const flight: DisplayState = {
+  score: 1250,
+  high: 50000,
+  stage: "Switchyard",
+  cannon: 4,
+  missiles: 2,
+  drones: 3,
+  reserves: 0,
+  hits: 3,
+  demo: false,
+};
+/** The strokes that trace one line of the display. */
+const strokes = ({ text, x, y, height, align }: DisplayText) => textSegments(text, { x, y, height, align });
+const texts = (state: Partial<DisplayState> = {}) => displayTexts({ ...flight, ...state }).map(({ text }) => text);
+
+describe("displayTexts", () => {
+  it("shows the player's score, the high score, the stage, the hits and the weapon levels", () => {
+    expect(texts()).toEqual(["1UP", "HI SCORE", "Switchyard", "001250", "050000", "3", "HITS", "C4", "M2", "D3"]);
+  });
+
+  it("marks the demo and adds reserve drones when there are any", () => {
+    expect(texts({ demo: true })[0]).toBe("DEMO");
+    expect(texts({ reserves: 2 })).toContain("+2");
+  });
+
+  it("keeps every line inside the playfield, even the longest stage title and a long score", () => {
+    const state = { ...flight, stage: "MERIDIAN CLEAR", score: 12345678, high: 12345678, hits: 120, reserves: 9 };
+    const xs = displayTexts(state)
+      .flatMap(strokes)
+      .flatMap(([x1, , x2]) => [x1, x2]);
+    const ys = displayTexts(state)
+      .flatMap(strokes)
+      .flatMap(([, y1, , y2]) => [y1, y2]);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(playfieldWidth);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(playfieldHeight);
+  });
+
+  it("keeps the top bar inside its band and the weapons along the bottom edge", () => {
+    const set = displayTexts(flight);
+    const top = set.filter(({ text }) => !/^[CMD+]\d/.test(text));
+    const bottom = set.filter(({ text }) => /^[CMD+]\d/.test(text));
+    for (const { y, height } of top) expect(y + height).toBeLessThanOrEqual(arcadeDisplay.band.height);
+    for (const { y, height } of bottom) expect(y + height).toBeCloseTo(playfieldHeight - arcadeDisplay.margin);
+  });
+});
+
+describe("drawDisplay", () => {
+  it("clears, lays the band, then traces every line twice: glow and core", () => {
+    const calls: unknown[][] = [];
+    drawDisplay(recordingInk(calls), flight);
+    expect(calls[0][0]).toBe("ink.clear");
+    expect(calls.some(([name]) => name === "ink.fillRect")).toBe(true);
+    const count = displayTexts(flight).flatMap(strokes).length;
+    // One more line for the band's hairline.
+    expect(calls.filter(([name]) => name === "ink.lineBetween")).toHaveLength(2 * count + 1);
+  });
+});
+
+describe("displayKey", () => {
+  it("changes when anything shown changes, and only then", () => {
+    expect(displayKey({ ...flight })).toBe(displayKey(flight));
+    expect(displayKey({ ...flight, score: 1260 })).not.toBe(displayKey(flight));
+    expect(displayKey({ ...flight, drones: 4 })).not.toBe(displayKey(flight));
+  });
+});

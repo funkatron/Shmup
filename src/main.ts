@@ -6,7 +6,7 @@ import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
 import { type EnemyHandler, standardLockBrackets } from "./enemy-handler";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
-import { BossHandler, type BossContext } from "./handlers/boss-handler";
+import { BossHandler, clearedStageTitle, type BossContext } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { stepCurtainGates } from "./handlers/route-handler";
 import { fearPush, holdsFire, noWardenFear, stepWardenFear, type WardenFear } from "./warden-fear";
@@ -81,6 +81,8 @@ import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
 import { PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
 import { mountFullScreen } from "./full-screen";
+import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
+import { nextHighScore, readHighScore, saveHighScore, scoreCounts } from "./high-score";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
@@ -119,6 +121,14 @@ const hitAreaInk = {
 
 /** One Reaper: its sprite and arrival, with its flight and attack state from src/reaper.ts. */
 // A falling building jolts the view: [milliseconds, share of the view].
+/** Local storage, or nothing where the browser blocks it. */
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 const towerFallShake = [260, 0.008] as const;
 const hangarFallShake = [180, 0.005] as const;
 
@@ -172,6 +182,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
   >();
   private lockOverlay!: Phaser.GameObjects.Graphics;
   private formationInk!: Phaser.GameObjects.Graphics;
+  private displayInk!: Phaser.GameObjects.Graphics;
+  /** The display as last drawn, so it is redrawn only when something on it changes. */
+  private shownDisplay = "";
+  private stageTitle = "";
+  private highScore = readHighScore(browserStorage());
   private strip = new FormationStrip();
   private hitInk!: Phaser.GameObjects.Graphics;
   /** The terrain as of the last simulated step, kept so the overlay can be drawn after every position has settled. */
@@ -383,9 +398,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.valleyFlyIn = false;
     this.diveInk = this.add.graphics().setDepth(0.35);
     this.valleyInk = this.add.graphics().setDepth(-1.25);
-    document.getElementById("stage")!.textContent = this.bossPractice
-      ? "SUPER WARDEN"
-      : routeSection(this.startTime).sector;
+    this.stageTitle = this.bossPractice ? "SUPER WARDEN" : routeSection(this.startTime).sector;
     this.simRemainder = 0;
     this.cleared = false;
     this.bossHandler.reset();
@@ -424,6 +437,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.frigateHandler.reset();
     this.lockOverlay = this.add.graphics().setDepth(0.5);
     this.formationInk = this.add.graphics().setDepth(0.45);
+    this.displayInk = this.add.graphics().setDepth(arcadeDisplay.depth);
+    this.shownDisplay = "";
     this.hitInk = this.add.graphics().setDepth(hitAreaInk.depth);
     this.strip.reset();
     this.missileCooldown = 0;
@@ -471,6 +486,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   update(_time: number, delta: number) {
+    this.drawArcadeDisplay();
     if (this.cleared) return;
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
@@ -593,9 +609,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const previousShift = this.valleyShift;
     const terrain = obstacleField(previousElapsed, elapsed, previousShift, shift, this.buildings);
     this.valleyShift = shift;
-    const stageLabel = document.getElementById("stage")!;
-    const title = this.untilBoss <= 0 ? "SUPER WARDEN" : section.sector;
-    if (stageLabel.textContent !== title) stageLabel.textContent = title;
+    this.stageTitle = this.untilBoss <= 0 ? "SUPER WARDEN" : section.sector;
     this.stageInk.clear();
     if (isValleyFlyIn(elapsed)) {
       if (!this.valleyFlyIn) this.beginValleyFlyIn(previousElapsed < valleyStart);
@@ -981,8 +995,30 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   addScore(points: number) {
     this.score += points;
-    document.getElementById("score")!.textContent =
-      (this.demo ? "DEMO " : "SCORE ") + String(this.score).padStart(6, "0");
+    const counts = scoreCounts({ demo: this.demo, invulnerable: this.invulnerable });
+    const high = nextHighScore(this.highScore, this.score, counts);
+    if (high === this.highScore) return;
+    this.highScore = high;
+    saveHighScore(browserStorage(), high);
+  }
+
+  /** Redraws the arcade display in the playfield when anything on it has changed. */
+  private drawArcadeDisplay() {
+    const state: DisplayState = {
+      score: this.score,
+      high: this.highScore,
+      stage: this.cleared ? clearedStageTitle : this.stageTitle,
+      cannon: this.cannonLevel,
+      missiles: this.missileLevel,
+      drones: this.wing.drones.length,
+      reserves: this.wing.reserves,
+      hits: this.stats.hitsTaken,
+      demo: this.demo,
+    };
+    const key = displayKey(state);
+    if (key === this.shownDisplay) return;
+    this.shownDisplay = key;
+    drawDisplay(this.displayInk, state);
   }
 
   private updateDemo(seconds: number) {

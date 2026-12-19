@@ -2141,3 +2141,23 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 **Not checked on the iPad.** In particular: Safari's own full-screen controls, the safe areas, and both orientations.
 
 **Next question.** Is the Exit button's corner position right on the iPad?
+
+## 2026-12-19 · Arcade display in the playfield
+
+| Build | Decision and evidence |
+|---|---|
+| after `646ebe7` | Edward asked for a more put-together, arcade-style display in place of the header's score line. He chose a bar inside the playfield showing the score, high score, stage, weapon levels and hits taken. The display is traced in the game's vector style. New `src/vector-font.ts` has capitals, digits, `+` and `-` drawn as straight strokes on a 6 × 10 grid, with a slashed zero. New `src/arcade-display.ts` draws a top bar over a dark band with a cyan hairline: **1UP** (or **DEMO**) and the score on the left, **HI SCORE** in the centre, the stage and **HITS** on the right. Labels are arcade red, numbers white-hot over a cyan glow, and the stage is gold. The weapon levels sit along the bottom-left edge in the pickup chips' colours (**C**, **M**, **D**, and **+n** for reserves). The display is redrawn only when something on it changes. New `src/high-score.ts` keeps the best score in local storage under **`surrender.highScore.v1`** (a whole number, 0 when missing or unreadable). Demo flights and invulnerable flights never set it. The header's stage and score elements are gone. The Super Warden debrief's "MERIDIAN CLEAR" now shows as the stage on the display. Edward also relaxed the screen-reader requirement for the game, recorded in AGENTS.md. |
+
+**Checks.**
+- Format, lint, typecheck and the build pass.
+- All 655 tests pass, 21 of them new:
+  - the font: every glyph drawn and distinct, 0 told from O, lowercase drawn as capitals, unknown characters left blank, bounds, alignment;
+  - the display: contents, demo label and reserves, everything inside the playfield even for "MERIDIAN CLEAR" and an 8-digit score, the band and the bottom row, draw order, the redraw key;
+  - the high score: round trip, malformed values read as 0, blocked storage, only counted flights rising.
+- One boss test no longer checks the removed header stage element. That element is gone by design.
+- Recordings: the 13 flight recordings differ only by the new display's graphics object in each frame's object list, with no other line changed. The 2 input recordings are identical.
+- In headless Chromium at 834 × 1112, Switchyard with the full loadout shows the top bar and the weapon row in place, with no page errors.
+
+**Not checked on the iPad.** Not checked in a browser: the debrief title appearing on the display after the boss.
+
+**Next.** Moving the header's buttons into a service row in the touch deck. Hiding controls will then remove the whole deck, and a three-finger tap will bring it back.
