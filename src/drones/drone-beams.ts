@@ -29,6 +29,8 @@ export type DroneBeam = {
   buildings: Set<number>;
   /** Its length and width against a normal beam: smaller in Defensive. */
   scale: number;
+  /** A Defensive beam: it harms only enemy fire, and stops at the first shot it meets. */
+  guard: boolean;
   /** The rules it flies by, with its own length. */
   rules: DroneRules;
   /** How its glow flares from the muzzle, scaled with it. */
@@ -101,7 +103,7 @@ export class DroneBeams {
       let fired = 0;
       for (const drone of drones) {
         if (auto && !locks.get(drone)?.visible) continue;
-        this.fire(drone, scale, context);
+        this.fire(drone, scale, guarding, context);
         fired++;
       }
       if (fired) {
@@ -122,7 +124,7 @@ export class DroneBeams {
     );
   }
 
-  private fire(drone: Image, scale: number, context: BeamContext) {
+  private fire(drone: Image, scale: number, guard: boolean, context: BeamContext) {
     const { dx, dy } = beamHeading(drone.rotation);
     this.beams.push({
       drone,
@@ -135,6 +137,7 @@ export class DroneBeams {
       hits: new Set(),
       buildings: new Set(),
       scale,
+      guard,
       rules: scale === 1 ? droneRules : { ...droneRules, lengthShare: droneRules.lengthShare * scale },
       flare: scale === 1 ? beamFlare : beamDelta(muzzleWidth * scale, beamLayers[0][0] * scale, flareLength * scale),
     });
@@ -142,7 +145,8 @@ export class DroneBeams {
 
   /**
    * Moves every beam one frame: it damages each enemy and building once, destroys the enemy shots
-   * it crosses (removing them from `enemyShots`), stops at a wall, and is dropped once it is gone.
+   * it crosses (removing them from `enemyShots`), stops at a wall, and is dropped once it is gone. A
+   * Defensive beam damages no enemy or building, and is spent on the first shot it meets.
    */
   update(
     seconds: number,
@@ -161,14 +165,14 @@ export class DroneBeams {
       const blocker = contact(sweptTail, head, 0, 0, true);
       const wall = blocker?.fraction;
       // A beam damages a building once, like an enemy, however long it plays on the wall.
-      if (blocker && !shot.buildings.has(blocker.obstacle.entry)) {
+      if (blocker && !shot.guard && !shot.buildings.has(blocker.obstacle.entry)) {
         shot.buildings.add(blocker.obstacle.entry);
         context.damageBuilding(blocker.obstacle, droneRules.damage, elapsed);
       }
       const end = beamEnd(span, wall);
       const dx = end.x - sweptTail.x,
         dy = end.y - sweptTail.y;
-      for (const actor of actors) {
+      for (const actor of shot.guard ? [] : actors) {
         if (!actor.visible || shot.hits.has(actor)) continue;
         if (
           segmentBoxEntry(
@@ -185,17 +189,30 @@ export class DroneBeams {
           context.damageEnemy(actor, droneRules.damage);
         }
       }
+      const struck: number[] = [];
+      let first = Infinity;
       for (let j = enemyShots.length - 1; j >= 0; j--) {
         const sprite = enemyShots[j].sprite;
-        if (
-          segmentBoxEntry(sprite.x - sweptTail.x, sprite.y - sweptTail.y, dx, dy, shotReach, shotReach) !== undefined
-        ) {
-          if (shot.hits.size === 0) stats.beams.hits++;
-          shot.hits.add(sprite);
-          enemyShots.splice(j, 1);
-          sprite.destroy();
-          stats.hits++;
+        const entry = segmentBoxEntry(sprite.x - sweptTail.x, sprite.y - sweptTail.y, dx, dy, shotReach, shotReach);
+        if (entry === undefined) continue;
+        if (!shot.guard) struck.push(j);
+        else if (entry < first) {
+          first = entry;
+          struck[0] = j;
         }
+      }
+      for (const j of struck) {
+        const sprite = enemyShots[j].sprite;
+        if (shot.hits.size === 0) stats.beams.hits++;
+        shot.hits.add(sprite);
+        enemyShots.splice(j, 1);
+        sprite.destroy();
+        stats.hits++;
+      }
+      if (shot.guard && struck.length) {
+        shot.ink.destroy();
+        this.beams.splice(i, 1);
+        continue;
       }
       shot.ink.clear();
       if (wall !== undefined) {

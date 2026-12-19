@@ -194,6 +194,39 @@ describe("drone beams in flight", () => {
     expect(beams.beams).toEqual([]);
   });
 
+  // Defensive beams only shoot down enemy fire (Edward, 2026-12-19).
+  function guardBeam() {
+    const beams = new DroneBeams();
+    const kit = beamContext();
+    const drone = sprite(180, 400);
+    beams.volley(frame, false, "Defensive", [drone], new Map([[drone, sprite(180, 300)]]), kit.context);
+    return { beams, ...kit };
+  }
+
+  it("in Defensive, stops at the first enemy shot it meets", () => {
+    const { beams, context, stats } = guardBeam();
+    const shots = [{ sprite: sprite(180, 380) }, { sprite: sprite(180, 360) }];
+    const [near, far] = shots.map((shot) => shot.sprite);
+    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [], shots, context);
+    expect(shots.map((shot) => shot.sprite)).toEqual([far]);
+    expect((near as unknown as FakeSprite).destroyed).toBe(true);
+    expect(stats.hits).toBe(1);
+    expect(beams.beams).toEqual([]);
+  });
+
+  it("in Defensive, passes over enemies and buildings without damaging them", () => {
+    const { beams, context, calls } = guardBeam();
+    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [sprite(180, 330)], [], context);
+    expect(named(calls, "damageEnemy")).toEqual([]);
+    const walled = guardBeam();
+    const wall: TerrainContact = () =>
+      ({ obstacle: { entry: 12 } as Obstacle, fraction: 0.5 }) as ReturnType<TerrainContact>;
+    walled.beams.update(frame, wall, 0, [], [], walled.context);
+    expect(named(walled.calls, "damageBuilding")).toEqual([]);
+    expect(named(walled.calls, "terrainImpact")).toHaveLength(1);
+    expect(walled.beams.beams).toEqual([]);
+  });
+
   it("clears every beam and its ink", () => {
     const { beams, calls } = fired();
     beams.clear();

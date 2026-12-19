@@ -54,12 +54,13 @@ describe("GuardPreview", () => {
     expect(preview.wing.drones).toHaveLength(2);
   });
 
-  it("strikes the target when a beam crosses it", () => {
+  it("leaves the target unharmed: Defensive beams hit only enemy fire", () => {
     const preview = new GuardPreview({ x: 180, y: 420 });
     let damage = 0;
     const hull = { sprite: new Stand(180, 300), halfWidth: 40, halfHeight: 20, strike: (d: number) => (damage += d) };
     for (let t = 0; t < 4; t += frame) preview.step(frame, "Defensive", 4, "shots", hull);
-    expect(damage).toBeGreaterThan(0);
+    expect(preview.tally.stopped).toBeGreaterThan(0);
+    expect(damage).toBe(0);
   });
 
   it("starts again from nothing on reset", () => {
