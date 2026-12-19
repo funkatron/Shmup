@@ -5,6 +5,7 @@ import {
   readHighScore,
   saveHighScore,
   scoreCounts,
+  stillCounts,
   type ScoreStorage,
 } from "./high-score";
 
@@ -62,5 +63,14 @@ describe("nextHighScore", () => {
     expect(scoreCounts({ demo: false, invulnerable: false })).toBe(true);
     expect(scoreCounts({ demo: true, invulnerable: false })).toBe(false);
     expect(scoreCounts({ demo: false, invulnerable: true })).toBe(false);
+  });
+
+  it("stops counting a flight for good once it scores while invulnerable", () => {
+    let counted = true;
+    counted = stillCounts(counted, { demo: false, invulnerable: false });
+    expect(counted).toBe(true);
+    counted = stillCounts(counted, { demo: false, invulnerable: true });
+    counted = stillCounts(counted, { demo: false, invulnerable: false });
+    expect(counted).toBe(false);
   });
 });

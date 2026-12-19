@@ -2158,6 +2158,14 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 - Recordings: the 13 flight recordings differ only by the new display's graphics object in each frame's object list, with no other line changed. The 2 input recordings are identical.
 - In headless Chromium at 834 × 1112, Switchyard with the full loadout shows the top bar and the weapon row in place, with no page errors.
 
+**Review.** An independent review agent found no must-fix bugs. It confirmed:
+- the display survives a scene restart;
+- the high score is safe with blocked storage;
+- nothing still queries the removed elements;
+- the per-frame key is cheap.
+
+Its one minor point is fixed. In tune mode, turning invulnerable off mid-flight could let points earned while invulnerable set the high score. Now a flight that scores while invulnerable stops counting for good (`stillCounts`, with a test).
+
 **Not checked on the iPad.** Not checked in a browser: the debrief title appearing on the display after the boss.
 
 **Next.** Moving the header's buttons into a service row in the touch deck. Hiding controls will then remove the whole deck, and a three-finger tap will bring it back.

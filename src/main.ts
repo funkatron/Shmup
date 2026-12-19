@@ -82,7 +82,7 @@ import { PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
 import { mountFullScreen } from "./full-screen";
 import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
-import { nextHighScore, readHighScore, saveHighScore, scoreCounts } from "./high-score";
+import { nextHighScore, readHighScore, saveHighScore, stillCounts } from "./high-score";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
@@ -187,6 +187,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private shownDisplay = "";
   private stageTitle = "";
   private highScore = readHighScore(browserStorage());
+  /** Whether this flight can still set the high score. */
+  private scoreCounted = true;
   private strip = new FormationStrip();
   private hitInk!: Phaser.GameObjects.Graphics;
   /** The terrain as of the last simulated step, kept so the overlay can be drawn after every position has settled. */
@@ -464,6 +466,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
     this.positionPods();
     this.score = 0;
+    this.scoreCounted = true;
     this.addScore(0);
     this.introTime = this.demoTime = 0;
     this.lesson = -1;
@@ -995,8 +998,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   addScore(points: number) {
     this.score += points;
-    const counts = scoreCounts({ demo: this.demo, invulnerable: this.invulnerable });
-    const high = nextHighScore(this.highScore, this.score, counts);
+    this.scoreCounted = stillCounts(this.scoreCounted, { demo: this.demo, invulnerable: this.invulnerable });
+    const high = nextHighScore(this.highScore, this.score, this.scoreCounted);
     if (high === this.highScore) return;
     this.highScore = high;
     saveHighScore(browserStorage(), high);

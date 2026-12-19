@@ -30,5 +30,13 @@ export function saveHighScore(storage: ScoreStorage | undefined, score: number) 
 /** Whether a flight's score can set the high score: not in the demo, and not while invulnerable. */
 export const scoreCounts = (flight: { demo: boolean; invulnerable: boolean }) => !flight.demo && !flight.invulnerable;
 
+/**
+ * Whether a flight still counts after its latest points: once any points are earned in the demo or
+ * while invulnerable, the rest of that flight never sets the high score, even if invulnerable is
+ * switched off in the Tune panel.
+ */
+export const stillCounts = (counted: boolean, flight: { demo: boolean; invulnerable: boolean }) =>
+  counted && scoreCounts(flight);
+
 /** The high score after `score` is reached: higher only when the flight counts. */
 export const nextHighScore = (high: number, score: number, counts: boolean) => (counts && score > high ? score : high);
