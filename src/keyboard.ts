@@ -9,11 +9,13 @@ export const keyMap = {
   missiles: ["KeyX", "KeyK"],
   formation: ["KeyC", "KeyL"],
   pause: ["KeyP", "Escape"],
+  /** Shows or hides the touch deck, so a desktop without touch can bring it back (Edward, 2026-12-19). */
+  controls: ["KeyH"],
 } as const;
 type KeyRole = keyof typeof keyMap;
 
 /** The line shown above the playfield once a key has been used. */
-export const keyboardHint = "Arrows or WASD steer · Z cannon · X missiles · C formation · P pause";
+export const keyboardHint = "Arrows or WASD steer · Z cannon · X missiles · C formation · P pause · H controls";
 
 const roleOf = new Map<string, KeyRole>(
   (Object.keys(keyMap) as KeyRole[]).flatMap((role) => keyMap[role].map((code) => [code, role] as const)),

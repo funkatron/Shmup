@@ -392,7 +392,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
 
   // In the score row, which has room to spare, so the header keeps its height.
   const frames = Object.assign(document.createElement("span"), { id: "frames" });
-  document.querySelector(".hud strong")?.after(frames);
+  document.querySelector("#build")?.after(frames);
   return {
     showFrames(sample: SecondSample) {
       frames.textContent = frameReadout(sample);

@@ -2169,3 +2169,28 @@ Its one minor point is fixed. In tune mode, turning invulnerable off mid-flight 
 **Not checked on the iPad.** Not checked in a browser: the debrief title appearing on the display after the boss.
 
 **Next.** Moving the header's buttons into a service row in the touch deck. Hiding controls will then remove the whole deck, and a three-finger tap will bring it back.
+
+## 2026-12-19 · Header retired: service row in the touch deck
+
+| Build | Decision and evidence |
+|---|---|
+| after `e9eb579` | Edward said the header's buttons and its score line were temporary. He chose a service row in the touch deck, and asked that hiding the touch controls remove them completely, with a three-finger tap to bring them back. The header is gone. The deck is now a three-column grid: the D-pad, then the service row with **Pause**, **Sound**, **Hide controls**, **Tune** and **Full screen**, then Y/B/X. Under the service row are the status hint, the build line (now one line) and the **Watch demo** link, plus the tune frame meter. **Hide controls** now removes the whole deck (`display: none`), so the playfield grows into its space. New `src/three-finger-tap.ts` shows it again when a third finger touches down anywhere. A controller still hides the deck automatically. The pause panel now ends with the build line, so the build can be read while the deck is hidden. **Full screen** is a single toggle in the row that reads **Exit full screen** while active, and Esc also exits. The floating Pause and Exit buttons are gone, as Edward asked. A `ResizeObserver` on the flight area refits the playfield as soon as the deck appears or disappears. |
+
+**Checks.**
+- Format, lint, typecheck and the build pass.
+- All 660 tests pass. New tests: the three-finger tap fires on the third finger, not on one, two or a fourth, and stops when its signal aborts; H toggles the deck once per press, even while paused.
+- Headless Chromium at 834 × 1112 with `?tune`, and at 1280 × 800:
+  - The service row fits on one line.
+  - **Hide controls** removes the deck and the playfield fills the screen (screenshot).
+  - A synthetic three-finger `touchstart` brings the deck back.
+  - **Full screen** toggles its label.
+  - The pause panel ends with the build line.
+  - There are no page errors.
+  - Headless Chromium draws at about 9 fps, so size readings taken right after a change lag one step. The screenshots show the final layout.
+
+**Review.** An independent review agent found one must-fix: on a desktop without touch, hiding the deck left no way to bring it back. Fixed: the H key shows or hides the deck, through the same toggle as the **Hide controls** button, and the keyboard hint names it.
+
+**Not checked on the iPad.** Specifically:
+- the three-finger tap on hardware, where iPadOS has its own three-finger gestures;
+- the deck with the Lite 2 connected;
+- Safari's full-screen controls.
