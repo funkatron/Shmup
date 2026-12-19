@@ -23,8 +23,10 @@
     #stats { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 1em 1.4em; background: #060d12; color: #acf5df; border: 1px solid #65a99d; font: 15px/1.6 monospace; pointer-events: none; }
     #pause { width: 5em; }
     #full-screen { float: right; width: 8em; min-height: 32px; font: inherit; background: #102128; color: inherit; border: 1px solid #506970; }
-    #full-screen-exit { position: fixed; z-index: 3; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); min-width: 44px; min-height: 44px; padding: 0 10px; font: 12px monospace; background: #102128d9; color: #c4e8ec; border: 1px solid #51747b; }
-    #full-screen:focus-visible, #full-screen-exit:focus-visible { outline: 2px solid #ffe27a; outline-offset: 2px; }
+    #full-screen-bar { position: fixed; z-index: 3; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); display: flex; gap: 6px; }
+    #full-screen-bar[hidden] { display: none; }
+    #full-screen-bar button { min-width: 44px; min-height: 44px; padding: 0 10px; font: 12px monospace; background: #102128d9; color: #c4e8ec; border: 1px solid #51747b; }
+    #full-screen:focus-visible, #full-screen-bar button:focus-visible { outline: 2px solid #ffe27a; outline-offset: 2px; }
     body.full-screen { grid-template-rows: minmax(0, 1fr) auto; }
     body.full-screen header { display: none; }
     body.full-screen #deck.controls-hidden { display: none; }

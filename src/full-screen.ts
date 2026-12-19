@@ -1,6 +1,6 @@
 // The Full screen button (Edward, 2026-12-19): the page takes the whole screen, the header hides,
-// and the playfield grows to fill the space above the touch deck. A small Exit button floats in the
-// corner while it lasts. Safari on older iPadOS only has the webkit-prefixed calls; iPhone Safari
+// and the playfield grows to fill the space above the touch deck. Small Pause and Exit buttons float
+// in the corner while it lasts, so touch play can still pause. Safari on older iPadOS only has the webkit-prefixed calls; iPhone Safari
 // has neither, so the button stays hidden there.
 
 const strings = {
@@ -53,20 +53,35 @@ export function mountFullScreen(doc: Document = document) {
     Object.assign(doc.createElement("button"), { id, type: "button", textContent: text });
   const enter = button("full-screen", strings.enter);
   const exit = button("full-screen-exit", strings.exit);
-  exit.hidden = true;
+  // Presses the header's Pause, which the game owns, and shows the same label.
+  const headerPause = doc.getElementById("pause");
+  const pause = button("full-screen-pause", headerPause?.textContent ?? "");
+  const bar = Object.assign(doc.createElement("div"), { id: "full-screen-bar", hidden: true });
+  bar.append(...(headerPause ? [pause] : []), exit);
+  if (headerPause) {
+    pause.addEventListener("click", () => headerPause.click());
+    new MutationObserver(() => (pause.textContent = headerPause.textContent)).observe(headerPause, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }
   // After the existing header buttons, so they keep their places.
   (doc.querySelector("#tune-open") ?? doc.querySelector("#controls-toggle"))?.after(enter);
-  doc.body.append(exit);
+  doc.body.append(bar);
   const toggle = () => void control.toggle();
   enter.addEventListener("click", toggle);
   exit.addEventListener("click", toggle);
   const sync = () => {
     const full = control.active();
+    const exitFocused = doc.activeElement === exit;
     doc.body.classList.toggle(fullScreenClass, full);
-    exit.hidden = !full;
+    bar.hidden = !full;
     // Space fires the cannon, so focus stays off the buttons: a focused button would take the key.
     // Tab reaches the Exit button, and Escape also leaves full screen.
     if (full && doc.activeElement === enter) enter.blur();
+    // Leaving from the keyboard, focus returns to the button that undoes it.
+    if (!full && exitFocused) enter.focus();
   };
   doc.addEventListener("fullscreenchange", sync);
   doc.addEventListener("webkitfullscreenchange", sync);
