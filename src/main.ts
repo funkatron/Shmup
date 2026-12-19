@@ -81,6 +81,7 @@ import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
 import { PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
 import { mountFullScreen } from "./full-screen";
+import { bindThreeFingerTap } from "./three-finger-tap";
 import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
 import { nextHighScore, readHighScore, saveHighScore, stillCounts } from "./high-score";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
@@ -247,6 +248,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }))(this);
   private dropIndex = 0;
   private status = document.getElementById("controller")!;
+  /** Version, commit, speed, render scale and build time, so feedback can name the build. */
+  private buildLine = "";
 
   private marks: Phaser.GameObjects.Image[] = [];
   private farBanks: Phaser.GameObjects.Image[] = [];
@@ -482,10 +485,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
       link.target = "_self";
     }
     const { version, commit, builtAt } = __FLIGHT_BUILD__;
-    document.getElementById("build")!.textContent = [
-      `v${version}  ·  ${commit}  ·  ${flightSpeed} px/s  ·  render ×${this.scale.width / playfieldWidth}`,
+    this.buildLine = [
+      `v${version}`,
+      commit,
+      `${flightSpeed} px/s`,
+      `render ×${this.scale.width / playfieldWidth}`,
       builtAt,
-    ].join("\n");
+    ].join("  ·  ");
+    document.getElementById("build")!.textContent = this.buildLine;
   }
 
   update(_time: number, delta: number) {
@@ -1350,6 +1357,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
       { signal },
     );
     document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
+    bindThreeFingerTap(
+      window,
+      () => {
+        if (controlsVisible(Boolean(this.lastPadConnected), this.controlsOverride)) return;
+        this.controlsOverride = true;
+        this.syncControls();
+      },
+      signal,
+    );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       listeners.abort();
       input.clearTouch();
@@ -1386,6 +1402,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
       `Reserve drones  ${this.wing.reserves}`,
       `Hits taken   ${hitsTaken}`,
       `Terrain hits ${terrainHits}`,
+      "",
+      // The deck shows the build too, but a controller hides the deck.
+      this.buildLine,
     ].join("\n");
   }
 
@@ -1710,7 +1729,7 @@ const canvasScale = renderScale({
   devicePixelRatio: window.devicePixelRatio,
   override: new URLSearchParams(location.search).get("res"),
 });
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "flight",
   width: playfieldWidth * canvasScale,
@@ -1719,3 +1738,6 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: FlightScene,
 });
+// The flight area changes size without the window resizing when the deck is hidden or shown, so the
+// playfield refits as soon as its box changes rather than at Phaser's next periodic check.
+new ResizeObserver(() => game.scale.refresh()).observe(document.querySelector("#flight")!);

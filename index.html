@@ -6,32 +6,26 @@
   <title>Surrender</title>
   <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
   <style>
-    body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: black; color: #b9d6de; }
-    header { padding: 6px 10px; font: 12px/1.35 monospace; }
-    #formation, #sound, #pause, #controls-toggle { float: right; width: 8em; min-height: 32px; font: inherit; background: #102128; color: inherit; border: 1px solid #506970; }
-    .hud { display:flex; align-items:center; gap:1em; clear:both; padding-top:4px; }
-    .hud strong {color:#79fff3;letter-spacing:.14em} .hud a {color:#c4afff;margin-left:auto}
+    body { margin: 0; height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: black; color: #b9d6de; }
     #lesson { position:absolute; z-index:2; bottom:1em; left:50%; transform:translateX(-50%); width:max-content; max-width:90%; background:#050b18ed; border:1px solid #658e9f; padding:.6em; font:14px monospace; pointer-events:none; }
     #lesson .pad { position:relative;display:inline-block;width:3em;height:3em;vertical-align:middle;margin-right:.5em }
     .pad i { position:absolute;width:1.4em;height:1.4em;border:1px solid #627583;border-radius:50%;text-align:center;line-height:1.4;font:normal 11px/1.4 monospace;color:#879ea8 }
     .pad i:nth-child(1){top:0;left:30%}.pad i:nth-child(2){bottom:0;left:30%}.pad i:nth-child(3){top:30%;left:0}.pad i:nth-child(4){top:30%;right:0}
     #lesson[data-step="1"] i:nth-child(2), #lesson[data-step="2"] i:nth-child(3), #lesson[data-step="3"] i:nth-child(1){background:#92fff0;color:#041216;border-color:#92fff0}
     #lesson b {color:#9dfff0;font-size:1.3em} #lesson[data-step="0"] .pad,#lesson:not([data-step="0"]) b{display:none} #flight {position:relative}
-    #build { white-space: pre-line; }
     #flight { min-height: 0; overflow: hidden; }
     #result {position:fixed;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);max-height:85dvh;overflow:auto;max-width:90vw;padding:20px;background:#061119;color:#93fff2;border:1px solid currentColor;text-align:center;font:16px monospace} #result pre{text-align:left;font:12px/1.3 monospace;min-height:25em;margin:0 auto 1em} #result a{color:white}
     #stats { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 1em 1.4em; background: #060d12; color: #acf5df; border: 1px solid #65a99d; font: 15px/1.6 monospace; pointer-events: none; }
-    #pause { width: 5em; }
-    #full-screen { float: right; width: 8em; min-height: 32px; font: inherit; background: #102128; color: inherit; border: 1px solid #506970; }
-    #full-screen-bar { position: fixed; z-index: 3; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); display: flex; gap: 6px; }
-    #full-screen-bar[hidden] { display: none; }
-    #full-screen-bar button { min-width: 44px; min-height: 44px; padding: 0 10px; font: 12px monospace; background: #102128d9; color: #c4e8ec; border: 1px solid #51747b; }
-    #full-screen:focus-visible, #full-screen-bar button:focus-visible { outline: 2px solid #ffe27a; outline-offset: 2px; }
-    body.full-screen { grid-template-rows: minmax(0, 1fr) auto; }
-    body.full-screen header { display: none; }
-    body.full-screen #deck.controls-hidden { display: none; }
-    #deck { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); background:#060e15; border-top:1px solid #25404a; user-select:none; -webkit-user-select:none; }
-    #deck.controls-hidden { visibility:hidden; }
+    #deck { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); background:#060e15; border-top:1px solid #25404a; user-select:none; -webkit-user-select:none; }
+    #deck.controls-hidden { display:none; }
+    /* The service row between the D-pad and the face buttons: small arcade-style buttons, then the status hint and build line. */
+    #deck .service { display:flex; flex-direction:column; align-items:center; gap:4px; font:10px/1.3 monospace; color:#8fb3bb; text-align:center; }
+    #deck .service-buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
+    #deck .service-buttons button { min-width:44px; min-height:44px; box-sizing:border-box; padding:0 8px; display:inline-flex; align-items:center; justify-content:center; font:11px monospace; color:#c4e8ec; background:#0b171d; border:1px solid #3c5960; border-radius:6px; }
+    #deck .service-buttons #tune-open { color:#e1bfff; }
+    #deck .service a { color:#c4afff; }
+    #deck .service a:focus-visible { outline:2px solid #ffe27a; outline-offset:2px; }
+    #deck .service-buttons :focus-visible { outline:2px solid #ffe27a; outline-offset:2px; }
     #deck button { touch-action:none; font:12px monospace; color:#c4e8ec; background:#102128; border:1px solid #51747b; }
     #steer { width:92px;height:92px;border-radius:50%;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;padding:6px; }
     #steer span:nth-child(1){grid-column:2} #steer span:nth-child(2){grid-column:1} #steer span:last-child{grid-column:2}
@@ -40,8 +34,7 @@
     #deck strong {display:block;font-size:18px;color:#89ffef}
     #deck button.active,#deck button:active {background:#25484b;border-color:#9affef}
     #deck #formation {color:#e1bfff}
-    #frames { color: #a9c6cc; }
-    #tune-open { float: right; width: 5em; min-height: 44px; font: inherit; background: #102128; color: #e1bfff; border: 1px solid #506970; }
+    #frames { color: #a9c6cc; margin-inline-start: 1em; }
     #tune { max-width: min(30rem, 94vw); max-height: 88dvh; overflow: auto; padding: 12px 16px; background: #061119; color: #c4e8ec; border: 1px solid #65a99d; font: 14px/1.4 monospace; }
     #tune::backdrop { background: #000a; }
     #tune h2 { margin: 0 0 4px; font-size: 16px; color: #93fff2; }
@@ -61,17 +54,21 @@
     #tune .tune-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     #tune .tune-actions button { min-height: 44px; padding: 0 12px; font: inherit; background: #102128; color: #c4e8ec; border: 1px solid #65a99d; }
     #tune .tune-actions button:first-child { background: #25484b; border-color: #9affef; color: #ffffff; }
-    #tune button:focus-visible, #tune input:focus-visible, #tune-open:focus-visible { outline: 2px solid #ffe27a; outline-offset: 2px; }
+    #tune button:focus-visible, #tune input:focus-visible { outline: 2px solid #ffe27a; outline-offset: 2px; }
     #tune a { color: #c4afff; display: inline-block; min-height: 44px; line-height: 44px; }
     #tune textarea { width: 100%; box-sizing: border-box; font: inherit; background: #0b1a20; color: #c4e8ec; }
     canvas { touch-action: none; display: block; }
   </style>
 </head>
 <body>
-  <header><button id="sound" type="button" aria-pressed="false">Enable sound</button><button id="pause" type="button">Pause</button><button id="controls-toggle" type="button" aria-pressed="true">Hide controls</button><div id="controller">Hold to fire · Drag to steer</div><div id="build"></div><div class="hud"><strong>SURRENDER</strong><a id="mode" href="?mode=demo" target="_blank" rel="noopener">Watch demo ↗</a></div></header>
   <main id="flight"><div id="lesson" hidden><b aria-hidden="true">✥</b><span class="pad" aria-hidden="true"><i>X</i><i>B</i><i>Y</i><i>A</i></span> <span class="caption"></span></div></main>
   <section id="deck" aria-label="Flight controls">
     <button id="steer" type="button" aria-label="Eight-way directional pad"><span>▲</span><span>◀</span><span>·</span><span>▶</span><span>▼</span></button>
+    <div class="service">
+      <div class="service-buttons" role="group" aria-label="Game"><button id="pause" type="button">Pause</button><button id="sound" type="button" aria-pressed="false">Enable sound</button><button id="controls-toggle" type="button" aria-pressed="true">Hide controls</button></div>
+      <div id="controller">Hold to fire · Drag to steer</div>
+      <div><span id="build"></span>  <a id="mode" href="?mode=demo" target="_blank" rel="noopener">Watch demo ↗</a></div>
+    </div>
     <div class="actions"><button id="missile-trigger" type="button"><strong>Y</strong>Missiles</button><button id="cannon-trigger" type="button"><strong>B</strong>Cannon</button><button id="formation" type="button" aria-label="Cycle drone formation"><strong>X</strong><span id="formation-name">Ahead</span></button></div>
   </section>
   <aside id="result" hidden><strong>GLASS MERIDIAN CLEAR</strong><p>Final score <output></output></p><pre aria-label="Mission debrief"></pre><a href="./">Fly again</a></aside>
