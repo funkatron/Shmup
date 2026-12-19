@@ -80,6 +80,7 @@ import { arrivalSecond, FrameMeter } from "./frame-meter";
 import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
 import { PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
+import { mountFullScreen } from "./full-screen";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
@@ -1661,6 +1662,7 @@ const tunePanel = frameMeter
     })
   : undefined;
 if (!tunePanel) mountTuneLink();
+mountFullScreen();
 const flightBox = document.querySelector("#flight")!.getBoundingClientRect();
 // Chosen once at load; rotating the iPad rescales the canvas with CSS like before.
 const canvasScale = renderScale({
