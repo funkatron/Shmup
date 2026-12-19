@@ -648,7 +648,7 @@ const text = {
   missileVolley: (count: number) => `${count} a volley`,
   damageRate: (perSecond: number) => `up to ${+perSecond.toFixed(1)} damage/s`,
   guardHint:
-    "Drag the fighter into the fire. In Defensive the drones circle the fighter, lock rounds inside the faint guard ring and fire on their own, faster and with smaller beams. A round that gets inside the ram radius sends a drone into it. A drone hit three times is lost and a new one launches. The Defensive sliders change all of this live.",
+    "Drag the fighter into the fire. In Defensive the drones circle the fighter, lock rounds inside the faint guard ring and fire on their own, faster and with smaller beams. A Defensive beam harms only enemy fire and stops at the first round it hits. A round that gets inside the ram radius sends a drone into it. A drone hit three times is lost and a new one launches. The Defensive sliders change all of this live.",
   formations: { row: "Fixed row", Defensive: "Defensive" } as Record<Formation, string>,
   incoming: {
     none: "Nothing",

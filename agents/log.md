@@ -2105,3 +2105,20 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 **Not checked on the iPad.**
 
 **Next question.** Does the preview show what Edward needs to tune Defensive against missiles?
+
+## 2026-12-19 · Defensive tuning: guard circle, beam size, beams that only stop fire
+
+| Build | Decision and evidence |
+|---|---|
+| after `96dcc40` | From Edward's weapons tool paste on build 96dcc40: the guard circle's radius is now 89 px (was 78, three fighter widths across), and Defensive beams are 20% of a normal beam's length and width (was 50%). Edward also asked that Defensive beams not pass through projectiles and not damage enemies. A Defensive beam now harms only enemy fire. It is spent on the first shot along its path, nearest the drone first, and passes over enemy hulls without damaging them. **Assumption:** it does not damage valley buildings either, but it still stops at a wall and sparks there. Beams from the other formations are unchanged. |
+
+**Checks.**
+- Format, lint, typecheck, the build and the tools build pass.
+- All 629 tests pass. There are 2 new beam tests: a Defensive beam stops at the nearer of two shots in line and is gone, and it neither damages an enemy nor a building, while still stopping at a wall. Both failed before the change. The weapons tool's target test now expects the reverse of what it did: Defensive beams leave the target unharmed while still shooting rounds down. Edward asked for this change.
+- All 15 recordings are identical, since they fly Ahead and Free.
+- **Measured** in the weapons tool's preview over 20 s with the fighter still: with no drones, 40–41 rounds hit the fighter. With 1, 2 or 4 drones none do, and 3–9 drones are lost.
+- In headless Chromium at 834 × 1112, Switchyard with the full loadout in Defensive shows no console errors.
+
+**Not checked on the iPad.**
+
+**Next question.** Should Defensive beams damage valley buildings? They don't for now.

@@ -1,5 +1,5 @@
 // Drone lasers: every drone fires together while the cannon is held, each along its own heading.
-import { fighterHalfSpan, fighterHitRadius } from "./fighter-shape";
+import { fighterHitRadius } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
 // Beam speed and length from Edward's weapons tool paste, build 9a18a99 (agents/log.md).
@@ -14,12 +14,12 @@ export const droneRules = {
   damage: 2,
   // Defensive formation (Edward, 2026-12-18): the drones guard a circle around the fighter, firing
   // on their own at enemy shots inside it, and ram any shot that gets close to the fighter.
-  /** Radius of the guard circle around the fighter's centre: the circle is three fighter widths across. */
-  guardRadius: 3 * fighterHalfSpan,
+  /** Radius of the guard circle around the fighter's centre (Edward's weapons tool paste, build 96dcc40; was 78, three fighter widths across). */
+  guardRadius: 89,
   /** Seconds between Defensive volleys: four times as often as the other formations. */
   guardVolleySeconds: 0.125,
-  /** Defensive beams' length and width, as a share of a normal beam's. */
-  guardBeamScale: 0.5,
+  /** Defensive beams' length and width, as a share of a normal beam's (Edward's paste, build 96dcc40; was 0.5). */
+  guardBeamScale: 0.2,
   /** How much faster Defensive drones turn than in the other formations. */
   guardTurnScale: 3,
   /**
