@@ -31,6 +31,8 @@ Each collected chip earns 50 points. Scout, raider, frigate and carrier kills ea
 
 Use **Hide controls** to hide the deck without shifting the flight area. Connecting a controller hides the deck automatically; disconnecting restores it.
 
+Press **Full screen** in the header to give the game the whole screen. The header and the browser's bars disappear, and the playfield grows to fill the space above the touch deck. If the deck is hidden, its space goes to the playfield too. In full screen the score line is not shown. To leave, press **Exit full screen** in the top-right corner or press Esc. On iPhone, Safari cannot make a page full screen, so the button does not appear there.
+
 Every other carrier pass mirrors the raider and both scout flights too. Sound starts enabled. If Safari waits for interaction, tap the playfield or **Enable sound** once. The sound button remembers your mute choice on this browser. Scouts crack quickly and the carrier breaks up with a longer, lower thud. A red-orange and blue fringe briefly splits around each wreck. Tap **Sound on** to mute.
 
 To try the dodge, let the target fire first. Move across the diamond’s path, then hold fire and sweep back into position. A hit on your ship flashes and makes a short, crunchy low strike. Play continues. A cockpit voice says “Lock” when the missile radar acquires its first target and names the drone formation when you change it. A rising four-note chime marks chip collection, held fire gives a rapid cannon report, each missile volley launches with a rising exhaust roar, and the Warden winds up audibly as its aim traces appear.

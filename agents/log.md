@@ -2122,3 +2122,18 @@ Edward approved the plan, splitting first, and asked that Defensive drones fire 
 **Not checked on the iPad.**
 
 **Next question.** Should Defensive beams damage valley buildings? They don't for now.
+
+## 2026-12-19 · Full screen button
+
+| Build | Decision and evidence |
+|---|---|
+| after `2fc8b86` | Edward asked for a button to make the game area full screen. He chose to show the playfield and touch deck only. **Full screen** in the header puts the whole page in full screen through the Fullscreen API (new `src/full-screen.ts`, with the webkit-prefixed calls for older iPadOS Safari). While in full screen, the header, including the score line, is hidden. The playfield grows into the space it leaves, and also into the deck's space when controls are hidden. A floating **Exit full screen** button sits in the top-right corner, and Esc also exits. Space fires the cannon, so entering full screen takes focus off the header button instead of moving it to Exit; otherwise the first cannon press would leave full screen. The button is left out where the browser cannot go full screen, as on iPhone. The render resolution is still chosen at load, so in full screen the canvas is scaled up slightly with CSS. |
+
+**Checks.**
+- Format, lint, typecheck and the build pass.
+- All 634 tests pass, 5 of them new. They cover entering and leaving with the standard and webkit APIs, no button without the API or with it turned off, and nothing changing when the browser refuses.
+- In headless Chromium at 834 × 1112 on Switchyard: before full screen the playfield is 698 × 931. The first try did not grow, because hiding the header moved the playfield into the header's auto-height grid row; the full-screen grid rows fix that. After the fix the playfield grows to 755 × 1007 and the header hides. Space fires without leaving full screen. Tab reaches Exit, and Enter on it restores the page. There are no page errors.
+
+**Not checked on the iPad.** In particular: Safari's own full-screen controls, the safe areas, and both orientations.
+
+**Next question.** Is the Exit button's corner position right on the iPad?
