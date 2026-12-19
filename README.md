@@ -16,7 +16,7 @@ Each collected chip earns 50 points. Scout, raider, frigate and carrier kills ea
 |---|---|
 | On-screen controls | Slide on the left pad to steer in eight directions. Hold B for the cannon, Y for equipped missiles, or both. Tap X to cycle drone formations. |
 | Touch and hold the playfield | Fires continuously. Drag away from the initial touch to steer. A shorter drag moves more slowly. Lift to stop, then touch anywhere to recenter. Tap Pause for flight stats. |
-| Keyboard | For a desktop browser with no controller. Steer with the arrow keys or WASD. Hold Z, J or Space for the cannon and X or K for missiles. Tap C or L to cycle drone formations. Tap P or Escape to pause. When a button in the touch deck has focus, Space and Enter press that button and do not fire. |
+| Keyboard | For a desktop browser with no controller. Steer with the arrow keys or WASD. Hold Z, J or Space for the cannon and X or K for missiles. Tap C or L to cycle drone formations. Tap P or Escape to pause. Tap H to hide or show the touch deck. When a button in the touch deck has focus, Space and Enter press that button and do not fire. |
 | D-pad or left stick | Steer in eight directions at 210 logical pixels per second. Release to stop. |
 | Start (+) | Press once to pause and see flight stats. Press again to resume. |
 | B · bottom face button | Hold for eight continuous volleys per second. Start with one bolt. The first green chip adds a parallel bolt, the second adds a third parallel lane, and the third adds a fourth lane. The firing rate is the same at every level. |
@@ -29,7 +29,7 @@ Each collected chip earns 50 points. Scout, raider, frigate and carrier kills ea
 | Coral twin-tube frigate | Crosses above the raider and launches two pink missiles aimed at your position. Sidestep after launch to dodge. |
 | Magenta diamond | A surviving target fires one second into its pass. The shot travels straight toward your position at launch. |
 
-The touch deck has the D-pad on the left and Y, B and X on the right. Between them is a service row with **Pause**, **Sound**, **Hide controls**, **Tune** and **Full screen**. Under that row are the status hint, the build line and the **Watch demo** link. **Hide controls** removes the whole deck, and the playfield grows into its space. Tap the screen with three fingers to bring the deck back. Connecting a controller hides the deck automatically; disconnecting restores it. The pause panel ends with the build line, so the build can be read with the deck hidden.
+The touch deck has the D-pad on the left and Y, B and X on the right. Between them is a service row with **Pause**, **Sound**, **Hide controls**, **Tune** and **Full screen**. Under that row are the status hint, the build line and the **Watch demo** link. **Hide controls** removes the whole deck, and the playfield grows into its space. Tap the screen with three fingers, or press H on a keyboard, to bring the deck back. Connecting a controller hides the deck automatically; disconnecting restores it. The pause panel ends with the build line, so the build can be read with the deck hidden.
 
 Press **Full screen** in the deck to give the game the whole screen without the browser's bars. The button then reads **Exit full screen**, and Esc also leaves full screen. On iPhone, Safari cannot make a page full screen, so the button does not appear there.
 

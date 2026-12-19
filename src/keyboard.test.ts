@@ -24,6 +24,7 @@ describe("keyboard play", () => {
   it("names the one-press keys and ignores keys the game does not use", () => {
     expect(keyRole("KeyC")).toBe("formation");
     expect(keyRole("Escape")).toBe("pause");
+    expect(keyRole("KeyH")).toBe("controls");
     expect(keyRole("KeyQ")).toBeUndefined();
     expect(held("KeyQ", "Tab")).toEqual({ x: 0, y: 0, cannon: false, missiles: false });
   });

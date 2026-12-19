@@ -30,6 +30,8 @@ export type InputHooks = {
   pageOwnsKey(event: KeyboardEvent): boolean;
   togglePause(): void;
   cycleFormation(): void;
+  /** Shows the touch deck if hidden, or hides it. */
+  toggleControls(): void;
 };
 
 /** The class a held deck button shows. */
@@ -147,6 +149,7 @@ export class PlayerInput {
         this.keyboardUsed = true;
         if (key.repeat) return;
         if (role === "pause") this.hooks.togglePause();
+        else if (role === "controls") this.hooks.toggleControls();
         else if (role === "formation" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.cycleFormation();
         else this.keysHeld.add(key.code);
       },

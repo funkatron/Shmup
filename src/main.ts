@@ -215,6 +215,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     },
     togglePause: () => this.togglePause(),
     cycleFormation: () => this.cycleFormation(),
+    toggleControls: () => this.toggleControls(),
   });
   private controlsOverride?: boolean;
   private lastPadConnected?: boolean;
@@ -1323,6 +1324,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
+  private toggleControls() {
+    this.controlsOverride = !controlsVisible(Boolean(this.lastPadConnected), this.controlsOverride);
+    this.syncControls();
+  }
+
   private syncControls() {
     const visible = controlsVisible(Boolean(this.lastPadConnected), this.controlsOverride);
     document.getElementById("deck")!.classList.toggle("controls-hidden", !visible);
@@ -1340,14 +1346,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     input.bindPlayfield(this.game.canvas, signal);
     for (const id of ["steer", "cannon-trigger", "missile-trigger"])
       input.bindDeckButton(document.getElementById(id)!, signal);
-    document.getElementById("controls-toggle")!.addEventListener(
-      "click",
-      () => {
-        this.controlsOverride = !controlsVisible(Boolean(this.lastPadConnected), this.controlsOverride);
-        this.syncControls();
-      },
-      { signal },
-    );
+    document.getElementById("controls-toggle")!.addEventListener("click", () => this.toggleControls(), { signal });
     document.getElementById("formation-name")!.textContent = formationNames[0];
     document.getElementById("formation")!.addEventListener(
       "click",

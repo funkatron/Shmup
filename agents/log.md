@@ -2178,7 +2178,7 @@ Its one minor point is fixed. In tune mode, turning invulnerable off mid-flight 
 
 **Checks.**
 - Format, lint, typecheck and the build pass.
-- All 659 tests pass, 3 of them new: the three-finger tap fires on the third finger, not on one, two or a fourth, and stops when its signal aborts.
+- All 660 tests pass. New tests: the three-finger tap fires on the third finger, not on one, two or a fourth, and stops when its signal aborts; H toggles the deck once per press, even while paused.
 - Headless Chromium at 834 × 1112 with `?tune`, and at 1280 × 800:
   - The service row fits on one line.
   - **Hide controls** removes the deck and the playfield fills the screen (screenshot).
@@ -2187,6 +2187,8 @@ Its one minor point is fixed. In tune mode, turning invulnerable off mid-flight 
   - The pause panel ends with the build line.
   - There are no page errors.
   - Headless Chromium draws at about 9 fps, so size readings taken right after a change lag one step. The screenshots show the final layout.
+
+**Review.** An independent review agent found one must-fix: on a desktop without touch, hiding the deck left no way to bring it back. Fixed: the H key shows or hides the deck, through the same toggle as the **Hide controls** button, and the keyboard hint names it.
 
 **Not checked on the iPad.** Specifically:
 - the three-finger tap on hardware, where iPadOS has its own three-finger gestures;
