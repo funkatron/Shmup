@@ -2191,6 +2191,6 @@ Its one minor point is fixed. In tune mode, turning invulnerable off mid-flight 
 **Review.** An independent review agent found one must-fix: on a desktop without touch, hiding the deck left no way to bring it back. Fixed: the H key shows or hides the deck, through the same toggle as the **Hide controls** button, and the keyboard hint names it.
 
 **Not checked on the iPad.** Specifically:
-- the three-finger tap on hardware, where iPadOS has its own three-finger gestures;
+- ~~the three-finger tap on hardware, where iPadOS has its own three-finger gestures;~~ Edward (2026-12-20, iPad): the three-finger tap worked well.
 - the deck with the Lite 2 connected;
 - Safari's full-screen controls.
