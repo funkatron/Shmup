@@ -145,4 +145,4 @@ Steps, one PR each, in the guide's order:
 3. Build the page skeleton, then the copy pass, signup form, real assets and share preview.
 4. Go live on Edward's OK.
 
-Open: when to start. The game is still Edward's playtest build (see Project specifics in AGENTS.md), and the hero clip and proof block need real iPad footage.
+Not yet. Edward (2026-12-20): the game is very much alpha. Start only when Edward says so. The hero clip and proof block also need real iPad footage.
