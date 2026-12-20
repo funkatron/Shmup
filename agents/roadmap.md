@@ -124,3 +124,25 @@ These come from Edward's playtests and do not wait on the phases above. Each is 
   - Whether the choice persists between runs.
   - Whether the demo flight and the seeded traces stay at 210 px/s.
 - Debug overlay in tune mode ([#48](https://github.com/funkatron/Shmup/issues/48)): a first "Show hit areas" switch is built. Still open: muzzle and rail positions, radar range, and labels.
+
+## Marketing site
+
+Edward (2026-12-20): Surrender will get a marketing site, built by the Meade Street [marketing sites guide](https://github.com/funkatron/meadestreet-handbook/blob/main/marketing-sites.md). That guide is the single copy of the shared rules, so link to it rather than copying from it. Not started, and not yet listed in the guide's product site plans table.
+
+What the guide fixes for every site:
+
+- **Company:** sold by Meade Street LLC, speaking as the company with no personal name and no street address.
+- **Domain:** each product has its own domain, with the site at the root. Edward buys domains in Cloudflare; Claude cannot.
+- **Hosting:** static HTML and CSS, no build step, on Cloudflare Workers Static Assets with Workers Builds. The site has its own repository, started from `funkatron/project-template`.
+- **Mailing list:** one Buttondown list for all products. There is no social media.
+- **Design:** visual first and led by typography. Every page and block is drawn on art boards with options before any code.
+- **AI disclosure:** one plain line naming the real hardware the game was tested on.
+
+Steps, one PR each, in the guide's order:
+
+1. Product intake: one batch of multiple-choice questions to Edward. Answer from this repository first: the name, the iPad and Lite 2 hardware, English only and the license. The answers go into a site plan, `agents/surrender-site-plan.md`. Done when the domain is chosen and the prices are either set or "coming soon".
+2. Create the site repository, connect the domain, then the art boards.
+3. Build the page skeleton, then the copy pass, signup form, real assets and share preview.
+4. Go live on Edward's OK.
+
+Open: when to start. The game is still Edward's playtest build (see Project specifics in AGENTS.md), and the hero clip and proof block need real iPad footage.
