@@ -14,9 +14,13 @@ describe("shakeIntensity", () => {
     }
   });
 
-  it("shakes a falling tower harder and longer than a hangar, and neither by more than a few pixels", () => {
+  it("shakes a falling tower harder and longer than a hangar", () => {
     expect(fallShakes.tower.reach).toBeGreaterThan(fallShakes.hangar.reach);
     expect(fallShakes.tower.ms).toBeGreaterThan(fallShakes.hangar.ms);
-    expect(fallShakes.tower.reach * playfieldWidth).toBeLessThan(5);
+  });
+
+  it("throws a tower's fall about 10 playfield pixels and a hangar's about 6", () => {
+    expect(fallShakes.tower.reach * playfieldWidth).toBeCloseTo(10, 0);
+    expect(fallShakes.hangar.reach * playfieldWidth).toBeCloseTo(6, 0);
   });
 });

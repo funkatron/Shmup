@@ -2333,3 +2333,50 @@ terrain hits within hits: Lower Valley 20, 17, 6
 - A browser smoke test goes into CI as M1's first piece.
 
 **Next question.** The rule for several chips at once (piece 5c), before that piece is built. And Edward's word to start piece 0.
+
+## 2026-12-25 · Baseline milestone (M0): Edward's iPad session and listening test
+
+**Build.** Commit `6d281ad` on the live build, confirmed by Edward from the pause panel. Its game code is that of `45343e9` (PR #134); the commits since changed only `tools/` and `agents/`. The agent asked each check as a multiple-choice question and Edward picked the answers, so the wording below is the question's, and the choices are his impressions.
+
+**Played on the iPad (player impressions).**
+
+| Check | Edward's answer |
+|---|---|
+| Arcade display readable at a glance | Yes, easily |
+| Display colours (green P, orange M, cyan D) match the chips | Yes |
+| Tapping the cannon | Feels right |
+| A tower's collapse with the 3 px shake | **Too weak** |
+| Defensive drones | They guard, but are **hard to read**: he cannot tell when a drone has been hit |
+| Full screen from the service row, and back | Both worked |
+| Fly-in notice under the top bar | Noticed without looking; place and colour both fine |
+
+**Heard on the iPad's speakers (player impressions).**
+
+| Check | Edward's answer |
+|---|---|
+| Big explosions against small ones | About the same |
+| The hit on the fighter over his own cannon | **No, the cannon covers it** |
+| Missing or too quiet | The hit on the fighter, and enemy fire |
+
+The review computed that the biggest explosions might be the quietest on these speakers. He heard them as about equal, so that prediction was too strong, but they are not louder as they should be. The prediction about the hit cue held.
+
+**Decisions (Edward).**
+- The cannon's letter on the display stays **P**. This closes that open question from the handoff.
+- A tower's collapse throws the picture about **10 px** (his pick from 10, 20, the old 46, or keeping 3).
+
+**Changed in this PR.** `fallShakes` in `src/camera-shake.ts`: the tower's reach goes from 0.008 to 0.028 of the playfield's width (2.9 px to 10.1 px). The hangar goes from 0.005 to 0.0175 (1.8 px to 6.3 px), which keeps its old proportion to the tower; that proportion is the agent's choice, since Edward judged only the tower. Durations are unchanged. The test that capped the tower under 5 px now pins both throws.
+
+**Checks (simulated).** Format, lint, typecheck and the build pass. 718 tests pass; the changed test failed before the new values and passes after. No headless flight and no trace recording were run: the shake is a camera effect outside the simulation, and the traces do not log the camera. No independent review, as a small fix inside one module.
+
+**Not checked.**
+- Fly again from the cannon button and from Start after the debrief. Edward did not try it.
+- Esc on a keyboard to leave full screen.
+- The new 10 px shake on the iPad.
+
+**Carried forward.**
+- Sound levels: the fighter's hit cue is inaudible under the cannon and enemy fire is too quiet. Nothing was changed; levels are tuned values and need a proposal. This matters before M2, when a hit costs a life.
+- Defensive drones need a visible sign when one is hit. This belongs with M2, where drones become armour shown as pips.
+
+**0.1.0.** Not recommended yet. The roadmap's rule is to recommend it only if the session sent no feel change back, and it sent one (the shake) and one check is unplayed (Fly again). The version stays at 0.0.0 until Edward says otherwise.
+
+**Next question.** Whether the 10 px collapse feels right on the iPad, and whether to raise the hit cue and enemy fire now or with M2.
