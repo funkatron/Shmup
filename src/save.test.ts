@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { readSaved, removeSaved, saveKeys, writeSaved, type SaveStorage } from "./save";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { browserStorage, readSaved, removeSaved, saveKeys, writeSaved, type SaveStorage } from "./save";
 
 function memoryStorage(): SaveStorage {
   const items = new Map<string, string>();
@@ -48,5 +48,24 @@ describe("saved values", () => {
       tuning: "shmup.tuning",
       muted: "shmup.muted",
     });
+  });
+});
+
+describe("browserStorage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is the browser's local storage", () => {
+    const localStorage = memoryStorage();
+    vi.stubGlobal("window", { localStorage });
+    expect(browserStorage()).toBe(localStorage);
+  });
+
+  it("is nothing where the browser refuses it", () => {
+    vi.stubGlobal("window", {
+      get localStorage() {
+        return refuse();
+      },
+    });
+    expect(browserStorage()).toBeUndefined();
   });
 });

@@ -2761,3 +2761,18 @@ A simulated flight of the whole route, firing all the way, had 38 drops and neve
 **Found, not fixed.** The Lower Valley's fly-in hides falling chips but does not clear `pickupInk` (`beginValleyFlyIn` in `src/main.ts`), so a chip falling as it starts leaves its outline still on screen until the fly-in ends. Read from the code, not seen in play. It was there before this change and is cosmetic. Likely fix: `this.pickupInk.clear()` beside `enemyMissileInk.clear()`.
 
 **Next question.** What should make several chips fall: more carriers in a pass, other enemies dropping chips, or a hit that spills a weapon level (M2)? Then M1 piece 7, one save module.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 7: one save module · PR #PRNUM
+
+**What.** Everything the game saves in the browser goes through `src/save.ts` (new): the three key names and safe calls to read, write and remove. They were spread over five files, each with its own handling of blocked storage. The names stay as they are, by Edward's answer, so nothing is migrated and nothing saved is lost: `surrender.highScore.v1`, `shmup.tuning`, `shmup.muted`. M2 and M3 add theirs there as `surrender.<name>.v1`. The design tools under `tools/` keep their own keys, as the plan says.
+
+**Checks (simulated, headless Chromium).**
+- All 15 traces identical, and the combat summary's table the same, against a clean worktree of `main` at `15d9991`.
+- The traces do not touch saving, so it was compared with `main` separately, through the page's own controls: load, sound button, cannon slider, Reset to defaults, a new high score, reload, and the timeline page. Each ran with values saved before, nothing saved and malformed values, and each of those with storage open, refused outright and refusing every call. What was stored, what was read back and the messages shown are identical in all nine, with no page errors.
+- `format:check`, `lint`, `typecheck` and the build pass; 827 tests pass (7 new; `high-score.test.ts` and `tune-panel.test.ts` untouched); `npm run smoke` passes both flights. The key names are pinned by a test.
+
+**Not checked on the iPad.** Nothing should differ, so no playtest is asked for. If the high score, the sound setting or tuned values were ever missing after this build, look here first.
+
+**Review.** One independent review agent (a smaller model) read the diff against the plan. No must-fix finding. Its one suggestion is taken: a test for a browser that refuses local storage outright.
+
+**Next.** M1 piece 8, the fairness trials in the Tune panel. It ends with a trial by Edward on the iPad.
