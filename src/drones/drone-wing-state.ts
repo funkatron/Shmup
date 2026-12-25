@@ -5,7 +5,6 @@ import type Phaser from "phaser";
 import { droneRules } from "../drone-fire";
 import { droneSlot, droneTouches, ramDrone, steerDrone } from "../drone-wing";
 import type { FormationName } from "../formation-hud";
-import { maxWeaponLevel } from "../rules";
 
 type Image = Phaser.GameObjects.Image;
 type Point = { x: number; y: number };
@@ -39,10 +38,6 @@ const orbitSpeed = 2.25;
 
 const inPlayfield = (a: Image) => a.visible && a.x >= 0 && a.x <= 360 && a.y >= 0 && a.y <= 480;
 const within = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.y - b.y) <= radius;
-
-/** Whether a chip banks a reserve drone: only when cannon, missiles and drones are all at the top level. */
-export const chipBanksReserve = (levels: { cannon: number; missiles: number; drones: number }) =>
-  levels.cannon === maxWeaponLevel && levels.missiles === maxWeaponLevel && levels.drones === maxWeaponLevel;
 
 export class DroneWing {
   drones: DroneSprite[] = [];

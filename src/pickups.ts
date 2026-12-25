@@ -1,0 +1,105 @@
+// The weapon chips' rules: which kind drops next, where it falls, when the fighter reaches it, and what
+// collecting it does. The chip's sprite holds its position and kind, and the scene (src/main.ts) applies
+// the effect. How a chip looks is in src/pickup-chip.ts.
+import { fighterPickupReach } from "./fighter-shape";
+import { playfieldWidth } from "./resolution";
+import { maxWeaponLevel } from "./rules";
+
+type Point = { x: number; y: number };
+
+/** The widest the chip's pulsing outline gets, in pixels. */
+export const pickupRadius = 22;
+
+export const chipRules = {
+  /** Pixels per second, down and sideways. */
+  fallSpeed: 68,
+  driftSpeed: 20,
+  /** A chip below this is gone. */
+  exitY: 490,
+  /** A chip starts at least this far from the playfield's sides. */
+  edgeMargin: 8,
+  /** Points for collecting one. */
+  score: 50,
+};
+
+export const chipOrder = ["cannon", "missile", "double"] as const;
+export type ChipKind = (typeof chipOrder)[number];
+const chipTexturePrefix = "chip-";
+/** The texture a chip of `kind` wears. */
+export const chipTexture = (kind: ChipKind) => chipTexturePrefix + kind;
+/** The kind of chip wearing `texture`, if it is a chip's. */
+export const chipKindOf = (texture: string) => chipOrder.find((kind) => chipTexture(kind) === texture);
+
+export type ChipLoadout = {
+  cannonLevel: number;
+  missileLevel: number;
+  drones: number;
+};
+
+export function trackFull(kind: ChipKind, loadout: ChipLoadout): boolean {
+  if (kind === "cannon") return loadout.cannonLevel >= maxWeaponLevel;
+  if (kind === "missile") return loadout.missileLevel >= maxWeaponLevel;
+  return loadout.drones >= maxWeaponLevel;
+}
+
+export function loadoutComplete(loadout: ChipLoadout): boolean {
+  return trackFull("cannon", loadout) && trackFull("missile", loadout) && trackFull("double", loadout);
+}
+
+// Skip a track that is already full. Once every track is full, follow the cycle and bank a reserve.
+// Only one chip falls at a time: a drop while one is `falling` takes its place as the same kind and
+// leaves the cycle where it was, so that chip is not lost from the cycle. A falling chip whose track
+// has since filled (the tune panel can do that mid-flight) gives way to the cycle instead.
+export function nextChip(
+  index: number,
+  loadout: ChipLoadout,
+  falling?: ChipKind,
+): { kind: ChipKind; nextIndex: number } {
+  if (falling && (!trackFull(falling, loadout) || loadoutComplete(loadout))) return { kind: falling, nextIndex: index };
+  if (loadoutComplete(loadout)) {
+    const at = index % chipOrder.length;
+    return { kind: chipOrder[at], nextIndex: (at + 1) % chipOrder.length };
+  }
+  for (let step = 0; step < chipOrder.length; step++) {
+    const at = (index + step) % chipOrder.length;
+    const kind = chipOrder[at];
+    if (!trackFull(kind, loadout)) {
+      return { kind, nextIndex: (at + 1) % chipOrder.length };
+    }
+  }
+  const at = index % chipOrder.length;
+  return { kind: chipOrder[at], nextIndex: (at + 1) % chipOrder.length };
+}
+
+/** Whether a chip banks a reserve drone: only when cannon, missiles and drones are all at the top level. */
+export const chipBanksReserve = (levels: { cannon: number; missiles: number; drones: number }) =>
+  levels.cannon === maxWeaponLevel && levels.missiles === maxWeaponLevel && levels.drones === maxWeaponLevel;
+
+/** Where a chip dropped at (`x`, `y`) starts, and which way it drifts: kept on screen, towards the centre. */
+export function chipDrop(x: number, y: number): { x: number; y: number; drift: number } {
+  const startX = Math.max(chipRules.edgeMargin, Math.min(playfieldWidth - chipRules.edgeMargin, x));
+  return { x: startX, y, drift: startX < playfieldWidth / 2 ? chipRules.driftSpeed : -chipRules.driftSpeed };
+}
+
+/** Moves a falling chip in place. */
+export function stepChip(chip: Point, drift: number, seconds: number): void {
+  chip.x += drift * seconds;
+  chip.y += chipRules.fallSpeed * seconds;
+}
+
+/** Whether the fighter is close enough to collect the chip. */
+export const chipReached = (chip: Point, fighter: Point) =>
+  Math.hypot(chip.x - fighter.x, chip.y - fighter.y) <= pickupRadius + fighterPickupReach;
+
+/** Whether the chip has fallen off the bottom of the screen. */
+export const chipLeft = (chip: Point) => chip.y > chipRules.exitY;
+
+export type ChipEffect = "reserve" | "cannon" | "missile" | "drone" | "none";
+
+/** What collecting a chip of `kind` does at these levels. */
+export function chipEffect(kind: ChipKind, levels: { cannon: number; missiles: number; drones: number }): ChipEffect {
+  if (chipBanksReserve(levels)) return "reserve";
+  if (kind === "cannon") return levels.cannon < maxWeaponLevel ? "cannon" : "none";
+  if (kind === "missile") return levels.missiles < maxWeaponLevel ? "missile" : "none";
+  return levels.drones < maxWeaponLevel ? "drone" : "none";
+}

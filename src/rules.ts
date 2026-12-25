@@ -3,59 +3,11 @@ import { crownStart } from "./meridian";
 export const maxWeaponLevel = 4;
 // Approved durabilities (agents/gameplay-specification.md).
 export const bastionGunHp = 4;
-export const chipOrder = ["cannon", "missile", "double"] as const;
-export type ChipKind = (typeof chipOrder)[number];
-const chipTexturePrefix = "chip-";
-/** The texture a chip of `kind` wears. */
-export const chipTexture = (kind: ChipKind) => chipTexturePrefix + kind;
-/** The kind of chip wearing `texture`, if it is a chip's. */
-export const chipKindOf = (texture: string) => chipOrder.find((kind) => chipTexture(kind) === texture);
-
-export type ChipLoadout = {
-  cannonLevel: number;
-  missileLevel: number;
-  drones: number;
-};
 
 const wardenTextureWidth = 104;
 const arrivalSeconds = 2.6;
 const simSliceMs = 50;
 const maxSimSlices = 3;
-
-export function trackFull(kind: ChipKind, loadout: ChipLoadout): boolean {
-  if (kind === "cannon") return loadout.cannonLevel >= maxWeaponLevel;
-  if (kind === "missile") return loadout.missileLevel >= maxWeaponLevel;
-  return loadout.drones >= maxWeaponLevel;
-}
-
-export function loadoutComplete(loadout: ChipLoadout): boolean {
-  return trackFull("cannon", loadout) && trackFull("missile", loadout) && trackFull("double", loadout);
-}
-
-// Skip a track that is already full. Once every track is full, follow the cycle and bank a reserve.
-// Only one chip falls at a time: a drop while one is `falling` takes its place as the same kind and
-// leaves the cycle where it was, so that chip is not lost from the cycle. A falling chip whose track
-// has since filled (the tune panel can do that mid-flight) gives way to the cycle instead.
-export function nextChip(
-  index: number,
-  loadout: ChipLoadout,
-  falling?: ChipKind,
-): { kind: ChipKind; nextIndex: number } {
-  if (falling && (!trackFull(falling, loadout) || loadoutComplete(loadout))) return { kind: falling, nextIndex: index };
-  if (loadoutComplete(loadout)) {
-    const at = index % chipOrder.length;
-    return { kind: chipOrder[at], nextIndex: (at + 1) % chipOrder.length };
-  }
-  for (let step = 0; step < chipOrder.length; step++) {
-    const at = (index + step) % chipOrder.length;
-    const kind = chipOrder[at];
-    if (!trackFull(kind, loadout)) {
-      return { kind, nextIndex: (at + 1) % chipOrder.length };
-    }
-  }
-  const at = index % chipOrder.length;
-  return { kind: chipOrder[at], nextIndex: (at + 1) % chipOrder.length };
-}
 
 // The volley counter wraps to 0 on the fourth shot. That gap is two steps, and the others are one.
 export function cannonRestSteps(volleyAfterShot: number): number {

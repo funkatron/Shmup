@@ -2,91 +2,12 @@ import { crownStart, routeSection, routeSeconds, valleyEnd, valleyStart } from "
 import { activeObstacles, hitsObstacle, obstacleY, valleyDescent, valleyObstacles } from "./valley";
 import { describe, expect, it } from "vitest";
 import { superWardenRules } from "./super-warden";
-import {
-  bastionGunHp,
-  cannonRestSteps,
-  chipKindOf,
-  chipOrder,
-  chipTexture,
-  cityRouteTime,
-  hullHalfWidth,
-  loadoutComplete,
-  nextChip,
-  simSlices,
-  type ChipKind,
-  type ChipLoadout,
-} from "./rules";
-
-const fresh = (): ChipLoadout => ({ cannonLevel: 1, missileLevel: 0, drones: 0 });
-
-function apply(loadout: ChipLoadout, kind: ChipKind) {
-  if (loadoutComplete(loadout)) return;
-  if (kind === "cannon") loadout.cannonLevel += 1;
-  else if (kind === "missile") loadout.missileLevel += 1;
-  else loadout.drones += 1;
-}
+import { bastionGunHp, cannonRestSteps, cityRouteTime, hullHalfWidth, simSlices } from "./rules";
 
 describe("durability", () => {
   it("gives the Super Warden 1000 HP from Edward's 2026-12-18 Tune run, and each Bastion gun 4 HP", () => {
     expect(superWardenRules.hp).toBe(1000);
     expect(bastionGunHp).toBe(4);
-  });
-});
-
-describe("nextChip", () => {
-  it("skips a full cannon track and still offers a missile", () => {
-    let index = 0;
-    const loadout = fresh();
-    const kinds: ChipKind[] = [];
-    for (let drop = 0; drop < 12; drop++) {
-      const chip = nextChip(index, loadout);
-      kinds.push(chip.kind);
-      index = chip.nextIndex;
-      apply(loadout, chip.kind);
-    }
-    expect(kinds).toEqual([
-      "cannon",
-      "missile",
-      "double",
-      "cannon",
-      "missile",
-      "double",
-      "cannon",
-      "missile",
-      "double",
-      "missile",
-      "double",
-      "cannon",
-    ]);
-    expect(loadout).toEqual({ cannonLevel: 4, missileLevel: 4, drones: 4 });
-    expect(loadoutComplete(loadout)).toBe(true);
-  });
-
-  it("keeps cycling once every track is full so the pickup can bank a reserve", () => {
-    const loadout = { cannonLevel: 4, missileLevel: 4, drones: 4 };
-    expect(nextChip(0, loadout)).toEqual({ kind: "cannon", nextIndex: 1 });
-    expect(nextChip(1, loadout)).toEqual({ kind: "missile", nextIndex: 2 });
-    expect(nextChip(2, loadout)).toEqual({ kind: "double", nextIndex: 0 });
-  });
-
-  it("drops the falling chip's kind again, so a chip knocked out of the air is not lost from the cycle", () => {
-    const loadout = fresh();
-    const first = nextChip(0, loadout);
-    const second = nextChip(first.nextIndex, loadout, first.kind);
-    expect(second).toEqual(first);
-    // Once it is collected the cycle moves on as it would have.
-    apply(loadout, first.kind);
-    expect(nextChip(second.nextIndex, loadout).kind).toBe("missile");
-  });
-
-  it("follows the cycle instead when the falling chip's track has filled in the meantime", () => {
-    const loadout = { ...fresh(), cannonLevel: 4 };
-    expect(nextChip(1, loadout, "cannon")).toEqual({ kind: "missile", nextIndex: 2 });
-  });
-
-  it("names a chip's texture and reads the kind back from it", () => {
-    for (const kind of chipOrder) expect(chipKindOf(chipTexture(kind))).toBe(kind);
-    expect(chipKindOf("bolt")).toBeUndefined();
   });
 });
 

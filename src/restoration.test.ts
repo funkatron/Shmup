@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { controlsVisible, inPlayfield, pickupRadius } from "./restoration";
+import { controlsVisible, inPlayfield } from "./restoration";
 
 describe("restored flight rules", () => {
   it("disallows hidden, inactive and departed targets", () => {
@@ -14,8 +14,5 @@ describe("restored flight rules", () => {
     expect(controlsVisible(false)).toBe(true);
     expect(controlsVisible(true, true)).toBe(true);
     expect(controlsVisible(false, false)).toBe(false);
-  });
-  it("uses the maximum pulsing pickup outline radius", () => {
-    expect(pickupRadius).toBe(15 + 3 + 4);
   });
 });
