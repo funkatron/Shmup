@@ -2456,7 +2456,7 @@ The iPad numbers this controller by its printed letters, not by position. Nothin
 
 **Next question.** How the game tells a controller numbered by letters from one numbered by position, once the test page's report is in.
 
-## 2026-12-25 · Groundwork milestone (M1), piece 6a: controller test page
+## 2026-12-25 · Groundwork milestone (M1), piece 6a: controller test page · PR #142
 
 **What.** A new page, `controller.html`, shows what the browser on a device reports for the connected controller: its `id` and `mapping` strings, every button number with whether it is down, the stick values, and beside each number the action the game gives it today (cannon 0, missiles 2, formation 3, pause 9, d-pad 12 to 15). A guided pass asks for the bottom, right, left and top face buttons, L, R and Start, one at a time, and records the number each arrives as. **Copy report** copies the result as text. Edward asked for a controller test mode (2026-12-25); piece 6b needs its report.
 
