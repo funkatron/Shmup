@@ -2731,3 +2731,33 @@ terrain hits within hits: Lower Valley 20, 17, 6
 **Review.** One independent review agent (a smaller model) read the diff against the plan. No findings.
 
 **Next.** M1 piece 5c, several chips at once. A behaviour change; Edward agreed the rule on 2026-12-25.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 5c: up to four chips at once · PR #153
+
+**What.** Up to four weapon chips can fall at once, by the rule Edward agreed. Each drop takes the next kind in the cycle and counts the chips already falling as collected, so two falling chips do not offer the same last level. A fifth drop takes the place of the lowest chip and keeps its kind. `nextChip` in `src/pickups.ts` holds the rule; the scene keeps four sprites (`chips`), and `scene.chip` still names the first for the trace tool. No saved keys.
+
+**What it changes in play today: almost nothing.** Edward said he has never seen more than one chip drop, and the game bears him out. Only the cargo carrier drops chips, once in each 10 s pass, and a chip is on screen for 4.1 s at most. Measured in the running scene:
+
+| First carrier downed | Next carrier downed | Two chips on screen together |
+|---|---|---|
+| As its hull leaves the screen (6.75 s into its pass) | As its hull enters (0.03 s into the next) | 0.83 s |
+| As its centre leaves (6.35 s) | As its centre enters (0.43 s) | 0.03 s |
+| 30 px before its centre leaves (5.87 s) | 30 px after its centre enters (0.93 s) | never |
+
+A simulated flight of the whole route, firing all the way, had 38 drops and never two chips at once. Three or four at once cannot happen until something else drops chips. The plan said "rare" and asked for an iPad flight to see two; both are corrected there.
+
+**One limit of the rule.** When the chips already falling cover every level still missing, the next drop just follows the cycle. If that one is collected first it takes the level, and the earlier chip of its kind may then give only its 50 points. It needs at least two chips on screen, so it cannot matter yet.
+
+**Checks (simulated, headless Chromium).**
+- All 15 traces identical, and the combat summary's table the same, against a clean worktree of `main` at `4a5613e`. No trace has two chips at once, so no new baseline is needed.
+- Scripted single drops compared with `main`, as in piece 5a: 27,600 frames identical. With the carrier's own drops left in, the first difference is the frame where a carrier went down while a chip was still falling: `main` moved that chip back up to the new place, and now both fall.
+- Scripted several drops: four fall as cannon, missile, drone, cannon; a fifth replaces the lowest and leaves the cycle index alone; two reached on one step each raise their own weapon; all leave at the bottom. A picture of four on screen was checked by eye.
+- `format:check`, `lint`, `typecheck` and the build pass; 820 tests pass (3 more than before); `npm run smoke` passes both flights.
+
+**Not checked on the iPad.** Ordinary play should look the same, so no playtest is asked for.
+
+**Review.** One independent review agent (a smaller model) read the diff against the plan. No must-fix finding. Two comments it called inexact are reworded. Which sprite `dropChip` picks has no unit test, because the scene has none; the scripted drops above cover it.
+
+**Found, not fixed.** The Lower Valley's fly-in hides falling chips but does not clear `pickupInk` (`beginValleyFlyIn` in `src/main.ts`), so a chip falling as it starts leaves its outline still on screen until the fly-in ends. Read from the code, not seen in play. It was there before this change and is cosmetic. Likely fix: `this.pickupInk.clear()` beside `enemyMissileInk.clear()`.
+
+**Next question.** What should make several chips fall: more carriers in a pass, other enemies dropping chips, or a hit that spills a weapon level (M2)? Then M1 piece 7, one save module.

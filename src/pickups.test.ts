@@ -61,19 +61,33 @@ describe("nextChip", () => {
     expect(nextChip(2, loadout)).toEqual({ kind: "double", nextIndex: 0 });
   });
 
-  it("drops the falling chip's kind again, so a chip knocked out of the air is not lost from the cycle", () => {
-    const loadout = fresh();
-    const first = nextChip(0, loadout);
-    const second = nextChip(first.nextIndex, loadout, first.kind);
-    expect(second).toEqual(first);
-    // Once it is collected the cycle moves on as it would have.
-    apply(loadout, first.kind);
-    expect(nextChip(second.nextIndex, loadout).kind).toBe("missile");
+  it("offers the next kind while another chip is still falling", () => {
+    const first = nextChip(0, fresh());
+    const second = nextChip(first.nextIndex, fresh(), [first.kind]);
+    expect([first.kind, second.kind]).toEqual(["cannon", "missile"]);
   });
 
-  it("follows the cycle instead when the falling chip's track has filled in the meantime", () => {
+  it("skips a track whose last level is already falling", () => {
+    const loadout = { ...fresh(), cannonLevel: 3 };
+    expect(nextChip(0, loadout, ["cannon"])).toEqual({ kind: "missile", nextIndex: 2 });
+    // With room for two more levels, a second chip of the kind is still worth dropping.
+    expect(nextChip(0, { ...loadout, cannonLevel: 2 }, ["cannon"]).kind).toBe("cannon");
+  });
+
+  it("counts falling missile and drone chips the same way", () => {
+    expect(nextChip(1, { ...fresh(), missileLevel: 3 }, ["missile"]).kind).toBe("double");
+    expect(nextChip(2, { ...fresh(), drones: 3 }, ["double"]).kind).toBe("cannon");
+  });
+
+  it("keeps the kind of the chip it replaces and leaves the cycle where it was", () => {
+    // The replaced cannon chip holds the last cannon level itself, so it does not count against its own kind.
+    const loadout = { ...fresh(), cannonLevel: 3 };
+    expect(nextChip(1, loadout, ["missile", "double", "missile"], "cannon")).toEqual({ kind: "cannon", nextIndex: 1 });
+  });
+
+  it("follows the cycle instead when the replaced chip's track has filled in the meantime", () => {
     const loadout = { ...fresh(), cannonLevel: 4 };
-    expect(nextChip(1, loadout, "cannon")).toEqual({ kind: "missile", nextIndex: 2 });
+    expect(nextChip(1, loadout, [], "cannon")).toEqual({ kind: "missile", nextIndex: 2 });
   });
 
   it("names a chip's texture and reads the kind back from it", () => {

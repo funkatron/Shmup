@@ -284,7 +284,7 @@ A tool-only PR, so 5c can show its change against an unchanged tool.
 
 ### Piece 5c. Several chips at once *(a behaviour change; rule agreed by Edward, 2026-12-25)*
 
-**Today.** One chip sprite. A second drop takes the falling chip's place (`nextChip`'s `falling` argument, M0's fix for defect 11). Only the carrier drops chips (`src/handlers/carrier-handler.ts:82`), so two at once is rare.
+**Today.** One chip sprite. A second drop takes the falling chip's place (`nextChip`'s `falling` argument, M0's fix for defect 11). Only the carrier drops chips (`src/handlers/carrier-handler.ts:82`), so two at once is rare. *Measured while building it: today two overlap for at most 0.8 s, and only if one carrier goes down in the last 0.4 s or so before it leaves the screen, its chip is left alone, and the next goes down almost as it enters. Three or four cannot happen until something else drops chips.*
 
 **Rule (Edward agreed, 2026-12-25).**
 
@@ -302,7 +302,7 @@ A tool-only PR, so 5c can show its change against an unchanged tool.
 
 **Traces.** A trace changes only from the first frame where a second chip drops while one is falling. Show that line in the PR. A new baseline needs Edward's OK.
 
-**Done when.** Tests pass; every trace difference starts at a second drop; Edward has agreed the rule. iPad: the [whole route](https://funkatron.github.io/Shmup/?loadout=max) after the merge, watching for two chips on screen.
+**Done when.** Tests pass; every trace difference starts at a second drop; Edward has agreed the rule. No iPad check: today's route does not put two chips on screen in ordinary play (see Today above). It gets one when a stage has more chips to drop.
 
 ---
 
