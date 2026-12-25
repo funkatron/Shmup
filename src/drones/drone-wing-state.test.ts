@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { describe, expect, it } from "vitest";
 import { droneRules } from "../drone-fire";
 import { catchingDrone, droneCatchRadius } from "../enemy-shot";
-import { fighterHitRadius } from "../fighter-shape";
+import { fighterShotRadius } from "../fighter-shape";
 import { fakeSprite, type FakeSprite } from "../handlers/test-context";
 import { chipBanksReserve, DroneWing, type DroneContext } from "./drone-wing-state";
 
@@ -203,7 +203,7 @@ describe("drone wing: Defensive guard", () => {
       caught = catchingDrone(wing.drones, shot, droneCatchRadius("Defensive"));
     }
     expect(caught).toBeGreaterThanOrEqual(0);
-    expect(distance).toBeGreaterThan(fighterHitRadius);
+    expect(distance).toBeGreaterThan(fighterShotRadius);
     const rammer = wing.drones[caught];
     wing.damage(caught, context);
     expect(rammer.hp).toBe(2);

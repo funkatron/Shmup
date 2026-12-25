@@ -7,7 +7,9 @@ import {
   droneTraces,
   fighterBox,
   fighterHalfSpan,
-  fighterHitRadius,
+  fighterPickupReach,
+  fighterShotRadius,
+  fighterTerrainRadius,
   fighterLimits,
   fighterNose,
   fighterTraces,
@@ -48,9 +50,15 @@ describe("fighter outline", () => {
 });
 
 describe("fighter hit area and limits", () => {
-  it("doubles the hit radius with the ship and stays inside the wings", () => {
-    expect(fighterHitRadius).toBe(16);
-    expect(fighterHitRadius).toBeLessThan(fighterHalfSpan);
+  it("doubles the shot and terrain radii with the ship and keeps them inside the wings", () => {
+    expect(fighterShotRadius).toBe(16);
+    expect(fighterTerrainRadius).toBe(16);
+    expect(fighterShotRadius).toBeLessThan(fighterHalfSpan);
+    expect(fighterTerrainRadius).toBeLessThan(fighterHalfSpan);
+  });
+
+  it("reaches 8 px further for a pickup", () => {
+    expect(fighterPickupReach).toBe(8);
   });
 
   it("keeps the nose, tail and wingtips on the playfield", () => {

@@ -1,4 +1,4 @@
-import { fighterHitRadius } from "./fighter-shape";
+import { fighterTerrainRadius } from "./fighter-shape";
 import { valleyEnd, valleyStart } from "./meridian";
 import { segmentBoxEntry } from "./rules";
 
@@ -15,7 +15,7 @@ export type Obstacle = {
 /** Playfield pixels per second that the valley floor scrolls down the screen. */
 export const scrollSpeed = 104;
 const spawnY = -60;
-const shipRadius = fighterHitRadius;
+const shipRadius = fighterTerrainRadius;
 export const valleyHitPenalty = 250;
 
 /** Score a terrain hit takes: the penalty, never more than the score, and nothing while invulnerable. */

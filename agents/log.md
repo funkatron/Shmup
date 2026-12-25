@@ -2585,3 +2585,21 @@ The right button (A) does nothing until the speed trial (piece 8). Other control
 **Hangars.** Edward saw the labelled picture and said to keep them as they are for now.
 
 **Next.** Piece 2, split the hit-radius constants.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 2: split the hit-radius constants · PR #147
+
+**What.** `fighterHitRadius` was one 16 px number doing four jobs. It is gone, replaced in `src/fighter-shape.ts` by `fighterShotRadius` (16, enemy shots and missiles), `fighterTerrainRadius` (16, valley buildings) and `fighterPickupReach` (a plain 8). The drones' ram radius in `src/drone-fire.ts` is a plain 32, with a note on where it came from. Every value is what it was, so nothing plays differently. Piece 8 can now trial a smaller shot radius without moving terrain, pickups or the drones.
+
+**Hit-area overlay (`?tune`).** The fighter's circle is drawn twice: terrain in white, then shots in cyan on top. While both are 16 px it looks as before; when piece 8 shrinks the shot circle, both will show.
+
+**Checks (simulated, headless Chromium).**
+- All 15 traces identical against a baseline recorded in a clean worktree of `main` at `5ccfc1f`.
+- `format:check`, `lint`, `typecheck` and the build pass; 788 tests pass (2 new: the pickup reach is 8, the ram radius is 32). `npm run smoke` passes both flights.
+- One Lower Valley flight at 834 × 1112 with `?tune` and hit areas shown: the fighter's circle draws, and the only console messages are the two headless ones already known (audio waiting for a gesture, and a GL note caused by taking the picture).
+- `grep -rn "fighterHitRadius" src tools` prints nothing.
+
+**Tooling note.** The first two baseline recordings lost both long crossings to the session's memory limit (13 files of 15). Recording the short traces together and each crossing alone worked. The handoff says how.
+
+**Not checked on the iPad.** Nothing should differ, so no playtest is asked for.
+
+**Next.** Piece 3, swept enemy shots (defect 12).

@@ -1,7 +1,7 @@
 // Enemy shots in flight: they fly straight, a drone in their path takes them, and they end on the
 // fighter or once they leave the playfield. Walls, damage, scoring and drawing stay in the game
 // (src/main.ts); missile exhaust is drawn by src/missile-plume.ts.
-import { droneGuardRadius, droneHitRadius, fighterHitRadius } from "./fighter-shape";
+import { droneGuardRadius, droneHitRadius, fighterShotRadius } from "./fighter-shape";
 import type { FormationName } from "./formation-hud";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
@@ -26,7 +26,7 @@ export function catchingDrone(drones: readonly Point[], shot: Point, radius: num
 
 /** Whether the shot has reached the fighter's hit circle. */
 export const shotHitsFighter = (shot: Point, fighter: Point) =>
-  Math.hypot(shot.x - fighter.x, shot.y - fighter.y) <= fighterHitRadius;
+  Math.hypot(shot.x - fighter.x, shot.y - fighter.y) <= fighterShotRadius;
 
 /** Whether the shot has left the playfield for good. */
 export const shotOffscreen = (shot: Point) =>

@@ -1,5 +1,4 @@
 // Drone lasers: every drone fires together while the cannon is held, each along its own heading.
-import { fighterHitRadius } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
 // Beam speed and length from Edward's weapons tool paste, build 9a18a99 (agents/log.md).
@@ -23,11 +22,12 @@ export const droneRules = {
   /** How much faster Defensive drones turn than in the other formations. */
   guardTurnScale: 3,
   /**
-   * A shot nearer the fighter's centre than this sends the nearest drone to ram it: twice the
-   * fighter's hit radius, so the drone meets it before it hits (Edward asked for 25% larger than the
-   * hit circle, but a shot crosses that last gap in under a frame).
+   * A shot nearer the fighter's centre than this sends the nearest drone to ram it. It began as
+   * twice the fighter's 16 px hit radius, so the drone meets the shot before it hits (Edward asked
+   * for 25% larger than the hit circle, but a shot crosses that last gap in under a frame). It is its
+   * own number now, so a smaller hit radius does not pull the drones in.
    */
-  ramRadius: 2 * fighterHitRadius,
+  ramRadius: 32,
   /** A ramming drone's speed, in pixels per second. */
   ramSpeed: 1500,
 };

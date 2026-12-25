@@ -38,10 +38,12 @@ export const droneScale = 0.54;
 export const droneBox = { w: 20, h: 18 };
 export const droneTraces = scaled(batwing, droneScale, designCentre, droneBox);
 
-/** Enemy fire and terrain hit the fighter within this distance of its centre: the old 8 px, doubled with the ship. */
-export const fighterHitRadius = 8 * fighterScale;
+/** Enemy shots and missiles hit the fighter within this distance of its centre: the old 8 px, doubled with the ship. */
+export const fighterShotRadius = 8 * fighterScale;
+/** Valley buildings hit the fighter within this distance of its centre. Its own number, so shots can be made fairer without moving it. */
+export const fighterTerrainRadius = 8 * fighterScale;
 /** How much further the larger fighter reaches for a pickup than the old one did. */
-export const fighterPickupReach = fighterHitRadius - 8;
+export const fighterPickupReach = 8;
 /** The tail sits this far below the fighter's centre. */
 export const fighterTail = (29 - designCentre) * fighterScale;
 /** Where the fighter's centre may go, so its nose, tail and wingtips stay on a `width` × `height` playfield. */

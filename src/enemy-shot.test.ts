@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
-import { droneGuardRadius, droneHitRadius, fighterHitRadius } from "./fighter-shape";
+import { droneGuardRadius, droneHitRadius, fighterShotRadius } from "./fighter-shape";
 
 describe("enemy shots", () => {
   it("fly straight at their speed", () => {
@@ -26,8 +26,8 @@ describe("enemy shots", () => {
 
   it("hit the fighter on the edge of its hit circle and not beyond", () => {
     const fighter = { x: 180, y: 400 };
-    expect(shotHitsFighter({ x: 180 + fighterHitRadius, y: 400 }, fighter)).toBe(true);
-    expect(shotHitsFighter({ x: 180 + fighterHitRadius + 0.01, y: 400 }, fighter)).toBe(false);
+    expect(shotHitsFighter({ x: 180 + fighterShotRadius, y: 400 }, fighter)).toBe(true);
+    expect(shotHitsFighter({ x: 180 + fighterShotRadius + 0.01, y: 400 }, fighter)).toBe(false);
   });
 
   it("are gone only once more than 9 px past an edge", () => {
