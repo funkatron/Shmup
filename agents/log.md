@@ -2308,3 +2308,22 @@ terrain hits within hits: Lower Valley 20, 17, 6
 **Next question.** With drones as armour and three lives (Edward, 2026-12-25), what hit count per district should a careful player expect? That target has to be set before M2 tunes enemy fire.
 
 **Handoff.** The state of the work, Edward's decisions, the open questions and the next steps for a new session are in [handoff-2026-12-25.md](handoff-2026-12-25.md).
+
+## 2026-12-25 · Groundwork milestone (M1): plan
+
+**What.** A new session picked up from the handoff and wrote the plan for M1: [m1-groundwork-plan.md](m1-groundwork-plan.md). It is a draft for Edward. Nothing under `src/` or `tools/` changed, and the plan says no game code changes until he has seen it.
+
+**What the plan holds.** Thirteen PR-sized pieces in order: one entry point for a hit on the fighter; split hit-radius constants; swept enemy shots (defect 12); fighter state and run state; the pickups module in three steps (rules moved, the trace tool reading a list, then several chips at once); the pad and keyboard action map; one save module; the hit-radius slider and two speed controls in the Tune panel (decision 8); the fixed 1/60 s step behind a link, then adopted on Edward's word (decision 4); and an optional browser smoke test in CI.
+
+**Found while reading the code, and built into the plan.**
+- The trace tool reaches into the scene by name (`scene.chip`, `scene.score`, `scene.stats`, `scene.ship.x` and more), so those names are a contract. The plan lists them, and keeps the fighter's position on its sprite for that reason.
+- The summary tool takes pickups off the field by hiding `scene.chip`, so the chip's sprite has to stay the holder of its state until the tool reads a list (piece 5b).
+- `addScore` is called for a terrain hit even when the cost is 0, and that call is what stops an invulnerable flight setting the high score. The single hit function keeps the call.
+- Swept shots can turn a graze into a hit, so that piece may change a trace. The plan says how to show it and that a new baseline is Edward's call.
+- There are no branch previews, so the fixed step's feel check needs a link option on the live build.
+
+**Checks.** Documentation only; no build or test was needed and none was run. The plan's line numbers and values were read from `main` at `cf6e578`. One claim in it is from memory and marked so: that Safari reports frame times rounded to a millisecond.
+
+**Still open from M0.** Edward's iPad session with the Lite 2 and the listening test on the iPad's speakers. The version stays at 0.0.0 until he says otherwise.
+
+**Next question.** Edward's answers to the plan's five questions: how to try the fixed step, the speed trial's controls, whether saved keys keep their names, the browser smoke test, and the rule for several chips at once.

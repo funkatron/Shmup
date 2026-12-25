@@ -1,0 +1,487 @@
+# Plan: M1 groundwork
+
+Status: **draft, waiting for Edward** (2026-12-25). No game code changes until he has seen this plan. Where a choice is the agent's own and not something Edward said, it is marked *proposal*.
+
+Line numbers refer to `main` at commit `cf6e578`.
+
+## Goal
+
+Build the footings the damage model (M2), the shell (M3) and the stage format (M4) need, without changing how the game plays. This is M1 in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), with Edward's answers to decisions 4 and 8 (section 7).
+
+After M1:
+
+- a hit on the fighter goes through one function, ready for M2 to make it cost a life;
+- the fighter's weapons and the run's score live in plain modules a test can reach without a scene;
+- chip pickups, the controls and saved values each have one home;
+- enemy shots cannot pass through the fighter between steps;
+- the Tune panel can trial a smaller hit radius and two speed controls;
+- the live game steps at a fixed 1/60 s, the same arithmetic the seeded traces already check.
+
+## Out of scope
+
+- Lives, respawn, game over, hull contact, drones as armour, any enemy fire or durability tuning (M2).
+- Title, tally, pause menu, restart without a reload (M3).
+- The stage format, spawn lists, audio buses, music (M4).
+- Agreeing the keyboard map (issue #49). The action map carries today's keys.
+- A touch control for the speed trial. One-finger play has no spare control; its design is M2's.
+- Moving tweens and timers onto the game clock. Explosion debris and the boss's death sequence stay on Phaser's clock.
+- The four design tools under `tools/` and their own saved keys.
+
+## Assumptions
+
+- The order things happen inside `advance()` is behaviour. No piece reorders it.
+- The seeded traces are the proof of "unchanged". The trace tool (`tools/trace/trace.mjs`) reaches into the scene by name, so those names are a contract (see Ground rules).
+- A fighter's position stays on its sprite (`scene.ship`). The flight traces set `scene.ship.x` and `.y` directly each frame, so a state object that owned the position would make every trace useless.
+- Tuned values still apply only with `?tune`, so every new slider leaves normal play and the traces at today's values.
+- The merge rule is Edward's standing one: merge when CI is green, after an independent review for a significant change, then confirm the deployed commit.
+
+## Ground rules for every piece
+
+1. **One piece, one PR, one log entry.** Each PR updates `agents/log.md` with the rationale, the checks actually run, and what is not checked on the iPad.
+2. **Baseline first.** Before touching `src/`, record the baseline from a clean checkout:
+   - `git worktree add ../shmup-base origin/main` (outside the repository folder), link `node_modules` into it, and there run `npm run trace -- record before`.
+   - Copy `../shmup-base/tools/trace/out/before` to `tools/trace/out/before` in the working tree.
+   - After the change: `npm run trace -- record after`, then `npm run trace -- compare before after`.
+   - Done when the compare prints `identical` for all 15 files. Run one recording at a time (two at once can run out of memory and silently drop traces).
+3. **The trace tool is not edited in a PR that changes `src/`.** Piece 5c is the one exception and says how.
+4. **Names the trace tool reads keep their name and meaning** on the scene:
+   `ship`, `arrival`, `introTime`, `advance(deltaMs)`, `paused`, `cycleFormation()`, `setLoadout(loadout)`, `score`, `stats` (`hitsTaken`, `terrainHits`, `hits`, `chips`, `beams`, `killsByClass`, `wardens`), `chip` (`visible`, `texture.key`, `setVisible`), `enemyShots[]` (`sprite`, `vx`, `vy`, `missileAge`), `missiles`, `wing.drones`, `beams.beams`, `strip.name`, `playerInput` (`touch`, `drag`, `keysHeld`), `patrolHandler` and `bossHandler` (`sprite`, `hp`, `meter`, `beam`), the inks `enemyMissileInk`, `stageInk`, `pickupInk`, `lockOverlay`, and the methods `damageBuilding` and `terrainImpact`. The text `new Phaser.Game({` must stay in `src/main.ts`.
+5. **`advance(deltaMs)` stays callable on its own** with one number, and reads the controller itself, because the traces call it directly.
+6. **Checks for every PR:** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, the trace compare, and one headless Chromium flight at 834 × 1112 with no new console messages. Headless results are reported as simulated, separately from anything Edward plays.
+7. **Review.** Every piece changes shared game code, so each gets one independent review agent (smaller model, pointed at `git diff origin/main...HEAD`, about 250 words) before merging.
+8. **Model.** Each piece is a refactor the traces guard: a standard model, no ultracode. Say so in one line at the start of each piece.
+
+## The pieces, in order
+
+| # | Piece | Size | Traces | Needs Edward |
+|---|---|---|---|---|
+| 1 | One entry point for a hit on the fighter | S | identical | no |
+| 2 | Split the hit-radius constants | S | identical | no |
+| 3 | Swept enemy shots (defect 12) | S | identical, or a graze explained | only if a trace changes |
+| 4 | Fighter state and run state | M | identical | no |
+| 5a | Pickups module, still one chip | M | identical | no |
+| 5b | Trace tool reads a list of chips | S | identical | no |
+| 5c | Several chips at once | S | change where two chips overlap | OK on the rule; a look on the iPad |
+| 6 | Pad and keyboard action map | M | identical | no |
+| 7 | One save module | S | identical | question 3 |
+| 8 | Fairness trials in the Tune panel | M | identical at defaults | question 2; iPad trial |
+| 9a | Fixed 1/60 s step, behind a link | S | identical | iPad feel check |
+| 9b | Adopt the fixed step | S | identical | his word |
+| 10 | Browser smoke test in CI (optional) | S | none | question 4 |
+
+Each piece leaves the project building and passing its tests. Pieces 1 to 4 are in dependency order. 5, 6 and 7 are independent of each other. 8 needs 2, 3 and 6. 9 can go any time after 6.
+
+---
+
+### Piece 1. One entry point for a hit on the fighter
+
+**Today.** Three places count a hit, each a little differently:
+
+| Where | Counts | Score | Burst | Cue |
+|---|---|---|---|---|
+| Terrain, `src/main.ts:891-903` | `hitsTaken`, `terrainHits` | `addScore(-terrainHitCost(...))`, called even when the cost is 0 | at the fighter | once per obstacle |
+| `fighterStruck()`, `src/main.ts:1578-1582`, called by the Super Warden's beam (`src/handlers/boss-handler.ts:217`) and the Reaper's blade (`src/handlers/reaper-handler.ts:153`) | `hitsTaken` | none | at the fighter | once per call |
+| Enemy shots, `src/main.ts:1703-1714` | `hitsTaken` | none | at the fighter | once per step, after the loop |
+
+**Change.**
+
+- `src/fighter-state.ts` (new):
+  ```ts
+  export type HitSource = "shot" | "terrain" | "blade" | "beam";
+  export type HitOutcome = { terrain: boolean; scoreCost: number };
+  /** What one hit on the fighter does. M2 adds the life lost, the invulnerable time and the power lost here. */
+  export function hitOutcome(source: HitSource, score: number, invulnerable: boolean): HitOutcome;
+  ```
+  `terrain` is `source === "terrain"`. `scoreCost` is `terrainHitCost(score, invulnerable)` (from `src/valley.ts`) for terrain and 0 otherwise.
+- `src/main.ts` (changed): new `private strikeFighter(source: HitSource)`, in exactly this order:
+  1. `const outcome = hitOutcome(source, this.score, this.invulnerable)`
+  2. `this.stats.hitsTaken++`
+  3. if `outcome.terrain`: `this.stats.terrainHits++`, then `this.addScore(-outcome.scoreCost)`. Keep the call when the cost is 0: `addScore` also latches `scoreCounted`.
+  4. `this.burst(this.ship.x, this.ship.y)`
+  5. if `source === "shot"`: set a new field `private shotCueDue = true`; otherwise `this.combatAudio.cue("playerHit")`.
+  - The terrain loop calls `this.strikeFighter("terrain")` after `struckObstacles.add`.
+  - `updateEnemyShots` calls `this.strikeFighter("shot")` on a hit, and after the loop plays the cue once if `shotCueDue`, then clears it. The local `playerHit` goes.
+  - `fighterStruck(source: "blade" | "beam")` becomes `this.strikeFighter(source)`.
+- `src/flight-context.ts` (changed): `fighterStruck(source: "blade" | "beam"): void`.
+- `src/handlers/boss-handler.ts:217` passes `"beam"`; `src/handlers/reaper-handler.ts:153` passes `"blade"`.
+
+**Data flow.** Collision test → `strikeFighter(source)` → `hitOutcome` → stats, score, burst, cue. No saved keys.
+
+**Tests.**
+- `src/fighter-state.test.ts` (new): no score cost for shot, blade or beam; terrain costs 250, never more than the score, and 0 while invulnerable.
+- `src/handlers/boss-handler.test.ts` and `reaper-handler.test.ts`: the recorded call is `["fighterStruck", "beam"]` and `["fighterStruck", "blade"]`.
+
+**Done when.** `grep -n "hitsTaken++" src/*.ts src/**/*.ts` prints one line, inside `strikeFighter`. Traces identical.
+
+---
+
+### Piece 2. Split the hit-radius constants
+
+**Today.** `fighterHitRadius` (16 px, `src/fighter-shape.ts:42`) is four different things: the radius enemy shots hit (`src/enemy-shot.ts:29`), the radius terrain hits (`src/valley.ts:18`), the base of the pickup reach (`fighter-shape.ts:44`, 16 − 8 = 8) and half of the drones' ram radius (`src/drone-fire.ts:30`, 2 × 16 = 32). Shrinking it for fairness would move all four.
+
+**Change.**
+
+- `src/fighter-shape.ts`: remove `fighterHitRadius`. Add
+  - `fighterShotRadius = 8 * fighterScale` (16): enemy shots and missiles;
+  - `fighterTerrainRadius = 8 * fighterScale` (16): valley buildings;
+  - `fighterPickupReach = 8`, a plain number with its comment kept.
+- `src/valley.ts:18`: `shipRadius = fighterTerrainRadius`.
+- `src/enemy-shot.ts:29`: uses `fighterShotRadius`.
+- `src/drone-fire.ts:30`: `ramRadius: 32`, with a comment that it began as twice the fighter's radius. The weapons slider reads the rule, so its default is unchanged.
+- `src/main.ts:1132` (the `?tune` hit-area overlay): draw the terrain circle in `hitAreaInk.terrain`, then the shot circle in `hitAreaInk.own` on top. While both are 16 the picture is as today.
+
+The beam margin (8 px, `boss-handler.ts:45`) and the blade reach (5.5 px, `reaper-handler.ts:44`) are already their own numbers and are left alone.
+
+**Tests.** `src/fighter-shape.test.ts`: the three values are 16, 16 and 8. `src/drone-fire.test.ts`: `ramRadius` is 32. These pin approved values through the split.
+
+**Done when.** `grep -rn "fighterHitRadius" src tools` prints nothing. Traces identical.
+
+---
+
+### Piece 3. Swept enemy shots (defect 12)
+
+**Today.** A shot is tested only where it ends each step (`shotHitsFighter(sprite, this.ship)`, `main.ts:1703`). The fastest shot is the raider's at 350 px/s (`src/raider.ts:30`): 5.8 px in a 1/60 s step, and 17.5 px in the 50 ms slice a slow frame gets today. A shot can clip the circle's edge between two tests and miss. With a smaller radius (piece 8) it could pass clean through.
+
+**Change.**
+
+- `src/enemy-shot.ts`:
+  ```ts
+  /** The shortest distance from `point` to the segment `from`–`to`. */
+  export function distanceToSegment(point: Point, from: Point, to: Point): number;
+  /** Whether a shot that flew from `from` to `to` this step touched the fighter's hit circle. */
+  export const shotHitsFighter = (from: Point, to: Point, fighter: Point, radius: number) =>
+    distanceToSegment(fighter, from, to) <= radius;
+  ```
+  A zero-length segment is the distance to the point.
+- `src/main.ts:1703`: `shotHitsFighter(from, sprite, this.ship, fighterShotRadius)`. `from` is already taken at line 1683.
+- The wall test and the drone catch before it stay as they are, in the same order. The drone catch stays a point test: its radius (10 or 20 px) is not being shrunk. Sweeping it is a note for M2, when drones become armour.
+
+**Tests.** `src/enemy-shot.test.ts`: ends inside (as before); passes through and ends outside (new hit); starts inside; a parallel pass just outside the radius misses; zero-length segment; a radius of 4.
+
+**Traces.** Expected identical. A difference is possible only where a shot grazes the circle's edge within one step. If a trace differs:
+1. Do not merge. Find the first differing line; it should be a `taken` count one higher.
+2. In the PR, show that frame's shot `from`, `to`, the fighter's position, the swept distance (≤ 16) and the end-point distance (> 16).
+3. Ask Edward to accept the new recording as the baseline. This is the fix working, but it is his call.
+
+Also run `npm run trace -- summary` before and after, and put both tables in the log.
+
+**Done when.** Tests pass; traces identical, or the graze is shown and accepted.
+
+---
+
+### Piece 4. Fighter state and run state
+
+**Today.** The weapon levels, the score, whether the score still counts, and the flight's stats are fields of `FlightScene` (`main.ts:162, 192, 200-201, 306`), reset in `create()`. They die with the scene. M2's lives and M3's restart need them to outlive it.
+
+**Definition.** "Pure" here means: no Phaser, DOM, storage or audio. Plain records, changed only through the functions of their own module. The stats counters are the exception: the scene and handlers keep incrementing them in place, as today.
+
+**Change.**
+
+- `src/fighter-state.ts` (extended):
+  ```ts
+  export type FighterState = { cannonLevel: number; missileLevel: number };
+  export const newFighter = (): FighterState => ({ cannonLevel: 1, missileLevel: 0 });
+  /** Sets both weapon levels, as the playtest loadout does. Drones are the wing's. */
+  export function setWeapons(fighter: FighterState, loadout: { cannon: number; missiles: number }): void;
+  ```
+- `src/run-state.ts` (new):
+  ```ts
+  export const newFlightStats = () => ({ ... });            // moved unchanged from main.ts:146-158
+  export type FlightStats = ReturnType<typeof newFlightStats>;
+  export type RunState = { score: number; scoreCounted: boolean; stats: FlightStats; fighter: FighterState };
+  export const newRun = (): RunState;                        // score 0, counted, fresh stats, newFighter()
+  /** Adds points and latches `scoreCounted` off once any are scored in the demo or while invulnerable. */
+  export function addPoints(run: RunState, points: number, flight: { demo: boolean; invulnerable: boolean }): void;
+  ```
+  `addPoints` uses `stillCounts` from `src/high-score.ts`.
+- `src/main.ts`:
+  - `init(data: { run?: RunState })`: `this.run = data.run ?? newRun()`. Phaser calls it before `create()`. Nothing passes a run in M1, so every page load starts a new one, as today. M3 passes it through `scene.restart({ run })`.
+  - `get score()` and `get stats()` return the run's, so `BossContext`, `BeamContext` and the trace tool read them as before.
+  - `create()` drops `this.stats = newFlightStats()`, `this.score = 0`, `this.scoreCounted = true`, `this.cannonLevel = 1`, `this.missileLevel = 0`. It keeps `this.addScore(0)` where it is (line 476), after `this.invulnerable` is set.
+  - `addScore(points)`: `addPoints(this.run, points, { demo, invulnerable })`, then the high-score lines as today.
+  - Every `this.cannonLevel` and `this.missileLevel` becomes `this.run.fighter.cannonLevel` / `.missileLevel`. `setLoadout` calls `setWeapons`. The demo's `this.missileLevel = 2` (line 1083) becomes `setWeapons` with the current cannon level.
+
+**Where M2 and M3 attach, so they do not redesign it.** Not added now, because nothing would read them: `lives`, `continuesUsed`, `difficulty`, `loop` and `stageIndex` on `RunState`; `invulnerableSeconds` on `FighterState`; the life lost and the power lost in `hitOutcome`.
+
+No saved keys.
+
+**Tests.** `src/run-state.test.ts` (new): a new run is at 0 and counts; points add up; points in the demo or while invulnerable stop the run counting, and it never counts again. `src/fighter-state.test.ts`: a new fighter is cannon 1, missiles 0; `setWeapons` sets both.
+
+**Done when.** `grep -n "private cannonLevel\|private missileLevel\|private scoreCounted" src/main.ts` prints nothing. Traces identical.
+
+---
+
+### Piece 5a. Pickups module, still one chip
+
+**Today.** The chip's rules are spread over `src/rules.ts:6-58` (`chipOrder`, `nextChip`, `trackFull`, …), `src/restoration.ts:2` (`pickupRadius`), `src/drones/drone-wing-state.ts:44` (`chipBanksReserve`) and inline in the scene (`main.ts:722-758` fall and collect, `1537-1548` drop).
+
+**Change.** The chip's sprite stays the holder of its position, visibility and kind (the trace tool hides it with `scene.chip.setVisible(false)`), so this piece moves rules, not state.
+
+- `src/pickups.ts` (new) takes, unchanged: `chipOrder`, `ChipKind`, `chipTexture`, `chipKindOf`, `ChipLoadout`, `trackFull`, `loadoutComplete`, `nextChip` from `rules.ts`; `pickupRadius` from `restoration.ts`; `chipBanksReserve` from `drone-wing-state.ts`. It adds:
+  ```ts
+  export const chipRules = { fallSpeed: 68, driftSpeed: 20, exitY: 490, edgeMargin: 8, score: 50 };
+  /** Where a chip dropped at (x, y) starts, and which way it drifts: kept on screen, towards the centre. */
+  export function chipDrop(x: number, y: number): { x: number; y: number; drift: number };
+  /** Moves a falling chip in place. */
+  export function stepChip(chip: Point, drift: number, seconds: number): void;
+  export const chipReached = (chip: Point, fighter: Point) => boolean;   // within pickupRadius + fighterPickupReach
+  export const chipLeft = (chip: Point) => chip.y > chipRules.exitY;
+  export type ChipEffect = "reserve" | "cannon" | "missile" | "drone" | "none";
+  /** What collecting a chip of `kind` does at these levels. */
+  export function chipEffect(kind: ChipKind, levels: { cannon: number; missiles: number; drones: number }): ChipEffect;
+  ```
+  `chipDrop` clamps x to `edgeMargin … playfieldWidth − edgeMargin` (8 to 352) and drifts +20 when the clamped x is left of centre, else −20. `chipEffect` is `"reserve"` when `chipBanksReserve(levels)`; else the kind's own effect, with `"none"` for a drone chip at four drones and for a cannon or missile chip at level 4.
+- `src/fighter-state.ts`: `raiseWeapon(fighter, "cannon" | "missile")`, capped at `maxWeaponLevel`.
+- `src/main.ts`: the collect block keeps its order (demo mark, `stats.chips++`, `addScore(chipRules.score)`, the pickup cue, the effect, `positionPods()`, the burst, hide), with the effect applied by a `switch` on `chipEffect(...)`: `"reserve"` → `wing.reserves++`; `"cannon"`/`"missile"` → `raiseWeapon`; `"drone"` → `wing.deploy`.
+- Imports change in `src/main.ts`, `src/rules.test.ts` (its chip tests move to `src/pickups.test.ts` with their assertions unchanged), `src/drones/drone-wing-state.test.ts` (the reserve test moves too) and any tool that imports them (`grep -rn "chipOrder\|nextChip\|pickupRadius" src tools`).
+
+**Tests.** `src/pickups.test.ts`: the moved tests; `chipDrop` at the left edge, the right edge and each side of centre; `stepChip` for one second; `chipReached` at the boundary distance of 30 px; `chipLeft` at 490 and 491; `chipEffect` for each kind at each boundary. The reserve case is roadmap phase 4's second scene check, now a unit test. (Its first, a patrol Warden counting at 0 HP, is already `src/handlers/patrol-handler.test.ts:41`.)
+
+**Done when.** `main.ts` holds no chip number (68, 490, 50, 20, 8, 352). Traces identical.
+
+---
+
+### Piece 5b. Trace tool reads a list of chips
+
+A tool-only PR, so 5c can show its change against an unchanged tool.
+
+- `tools/trace/trace.mjs`: add `const chipsOf = (scene) => scene.chips ?? [scene.chip];`.
+  - `recordFlight`: keep the `frame … chip` line for `chipsOf(scene)[0]` exactly as it is. After it, for each further chip that is visible, push `chip<n> <texture key>`.
+  - `flySummary`: hide every chip: `for (const chip of chipsOf(scene)) chip.setVisible(false)`.
+
+**Done when.** With `src/` untouched, a new recording is identical to the baseline, and `npm run trace -- summary` prints the same table.
+
+---
+
+### Piece 5c. Several chips at once *(a behaviour change; rule is a proposal)*
+
+**Today.** One chip sprite. A second drop takes the falling chip's place (`nextChip`'s `falling` argument, M0's fix for defect 11). Only the carrier drops chips (`src/handlers/carrier-handler.ts:82`), so two at once is rare.
+
+**Proposed rule.**
+
+- Up to four chips fall at once. Each new drop takes the next kind in the cycle.
+- A drop counts chips already falling as collected when it skips full tracks, so two falling chips never offer the same last level.
+- A fifth drop takes the place of the lowest chip on screen and keeps that chip's kind (today's rule, kept for the overflow).
+- Collection is unchanged: each chip is judged when it is touched.
+
+**Change.**
+
+- `src/pickups.ts`: `export const maxFallingChips = 4`; `nextChip(index, loadout, falling: readonly ChipKind[], replaced?: ChipKind)`: the loadout used for skipping is `loadout` plus one level for each kind in `falling`.
+- `src/main.ts`: `chips: Phaser.GameObjects.Image[]`, four sprites made in `create()` where the one is made now; `get chip()` returns `this.chips[0]`; `chipDrifts: number[]`. The fall, draw, collect, hit-area and fly-in code loop over `chips`. `dropChip` uses the first hidden sprite, else the one with the greatest `y`.
+
+**Tests.** `src/pickups.test.ts`: two drops in a row give two kinds; a drop with a cannon chip falling at cannon level 3 skips the cannon; the fifth drop keeps the replaced kind and leaves the cycle index alone.
+
+**Traces.** A trace changes only from the first frame where a second chip drops while one is falling. Show that line in the PR. A new baseline needs Edward's OK.
+
+**Done when.** Tests pass; every trace difference starts at a second drop; Edward has agreed the rule. iPad: the [whole route](https://funkatron.github.io/Shmup/?loadout=max) after the merge, watching for two chips on screen.
+
+---
+
+### Piece 6. Pad and keyboard action map
+
+**Today.** Controller buttons are bare numbers: Start 9 and X 3 (`main.ts:515, 518`), B 0 (`:882`), Y 2 (`:931`), the debrief's `[0, 9]` (`src/fly-again.ts:7`) and the d-pad (`src/steering.ts:11`). The keys are a table in `src/keyboard.ts:3-15`. No test names a button.
+
+**Change.**
+
+- `src/actions.ts` (new):
+  ```ts
+  export const actionMap = {
+    up:        { pad: [12], keys: ["ArrowUp", "KeyW"] },
+    down:      { pad: [13], keys: ["ArrowDown", "KeyS"] },
+    left:      { pad: [14], keys: ["ArrowLeft", "KeyA"] },
+    right:     { pad: [15], keys: ["ArrowRight", "KeyD"] },
+    cannon:    { pad: [0],  keys: ["KeyZ", "KeyJ", "Space"] },   // B on the Lite 2
+    missiles:  { pad: [2],  keys: ["KeyX", "KeyK"] },            // Y
+    formation: { pad: [3],  keys: ["KeyC", "KeyL"] },            // X
+    pause:     { pad: [9],  keys: ["KeyP", "Escape"] },          // Start
+    controls:  { pad: [],   keys: ["KeyH"] },
+    flyAgain:  { pad: [0, 9], keys: [] },                        // Enter follows the focused link itself
+  } as const;
+  export type Action = keyof typeof actionMap;
+  /** Whether the controller holds any button of `action`. No controller holds nothing. */
+  export function padHolds(pad: PadInput | null | undefined, action: Action): boolean;
+  /** A press that was not down on the frame before. */
+  export const freshPress = (held: boolean, wasHeld: boolean) => held && !wasHeld;
+  ```
+  `PadInput` moves here from `src/steering.ts:27`, which imports it back.
+- `src/keyboard.ts`: `keyMap` is built from `actionMap` (each action's `keys`). `keyRole`, `keyboardInput` and `keyBelongsToPage` keep their signatures, so `keyboard.test.ts` passes untouched.
+- `src/steering.ts`: the `dpad` table goes; `padDirection` asks `padHolds(pad, "left")` and so on.
+- `src/fly-again.ts`: `flyAgainButtons` is `actionMap.flyAgain.pad`.
+- `src/main.ts`: lines 515, 518, 882, 931 and 1021 use `padHolds(pad, …)`. The held-last-frame fields (`startWasHeld`, `formationHeld`, `flyAgainHeld`) and their starting values stay.
+
+Reserved for M3, not added now: menu up, down, confirm and back.
+
+**Tests.** `src/actions.test.ts`: for each of the 17 standard buttons alone, exactly the expected actions are held (this pins B, Y, X, Start and the d-pad); no controller, and a controller with a short `buttons` array, hold nothing; no key appears under two actions; `freshPress` in its four cases.
+
+**Done when.** `grep -n "buttons\[" src/*.ts` shows only `src/actions.ts`. Traces identical (the `input` trace flies the pad and the keys).
+
+---
+
+### Piece 7. One save module
+
+**Today.** Three keys, read in five files:
+
+| Key | Type | Default | Read or written in |
+|---|---|---|---|
+| `surrender.highScore.v1` | text of a whole number above 0 | 0 | `src/high-score.ts`, through `browserStorage()` in `main.ts:128` |
+| `shmup.tuning` | JSON of `Tuning` | `defaultTuning`; bad values fall back or clamp | `src/tune-panel.ts:125-148`, `src/timeline-page.ts:12` |
+| `shmup.muted` | `"true"` or `"false"` | not muted | `src/impact.ts:272, 326` |
+
+**Change.** The key names stay as they are (*proposal*, question 3): the roadmap says to keep `shmup.muted`, and a rename buys nothing a player can see.
+
+- `src/save.ts` (new):
+  ```ts
+  export const saveKeys = { highScore: "surrender.highScore.v1", tuning: "shmup.tuning", muted: "shmup.muted" } as const;
+  export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+  /** Local storage, or nothing where the browser blocks it. */
+  export function browserStorage(): SaveStorage | undefined;
+  export function readSaved(storage: SaveStorage | undefined, key: string): string | null;    // null when missing or blocked
+  export function writeSaved(storage: SaveStorage | undefined, key: string, text: string): boolean;
+  export function removeSaved(storage: SaveStorage | undefined, key: string): boolean;
+  ```
+- `src/high-score.ts`: uses `readSaved`/`writeSaved`; `highScoreKey` stays exported as `saveKeys.highScore`.
+- `src/tuning.ts:82`: `tuningStorageKey = saveKeys.tuning`.
+- `src/tune-panel.ts:125-148`, `src/timeline-page.ts:12`, `src/impact.ts:272, 326`: use the three functions.
+- `src/main.ts:128-134`: `browserStorage` moves out.
+
+M2 and M3 add their own keys to `saveKeys` (settings, scores by difficulty) as `surrender.<name>.v1`.
+
+**Tests.** `src/save.test.ts`: a round trip on a fake storage; no storage gives null and false; a storage whose calls throw gives null and false; the three key names are pinned, so a rename is a deliberate failing test. `high-score.test.ts` and `tune-panel.test.ts` pass untouched.
+
+**Done when.** `grep -rn "localStorage" src` shows only `src/save.ts`. Traces identical.
+
+---
+
+### Piece 8. Fairness trials in the Tune panel (decision 8)
+
+Needs pieces 2, 3 and 6. Everything here sits behind `?tune` at defaults that match today, so normal play and the traces do not move. Edward chooses by feel in M2.
+
+**Controls** (*proposal*, question 2):
+
+| Trial | Lite 2 | Keyboard | What it does |
+|---|---|---|---|
+| Hold to slow | hold R (button 5) | hold Shift | flies at 50% while held |
+| Three gears | L (4) down, R (5) up | Q down, E up | 140, 210 or 280 px/s; starts in the middle |
+
+The button numbers are the standard layout's shoulder buttons. They have not been checked on the Lite 2 itself.
+
+**Change.**
+
+- `src/fighter-tuning.ts` (new), on the pattern of `src/enemy-tuning.ts`:
+  ```ts
+  export const fighterRules = { shotRadius: 16, speedControl: 0, slowShare: 0.5, gearLow: 140, gearHigh: 280 };
+  export const fighterParams: SliderParam[] = [
+    sliderParam("shotRadius", "Enemy shots hit within", "Fairness", 16, 2, 16, 1, "px"),
+    sliderParam("speedControl", "Speed control: 0 off, 1 gears, 2 hold to slow", "Speed", 0, 0, 2, 1),
+    sliderParam("slow", "Speed while slow is held", "Speed", 50, 25, 90, 5, "%"),
+    sliderParam("gearLow", "Low gear", "Speed", 140, 90, 200, 10, "px/s"),
+    sliderParam("gearHigh", "High gear", "Speed", 280, 220, 360, 10, "px/s"),
+  ];
+  export const defaultFighterValues = () => sliderDefaults(fighterParams);
+  export function applyFighterValues(values: SliderValues): void;
+  export const changedFighterParams = (values: SliderValues) => changedSliders(fighterParams, values);
+  ```
+- `src/tuning.ts`: `Tuning.fighter: SliderValues`; `defaultTuning.fighter`; `readTuning` reads it with `readGroup` against the sliders' limits; `tuningSummary` lists changed values as `Fighter: <label>: <value> (default <value>)`.
+  - **Saved key:** the `fighter` object inside the `shmup.tuning` JSON. Missing means defaults, so tuning saved before this still loads.
+- `src/tune-panel.ts`: a folded "Fighter" section built like `weaponSection`; `FighterChanges.fighter(values)`.
+- `src/speed-control.ts` (new):
+  ```ts
+  export const middleGear = 1;
+  export function nextGear(gear: number, press: { up: boolean; down: boolean }): number;   // 0, 1 or 2
+  export function fighterSpeed(mode: number, gear: number, slowHeld: boolean, rules = fighterRules): number;
+  ```
+  Mode 0 gives `flightSpeed`; mode 1 gives `[gearLow, flightSpeed, gearHigh][gear]`; mode 2 gives `flightSpeed × slowShare` while held.
+- `src/actions.ts`: `slow: { pad: [5], keys: ["ShiftLeft", "ShiftRight"] }`, `gearDown: { pad: [4], keys: ["KeyQ"] }`, `gearUp: { pad: [5], keys: ["KeyE"] }`. The "no key twice" test allows R under `slow` and `gearUp`, because the two modes never run together.
+- `src/steering.ts`: `moveShip(at, direction, seconds, limits, speed = flightSpeed)`.
+- `src/main.ts`: `applyFighterValues(tuning.fighter)` at load in tune mode, beside `applyWeaponValues`; the shot test and the overlay's shot circle use `fighterRules.shotRadius`; `steerShip` passes `fighterSpeed(...)` (the demo keeps the default); gear presses are read once a frame in `update()` next to the formation button, not while paused; a gear change shows `SPEED 1 OF 3` on the arcade display's notice line for one second (the fly-in notices win).
+
+**Tests.** `src/fighter-tuning.test.ts`: every default equals its rule; values clamp; a changed value appears in the summary. `src/speed-control.test.ts`: gears stop at both ends; each mode's speed. `src/steering.test.ts`: `moveShip` at a given speed. `src/actions.test.ts`: the new buttons.
+
+**Done when.** Traces identical. Headless with `?tune`: at radius 8 the cyan circle in "Show hit areas" is half the size, and the hits a parked fighter takes in Neon Port fall. Then Edward's trial on the iPad, from links given with the PR.
+
+---
+
+### Piece 9a. Fixed 1/60 s step, behind a link (decision 4)
+
+**Today.** `update()` cuts each frame's time into slices of up to 50 ms, at most three (`simSlices`, `src/rules.ts:91-100`; `main.ts:539-554`). At 60 fps a slice is about 16.7 ms; at 40 fps it is 25 ms. The traces step at exactly 1/60 s, so the live game never runs the arithmetic they check.
+
+**Change.**
+
+- `src/rules.ts`:
+  ```ts
+  export const simStepMs = 1000 / 60;
+  const maxSimSteps = 9;   // 150 ms: the most the game simulates in one frame today (3 × 50 ms)
+  const stepSnapMs = 1;
+  /** How many fixed steps this frame runs, and the time carried to the next frame. */
+  export function fixedSteps(deltaMs: number, remainderMs = 0): { steps: number; remainderMs: number };
+  ```
+  1. `pending = remainderMs + deltaMs`; `steps = floor(pending / simStepMs)`; `left = pending − steps × simStepMs`.
+  2. If `simStepMs − left ≤ stepSnapMs`: one more step, `left = 0`. Else if `left ≤ stepSnapMs`: `left = 0`.
+  3. If `steps > maxSimSteps`: carry the extra steps' time in `left` and run `maxSimSteps`, as the slices carry it today.
+
+  The snap is there for the iPad. Safari, as far as the agent knows and not measured here, reports frame times rounded to a millisecond (16, 17, 17, …). Without the snap the game would run no step on some frames and two on others, which shows as judder in a scrolling game. The feel check in this piece is what confirms it.
+- `src/main.ts`: `const fixedStep = new URLSearchParams(location.search).get("step") === "fixed"`, read once at load. In `update()`, when it is set: `fixedSteps(delta, this.simRemainder)`, then `advance(simStepMs)` that many times (stopping if `cleared`), adding `simStepMs` to `simulatedMs` each time. Otherwise today's slices.
+
+Phaser's frame smoothing is left on. Graphics drawn inside `advance()` are redrawn on every step, as today.
+
+**Tests.** `src/rules.test.ts`, the accumulator's own unit test (the traces bypass `update()`):
+- 16.667 ms gives one step and nothing carried;
+- 600 frames alternating 16 and 17 ms give one step every frame;
+- 8.333 ms frames give 0, 1, 0, 1;
+- 25 ms frames give 1, 2, 1, 2, and over 600 frames the simulated time is within one step of the real time;
+- 33.333 ms gives two;
+- 1,000 ms gives nine and carries the rest;
+- 0 ms gives none; the carried time is never negative.
+
+**Done when.** Traces identical. Headless with the link: `untilBoss` falls by a whole number of sixtieths every frame. Then the iPad check, from two links given with the PR: Neon Port with today's timing and Neon Port with the fixed step, both with the frame meter. Edward says which feels smoother and reads the meter's worst second in each.
+
+### Piece 9b. Adopt the fixed step
+
+On Edward's word only.
+
+- If the fixed step feels right and its worst second is no more than 3 fps below today's (*proposal*): the fixed step becomes the only path; `simSlices`, its tests and the `step` link option are removed.
+- If the frame rate is worse: stop. The cause is the Graphics redrawn inside `advance()` on every extra step. Write a short plan to draw them once a frame, and try again after it.
+- If it feels worse at the same frame rate: stop and report; nothing is adopted.
+
+**Done when.** `grep -n "simSlices" -r src` prints nothing, traces identical, and the log holds the two iPad readings.
+
+---
+
+### Piece 10. Browser smoke test in CI *(optional, question 4)*
+
+The scene (`main.ts`, 1,757 lines) has no test, and `main` deploys by itself. M1 changes that file in nearly every piece.
+
+- `package.json`: dev dependency `playwright` (Apache-2.0, maintained by Microsoft; the browser download adds about a minute to CI). New script `"smoke": "node tools/smoke/smoke.mjs"`.
+- `tools/smoke/smoke.mjs` (new): serves `dist` with `vite preview`, opens `?loadout=max&encounter=yard` in headless Chromium at 834 × 1112, waits 15 s, and fails on any page error or console error, or if the canvas or the build line is missing.
+- `.github/workflows/integration-check.yml`: after the build, `npx playwright install --with-deps chromium` and `npm run smoke`. A red smoke test blocks the deploy.
+- The trace tool can then take Playwright from the project.
+
+**Done when.** A deliberate `throw` in `create()` turns CI red on a scratch branch; `main` stays green.
+
+If Edward says yes, this goes first, so every later piece has it.
+
+## M1 exit check
+
+- All 15 traces identical to the baseline for every piece except 5c (and 3, if a graze is accepted), each difference shown and agreed.
+- The accumulator has its unit test, and the log holds an iPad frame-meter reading in Neon Port before and after.
+- Roadmap phase 4's two scene checks exist as unit tests.
+- Edward has tried the hit-radius slider and both speed controls on the iPad. Choosing between them is M2.
+
+## Risks, and what to check first
+
+| Risk | First check |
+|---|---|
+| A refactor changes play in a way no trace flies (the demo beyond 40 s, the pause panel, the debrief). | The headless flight in ground rule 6, plus the debrief after the [boss](https://funkatron.github.io/Shmup/?loadout=max&encounter=boss) for pieces 1, 4 and 6. |
+| The trace tool breaks on a renamed scene member and reports page errors, not a diff. | Ground rule 4's list. A recording that ends in `errors [...]` is a failed recording, not a difference. |
+| Piece 4's getters miss a write to `score` or `stats` somewhere. | `npm run typecheck`: a getter without a setter makes any assignment an error. |
+| The fixed step judders or costs frames on the iPad. | Piece 9a's two links. Nothing is adopted without the reading. |
+| A cue's sound draws random numbers, so one cue more or less could shift explosion debris in a trace. | Piece 1 keeps the number and order of cues exactly; the trace compare would show it. |
+| Saved tuning from before piece 8 fails to load. | The `readTuning` test with no `fighter` field. |
+
+## Questions for Edward
+
+1. **Trying the fixed step.** There are no branch previews, so the feel check needs the fixed step on the live build. *Proposed:* a link option, off by default, removed once he decides (piece 9a).
+2. **Speed trial controls.** *Proposed:* the table in piece 8.
+3. **Saved key names.** *Proposed:* keep all three as they are.
+4. **Browser smoke test in CI.** *Proposed:* yes, as the first piece.
+5. **Several chips at once.** The rule in piece 5c, before it is built.
