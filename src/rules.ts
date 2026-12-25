@@ -28,7 +28,14 @@ export function loadoutComplete(loadout: ChipLoadout): boolean {
 }
 
 // Skip a track that is already full. Once every track is full, follow the cycle and bank a reserve.
-export function nextChip(index: number, loadout: ChipLoadout): { kind: ChipKind; nextIndex: number } {
+// Only one chip falls at a time: a drop while one is `falling` takes its place as the same kind and
+// leaves the cycle where it was, so that chip is not lost from the cycle.
+export function nextChip(
+  index: number,
+  loadout: ChipLoadout,
+  falling?: ChipKind,
+): { kind: ChipKind; nextIndex: number } {
+  if (falling) return { kind: falling, nextIndex: index };
   if (loadoutComplete(loadout)) {
     const at = index % chipOrder.length;
     return { kind: chipOrder[at], nextIndex: (at + 1) % chipOrder.length };

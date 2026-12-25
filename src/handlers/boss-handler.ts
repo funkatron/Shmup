@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "../beam-delta";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
+import { flyAgainHref } from "../fly-again";
 import { hullHit, hullScale } from "../hull-art";
 import {
   newSuperWardenState,
@@ -294,6 +295,10 @@ function showDebrief(context: BossContext) {
   const result = document.getElementById("result")!;
   result.hidden = false;
   result.querySelector("output")!.textContent = String(context.score).padStart(6, "0");
+  const again = result.querySelector("a")!;
+  again.href = flyAgainHref(location.search);
+  // The panel has one control, so it takes focus: Enter then flies again.
+  again.focus();
   const report = result.querySelector("pre")!;
   const text = debriefReport(context.stats);
   let shown = 0;

@@ -46,7 +46,7 @@ Exit: the version, the log, and the running build agree.
 `npm test` passes locally and does not run on a push. `.github/workflows/preview-branch.yml` only echoes.
 
 - Run `npm test` and `tsc --noEmit` on the push that requests the playtest.
-- Add scene checks for two behaviors that are still untested: a patrol Warden increments the Wardens stat when its 10 HP reaches 0, and a reserve banks only when cannon, missiles, and four drones are all full.
+- Add scene checks for two behaviors that are still untested: a patrol Warden increments the Wardens stat when its 100 HP reaches 0, and a reserve banks only when cannon, missiles, and four drones are all full.
 
 Exit: a red test fails the playtest signal, and those two behaviors fail a test if they regress.
 

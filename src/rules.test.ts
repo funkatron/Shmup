@@ -65,6 +65,16 @@ describe("nextChip", () => {
     expect(nextChip(1, loadout)).toEqual({ kind: "missile", nextIndex: 2 });
     expect(nextChip(2, loadout)).toEqual({ kind: "double", nextIndex: 0 });
   });
+
+  it("drops the falling chip's kind again, so a chip knocked out of the air is not lost from the cycle", () => {
+    const loadout = fresh();
+    const first = nextChip(0, loadout);
+    const second = nextChip(first.nextIndex, loadout, first.kind);
+    expect(second).toEqual(first);
+    // Once it is collected the cycle moves on as it would have.
+    apply(loadout, first.kind);
+    expect(nextChip(second.nextIndex, loadout).kind).toBe("missile");
+  });
 });
 
 describe("cannonRestSteps", () => {

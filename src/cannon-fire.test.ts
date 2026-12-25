@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cannonPod, cannonPods, cannonRules, cannonVolley } from "./cannon-fire";
+import { cannonPod, cannonPods, cannonRules, cannonTrigger, cannonVolley } from "./cannon-fire";
 
 const ship = { x: 180, y: 400 };
 const volley = (level: number) => cannonVolley(level, ship, cannonPods(level, ship));
@@ -43,5 +43,42 @@ describe("cannon", () => {
 
   it("fires only from the nose when the pods are hidden", () => {
     expect(cannonVolley(3, ship, []).map((bolt) => bolt.x)).toEqual([180]);
+  });
+});
+
+/** Volleys fired over `frames` steps of 1/60 s, with the button down whenever `held(frame)` says so. */
+function volleys(frames: number, held: (frame: number) => boolean) {
+  let cooldown = 0;
+  let fired = 0;
+  for (let frame = 0; frame < frames; frame++) {
+    const step = cannonTrigger(cooldown, held(frame), 1 / 60);
+    cooldown = step.cooldown;
+    if (step.fires) fired++;
+  }
+  return fired;
+}
+
+describe("cannonTrigger", () => {
+  it("fires at once on the first press, then at the cannon's rate while held", () => {
+    expect(cannonTrigger(0, true, 1 / 60).fires).toBe(true);
+    expect(volleys(60, () => true)).toBe(cannonRules.shotsPerSecond);
+  });
+
+  it("holds fire while the button is up", () => {
+    expect(volleys(60, () => false)).toBe(0);
+  });
+
+  it("gives tapping no more volleys than holding", () => {
+    const heldCount = volleys(120, () => true);
+    for (const period of [2, 3, 4, 6]) {
+      expect(volleys(120, (frame) => frame % period === 0)).toBeLessThanOrEqual(heldCount);
+    }
+  });
+
+  it("is ready again after a rest as long as the gap between volleys", () => {
+    const afterVolley = cannonTrigger(0, true, 1 / 60).cooldown;
+    let cooldown = afterVolley;
+    for (let frame = 0; frame < 8; frame++) cooldown = cannonTrigger(cooldown, false, 1 / 60).cooldown;
+    expect(cannonTrigger(cooldown, true, 1 / 60).fires).toBe(true);
   });
 });

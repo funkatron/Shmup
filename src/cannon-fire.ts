@@ -58,3 +58,19 @@ export function cannonVolley(level: number, ship: Point, pods: readonly Point[],
     angle: barrels.length === 1 ? 0 : (i / (barrels.length - 1) - 0.5) * fan,
   }));
 }
+
+/** A volley is due once the cooldown has run down to within this of zero. */
+const cooldownSlack = 0.000001;
+
+/**
+ * One step of the cannon's trigger: the cooldown after `seconds`, and whether a volley fires.
+ * The cooldown keeps running while the button is up, so tapping cannot beat the held rate; a rested
+ * cannon still fires on the frame the button goes down. Held, a late frame's remainder carries over,
+ * so the rate holds on average.
+ */
+export function cannonTrigger(cooldown: number, held: boolean, seconds: number, rules: CannonRules = cannonRules) {
+  if (!held) return { cooldown: Math.max(0, cooldown - seconds), fires: false };
+  const rested = cooldown > 0 ? cooldown - seconds : cooldown;
+  const fires = rested <= cooldownSlack;
+  return { cooldown: fires ? rested + 1 / rules.shotsPerSecond : rested, fires };
+}

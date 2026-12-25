@@ -3,6 +3,7 @@
 // the bottom-left edge in the pickup chips' colours. Lettering is src/vector-font.ts; the game keeps
 // the numbers and redraws the display when they change (src/main.ts).
 import type Phaser from "phaser";
+import { chipColors } from "./pickup-chip";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import { textSegments, textWidth, type TextAlign } from "./vector-font";
 
@@ -17,6 +18,8 @@ export type DisplayState = {
   reserves: number;
   hits: number;
   demo: boolean;
+  /** A line for the pilot in the middle of the playfield, such as the valley fly-in's. */
+  notice?: DisplayNotice;
 };
 
 const strings = {
@@ -24,20 +27,25 @@ const strings = {
   demo: "DEMO",
   high: "HI SCORE",
   hits: "HITS",
-  cannon: "C",
+  // The weapon letters are the pickup chips' (src/pickup-chip.ts).
+  cannon: "P",
   missiles: "M",
   drones: "D",
+  notices: {
+    flyIn: "LOWER VALLEY FLY-IN",
+    brace: "BRACE FOR ROOFTOPS - STEER",
+  },
 };
+export type DisplayNotice = keyof typeof strings.notices;
 
 /** Colours: labels in arcade red, numbers white-hot over a cyan glow, the stage in the header's gold. */
 const ink = {
   label: { color: 0xff6f91, glow: 0xff6f91 },
   number: { color: 0xeafffd, glow: 0x79fff3 },
   stage: { color: 0xe9be83, glow: 0xe9be83 },
-  // The pickup chips' colours (src/beam.ts).
-  cannon: { color: 0x92ff60, glow: 0x92ff60 },
-  missiles: { color: 0x62dfff, glow: 0x62dfff },
-  drones: { color: 0xc499ff, glow: 0xc499ff },
+  cannon: { color: chipColors["chip-cannon"], glow: chipColors["chip-cannon"] },
+  missiles: { color: chipColors["chip-missile"], glow: chipColors["chip-missile"] },
+  drones: { color: chipColors["chip-double"], glow: chipColors["chip-double"] },
 };
 type Ink = (typeof ink)[keyof typeof ink];
 
@@ -51,6 +59,8 @@ export const arcadeDisplay = {
   numbers: { y: 15, height: 10 },
   /** The weapon row along the bottom edge, and the gap between its entries. */
   weapons: { height: 8, gap: 8 },
+  /** A notice: how far its top sits under the band, and its letter height. */
+  notice: { drop: 14, height: 8 },
   /** Score digits, with leading zeros. */
   digits: 6,
   glow: { width: 2.6, alpha: 0.22 },
@@ -87,6 +97,16 @@ export function displayTexts(state: DisplayState): DisplayText[] {
       ink: ink.label,
     },
   ];
+  if (state.notice) {
+    texts.push({
+      text: strings.notices[state.notice],
+      x: centre,
+      y: arcadeDisplay.band.height + arcadeDisplay.notice.drop,
+      height: arcadeDisplay.notice.height,
+      align: "center",
+      ink: ink.stage,
+    });
+  }
   const levels: [string, Ink][] = [
     [strings.cannon + state.cannon, ink.cannon],
     [strings.missiles + state.missiles, ink.missiles],
