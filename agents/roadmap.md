@@ -1,5 +1,7 @@
 # Roadmap
 
+A full review of the game against the PC Engine and Genesis shooters is in [game-review-2026-12-25.md](game-review-2026-12-25.md) (Edward's goal, 2026-12-25). Its section 6 proposes milestones M0 to M6 that extend the phases below, and its section 7 lists eight decisions for Edward. Nothing in it is agreed yet.
+
 Sequenced from the review of the local tree on 2026-11-26. Do not start a later phase to avoid the exit check of an earlier one. Do not merge or deploy without authorization. Leave the version at `0.0.0` until phase 3.
 
 ## Phase 0 · Make both diffs real
