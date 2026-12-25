@@ -150,7 +150,7 @@ export class ReaperHandler implements EnemyHandler {
         perp < beamWidthAt(along, reaperBladeWidth, reaperBladeDelta) / 2 + reaperBladeReach
       ) {
         reaper.bladeHit = true;
-        context.fighterStruck();
+        context.fighterStruck("blade");
       }
     }
     const { left, top, width, height, back, fill } = healthBar;

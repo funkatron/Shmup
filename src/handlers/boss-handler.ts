@@ -214,7 +214,7 @@ export class BossHandler implements EnemyHandler<BossContext> {
         Math.abs(px * dy - py * dx) < beamWidthAt(along, w, wardenBeamDelta) / 2 + beamHitMargin
       ) {
         this.beamHit = true;
-        context.fighterStruck();
+        context.fighterStruck("beam");
       }
     }
     for (const shot of step.volley ?? []) {

@@ -142,6 +142,7 @@ describe("Reaper flight", () => {
     const firstStrike = calls.findIndex(([name]) => name === "fighterStruck");
     expect(firstCone).toBeGreaterThan(-1);
     expect(firstStrike).toBeGreaterThan(firstCone);
+    expect(calls[firstStrike]).toEqual(["fighterStruck", "blade"]);
     // Each sweep strikes at most once: between any two strikes the Reaper aims again.
     const strikes = calls.flatMap(([name], i) => (name === "fighterStruck" ? [i] : []));
     for (const [n, at] of strikes.entries()) {

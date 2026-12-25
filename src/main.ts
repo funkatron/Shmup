@@ -31,7 +31,6 @@ import {
   ValleyBuildings,
   type Obstacle,
   valleyDescent,
-  terrainHitCost,
   type Point,
 } from "./valley";
 import { flyInPrompt, isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
@@ -50,6 +49,7 @@ import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
 import { freshPress, padHolds } from "./actions";
+import { hitOutcome, type HitSource } from "./fighter-state";
 import { debriefTyped, flyAgainPressed } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
@@ -221,6 +221,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private controlsOverride?: boolean;
   private lastPadConnected?: boolean;
   private lockCuePlayed = false;
+  /** A shot hit the fighter in this step and its cue has not played yet. */
+  private shotCueDue = false;
   private wing = new DroneWing();
   // What the drone wing asks of the scene; `ship` follows the fighter sprite, which create() replaces.
   private droneContext: DroneContext = ((scene: FlightScene) => ({
@@ -896,11 +898,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       )
         continue;
       this.struckObstacles.add(obstacle.entry);
-      this.stats.hitsTaken++;
-      this.stats.terrainHits++;
-      this.addScore(-terrainHitCost(this.score, this.invulnerable));
-      this.burst(this.ship.x, this.ship.y);
-      this.combatAudio.cue("playerHit");
+      this.strikeFighter("terrain");
     }
 
     const previousShots = this.shots.length;
@@ -1576,10 +1574,23 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.stageInk.fillStyle(0x000000, 0.25).fillEllipse(x, y, width, height);
   }
 
-  fighterStruck() {
+  fighterStruck(source: "blade" | "beam") {
+    this.strikeFighter(source);
+  }
+
+  /** Every hit on the fighter comes through here: the counts, the score it costs, the burst and the cue. */
+  private strikeFighter(source: HitSource) {
+    const outcome = hitOutcome(source, this.score, this.invulnerable);
     this.stats.hitsTaken++;
+    if (outcome.terrain) {
+      this.stats.terrainHits++;
+      // Called even at no cost: addScore also settles whether this flight's score still counts.
+      this.addScore(-outcome.scoreCost);
+    }
     this.burst(this.ship.x, this.ship.y);
-    this.combatAudio.cue("playerHit");
+    // Several shots can land in one step; updateEnemyShots plays their cue once, after the last.
+    if (source === "shot") this.shotCueDue = true;
+    else this.combatAudio.cue("playerHit");
   }
 
   clearFlash(actor: Phaser.GameObjects.Image) {
@@ -1676,7 +1687,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   private updateEnemyShots(seconds: number, contact: TerrainContact) {
-    let playerHit = false;
     this.enemyMissileInk.clear();
     for (let i = this.enemyShots.length - 1; i >= 0; i--) {
       const shot = this.enemyShots[i];
@@ -1702,17 +1712,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
         continue;
       }
       const hit = shotHitsFighter(sprite, this.ship);
-      if (hit) {
-        this.stats.hitsTaken++;
-        playerHit = true;
-        this.burst(this.ship.x, this.ship.y);
-      }
+      if (hit) this.strikeFighter("shot");
       if (hit || shotOffscreen(sprite)) {
         sprite.destroy();
         this.enemyShots.splice(i, 1);
       }
     }
-    if (playerHit) this.combatAudio.cue("playerHit");
+    if (this.shotCueDue) this.combatAudio.cue("playerHit");
+    this.shotCueDue = false;
   }
 }
 
