@@ -2303,7 +2303,7 @@ terrain hits within hits: Lower Valley 20, 17, 6
 - A fighter that only weaves is hit 31 to 45 times in each later district at loadout 1. With three lives, the later districts cannot be passed without real dodging or far fewer shots.
 - A parked fighter takes very few boss hits because the boss's fan has no centre shot. This is defect 5 in the review, now visible as a number.
 
-**Checks.** Format, lint, typecheck and the build pass. 716 tests pass, 35 of them the summary's. Two runs printed identical tables. All 15 seeded recordings were identical between the old tool and the changed one. The table is the same before and after the M0 small fixes.
+**Checks.** Format, lint, typecheck and the build pass. 717 tests pass, 36 of them the summary's. A further independent reviewer checked the fix commit and found no defect, only a missing test for a drone lost in the frame the target arrives, now added. Two runs printed identical tables. All 15 seeded recordings were identical between the old tool and the changed one. The table is the same before and after the M0 small fixes.
 
 **Next question.** With drones as armour and three lives (Edward, 2026-12-25), what hit count per district should a careful player expect? That target has to be set before M2 tunes enemy fire.
 

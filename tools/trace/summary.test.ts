@@ -115,6 +115,11 @@ describe("heavyFights", () => {
     expect(heavyFights(samples, half)).toMatchObject([{ dronesAtArrival: 0, dronesAtEnd: 0 }]);
   });
 
+  it("counts the drones in the frame the target arrives, not the frame before", () => {
+    const samples = [away(0, 4), flying(100, 3), away(0, 3)];
+    expect(heavyFights(samples, half)).toMatchObject([{ dronesAtArrival: 3, dronesAtEnd: 3 }]);
+  });
+
   it("reports each fight's own drones, so a later one shows what the earlier one cost", () => {
     const samples = [flying(100, 4), away(0, 3), away(0, 1), flying(100, 1), away(0, 0)];
     expect(heavyFights(samples, half)).toMatchObject([
