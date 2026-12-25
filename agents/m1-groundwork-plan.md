@@ -486,7 +486,7 @@ Needs pieces 2, 3 and 6. Everything here sits behind `?tune` at defaults that ma
 
 **Tests.** `src/fighter-tuning.test.ts`: every default equals its rule; values clamp; a changed value appears in the summary. `src/speed-control.test.ts`: gears step middle, high, low and round again; each mode's speed. `src/steering.test.ts`: `moveShip` at a given speed. `src/actions.test.ts`: the new buttons.
 
-**Done when.** Traces identical. Headless with `?tune`: at radius 8 the cyan circle in "Show hit areas" is half the size, and the hits a parked fighter takes in Neon Port fall. Then Edward's trial on the iPad, from links given with the PR.
+**Done when.** Traces identical. Headless with `?tune`: at radius 8 the cyan circle in "Show hit areas" is half the size, and a weaving fighter in the Switchyard and Crown Gate takes fewer hits. *(Corrected 2026-12-25: this said a parked fighter in Neon Port. Most enemy fire is aimed at the fighter's centre, so parking hides the difference: 24 hits in 60 s at 16 px, 23 at 8 px.)* Then Edward's trial on the iPad, from links given with the PR.
 
 ---
 
