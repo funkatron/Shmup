@@ -1,6 +1,6 @@
 # Plan: M1 groundwork
 
-Status: **draft, waiting for Edward** (2026-12-25). No game code changes until he has seen this plan. Where a choice is the agent's own and not something Edward said, it is marked *proposal*.
+Status: **draft, with Edward's four answers of 2026-12-25 folded in** (see the end). No game code changes until he says to start. Where a choice is the agent's own and not something Edward said, it is marked *proposal*.
 
 Line numbers refer to `main` at commit `cf6e578`.
 
@@ -15,7 +15,8 @@ After M1:
 - chip pickups, the controls and saved values each have one home;
 - enemy shots cannot pass through the fighter between steps;
 - the Tune panel can trial a smaller hit radius and two speed controls;
-- the live game steps at a fixed 1/60 s, the same arithmetic the seeded traces already check.
+- the live game steps at a fixed 1/60 s, the same arithmetic the seeded traces already check;
+- CI loads the built game in a browser before it deploys.
 
 ## Out of scope
 
@@ -55,6 +56,7 @@ After M1:
 
 | # | Piece | Size | Traces | Needs Edward |
 |---|---|---|---|---|
+| 0 | Browser smoke test in CI | S | none | no |
 | 1 | One entry point for a hit on the fighter | S | identical | no |
 | 2 | Split the hit-radius constants | S | identical | no |
 | 3 | Swept enemy shots (defect 12) | S | identical, or a graze explained | only if a trace changes |
@@ -63,13 +65,28 @@ After M1:
 | 5b | Trace tool reads a list of chips | S | identical | no |
 | 5c | Several chips at once | S | change where two chips overlap | OK on the rule; a look on the iPad |
 | 6 | Pad and keyboard action map | M | identical | no |
-| 7 | One save module | S | identical | question 3 |
-| 8 | Fairness trials in the Tune panel | M | identical at defaults | question 2; iPad trial |
-| 9a | Fixed 1/60 s step, behind a link | S | identical | iPad feel check |
-| 9b | Adopt the fixed step | S | identical | his word |
-| 10 | Browser smoke test in CI (optional) | S | none | question 4 |
+| 7 | One save module | S | identical | no |
+| 8 | Fairness trials in the Tune panel | M | identical at defaults | iPad trial |
+| 9 | Fixed 1/60 s step, merged as the default | S | identical | a frame reading before; his verdict after |
 
-Each piece leaves the project building and passing its tests. Pieces 1 to 4 are in dependency order. 5, 6 and 7 are independent of each other. 8 needs 2, 3 and 6. 9 can go any time after 6.
+Each piece leaves the project building and passing its tests. Piece 0 goes first so every later piece has it. Pieces 1 to 4 are in dependency order. 5, 6 and 7 are independent of each other. 8 needs 2, 3 and 6. 9 goes last, alone, so it can be reverted cleanly.
+
+---
+
+### Piece 0. Browser smoke test in CI
+
+Edward's answer: yes, as the first piece.
+
+The scene (`main.ts`, 1,757 lines) has no test, and `main` deploys by itself. M1 changes that file in nearly every piece.
+
+- `package.json`: dev dependency `playwright` (Apache-2.0, maintained by Microsoft; the browser download adds about a minute to CI). New script `"smoke": "node tools/smoke/smoke.mjs"`.
+- `tools/smoke/smoke.mjs` (new): serves `dist` with `vite preview` on 127.0.0.1, opens `?loadout=max&encounter=yard` in headless Chromium at 834 × 1112, waits 15 s, and fails on any page error or console error, or if the canvas or the build line (`#build`) is missing. Chromium's own audio-gesture and GPU notices are warnings, not errors, and do not fail it.
+- `.github/workflows/integration-check.yml`: after the build step, `npx playwright install --with-deps chromium`, then `npm run smoke`. Both sit before the Pages upload, so a red smoke test blocks the deploy.
+- `tools/trace/trace.mjs`: only its header comment changes, to say Playwright now comes with `npm ci`.
+
+This changes the build and CI, so it gets the independent review.
+
+**Done when.** On a scratch branch, a deliberate `throw` at the top of `create()` turns CI red at the smoke step. Without it, CI is green and the deploy runs.
 
 ---
 
@@ -327,7 +344,7 @@ Reserved for M3, not added now: menu up, down, confirm and back.
 | `shmup.tuning` | JSON of `Tuning` | `defaultTuning`; bad values fall back or clamp | `src/tune-panel.ts:125-148`, `src/timeline-page.ts:12` |
 | `shmup.muted` | `"true"` or `"false"` | not muted | `src/impact.ts:272, 326` |
 
-**Change.** The key names stay as they are (*proposal*, question 3): the roadmap says to keep `shmup.muted`, and a rename buys nothing a player can see.
+**Change.** The key names stay as they are (Edward's answer). Nothing is migrated.
 
 - `src/save.ts` (new):
   ```ts
@@ -356,7 +373,7 @@ M2 and M3 add their own keys to `saveKeys` (settings, scores by difficulty) as `
 
 Needs pieces 2, 3 and 6. Everything here sits behind `?tune` at defaults that match today, so normal play and the traces do not move. Edward chooses by feel in M2.
 
-**Controls** (*proposal*, question 2):
+**Controls** (Edward's answer; the keys and the numbers are the agent's *proposal*):
 
 | Trial | Lite 2 | Keyboard | What it does |
 |---|---|---|---|
@@ -401,30 +418,34 @@ The button numbers are the standard layout's shoulder buttons. They have not bee
 
 ---
 
-### Piece 9a. Fixed 1/60 s step, behind a link (decision 4)
+### Piece 9. Fixed 1/60 s step, merged as the default (decision 4)
+
+Edward's answer: no link option. The live build changes, he judges by playing, and the change is reverted if it feels wrong. So this piece is one PR with nothing else in it, it goes last, and nothing is built on it until he has given his verdict.
 
 **Today.** `update()` cuts each frame's time into slices of up to 50 ms, at most three (`simSlices`, `src/rules.ts:91-100`; `main.ts:539-554`). At 60 fps a slice is about 16.7 ms; at 40 fps it is 25 ms. The traces step at exactly 1/60 s, so the live game never runs the arithmetic they check.
 
+**Before the PR merges.** Edward takes a frame-meter reading on the build as it is, because the old timing is gone afterwards: [Neon Port with the frame meter](https://funkatron.github.io/Shmup/?tune&loadout=max&encounter=port). He notes the worst second it shows in a busy pass, and the commit on screen. The log records both.
+
 **Change.**
 
-- `src/rules.ts`:
+- `src/rules.ts`: `simSlices` and its two constants are replaced by
   ```ts
   export const simStepMs = 1000 / 60;
-  const maxSimSteps = 9;   // 150 ms: the most the game simulates in one frame today (3 × 50 ms)
+  const maxSimSteps = 9;   // 150 ms: the most the game simulated in one frame before (3 × 50 ms)
   const stepSnapMs = 1;
   /** How many fixed steps this frame runs, and the time carried to the next frame. */
   export function fixedSteps(deltaMs: number, remainderMs = 0): { steps: number; remainderMs: number };
   ```
   1. `pending = remainderMs + deltaMs`; `steps = floor(pending / simStepMs)`; `left = pending − steps × simStepMs`.
   2. If `simStepMs − left ≤ stepSnapMs`: one more step, `left = 0`. Else if `left ≤ stepSnapMs`: `left = 0`.
-  3. If `steps > maxSimSteps`: carry the extra steps' time in `left` and run `maxSimSteps`, as the slices carry it today.
+  3. If `steps > maxSimSteps`: carry the extra steps' time in `left` and run `maxSimSteps`, as the slices carried it.
 
-  The snap is there for the iPad. Safari, as far as the agent knows and not measured here, reports frame times rounded to a millisecond (16, 17, 17, …). Without the snap the game would run no step on some frames and two on others, which shows as judder in a scrolling game. The feel check in this piece is what confirms it.
-- `src/main.ts`: `const fixedStep = new URLSearchParams(location.search).get("step") === "fixed"`, read once at load. In `update()`, when it is set: `fixedSteps(delta, this.simRemainder)`, then `advance(simStepMs)` that many times (stopping if `cleared`), adding `simStepMs` to `simulatedMs` each time. Otherwise today's slices.
+  The snap is there for the iPad. Safari, as far as the agent knows and not measured here, reports frame times rounded to a millisecond (16, 17, 17, …). Without the snap the game would run no step on some frames and two on others, which shows as judder in a scrolling game. Edward's verdict is what confirms it.
+- `src/main.ts:539-554`: `const stepped = fixedSteps(delta, this.simRemainder)`; `this.simRemainder = stepped.remainderMs`; then `advance(simStepMs)` `stepped.steps` times, stopping if `cleared`, adding `simStepMs` to `simulatedMs` each time.
 
-Phaser's frame smoothing is left on. Graphics drawn inside `advance()` are redrawn on every step, as today.
+Phaser's frame smoothing is left on. Graphics drawn inside `advance()` are redrawn on every step, as today. Below 60 fps that is more steps a frame than now, which is the cost the frame reading watches for.
 
-**Tests.** `src/rules.test.ts`, the accumulator's own unit test (the traces bypass `update()`):
+**Tests.** `src/rules.test.ts`, the accumulator's own unit test (the traces bypass `update()`), in place of the `simSlices` tests:
 - 16.667 ms gives one step and nothing carried;
 - 600 frames alternating 16 and 17 ms give one step every frame;
 - 8.333 ms frames give 0, 1, 0, 1;
@@ -433,37 +454,23 @@ Phaser's frame smoothing is left on. Graphics drawn inside `advance()` are redra
 - 1,000 ms gives nine and carries the rest;
 - 0 ms gives none; the carried time is never negative.
 
-**Done when.** Traces identical. Headless with the link: `untilBoss` falls by a whole number of sixtieths every frame. Then the iPad check, from two links given with the PR: Neon Port with today's timing and Neon Port with the fixed step, both with the frame meter. Edward says which feels smoother and reads the meter's worst second in each.
+**After the merge.** Edward plays the same link and gives a verdict and the meter's worst second.
 
-### Piece 9b. Adopt the fixed step
+| What he finds | What happens |
+|---|---|
+| Feels right, and the worst second is no more than 3 fps below the reading before (*proposal*) | It stays. M1's exit check is met. |
+| The frame rate is worse | Revert the PR. The cause is the Graphics redrawn inside `advance()` on each extra step. Write a short plan to draw them once a frame, then try again. |
+| It feels worse at the same frame rate | Revert the PR and report. Nothing is adopted. |
 
-On Edward's word only.
-
-- If the fixed step feels right and its worst second is no more than 3 fps below today's (*proposal*): the fixed step becomes the only path; `simSlices`, its tests and the `step` link option are removed.
-- If the frame rate is worse: stop. The cause is the Graphics redrawn inside `advance()` on every extra step. Write a short plan to draw them once a frame, and try again after it.
-- If it feels worse at the same frame rate: stop and report; nothing is adopted.
-
-**Done when.** `grep -n "simSlices" -r src` prints nothing, traces identical, and the log holds the two iPad readings.
+**Done when.** `grep -rn "simSlices" src` prints nothing, traces identical, the headless flight shows `untilBoss` falling by a whole number of sixtieths every frame, and the log holds both iPad readings and his verdict.
 
 ---
-
-### Piece 10. Browser smoke test in CI *(optional, question 4)*
-
-The scene (`main.ts`, 1,757 lines) has no test, and `main` deploys by itself. M1 changes that file in nearly every piece.
-
-- `package.json`: dev dependency `playwright` (Apache-2.0, maintained by Microsoft; the browser download adds about a minute to CI). New script `"smoke": "node tools/smoke/smoke.mjs"`.
-- `tools/smoke/smoke.mjs` (new): serves `dist` with `vite preview`, opens `?loadout=max&encounter=yard` in headless Chromium at 834 × 1112, waits 15 s, and fails on any page error or console error, or if the canvas or the build line is missing.
-- `.github/workflows/integration-check.yml`: after the build, `npx playwright install --with-deps chromium` and `npm run smoke`. A red smoke test blocks the deploy.
-- The trace tool can then take Playwright from the project.
-
-**Done when.** A deliberate `throw` in `create()` turns CI red on a scratch branch; `main` stays green.
-
-If Edward says yes, this goes first, so every later piece has it.
 
 ## M1 exit check
 
 - All 15 traces identical to the baseline for every piece except 5c (and 3, if a graze is accepted), each difference shown and agreed.
-- The accumulator has its unit test, and the log holds an iPad frame-meter reading in Neon Port before and after.
+- The accumulator has its unit test, and the log holds an iPad frame-meter reading in Neon Port before and after, with Edward's verdict on the fixed step.
+- The smoke test runs in CI before every deploy.
 - Roadmap phase 4's two scene checks exist as unit tests.
 - Edward has tried the hit-radius slider and both speed controls on the iPad. Choosing between them is M2.
 
@@ -474,14 +481,19 @@ If Edward says yes, this goes first, so every later piece has it.
 | A refactor changes play in a way no trace flies (the demo beyond 40 s, the pause panel, the debrief). | The headless flight in ground rule 6, plus the debrief after the [boss](https://funkatron.github.io/Shmup/?loadout=max&encounter=boss) for pieces 1, 4 and 6. |
 | The trace tool breaks on a renamed scene member and reports page errors, not a diff. | Ground rule 4's list. A recording that ends in `errors [...]` is a failed recording, not a difference. |
 | Piece 4's getters miss a write to `score` or `stats` somewhere. | `npm run typecheck`: a getter without a setter makes any assignment an error. |
-| The fixed step judders or costs frames on the iPad. | Piece 9a's two links. Nothing is adopted without the reading. |
+| The fixed step judders or costs frames on the iPad. | The reading before and after in piece 9. The PR holds nothing else, so the revert is one commit. |
 | A cue's sound draws random numbers, so one cue more or less could shift explosion debris in a trace. | Piece 1 keeps the number and order of cues exactly; the trace compare would show it. |
 | Saved tuning from before piece 8 fails to load. | The `readTuning` test with no `fighter` field. |
 
-## Questions for Edward
+## Edward's answers (2026-12-25)
 
-1. **Trying the fixed step.** There are no branch previews, so the feel check needs the fixed step on the live build. *Proposed:* a link option, off by default, removed once he decides (piece 9a).
-2. **Speed trial controls.** *Proposed:* the table in piece 8.
-3. **Saved key names.** *Proposed:* keep all three as they are.
-4. **Browser smoke test in CI.** *Proposed:* yes, as the first piece.
-5. **Several chips at once.** The rule in piece 5c, before it is built.
+| # | Question | Answer |
+|---|---|---|
+| 1 | How to try the fixed step | Merge it as the default. Judge by playing; revert if it feels wrong. *(Not the proposed option, which was a link.)* |
+| 2 | Speed trial controls | R holds to slow. In gears mode, L shifts down and R shifts up. |
+| 3 | Saved key names | Keep all three as they are. |
+| 4 | Browser smoke test in CI | Yes, as the first piece. |
+
+## Still to ask
+
+- **Several chips at once.** The rule in piece 5c, before that piece is built.
