@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { hitOutcome } from "./fighter-state";
+import { hitOutcome, newFighter, setWeapons } from "./fighter-state";
+
+describe("the fighter's weapons", () => {
+  it("start with the cannon at level 1 and no missiles", () => {
+    expect(newFighter()).toEqual({ cannonLevel: 1, missileLevel: 0 });
+  });
+
+  it("are both set by a loadout", () => {
+    const fighter = newFighter();
+    setWeapons(fighter, { cannon: 3, missiles: 2 });
+    expect(fighter).toEqual({ cannonLevel: 3, missileLevel: 2 });
+  });
+});
 
 describe("hitOutcome", () => {
   it.each(["shot", "blade", "beam"] as const)("takes no score for a %s and does not count it as terrain", (source) => {

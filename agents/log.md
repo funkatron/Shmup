@@ -2680,3 +2680,20 @@ terrain hits within hits: Lower Valley 20, 17, 6
 **Noted for M2.** The drone catch is still a point test, as planned. Sweep it when drones become armour.
 
 **Next.** M1 piece 4, fighter state and run state.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 4: fighter state and run state · PR #150
+
+**What.** The score, whether it still counts, the flight's counters and the weapon levels are no longer fields of `FlightScene`. They are one plain record, `RunState` in the new `src/run-state.ts`, with the weapon levels in `FighterState` (`src/fighter-state.ts`). Neither module touches Phaser, the page, storage or audio, so M2's lives and M3's restart can keep a run while the scene is rebuilt. The scene takes a run in `init({ run })` and makes a new one when none is given, which is every time today. `scene.score` and `scene.stats` still read as before, for the handlers and the trace tool. No saved keys.
+
+**Note for M3.** Phaser keeps a scene's last start data: `scene.restart()` with nothing passed gives `init` the *previous* data again (`node_modules/phaser/src/scene/Systems.js`, `start`). Once M3 has passed a run, a bare restart would bring the old run back. Always pass one: `scene.restart({ run: newRun() })` for a new flight.
+
+**Checks (simulated, headless Chromium).**
+- All 15 traces identical, and the combat summary the same, against a clean worktree of `main` at `3fb714f`.
+- The traces do not reach the later demo lessons, the pause panel or the debrief, so those were compared separately, `main` against this branch: 60 s of the demo (three chips collected, the lessons reached), 60 s of the Neon Port from level 1 collecting four chips, the Lower Valley at full loadout, a tuned flight with invulnerable on, and the Super Warden to its debrief. Weapon levels, pods, score, whether it counts, high score in memory and in storage, counters, display, pause panel and debrief text are all identical.
+- `format:check`, `lint`, `typecheck` and the build pass; 802 tests pass (7 new); `npm run smoke` passes both flights.
+
+**Not checked on the iPad.** Nothing should differ, so no playtest is asked for.
+
+**Deployed before this.** Piece 3 (PR #149) is live: Edward accepted the extra grazes, and the build line on the public page read `3fb714f`.
+
+**Next.** M1 piece 5a, pickups module, still one chip.
