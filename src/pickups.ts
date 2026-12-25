@@ -7,6 +7,9 @@ import { maxWeaponLevel } from "./rules";
 
 type Point = { x: number; y: number };
 
+/** How many chips can fall at once. */
+export const maxFallingChips = 4;
+
 /** The widest the chip's pulsing outline gets, in pixels. */
 export const pickupRadius = 22;
 
@@ -47,15 +50,25 @@ export function loadoutComplete(loadout: ChipLoadout): boolean {
 }
 
 // Skip a track that is already full. Once every track is full, follow the cycle and bank a reserve.
-// Only one chip falls at a time: a drop while one is `falling` takes its place as the same kind and
-// leaves the cycle where it was, so that chip is not lost from the cycle. A falling chip whose track
-// has since filled (the tune panel can do that mid-flight) gives way to the cycle instead.
+// The kinds already `falling` count as collected, so two chips never offer the same last level.
+// When no more chips can fall, the drop takes the place of one: it keeps the `replaced` chip's kind and
+// leaves the cycle where it was, so that chip is not lost from the cycle. `falling` leaves that chip out.
+// A replaced chip whose track has since filled (the tune panel can do that mid-flight) gives way to the
+// cycle instead.
 export function nextChip(
   index: number,
-  loadout: ChipLoadout,
-  falling?: ChipKind,
+  current: ChipLoadout,
+  falling: readonly ChipKind[] = [],
+  replaced?: ChipKind,
 ): { kind: ChipKind; nextIndex: number } {
-  if (falling && (!trackFull(falling, loadout) || loadoutComplete(loadout))) return { kind: falling, nextIndex: index };
+  const count = (kind: ChipKind) => falling.filter((other) => other === kind).length;
+  const loadout: ChipLoadout = {
+    cannonLevel: current.cannonLevel + count("cannon"),
+    missileLevel: current.missileLevel + count("missile"),
+    drones: current.drones + count("double"),
+  };
+  if (replaced && (!trackFull(replaced, loadout) || loadoutComplete(loadout)))
+    return { kind: replaced, nextIndex: index };
   if (loadoutComplete(loadout)) {
     const at = index % chipOrder.length;
     return { kind: chipOrder[at], nextIndex: (at + 1) % chipOrder.length };

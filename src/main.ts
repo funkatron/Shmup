@@ -68,6 +68,7 @@ import {
   chipReached,
   chipRules,
   chipTexture,
+  maxFallingChips,
   nextChip,
   pickupRadius,
   stepChip,
@@ -270,7 +271,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private scoutHandler = new ScoutHandler(enemySpeeds.scout, enemyWidths.scout);
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
-  private chip!: Phaser.GameObjects.Image;
+  /** One sprite for each chip that can fall at once, hidden while it is not falling. */
+  private chips: Phaser.GameObjects.Image[] = [];
   // How far the overhead scenery has faded for the boss fight, from 0 shown to 1 gone.
   private overheadHidden = 0;
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
@@ -309,7 +311,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.frigateHandler,
     this.raiderHandler,
   ];
-  private chipDrift = 0;
+  /** Each chip's sideways drift, in the order of `chips`. */
+  private chipDrifts: number[] = [];
   private paused = false;
   // True until Start is seen up, so a press held across "Fly again" does not pause the new flight.
   private startWasHeld = true;
@@ -436,8 +439,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.carrierHandler.sprite = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
     this.carrierHandler.sprite.setScale(hullScale(this.carrierHandler.sprite.width, "carrier", enemyWidths.carrier));
     this.carrierHandler.sprite.setVisible(this.roster().carrier);
-    this.chip = beam(this, 0, 0, "chip-cannon").setVisible(false);
-    this.chip.setAlpha(0);
+    this.chips = Array.from({ length: maxFallingChips }, () =>
+      beam(this, 0, 0, "chip-cannon").setVisible(false).setAlpha(0),
+    );
+    this.chipDrifts = this.chips.map(() => 0);
     this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.reaperHandler.reset(reaperArrivals(tuning.joins), () => beam(this, 180, -100, "warden").setVisible(false));
@@ -733,24 +738,25 @@ class FlightScene extends Phaser.Scene implements BossContext {
       }
     }
     this.pickupInk.clear();
-    if (this.chip.visible) {
-      stepChip(this.chip, this.chipDrift, seconds);
-      if (chipReached(this.chip, this.ship)) {
+    this.chips.forEach((chip, index) => {
+      if (!chip.visible) return;
+      stepChip(chip, this.chipDrifts[index], seconds);
+      if (chipReached(chip, this.ship)) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
         this.addScore(chipRules.score);
         this.combatAudio.cue("pickup");
-        this.applyChip(chipKindOf(this.chip.texture.key)!);
+        this.applyChip(chipKindOf(chip.texture.key)!);
         this.positionPods();
-        this.burst(this.chip.x, this.chip.y);
-        this.chip.setVisible(false);
-      } else if (chipLeft(this.chip)) {
-        this.chip.setVisible(false);
+        this.burst(chip.x, chip.y);
+        chip.setVisible(false);
+      } else if (chipLeft(chip)) {
+        chip.setVisible(false);
       }
-    }
+    });
 
-    if (this.chip.visible)
-      drawPickupChip(this.pickupInk, this.chip.x, this.chip.y, this.chip.texture.key, this.time.now);
+    for (const chip of this.fallingChips())
+      drawPickupChip(this.pickupInk, chip.x, chip.y, chip.texture.key, this.time.now);
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const shot = this.shots[i];
       const previousY = shot.y;
@@ -867,7 +873,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.raiderHandler.fire(seconds, this.untilBoss > 3, this);
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
     const cannonHeld = Boolean(
-      (this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.chip.visible))) ||
+      (this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.lowestChip()))) ||
       this.playerInput.drag ||
       this.playerInput.touchFiring("cannon-trigger") ||
       keyboardInput(this.playerInput.keysHeld).cannon ||
@@ -960,7 +966,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.invalidateTarget(this.frigateHandler.sprite);
     this.frigateHandler.encounter = false;
     this.frigateHandler.ignition = 0;
-    this.chip.setVisible(false);
+    for (const chip of this.chips) chip.setVisible(false);
     this.cannonTrigger = restedCannon;
     this.missileCooldown = 0;
     if (this.demo) {
@@ -981,9 +987,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
       x = (180 + 105 * Math.sin(this.demoTime * 0.9) - this.ship.x) / 70;
       y = (345 + 36 * Math.cos(this.demoTime) - this.ship.y) / 70;
       if (this.pickupGuide) {
-        const chasing = this.chip.visible;
-        x = ((chasing ? this.chip.x : 180) - this.ship.x) / 24;
-        y = ((chasing ? this.chip.y : 350) - this.ship.y) / 24;
+        const chased = this.lowestChip();
+        x = ((chased ? chased.x : 180) - this.ship.x) / 24;
+        y = ((chased ? chased.y : 350) - this.ship.y) / 24;
       }
     }
     const next = moveShip(this.ship, { x, y }, seconds, shipLimits);
@@ -1038,8 +1044,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.pickupGuide) {
       const panel = document.getElementById("lesson")!;
       const collected = this.pickupCollectedAt !== undefined;
-      const chasing = this.chip.visible;
-      const focus = chasing ? this.chip : this.carrierHandler.sprite;
+      const chased = this.lowestChip();
+      const chasing = chased !== undefined;
+      const focus = chased ?? this.carrierHandler.sprite;
       this.pickupGuide.clear();
       if (!collected && focus.visible) {
         const r = (chasing ? 13 : 23) + 2 * Math.sin(this.demoTime * 6);
@@ -1125,10 +1132,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     // In Defensive, a shot inside this circle sends a drone to ram it.
     if (this.strip.name === "Defensive" && this.wing.drones.some((drone) => drone.visible))
       ink.strokeCircle(this.ship.x, this.ship.y, droneRules.ramRadius);
-    if (this.chip.visible) {
-      ink.lineStyle(width, reach, 1);
-      ink.strokeCircle(this.chip.x, this.chip.y, pickupRadius + fighterPickupReach);
-    }
+    ink.lineStyle(width, reach, 1);
+    for (const chip of this.fallingChips()) ink.strokeCircle(chip.x, chip.y, pickupRadius + fighterPickupReach);
   }
 
   /** Feeds the ?tune frame meter with the unsmoothed frame time. */
@@ -1528,8 +1533,27 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.cameras.main.shake(ms, shakeIntensity(reach, this.cameras.main.zoom));
   }
 
+  /** The first chip's sprite: the trace tool's name for it, from when one chip fell at a time. */
+  get chip() {
+    return this.chips[0];
+  }
+
+  private fallingChips() {
+    return this.chips.filter((chip) => chip.visible);
+  }
+
+  /** The falling chip nearest the bottom of the screen, the next to be lost. */
+  private lowestChip(): Phaser.GameObjects.Image | undefined {
+    return this.fallingChips().reduce<Phaser.GameObjects.Image | undefined>(
+      (lowest, chip) => (lowest && lowest.y >= chip.y ? lowest : chip),
+      undefined,
+    );
+  }
+
   dropChip(x: number, y: number) {
-    const falling = this.chip.visible ? chipKindOf(this.chip.texture.key) : undefined;
+    const spare = this.chips.find((chip) => !chip.visible);
+    const chip = spare ?? this.lowestChip()!;
+    const kindOf = (falling: Phaser.GameObjects.Image) => chipKindOf(falling.texture.key)!;
     const drop = nextChip(
       this.dropIndex,
       {
@@ -1537,13 +1561,16 @@ class FlightScene extends Phaser.Scene implements BossContext {
         missileLevel: this.run.fighter.missileLevel,
         drones: this.wing.drones.length,
       },
-      falling,
+      this.fallingChips()
+        .filter((other) => other !== chip)
+        .map(kindOf),
+      spare ? undefined : kindOf(chip),
     );
     this.dropIndex = drop.nextIndex;
-    this.chip.setTexture(chipTexture(drop.kind));
+    chip.setTexture(chipTexture(drop.kind));
     const start = chipDrop(x, y);
-    this.chip.setPosition(start.x, start.y).setVisible(true);
-    this.chipDrift = start.drift;
+    chip.setPosition(start.x, start.y).setVisible(true);
+    this.chipDrifts[this.chips.indexOf(chip)] = start.drift;
   }
 
   /** Gives the fighter what a collected chip of `kind` is worth. */
