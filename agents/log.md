@@ -2194,3 +2194,15 @@ Its one minor point is fixed. In tune mode, turning invulnerable off mid-flight 
 - ~~the three-finger tap on hardware, where iPadOS has its own three-finger gestures;~~ Edward (2026-12-20, iPad): the three-finger tap worked well.
 - ~~the deck with the Lite 2 connected;~~ Edward (2026-12-20, iPad and Lite 2): worked as expected.
 - ~~Safari's full-screen controls.~~ Edward (2026-12-20, iPad): worked as expected. Still open: Esc on a keyboard to exit full screen, untested because no keyboard was at hand.
+
+## 2026-12-25 · Review against the PC Engine and Genesis shooters
+
+Edward's goal (2026-12-25): turn Surrender into a shooter comparable to the classics on the NEC PC Engine and Sega Genesis. He asked for a comprehensive review of the game so far.
+
+**What was done.** A review of commit `02682d3`, written up in [game-review-2026-12-25.md](game-review-2026-12-25.md). Nine review agents each took one area: player and weapons, enemies and bosses, stages, visuals, audio, game structure, controls, technology and a headless playthrough. A second agent tried to disprove each report against the code. Of 140 findings, 1 was refuted and dropped and 57 were corrected. A final critic checked the written document; its 11 wrong claims and 12 plan problems are fixed in the committed version. No game code changed.
+
+**Verdict in one line.** One well-made encounter, not yet a game: the feel, the look and the drone wing are strong, and the missing parts are a survival model, more stages and enemies, music, and a title-to-ending session.
+
+**Checks.** Simulated only: headless Chromium at 834 × 1112 with a scripted fighter, at 5 to 11 fps. The test suite was not re-run for the review. Nothing was played on the iPad and nothing was listened to.
+
+**Next.** Edward's answers to the eight decisions in section 7 of the review, starting with the damage model.
