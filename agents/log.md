@@ -2605,3 +2605,11 @@ The right button (A) does nothing until the speed trial (piece 8). Other control
 **Not checked on the iPad.** Nothing should differ, so no playtest is asked for.
 
 **Next.** Piece 3, swept enemy shots (defect 12).
+
+## 2026-12-25 · Planned: title screen, menus and attract mode
+
+Edward asked for a title screen with settings and test modes to choose from, and an arcade-style demo (attract mode), as planned work. The review had the title in M3 and an optional attract loop in M6; settings and a test menu were in neither. All of it is now one section of [roadmap.md](roadmap.md), "Title screen, menus and attract mode", with a proposed place in M3 and the questions to ask him then. Documentation only.
+
+**Deployed.** M1 piece 2 (PR #147) is live: the build line on the public page read `945aec0`.
+
+**Next.** Unchanged: M1 piece 3, swept enemy shots (defect 12).

@@ -129,6 +129,30 @@ These come from Edward's playtests and do not wait on the phases above. Each is 
   - Whether the demo flight and the seeded traces stay at 210 px/s.
 - Debug overlay in tune mode ([#48](https://github.com/funkatron/Shmup/issues/48)): a first "Show hit areas" switch is built. Still open: muzzle and rail positions, radar range, and labels.
 
+## Title screen, menus and attract mode
+
+Edward (2026-12-25): build out a title screen, with a way to choose settings and test modes, and a demo mode like an arcade cabinet's. The arcade term is **attract mode**: the title, a self-playing demo and the high score take turns until someone presses Start. Not started, and not yet designed.
+
+*Proposed place:* milestone M3 (shell and session flow) in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md). M3 already holds the title. This adds the settings and test menus, and brings attract mode forward from M6, where the review had it as optional. It needs M1's run state (piece 4), action map (piece 6b) and save module (piece 7), and M2's way to lose a run.
+
+| Part | What Edward asked for | What exists today |
+|---|---|---|
+| Title screen | A title before the flight | The page boots straight into the arrival |
+| Settings | Chosen from the title | Sound and Full screen in the touch deck, which is hidden while a controller is connected |
+| Test modes | Chosen from the title | The controller test page (`controller.html`), Tune (`?tune`), and practice flights by link (`encounter`, `loadout`) |
+| Attract mode | A demo that runs as in an arcade | `?mode=demo`, a flight with control lessons, opened by the Watch demo link |
+
+Questions for Edward when M3 is planned:
+
+- Which settings belong in the menu.
+- Which test modes to list, and whether they are always shown or sit behind a service menu.
+- What attract mode shows, how long the title waits before it starts, and whether the control lessons stay in it or become their own choice.
+- Whether a playtest link with `encounter` or `loadout` skips the title. *Proposal:* yes, so the links keep working as they do now.
+
+Known constraints: every menu has to work from the Lite 2 alone, and from touch. Sound cannot start in Safari until the player touches the screen or presses a key, and a controller press may not count, so attract mode may have to run silent. The playfield font has only A-Z, 0-9, + and -.
+
+Exit: M3's check in the review (title, play, lose or clear, tally, title, play again, with only the Lite 2), plus: a setting and a test mode can each be opened from the title, and the title left alone starts attract mode, which any button ends.
+
 ## Marketing site
 
 Edward (2026-12-20): Surrender will get a marketing site, built by the Meade Street [marketing sites guide](https://github.com/funkatron/meadestreet-handbook/blob/main/marketing-sites.md). That guide is the single copy of the shared rules, so link to it rather than copying from it. Not started, and not yet listed in the guide's product site plans table.
