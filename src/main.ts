@@ -227,7 +227,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }))(this);
   private formationHeld = false;
   private beams = new DroneBeams();
-  // What the drone beams ask of the scene; `stats` follows the flight's, which create() replaces.
+  // What the drone beams ask of the scene; `stats` follows the run's, which init() replaces.
   private beamContext: BeamContext = ((scene: FlightScene) => ({
     addInk: () => scene.add.graphics().setDepth(0.4),
     get stats() {

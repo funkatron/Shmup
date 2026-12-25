@@ -2694,6 +2694,8 @@ terrain hits within hits: Lower Valley 20, 17, 6
 
 **Not checked on the iPad.** Nothing should differ, so no playtest is asked for.
 
+**Review.** One independent review agent (a smaller model) read the diff and ran the type check and the related tests. No must-fix finding. One optional, taken: a comment in `src/main.ts` still said `create()` replaces the counters. It confirmed that nothing reads the run before `init`, and the restart note above.
+
 **Deployed before this.** Piece 3 (PR #149) is live: Edward accepted the extra grazes, and the build line on the public page read `3fb714f`.
 
 **Next.** M1 piece 5a, pickups module, still one chip.
