@@ -1,16 +1,31 @@
-// Seeded flight recordings, for showing that a refactor leaves the game's behaviour unchanged.
+// Seeded flight recordings, for showing that a refactor leaves the game's behaviour unchanged, and
+// a combat summary measured from the same seeded flights.
 //
 //   npm run trace -- record <label> [trace ...]   records every trace (or the named ones)
 //   npm run trace -- compare <label> <label>      compares two recordings line by line
 //   npm run trace -- list                         names the traces
+//   npm run trace -- summary [seed]               prints the combat summary table
 //
 // Each trace loads the game in headless Chromium at the iPad's 834 × 1112 viewport, seeds
 // Math.random, stops Phaser's own loop and steps the scene by hand in fixed 1/60 s frames, logging
 // what the frame did. Recordings go to tools/trace/out/<label>/, which git ignores. The usual check
 // is to record "before" on the base commit, make the change, record "after" and compare.
 //
+// The summary flies each district from its practice link, and the Super Warden, once for each
+// loadout (every weapon at level 1, at level 2 and at the top level) and each scripted fighter: one
+// parked where it arrives, one weaving side to side, both holding the cannon and missile buttons of
+// a simulated controller. It prints, for each flight, the most enemy shots in the playfield at once,
+// the hits the fighter took, the drones left, and how long each patrol Warden or the Super Warden
+// lasted, with the drones that were flying for that fight. The table goes to stdout and is the same
+// on every run of one commit; progress and the run time go to stderr. The seed is printed but moves
+// nothing in the table today: the game's combat does not read Math.random (only explosion debris
+// and sound do), so every cell is a single sample. The table's header states exactly what the
+// fighters do and what was held fixed, because the numbers mean nothing without it.
+// tools/trace/summary.ts does the counting, the layout and the header's wording.
+//
 // Playwright is not a project dependency: the cloud sessions have it installed globally, and on
 // another machine `npm install --no-save playwright && npx playwright install chromium` provides it.
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -26,6 +41,16 @@ const flightFrames = 2400;
 const crossingFrames = 5400;
 const portCrossingFrames = 7800;
 const parallelTraces = 4;
+const defaultSeed = 777;
+// The summary's Super Warden flight ends when it is destroyed, or after this long.
+const bossLimitSeconds = 240;
+// Every weapon at each of these levels, then at the game's top level.
+const summaryLevels = [1, 2];
+// The buttons the scripted fighters use, in the standard gamepad layout the game reads: B and Y on
+// the 8BitDo Lite 2 fire the cannon and the missiles, and the d-pad steers.
+const padButtons = { cannon: 0, missiles: 2, left: 14, right: 15 };
+// The weaving fighter turns back this far to each side of where it arrived, in playfield pixels.
+const weaveReach = 105;
 
 /** Every recording: the input trace drives the controls, the flight traces log the encounter. */
 const traces = {
@@ -367,7 +392,7 @@ async function recordFlight(page, trace) {
 async function recordOne(browser, baseUrl, name, folder) {
   const trace = traces[name];
   const query = trace.kind === "input" ? trace.query : `loadout=max&encounter=${trace.encounter}`;
-  const { page, errors } = await openGame(browser, baseUrl, query, trace.seed ?? 777);
+  const { page, errors } = await openGame(browser, baseUrl, query, trace.seed ?? defaultSeed);
   const lines = trace.kind === "input" ? await recordInput(page, trace) : await recordFlight(page, trace);
   await page.close();
   lines.push("errors " + JSON.stringify(errors));
@@ -376,11 +401,8 @@ async function recordOne(browser, baseUrl, name, folder) {
   return errors.length === 0;
 }
 
-async function record(label, names) {
-  const unknown = names.filter((name) => !(name in traces));
-  if (unknown.length) throw new Error(`Unknown trace: ${unknown.join(", ")}. Run "npm run trace -- list".`);
-  const folder = join(outRoot, label);
-  mkdirSync(folder, { recursive: true });
+/** Starts the game's dev server and headless Chromium, runs `work` with them, and closes both. */
+async function withGame(work) {
   const { chromium } = createRequire(import.meta.url)("playwright");
   const server = await createServer({
     server: { host: "127.0.0.1", port: 5199, strictPort: false },
@@ -389,19 +411,217 @@ async function record(label, names) {
   await server.listen();
   const baseUrl = server.resolvedUrls.local[0];
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
-  let clean = true;
   try {
-    const queue = [...names];
-    const worker = async () => {
-      while (queue.length) clean = (await recordOne(browser, baseUrl, queue.shift(), folder)) && clean;
-    };
-    await Promise.all(Array.from({ length: parallelTraces }, worker));
+    return await work({ browser, baseUrl, server });
   } finally {
     await browser.close();
     await server.close();
   }
+}
+
+/** Runs `job` on every item, `parallelTraces` at a time, and returns the results in the items' order. */
+async function inParallel(items, job) {
+  const results = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await job(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: parallelTraces }, worker));
+  return results;
+}
+
+async function record(label, names) {
+  const unknown = names.filter((name) => !(name in traces));
+  if (unknown.length) throw new Error(`Unknown trace: ${unknown.join(", ")}. Run "npm run trace -- list".`);
+  const folder = join(outRoot, label);
+  mkdirSync(folder, { recursive: true });
+  const clean = await withGame(({ browser, baseUrl }) =>
+    inParallel(names, (name) => recordOne(browser, baseUrl, name, folder)),
+  );
   console.log(`Recorded in ${folder}`);
-  return clean;
+  return clean.every(Boolean);
+}
+
+/**
+ * Flies one flight of the combat summary and returns what each frame left behind, for
+ * tools/trace/summary.ts to count: the enemy shots inside the playfield, the hits taken so far, the
+ * drones flying, and the heavy target's hit points and whether it is out. The fighter is flown through a simulated
+ * controller, so its cannon pods and drones follow it as they do in play. Each frame, before the
+ * game steps, any pickup is taken off the field, so the loadout stays as it was set.
+ */
+async function flySummary(page, flight) {
+  return page.evaluate(
+    ([flight, frameMs, padButtons]) => {
+      const scene = window.__game.scene.scenes[0];
+      window.__game.loop.sleep();
+      for (let i = 0; i < 400 && scene.arrival; i++) scene.advance(frameMs);
+      // The game's own playtest call: ?loadout=max and the tune panel set the fighter through it.
+      scene.setLoadout(flight.loadout);
+      const handlers = { patrol: scene.patrolHandler, boss: scene.bossHandler };
+      const heavy = handlers[flight.heavy] ?? null;
+      const start = { x: scene.ship.x, y: scene.ship.y };
+      const before = { hitsTaken: scene.stats.hitsTaken, terrainHits: scene.stats.terrainHits };
+      const flown = { minX: start.x, maxX: start.x, minY: start.y, maxY: start.y };
+      const inPlayfield = ({ sprite }) =>
+        sprite.x >= 0 && sprite.x <= flight.playfield.width && sprite.y >= 0 && sprite.y <= flight.playfield.height;
+      const samples = [];
+      let heading = 1;
+      let heavyArrived = false;
+      for (let i = 0; i < flight.frames; i++) {
+        const held = [padButtons.cannon, padButtons.missiles];
+        if (flight.reach) {
+          if (scene.ship.x >= start.x + flight.reach) heading = -1;
+          if (scene.ship.x <= start.x - flight.reach) heading = 1;
+          held.push(heading > 0 ? padButtons.right : padButtons.left);
+        }
+        const buttons = Array.from({ length: 17 }, (_, button) => ({
+          pressed: held.includes(button),
+          value: held.includes(button) ? 1 : 0,
+        }));
+        window.__pad = { connected: true, id: "trace", index: 0, buttons, axes: [0, 0] };
+        scene.chip.setVisible(false);
+        scene.time.now = 100000 + i * frameMs;
+        scene.advance(frameMs);
+        const out = Boolean(heavy?.sprite.visible);
+        samples.push({
+          shots: scene.enemyShots.filter(inPlayfield).length,
+          hitsTaken: scene.stats.hitsTaken - before.hitsTaken,
+          terrainHits: scene.stats.terrainHits - before.terrainHits,
+          drones: scene.wing.drones.length,
+          heavy: heavy ? { onScreen: out, hp: heavy.hp } : null,
+        });
+        flown.minX = Math.min(flown.minX, scene.ship.x);
+        flown.maxX = Math.max(flown.maxX, scene.ship.x);
+        flown.minY = Math.min(flown.minY, scene.ship.y);
+        flown.maxY = Math.max(flown.maxY, scene.ship.y);
+        // Stepped by hand, the scene would bring a destroyed Super Warden straight back.
+        if (flight.endsWithHeavy && heavyArrived && !out) break;
+        heavyArrived ||= out;
+      }
+      return { samples, start, flown, formation: scene.strip.name, chips: scene.stats.chips };
+    },
+    [flight, frameMs, padButtons],
+  );
+}
+
+/** The commit the summary measured, and whether the game or this tool had uncommitted changes. */
+function measuredCommit() {
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+  const changed = git("status", "--porcelain", "--", "src", "tools/trace");
+  return git("rev-parse", "--short=7", "HEAD") + (changed ? " with uncommitted changes in src or tools/trace" : "");
+}
+
+/**
+ * The table's rows from the game's own route (src/meridian.ts), so the table follows the route as it
+ * changes: every district for its whole length, with its patrol Warden where it has one, then the
+ * Super Warden until it is destroyed.
+ */
+function summaryRows(meridian, names) {
+  const districts = meridian.districtStarts.map((district, index) => ({
+    name: meridian.districts[district.id].name,
+    encounter: district.id,
+    seconds: (meridian.districtStarts[index + 1]?.time ?? meridian.routeSeconds) - district.time,
+    endsAtKill: false,
+    heavy: meridian.route.some((pass) => pass.id === district.id && pass.patrol) ? "patrol" : null,
+  }));
+  const boss = { name: names.bossRow, encounter: "boss", seconds: bossLimitSeconds, endsAtKill: true, heavy: "boss" };
+  return [...districts, boss];
+}
+
+/** Flies every row with each loadout and scripted fighter, and returns the flights with what they measured. */
+async function flySummaryFlights({ browser, baseUrl, server }, seed) {
+  const frameSeconds = frameMs / 1000;
+  const meridian = await server.ssrLoadModule("/src/meridian.ts");
+  const { maxWeaponLevel } = await server.ssrLoadModule("/src/rules.ts");
+  const { playfieldWidth, playfieldHeight } = await server.ssrLoadModule("/src/resolution.ts");
+  const { flightSpeed } = await server.ssrLoadModule("/src/steering.ts");
+  const table = await server.ssrLoadModule("/tools/trace/summary.ts");
+  const names = table.summaryNames;
+  const rows = summaryRows(meridian, names);
+  const levels = [...summaryLevels, maxWeaponLevel];
+  const fighters = [
+    { name: names.fighters.parked, reach: 0 },
+    { name: names.fighters.weaving, reach: weaveReach },
+  ];
+  const flights = fighters.flatMap((fighter) =>
+    rows.flatMap((row) => levels.map((level) => ({ fighter, row, level }))),
+  );
+  const results = await inParallel(flights, async ({ fighter, row, level }) => {
+    const { page, errors } = await openGame(browser, baseUrl, `encounter=${row.encounter}`, seed);
+    const result = await flySummary(page, {
+      frames: Math.round(row.seconds / frameSeconds),
+      loadout: { cannon: level, missiles: level, drones: level },
+      heavy: row.heavy,
+      endsWithHeavy: row.endsAtKill,
+      reach: fighter.reach,
+      playfield: { width: playfieldWidth, height: playfieldHeight },
+    });
+    await page.close();
+    const seconds = Math.round(result.samples.length * frameSeconds * 10) / 10;
+    console.error(`${fighter.name}, ${row.name}, ${names.loadout(level)}: ${seconds} s flown`);
+    return { ...result, errors, run: table.summarizeRun(result.samples, frameSeconds) };
+  });
+  const flown = flights.map((flight, index) => ({ ...flight, ...results[index] }));
+  return { rows, levels, fighters, flightSpeed, table, flown };
+}
+
+/**
+ * Stops the summary where a flight broke what the header states: that the parked fighter stays
+ * where it arrives, and that no loadout grows.
+ */
+function checkSummaryFlights(parked, flown) {
+  const { start } = parked[0];
+  const still = (flight) =>
+    [flight.flown.minX, flight.flown.maxX].every((x) => x === start.x) &&
+    [flight.flown.minY, flight.flown.maxY].every((y) => y === start.y);
+  if (!parked.every(still)) throw new Error("The parked fighter moved.");
+  if (flown.some((flight) => flight.chips > 0)) throw new Error("A fighter collected a pickup, so its loadout grew.");
+}
+
+/**
+ * Flies every district and the Super Warden with each loadout and scripted fighter, and prints the
+ * combat summary. tools/trace/summary.ts words the header from the facts gathered here.
+ */
+async function summary(seed) {
+  const started = Date.now();
+  const { rows, levels, fighters, flightSpeed, table, flown } = await withGame((game) => flySummaryFlights(game, seed));
+  const names = table.summaryNames;
+  const [parked, weaving] = fighters.map((fighter) => flown.filter((flight) => flight.fighter === fighter));
+  checkSummaryFlights(parked, flown);
+  const facts = {
+    commit: measuredCommit(),
+    seed,
+    frameSeconds: frameMs / 1000,
+    viewport,
+    bossLimitSeconds,
+    formation: parked[0].formation,
+    parkedAt: parked[0].start,
+    weave: {
+      speed: flightSpeed,
+      reach: weaveReach,
+      left: Math.min(...weaving.map((flight) => flight.flown.minX)),
+      right: Math.max(...weaving.map((flight) => flight.flown.maxX)),
+    },
+  };
+  const sections = fighters.map((fighter) => ({
+    title: fighter.name,
+    rows: rows.map((row) => ({
+      name: row.name,
+      seconds: row.seconds,
+      endsAtKill: row.endsAtKill,
+      target: names.targets[row.heavy] ?? null,
+      runs: flown.filter((flight) => flight.fighter === fighter && flight.row === row).map((flight) => flight.run),
+    })),
+  }));
+  const loadouts = levels.map((level) => names.loadout(level));
+  console.log(table.formatSummary(facts, loadouts, sections));
+  console.error(`${flown.length} flights in ${Math.round((Date.now() - started) / 1000)} s`);
+  const errors = flown.flatMap((flight) => flight.errors);
+  for (const error of errors) console.error(`page error: ${error}`);
+  return errors.length === 0;
 }
 
 /** Reports each trace as identical, or the first line where the two recordings part. */
@@ -442,7 +662,9 @@ if (command === "record" && rest.length) {
   process.exitCode = compare(rest[0], rest[1]) ? 0 : 1;
 } else if (command === "list") {
   for (const name of Object.keys(traces)) console.log(name);
+} else if (command === "summary" && rest.length <= 1 && /^\d+$/.test(rest[0] ?? String(defaultSeed))) {
+  process.exitCode = (await summary(Number(rest[0] ?? defaultSeed))) ? 0 : 1;
 } else {
-  console.log("Usage: npm run trace -- record <label> [trace ...] | compare <label> <label> | list");
+  console.log("Usage: npm run trace -- record <label> [trace ...] | compare <label> <label> | list | summary [seed]");
   process.exitCode = 1;
 }

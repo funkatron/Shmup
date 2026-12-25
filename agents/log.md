@@ -2249,3 +2249,62 @@ Answered, not changed: the display's cannon letter (see the table). Left as a kn
 
 **Next.** The trace summary tool, then Edward's iPad session and listening test.
 
+## 2026-12-25 · Baseline milestone (M0): combat summary
+
+**What.** `npm run trace -- summary` prints, for each of the five districts and the Super Warden, the peak enemy shots on screen, the hits the fighter took, the drones left, and the seconds to destroy each Warden, at loadouts 1, 2 and 4. It is the measurement the review asked for before any balance work. How it flies and what each column covers is in [enemy-combat-lab.md](enemy-combat-lab.md) and in the header the tool prints. Nothing under `src/` changed.
+
+**How it was built.** A separate agent built it in its own worktree. Three independent review agents then checked it: one re-derived cells by hand, one ran mutants against the tests, one checked the game and the recordings were untouched. A fourth agent fixed their four findings:
+- The seed changed nothing, because combat reads no randomness. The header now says each cell is a single sample.
+- Kill times under "loadout N" were often flown with fewer than N drones. Each kill time now carries the drones at the start and end of the fight, as in `5.5@4-2`.
+- The Boss row printed its 240 s cap as if it were the time flown. It now prints `<=240`.
+- The header's text was untested and repeated the table's column titles. It is now built and tested in `tools/trace/summary.ts`.
+
+Left as they are: the Warden's 1.5 s entrance is inside its kill time; the Lower Valley row opens with the 10 s fly-in; `tools/` is outside the compiler check, as the other tools are.
+
+**Measured (simulated, headless Chromium, build `bdb0915`, the weaving fighter).** The parked fighter's table is in the tool's output.
+
+```
+Weaving fighter: holds the same buttons and flies left and right at full speed (210 px/s), turning
+  105 px to each side of where it arrives: x 75 to 285 and back every 2 s. It reacts to nothing.
+peak: the most enemy shots and missiles inside the playfield in one frame.
+hits: hits the fighter took, terrain included.
+drones: drones still flying when the flight ended, out of the loadout's N.
+kill s: seconds from each arrival of the heavy target to its destruction, then "@" and the drones
+  flying when it arrived. Where drones were lost during the fight, "-" and the drones left when it
+  ended follow. ">" marks a target that was not destroyed in that many seconds on screen. A lone
+  "-" means none arrived.
+
+Parked fighter
+row           sim s  heavy target  | loadout 1                           | loadout 2                          | loadout 4
+                                   | peak  hits  drones  kill s          | peak  hits  drones  kill s         | peak  hits  drones  kill s
+Neon Port       120  -             |   10    49       0  -               |    6    31       1  -              |    5    12       1  -
+Switchyard       80  patrol Warden |   17    95       0  26.9@1-0 26.7@0 |   17    76       0  9.1@2-1 12.3@0 |   13    39       0  3.7@3 5.4@1-0
+Lower Valley     80  -             |   18    85       0  -               |   18    75       0  -              |   14    50       0  -
+Arc Reactor      80  patrol Warden |   27   125       0  30.8@1-0 27.1@0 |   26   121       0  9.3@2-1 12.2@0 |   22    99       0  5.5@4-2 5.5@0
+Crown Gate       80  patrol Warden |   22   136       0  28.5@1-0 31.0@0 |   25   131       0  9.2@2-1 14.8@0 |   22   104       0  5.5@4-2 5.5@0
+Boss          <=240  Super Warden  |   11     8       0  80.1@1-0        |   11     2       2  35.7@2         |   11     1       4  16.8@4
+terrain hits within hits: Lower Valley 20, 14, 7
+
+Weaving fighter
+row           sim s  heavy target  | loadout 1                           | loadout 2                          | loadout 4
+                                   | peak  hits  drones  kill s          | peak  hits  drones  kill s         | peak  hits  drones  kill s
+Neon Port       120  -             |   11    14       0  -               |    6     3       0  -              |    3     0       2  -
+Switchyard       80  patrol Warden |   18    32       0  24.7@0 24.9@0   |   15    25       0  6.7@2-1 9.4@0  |   12    13       0  3.0@3-2 3.8@0
+Lower Valley     80  -             |   19    43       0  -               |   18    34       0  -              |    7     9       1  -
+Arc Reactor      80  patrol Warden |   29    31       0  30.0@1-0 26.6@0 |   27    45       0  7.0@2-1 9.4@0  |   24    33       0  3.0@4 3.7@0
+Crown Gate       80  patrol Warden |   23    45       0  29.5@1-0 33.0@0 |   26    50       0  6.5@2-1 12.0@0 |   23    27       0  2.9@4 3.7@0
+Boss          <=240  Super Warden  |   11    22       0  97.3@1-0        |   11     9       0  44.8@2-0       |   10     2       3  17.6@4-3
+terrain hits within hits: Lower Valley 20, 17, 6
+```
+
+**What the numbers say.** These are implementation measurements of two scripted fighters, not player impressions.
+- A patrol Warden takes 25 to 33 s to destroy at loadout 1 and about 3 s at loadout 4, close to a tenfold spread. The Super Warden goes from 97 s to 18 s.
+- Drones rarely survive a district. Most rows end with none, even at loadout 4.
+- A fighter that only weaves is hit 31 to 45 times in each later district at loadout 1. With three lives, the later districts cannot be passed without real dodging or far fewer shots.
+- A parked fighter takes very few boss hits because the boss's fan has no centre shot. This is defect 5 in the review, now visible as a number.
+
+**Checks.** Format, lint, typecheck and the build pass. 717 tests pass, 36 of them the summary's. A further independent reviewer checked the fix commit and found no defect, only a missing test for a drone lost in the frame the target arrives, now added. Two runs printed identical tables. All 15 seeded recordings were identical between the old tool and the changed one. The table is the same before and after the M0 small fixes.
+
+**Next question.** With drones as armour and three lives (Edward, 2026-12-25), what hit count per district should a careful player expect? That target has to be set before M2 tunes enemy fire.
+
+**Handoff.** The state of the work, Edward's decisions, the open questions and the next steps for a new session are in [handoff-2026-12-25.md](handoff-2026-12-25.md).
