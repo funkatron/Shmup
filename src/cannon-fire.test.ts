@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cannonPod, cannonPods, cannonRules, cannonTrigger, cannonVolley } from "./cannon-fire";
+import {
+  cannonPod,
+  cannonPods,
+  cannonRules,
+  cannonTrigger,
+  cannonVolley,
+  restedCannon,
+  type CannonTrigger,
+} from "./cannon-fire";
 
 const ship = { x: 180, y: 400 };
 const volley = (level: number) => cannonVolley(level, ship, cannonPods(level, ship));
@@ -47,38 +55,46 @@ describe("cannon", () => {
 });
 
 /** Volleys fired over `frames` steps of 1/60 s, with the button down whenever `held(frame)` says so. */
-function volleys(frames: number, held: (frame: number) => boolean) {
-  let cooldown = 0;
+function volleys(frames: number, held: (frame: number) => boolean, from: CannonTrigger = restedCannon) {
+  let trigger = from;
   let fired = 0;
   for (let frame = 0; frame < frames; frame++) {
-    const step = cannonTrigger(cooldown, held(frame), 1 / 60);
-    cooldown = step.cooldown;
+    const step = cannonTrigger(trigger, held(frame), 1 / 60);
+    trigger = step;
     if (step.fires) fired++;
   }
-  return fired;
+  return { fired, trigger };
 }
 
 describe("cannonTrigger", () => {
   it("fires at once on the first press, then at the cannon's rate while held", () => {
-    expect(cannonTrigger(0, true, 1 / 60).fires).toBe(true);
-    expect(volleys(60, () => true)).toBe(cannonRules.shotsPerSecond);
+    expect(cannonTrigger(restedCannon, true, 1 / 60).fires).toBe(true);
+    expect(volleys(60, () => true).fired).toBe(cannonRules.shotsPerSecond);
+    // Two seconds, so a rate that drifts low or high over time shows.
+    expect(volleys(120, () => true).fired).toBe(2 * cannonRules.shotsPerSecond);
   });
 
   it("holds fire while the button is up", () => {
-    expect(volleys(60, () => false)).toBe(0);
+    expect(volleys(60, () => false).fired).toBe(0);
   });
 
   it("gives tapping no more volleys than holding", () => {
-    const heldCount = volleys(120, () => true);
+    const heldCount = volleys(120, () => true).fired;
     for (const period of [2, 3, 4, 6]) {
-      expect(volleys(120, (frame) => frame % period === 0)).toBeLessThanOrEqual(heldCount);
+      expect(volleys(120, (frame) => frame % period === 0).fired).toBeLessThanOrEqual(heldCount);
     }
   });
 
-  it("is ready again after a rest as long as the gap between volleys", () => {
-    const afterVolley = cannonTrigger(0, true, 1 / 60).cooldown;
-    let cooldown = afterVolley;
-    for (let frame = 0; frame < 8; frame++) cooldown = cannonTrigger(cooldown, false, 1 / 60).cooldown;
-    expect(cannonTrigger(cooldown, true, 1 / 60).fires).toBe(true);
+  it("remembers a tap made between volleys and fires it when the cannon is ready", () => {
+    // Ten one-frame taps a second: every tap fires until the taps outrun the cannon's rate.
+    const tenASecond = volleys(120, (frame) => frame % 6 === 0).fired;
+    expect(tenASecond).toBeGreaterThanOrEqual(2 * cannonRules.shotsPerSecond - 1);
+    // Slower than the cannon's rate, every tap is a volley.
+    expect(volleys(120, (frame) => frame % 10 === 0).fired).toBe(12);
+  });
+
+  it("banks nothing while resting: after a long rest it fires once, not a burst", () => {
+    const rested = volleys(60, () => false, cannonTrigger(restedCannon, true, 1 / 60)).trigger;
+    expect(volleys(7, () => true, rested).fired).toBe(1);
   });
 });

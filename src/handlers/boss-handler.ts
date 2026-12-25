@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "../beam-delta";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
-import { flyAgainHref } from "../fly-again";
+import { debriefTyped, flyAgainHref } from "../fly-again";
 import { hullHit, hullScale } from "../hull-art";
 import {
   newSuperWardenState,
@@ -305,6 +305,7 @@ function showDebrief(context: BossContext) {
   const type = () => {
     report.textContent = text.slice(0, (shown += debriefTypeChars));
     if (shown < text.length) context.after(debriefTypeMs, type);
+    else result.dataset[debriefTyped] = "true";
   };
   type();
 }

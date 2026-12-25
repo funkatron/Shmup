@@ -55,6 +55,7 @@ function fakeDebriefPage() {
   const parts: Record<string, object> = { output, pre: report, a: again };
   const result = {
     hidden: true,
+    dataset: {} as Record<string, string>,
     querySelector: (selector: string) => parts[selector],
   };
   const elements: Record<string, object> = { result };
@@ -179,8 +180,11 @@ describe("boss defeat, once the detonation has finished", () => {
     const report = debriefReport(stats);
     expect(page.report.textContent).toBe(report.slice(0, 6));
     const typing = calls.length;
+    // The controller may not leave the debrief until the report has been typed out.
+    expect(page.result.dataset.typed).toBeUndefined();
     while (pending.length) pending.shift()!.then();
     expect(page.report.textContent).toBe(report);
+    expect(page.result.dataset.typed).toBe("true");
     // One step every 20 ms after the first, six characters a step, until the report is shown.
     const steps = calls.slice(typing - 1);
     expect(steps.every(([name, ms]) => name === "after" && ms === 20)).toBe(true);

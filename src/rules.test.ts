@@ -5,6 +5,9 @@ import { superWardenRules } from "./super-warden";
 import {
   bastionGunHp,
   cannonRestSteps,
+  chipKindOf,
+  chipOrder,
+  chipTexture,
   cityRouteTime,
   hullHalfWidth,
   loadoutComplete,
@@ -74,6 +77,16 @@ describe("nextChip", () => {
     // Once it is collected the cycle moves on as it would have.
     apply(loadout, first.kind);
     expect(nextChip(second.nextIndex, loadout).kind).toBe("missile");
+  });
+
+  it("follows the cycle instead when the falling chip's track has filled in the meantime", () => {
+    const loadout = { ...fresh(), cannonLevel: 4 };
+    expect(nextChip(1, loadout, "cannon")).toEqual({ kind: "missile", nextIndex: 2 });
+  });
+
+  it("names a chip's texture and reads the kind back from it", () => {
+    for (const kind of chipOrder) expect(chipKindOf(chipTexture(kind))).toBe(kind);
+    expect(chipKindOf("bolt")).toBeUndefined();
   });
 });
 

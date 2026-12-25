@@ -62,15 +62,26 @@ export function cannonVolley(level: number, ship: Point, pods: readonly Point[],
 /** A volley is due once the cooldown has run down to within this of zero. */
 const cooldownSlack = 0.000001;
 
+/** The cannon's trigger between frames: seconds until it may fire, and a press still waiting to fire. */
+export type CannonTrigger = { cooldown: number; queued: boolean };
+export const restedCannon: CannonTrigger = { cooldown: 0, queued: false };
+
 /**
- * One step of the cannon's trigger: the cooldown after `seconds`, and whether a volley fires.
- * The cooldown keeps running while the button is up, so tapping cannot beat the held rate; a rested
- * cannon still fires on the frame the button goes down. Held, a late frame's remainder carries over,
- * so the rate holds on average.
+ * One step of the cannon's trigger: its state after `seconds`, and whether a volley fires.
+ * The cooldown keeps running while the button is up, so tapping cannot beat the held rate. A press
+ * made during the cooldown is remembered and fires when the cooldown ends, even if the button is
+ * already up, so a quick tap is never lost. A rested cannon fires on the frame the button goes down.
+ * A late frame's remainder carries over, so the rate holds on average.
  */
-export function cannonTrigger(cooldown: number, held: boolean, seconds: number, rules: CannonRules = cannonRules) {
-  if (!held) return { cooldown: Math.max(0, cooldown - seconds), fires: false };
-  const rested = cooldown > 0 ? cooldown - seconds : cooldown;
+export function cannonTrigger(
+  trigger: CannonTrigger,
+  held: boolean,
+  seconds: number,
+  rules: CannonRules = cannonRules,
+): CannonTrigger & { fires: boolean } {
+  const wanted = held || trigger.queued;
+  if (!wanted) return { cooldown: Math.max(0, trigger.cooldown - seconds), queued: false, fires: false };
+  const rested = trigger.cooldown > 0 ? trigger.cooldown - seconds : trigger.cooldown;
   const fires = rested <= cooldownSlack;
-  return { cooldown: fires ? rested + 1 / rules.shotsPerSecond : rested, fires };
+  return { cooldown: fires ? rested + 1 / rules.shotsPerSecond : rested, queued: !fires, fires };
 }

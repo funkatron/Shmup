@@ -10,7 +10,7 @@ import {
 import { recordingInk } from "./handlers/test-context";
 import { chipColors } from "./pickup-chip";
 import { playfieldHeight, playfieldWidth } from "./resolution";
-import { textSegments } from "./vector-font";
+import { hasGlyph, textSegments } from "./vector-font";
 
 const flight: DisplayState = {
   score: 1250,
@@ -39,13 +39,21 @@ describe("displayTexts", () => {
     expect(level("D3")).toBe(chipColors["chip-double"]);
   });
 
-  it("sets a notice in the middle of the playfield, under the top bar, only while there is one", () => {
-    expect(texts()).not.toContain("LOWER VALLEY FLY-IN");
-    const notice = displayTexts({ ...flight, notice: "flyIn" }).find((line) => line.text === "LOWER VALLEY FLY-IN")!;
+  it("sets a notice centred under the top bar, only while there is one", () => {
+    const added = (notice: string) => displayTexts({ ...flight, notice }).filter(({ text }) => !texts().includes(text));
+    expect(displayTexts(flight)).toHaveLength(displayTexts({ ...flight, notice: undefined }).length);
+    const [notice, ...others] = added("Brace");
+    expect(others).toEqual([]);
     expect(notice.align).toBe("center");
     expect(notice.x).toBe(playfieldWidth / 2);
     expect(notice.y).toBeGreaterThan(arcadeDisplay.band.height);
-    expect(texts({ notice: "brace" })).toContain("BRACE FOR ROOFTOPS - STEER");
+    expect(notice.y + notice.height).toBeLessThan(playfieldHeight / 4);
+  });
+
+  it("traces every character of a notice, with a dash where the font has no middle dot", () => {
+    const [notice] = displayTexts({ ...flight, notice: "Brace · Steer" }).filter(({ text }) => text.includes("Brace"));
+    expect([...notice.text].filter((char) => char !== " ").every(hasGlyph)).toBe(true);
+    expect(notice.text).toBe("Brace - Steer");
   });
 
   it("marks the demo and adds reserve drones when there are any", () => {

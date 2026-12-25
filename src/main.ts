@@ -34,7 +34,7 @@ import {
   terrainHitCost,
   type Point,
 } from "./valley";
-import { isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
+import { flyInPrompt, isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
 import { drawArrival, drawFighterModel } from "./arrival";
 import { City } from "./city";
@@ -45,11 +45,11 @@ import { prepareTraces, beam } from "./beam";
 import { hullScale } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
-import { chipOrder, cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
+import { chipKindOf, chipTexture, cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
 import { formationVoice } from "./voice";
-import { cannonPod, cannonRules, cannonTrigger, cannonVolley } from "./cannon-fire";
+import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
-import { flyAgainButtons, flyAgainPressed } from "./fly-again";
+import { debriefTyped, flyAgainButtons, flyAgainPressed } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
 import { chipBanksReserve, DroneWing, type DroneContext } from "./drones/drone-wing-state";
@@ -84,7 +84,7 @@ import { PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
 import { mountFullScreen } from "./full-screen";
 import { bindThreeFingerTap } from "./three-finger-tap";
-import { arcadeDisplay, displayKey, drawDisplay, type DisplayNotice, type DisplayState } from "./arcade-display";
+import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
 import { nextHighScore, readHighScore, saveHighScore, stillCounts } from "./high-score";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
@@ -305,7 +305,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private chipDrift = 0;
   stats = newFlightStats();
   private paused = false;
-  private startWasHeld = false;
+  // True until Start is seen up, so a press held across "Fly again" does not pause the new flight.
+  private startWasHeld = true;
   mirrored = false;
   /** How strongly the other enemies fear the patrol Warden, and where it is (issue #57). */
   private wardenFear: WardenFear = noWardenFear;
@@ -315,7 +316,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   // `missileAge` marks a missile: seconds since launch, for its exhaust and trail.
   private enemyShots: { sprite: Phaser.GameObjects.Image; vx: number; vy: number; missileAge?: number }[] = [];
   private enemyMissileInk!: Phaser.GameObjects.Graphics;
-  private fireCooldown = 0;
+  private cannonTrigger = restedCannon;
   /** Whether a fly-again button was down on the last cleared frame. */
   private flyAgainHeld = true;
   private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
@@ -381,7 +382,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, detachAudio);
     this.stats = newFlightStats();
     this.paused = false;
-    this.startWasHeld = false;
     this.showStats();
     this.frigateHandler.sprite = beam(this, -20, 94, "frigate").setVisible(false);
     this.frigateHandler.sprite.setScale(hullScale(this.frigateHandler.sprite.width, "frigate", enemyWidths.frigate));
@@ -467,7 +467,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       // The loadout arrives with the fighter at the end of the descent.
       if (!this.arrival && !this.demo) this.setLoadout(playtest.loadout);
     };
-    this.fireCooldown = 0;
+    this.cannonTrigger = restedCannon;
 
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
     this.positionPods();
@@ -519,15 +519,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (xHeld && !this.formationHeld && !this.paused) this.cycleFormation();
     this.formationHeld = xHeld;
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
-    const flyIn = !this.arrival && isValleyFlyIn(elapsedBeforeFrame);
+    const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
-    this.drawArcadeDisplay(flyIn ? (elapsedBeforeFrame < valleySteeringReturn ? "flyIn" : "brace") : undefined);
+    this.drawArcadeDisplay(flyIn);
     const message = this.paused
       ? "Paused"
       : flyIn
-        ? elapsedBeforeFrame < valleySteeringReturn
-          ? "Lower Valley fly-in"
-          : "Brace for rooftops · Steer"
+        ? flyIn
         : pad
           ? "Controller detected"
           : this.playerInput.keyboardUsed
@@ -883,8 +881,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       keyboardInput(this.playerInput.keysHeld).cannon ||
       pad?.buttons[0]?.pressed,
     );
-    const trigger = cannonTrigger(this.fireCooldown, cannonHeld, seconds);
-    this.fireCooldown = trigger.cooldown;
+    const trigger = cannonTrigger(this.cannonTrigger, cannonHeld, seconds);
+    this.cannonTrigger = trigger;
     this.beams.update(seconds, terrain.firstObstacle, elapsed, this.actors, this.enemyShots, this.beamContext);
     this.beams.volley(seconds, cannonHeld, this.strip.name, this.wing.drones, this.wing.locks, this.beamContext);
     const previousShip = { x: this.ship.x, y: this.ship.y };
@@ -975,7 +973,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.frigateHandler.encounter = false;
     this.frigateHandler.ignition = 0;
     this.chip.setVisible(false);
-    this.fireCooldown = this.missileCooldown = 0;
+    this.cannonTrigger = restedCannon;
+    this.missileCooldown = 0;
     if (this.demo) {
       this.pickupGuide?.clear();
       document.getElementById("lesson")!.hidden = true;
@@ -1017,18 +1016,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
     saveHighScore(browserStorage(), high);
   }
 
-  /** Redraws the arcade display in the playfield when anything on it has changed. */
   /** The controller's way out of the debrief: a fresh press of the cannon button or Start follows "Fly again". */
   private followFlyAgain(pad: Gamepad | null | undefined) {
     const held = flyAgainButtons.some((button) => pad?.buttons[button]?.pressed);
     const result = document.getElementById("result")!;
-    if (flyAgainPressed({ held, wasHeld: this.flyAgainHeld, debriefShown: !result.hidden })) {
+    if (flyAgainPressed({ held, wasHeld: this.flyAgainHeld, debriefRead: debriefTyped in result.dataset })) {
       location.assign(result.querySelector("a")!.href);
     }
     this.flyAgainHeld = held;
   }
 
-  private drawArcadeDisplay(notice?: DisplayNotice) {
+  /** Redraws the arcade display in the playfield when anything on it has changed. */
+  private drawArcadeDisplay(notice?: string) {
     const state: DisplayState = {
       score: this.score,
       high: this.highScore,
@@ -1536,14 +1535,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   dropChip(x: number, y: number) {
-    const falling = this.chip.visible ? chipOrder.find((kind) => this.chip.texture.key === "chip-" + kind) : undefined;
+    const falling = this.chip.visible ? chipKindOf(this.chip.texture.key) : undefined;
     const drop = nextChip(
       this.dropIndex,
       { cannonLevel: this.cannonLevel, missileLevel: this.missileLevel, drones: this.wing.drones.length },
       falling,
     );
     this.dropIndex = drop.nextIndex;
-    this.chip.setTexture("chip-" + drop.kind);
+    this.chip.setTexture(chipTexture(drop.kind));
     this.chip.setPosition(Phaser.Math.Clamp(x, 8, 352), y).setVisible(true);
     this.chipDrift = this.chip.x < 180 ? 20 : -20;
   }

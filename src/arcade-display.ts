@@ -18,8 +18,8 @@ export type DisplayState = {
   reserves: number;
   hits: number;
   demo: boolean;
-  /** A line for the pilot in the middle of the playfield, such as the valley fly-in's. */
-  notice?: DisplayNotice;
+  /** A line for the pilot, centred under the top bar, such as the valley fly-in's. */
+  notice?: string;
 };
 
 const strings = {
@@ -31,12 +31,9 @@ const strings = {
   cannon: "P",
   missiles: "M",
   drones: "D",
-  notices: {
-    flyIn: "LOWER VALLEY FLY-IN",
-    brace: "BRACE FOR ROOFTOPS - STEER",
-  },
 };
-export type DisplayNotice = keyof typeof strings.notices;
+/** The vector font has no middle dot, so a notice's separator is traced as a dash. */
+const noticeSeparators = /·/g;
 
 /** Colours: labels in arcade red, numbers white-hot over a cyan glow, the stage in the header's gold. */
 const ink = {
@@ -99,7 +96,7 @@ export function displayTexts(state: DisplayState): DisplayText[] {
   ];
   if (state.notice) {
     texts.push({
-      text: strings.notices[state.notice],
+      text: state.notice.replace(noticeSeparators, "-"),
       x: centre,
       y: arcadeDisplay.band.height + arcadeDisplay.notice.drop,
       height: arcadeDisplay.notice.height,

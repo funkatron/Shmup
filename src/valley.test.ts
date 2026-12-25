@@ -15,6 +15,8 @@ import {
   valleyCameraTravel,
   valleyDive,
   valleyFlightPose,
+  flyInPrompt,
+  flyInPrompts,
   valleySteeringReturn,
 } from "./valley-camera";
 
@@ -130,5 +132,18 @@ describe("an obstacle's footprint", () => {
     expect(box.x + box.width / 2).toBeCloseTo(obstacle.x + 7);
     expect(box.y + box.height / 2).toBeCloseTo(obstacleY(obstacle, time));
     expect(box).toMatchObject({ width: obstacle.width, height: obstacle.depth });
+  });
+});
+
+describe("flyInPrompt", () => {
+  it("names the descent, then tells the pilot to brace once steering returns, and is silent otherwise", () => {
+    expect(flyInPrompt(valleyStart - 0.1, false)).toBeUndefined();
+    expect(flyInPrompt(valleyStart, false)).toBe(flyInPrompts.descent);
+    expect(flyInPrompt(valleySteeringReturn, false)).toBe(flyInPrompts.brace);
+    expect(flyInPrompt(valleyStart + 10, false)).toBeUndefined();
+  });
+
+  it("stays silent while the fighter's opening arrival is still playing", () => {
+    expect(flyInPrompt(valleyStart + 1, true)).toBeUndefined();
   });
 });

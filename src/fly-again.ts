@@ -6,15 +6,21 @@ export const flyAgainHref = (search: string) => "./" + search;
 /** The controller buttons that follow "Fly again": the cannon button and Start. */
 export const flyAgainButtons = [0, 9] as const;
 
-/** Whether the controller asks to fly again: a fresh press, once the debrief is showing. */
+/** The mark the debrief panel carries once its report has finished typing. */
+export const debriefTyped = "typed";
+
+/**
+ * Whether the controller asks to fly again: a fresh press, once the debrief's report has been typed out,
+ * so a pilot still tapping fire does not skip the score unread.
+ */
 export function flyAgainPressed({
   held,
   wasHeld,
-  debriefShown,
+  debriefRead,
 }: {
   held: boolean;
   wasHeld: boolean;
-  debriefShown: boolean;
+  debriefRead: boolean;
 }) {
-  return debriefShown && held && !wasHeld;
+  return debriefRead && held && !wasHeld;
 }
