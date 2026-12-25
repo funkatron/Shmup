@@ -14,9 +14,9 @@ export default tseslint.config(
     files: ["scripts/**/*.mjs"],
     languageOptions: { globals: { console: "readonly" } },
   },
-  // The trace recorder runs in Node, and the functions it hands to page.evaluate run in the page.
+  // The trace recorder and the smoke test run in Node, and the functions they hand to page.evaluate run in the page.
   {
-    files: ["tools/trace/*.mjs"],
+    files: ["tools/trace/*.mjs", "tools/smoke/*.mjs"],
     languageOptions: {
       globals: {
         console: "readonly",
@@ -26,6 +26,9 @@ export default tseslint.config(
         navigator: "readonly",
         KeyboardEvent: "readonly",
         Event: "readonly",
+        requestAnimationFrame: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
       },
     },
   },

@@ -75,18 +75,23 @@ Each piece leaves the project building and passing its tests. Piece 0 goes first
 
 ### Piece 0. Browser smoke test in CI
 
-Edward's answer: yes, as the first piece.
+**Done** (PR #138, 2026-12-25). Edward's answer: yes, as the first piece. What was built differs from the first draft of this piece in two ways, both found by testing it against a deliberate fault; see the log.
 
 The scene (`main.ts`, 1,757 lines) has no test, and `main` deploys by itself. M1 changes that file in nearly every piece.
 
-- `package.json`: dev dependency `playwright` (Apache-2.0, maintained by Microsoft; the browser download adds about a minute to CI). New script `"smoke": "node tools/smoke/smoke.mjs"`.
-- `tools/smoke/smoke.mjs` (new): serves `dist` with `vite preview` on 127.0.0.1, opens `?loadout=max&encounter=yard` in headless Chromium at 834 × 1112, waits 15 s, and fails on any page error or console error, or if the canvas or the build line (`#build`) is missing. Chromium's own audio-gesture and GPU notices are warnings, not errors, and do not fail it.
+- `package.json`: dev dependency `playwright`, pinned to exactly `1.63.0` (Apache-2.0, maintained by Microsoft, about 19 MB installed, not shipped). That is the version whose Chromium the cloud agent sessions carry, where browser downloads are switched off. A different version would stop `tools/trace` working there. New script `"smoke": "node tools/smoke/smoke.mjs"`.
+- `tools/smoke/smoke.mjs` (new): serves `dist` with `vite preview` on 127.0.0.1 and opens two flights in headless Chromium at 834 × 1112:
+  1. `?loadout=max&encounter=yard&res=1` for 600 drawn frames. Each frame is at least 1/60 s of game time, so this is the arrival and several seconds of the Switchyard.
+  2. `?tune&loadout=max&encounter=yard` at the default render scale, until the frame meter (`#frames`) reports.
+
+  A flight fails on any page error or console error, if the canvas or the build line (`#build`) is missing, if two pictures of the playfield ten frames apart are the same (the game's loop has stopped), or if it has not finished in five minutes (the page is stuck). Warnings do not fail it.
 - `.github/workflows/integration-check.yml`: after the build step, `npx playwright install --with-deps chromium`, then `npm run smoke`. Both sit before the Pages upload, so a red smoke test blocks the deploy.
-- `tools/trace/trace.mjs`: only its header comment changes, to say Playwright now comes with `npm ci`.
+- `tools/trace/trace.mjs`: only its header comment changes.
+- `eslint.config.js` and the two format scripts cover `tools/smoke/*.mjs`.
 
-This changes the build and CI, so it gets the independent review.
+**Why frames, and why render scale 1.** A flight cannot be measured by the clock: when frames come slowly, Phaser caps the time it hands the game, so 15 s of headless wall time can be only a few seconds of flight. Frames are a floor on game time. At the default scale software rendering draws about 7 frames a second, so 600 frames would take over a minute; at scale 1 it draws about 30.
 
-**Done when.** On a scratch branch, a deliberate `throw` at the top of `create()` turns CI red at the smoke step. Without it, CI is green and the deploy runs.
+**Done when.** On a scratch branch, a deliberate `throw` in the flight turns CI red at the smoke step. Without it, CI is green and the deploy runs.
 
 ---
 

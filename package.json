@@ -9,11 +9,12 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "format": "prettier --write src \"tools/**/*.ts\" \"tools/trace/*.mjs\" vite.config.ts scripts eslint.config.js package.json tsconfig.json .prettierrc.json",
-    "format:check": "prettier --check src \"tools/**/*.ts\" \"tools/trace/*.mjs\" vite.config.ts scripts eslint.config.js package.json tsconfig.json .prettierrc.json",
+    "format": "prettier --write src \"tools/**/*.ts\" \"tools/trace/*.mjs\" \"tools/smoke/*.mjs\" vite.config.ts scripts eslint.config.js package.json tsconfig.json .prettierrc.json",
+    "format:check": "prettier --check src \"tools/**/*.ts\" \"tools/trace/*.mjs\" \"tools/smoke/*.mjs\" vite.config.ts scripts eslint.config.js package.json tsconfig.json .prettierrc.json",
     "timeline": "node scripts/timeline.mjs",
     "tools": "node scripts/build-tools.mjs",
-    "trace": "node tools/trace/trace.mjs"
+    "trace": "node tools/trace/trace.mjs",
+    "smoke": "node tools/smoke/smoke.mjs"
   },
   "keywords": [],
   "author": "",
@@ -28,6 +29,7 @@
     "esbuild": "0.28.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
+    "playwright": "1.63.0",
     "prettier": "^3.10.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
