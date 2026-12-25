@@ -2563,3 +2563,23 @@ The right button (A) does nothing until the speed trial (piece 8). Other control
 **Checks (simulated).** `main` at `61d2729` was green in CI, smoke test included. Reviews are noted in the entries of the changes they covered; no separate review of the whole release was made. No game code changes in this PR; the version in the build line is the only visible difference.
 
 **Next.** M1 piece 1, one entry point for a hit on the fighter.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 1: one entry point for a hit on the fighter
+
+**What.** Shots, terrain, the Reaper's blade and the Super Warden's beam now all go through one function, `strikeFighter(source)` in `src/main.ts`. It counts the hit, takes any score, draws the burst and plays the cue. What a hit costs is decided in `src/fighter-state.ts` (`hitOutcome`), which has no Phaser in it. Nothing plays differently: M2 needs one place to add the life lost, the invulnerable time and the power lost.
+
+**Kept as it was.** Several shots landing in one step still sound one cue, after the last of them. A terrain hit still calls `addScore` when it costs nothing, because that call also settles whether the flight's score counts.
+
+**Checks (simulated, headless Chromium).**
+- All 15 traces identical. The baseline was piece 6b's recording; no game code changed between it and this branch.
+- The traces log hit counts and score but not cues or bursts, so those were compared separately: four seeded flights with a parked fighter (Lower Valley, Arc Reactor, Crown Gate, Super Warden), `main` against this branch, logging every hit, burst, cue and score change with its frame. All identical: 212 bursts, 202 cues, 20 of the hits on terrain.
+- The parked fighter did not bring the boss to half hull, so the beam was not flown. The handler tests now check that the beam and the blade each name themselves.
+- `format:check`, `lint`, `typecheck` and the build pass; 786 tests pass (5 new); `npm run smoke` passes both flights.
+
+**Not checked on the iPad.** Nothing should differ, so no playtest is asked for.
+
+**Version 0.1.0.** Live at `01ae46d`. The tag is not made: the session's git proxy refused the tag push and GitHub releases are not permitted from it. Edward has the link to do it by hand.
+
+**Hangars.** Edward saw the labelled picture and said to keep them as they are for now.
+
+**Next.** Piece 2, split the hit-radius constants.

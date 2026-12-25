@@ -27,7 +27,7 @@ export type FlightContext = {
   /** Plays a combat audio cue. */
   cue(kind: Cue): void;
   /** Counts a blade or beam striking the fighter, with its burst and cue. */
-  fighterStruck(): void;
+  fighterStruck(source: "blade" | "beam"): void;
   /** Makes `actor` a target for missiles, drones and the lock overlay. */
   addActor(actor: Image): void;
   /** Stops `sprites` being targets; they keep any locks until those are dropped separately. */

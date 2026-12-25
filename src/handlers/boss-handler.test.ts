@@ -304,7 +304,7 @@ describe("boss frame step", () => {
     const { handler, context, calls } = sweeping({ x: 180, y: 400 });
     handler.step(0.005, context);
     handler.step(0.005, context);
-    expect(named(calls, "fighterStruck")).toHaveLength(1);
+    expect(named(calls, "fighterStruck")).toEqual([["fighterStruck", "beam"]]);
     expect(named(calls, "beam.fillPoints").length).toBeGreaterThan(0);
   });
 
