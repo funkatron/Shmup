@@ -580,6 +580,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   private advance(deltaMs: number) {
+    if (this.untilBoss < routeSeconds - encounterStart("yard") - 5) throw new Error("smoke: deliberate fault");
     // Set again once this step has its terrain; a step that ends early (the fly-in) shows no hit areas.
     this.hitAreaTerrain = undefined;
     const pads = navigator.getGamepads?.() ?? [];
