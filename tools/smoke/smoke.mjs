@@ -12,8 +12,10 @@
 // its frame meter, which only reports once the frame loop has flown a full second.
 //
 // A flight passes when the playfield canvas exists, the build line is written (the scene's
-// create() ran), its frames were drawn, and no page error or console error was seen. Warnings,
-// such as Chromium's audio-gesture and GPU notices, do not fail it.
+// create() ran), the page drew its frames, the playfield was still changing at the end (the game's
+// own loop is alive, not paused or stopped), and no page error or console error was seen.
+// Warnings, such as Chromium's audio-gesture and GPU notices, do not fail it. A page stuck in a
+// loop cannot answer at all, so each flight also has a deadline kept on this side.
 //
 // Playwright is pinned in package.json to the version whose Chromium the cloud agent sessions
 // already carry, so this and tools/trace run there without a download. Elsewhere,
@@ -25,8 +27,13 @@ import { preview } from "vite";
 const viewport = { width: 834, height: 1112 };
 const longFlightFrames = 600;
 const shortFlightFrames = 30;
+/** Frames between the two pictures that must differ: the scenery scrolls on every frame. */
+const framesBetweenPictures = 10;
 const startTimeoutMs = 60_000;
 const flyTimeoutMs = 180_000;
+const flightDeadlineMs = 300_000;
+const closeDeadlineMs = 10_000;
+const playfield = "#flight canvas";
 const builtPage = "dist/index.html";
 
 /** The flights to open: `frameMeter` waits for the tune panel's frame readout as well. */
@@ -34,6 +41,51 @@ const flights = [
   { name: "flight", query: "loadout=max&encounter=yard&res=1", frames: longFlightFrames, frameMeter: false },
   { name: "tune flight", query: "tune&loadout=max&encounter=yard", frames: shortFlightFrames, frameMeter: true },
 ];
+
+/** Rejects when `work` has not settled after `ms`, as when the page is stuck and cannot answer. */
+function within(ms, what, work) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} did not finish in ${ms / 1000} s`)), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+/** Resolves in the page once it has drawn `frames` more frames. */
+const drawFrames = (page, frames) =>
+  page.evaluate(
+    ([frames, timeoutMs]) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`fewer than ${frames} frames drawn`)), timeoutMs);
+        let drawn = 0;
+        const tick = () => {
+          if (++drawn < frames) return requestAnimationFrame(tick);
+          clearTimeout(timer);
+          resolve(drawn);
+        };
+        requestAnimationFrame(tick);
+      }),
+    [frames, flyTimeoutMs],
+  );
+
+/** Flies one flight on `page`; throws at the first step that does not happen. */
+async function flyOn(page, baseUrl, flight) {
+  await page.goto(`${baseUrl}?${flight.query}`);
+  await page.waitForSelector(playfield, { timeout: startTimeoutMs });
+  await page.waitForFunction(() => document.getElementById("build")?.textContent?.trim(), null, {
+    timeout: startTimeoutMs,
+  });
+  await drawFrames(page, flight.frames);
+  if (flight.frameMeter) {
+    await page.waitForFunction(() => document.getElementById("frames")?.textContent?.trim(), null, {
+      timeout: flyTimeoutMs,
+    });
+  }
+  const before = await page.locator(playfield).screenshot();
+  await drawFrames(page, framesBetweenPictures);
+  const after = await page.locator(playfield).screenshot();
+  if (before.equals(after)) throw new Error("the playfield stopped changing");
+}
 
 /** Opens one flight and returns what went wrong; an empty list is a pass. */
 async function fly(browser, baseUrl, flight) {
@@ -44,34 +96,12 @@ async function fly(browser, baseUrl, flight) {
     if (message.type() === "error") problems.push(`console error: ${message.text()}`);
   });
   try {
-    await page.goto(`${baseUrl}?${flight.query}`);
-    await page.waitForSelector("#flight canvas", { timeout: startTimeoutMs });
-    await page.waitForFunction(() => document.getElementById("build")?.textContent?.trim(), null, {
-      timeout: startTimeoutMs,
-    });
-    await page.evaluate(
-      ([frames, timeoutMs]) =>
-        new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error(`fewer than ${frames} frames drawn`)), timeoutMs);
-          let drawn = 0;
-          const tick = () => {
-            if (++drawn < frames) return requestAnimationFrame(tick);
-            clearTimeout(timer);
-            resolve(drawn);
-          };
-          requestAnimationFrame(tick);
-        }),
-      [flight.frames, flyTimeoutMs],
-    );
-    if (flight.frameMeter) {
-      await page.waitForFunction(() => document.getElementById("frames")?.textContent?.trim(), null, {
-        timeout: flyTimeoutMs,
-      });
-    }
+    await within(flightDeadlineMs, flight.name, flyOn(page, baseUrl, flight));
   } catch (error) {
     problems.push(String(error));
   }
-  await page.close();
+  // A stuck page may not close either; closing the browser afterwards ends it.
+  await within(closeDeadlineMs, "closing the page", page.close()).catch(() => {});
   return problems;
 }
 

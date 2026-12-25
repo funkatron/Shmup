@@ -84,7 +84,7 @@ The scene (`main.ts`, 1,757 lines) has no test, and `main` deploys by itself. M1
   1. `?loadout=max&encounter=yard&res=1` for 600 drawn frames. Each frame is at least 1/60 s of game time, so this is the arrival and several seconds of the Switchyard.
   2. `?tune&loadout=max&encounter=yard` at the default render scale, until the frame meter (`#frames`) reports.
 
-  A flight fails on any page error or console error, or if the canvas or the build line (`#build`) is missing. Warnings do not fail it.
+  A flight fails on any page error or console error, if the canvas or the build line (`#build`) is missing, if two pictures of the playfield ten frames apart are the same (the game's loop has stopped), or if it has not finished in five minutes (the page is stuck). Warnings do not fail it.
 - `.github/workflows/integration-check.yml`: after the build step, `npx playwright install --with-deps chromium`, then `npm run smoke`. Both sit before the Pages upload, so a red smoke test blocks the deploy.
 - `tools/trace/trace.mjs`: only its header comment changes.
 - `eslint.config.js` and the two format scripts cover `tools/smoke/*.mjs`.
