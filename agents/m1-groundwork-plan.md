@@ -330,6 +330,7 @@ So the iPad numbers this controller by its printed letters, not by position. By 
   /** The text Edward pastes in chat: the id, the mapping, and each button he named with its number. */
   export function padReportText(id: string, mapping: string, named: Record<string, number>): string;
   ```
+  *As built (2026-12-25):* `padReportText(pad, named)` takes `{ id, mapping, buttons, axes }` so the report also says how many buttons and axes the controller has, and `named` holds `null` for a skipped button. The guided pass's steps (`advancePass`, `skipStep`) live in the same module so they are tested without a browser.
 - The page shows the controller's `id` and `mapping` strings, every button number with whether it is down, both sticks' values, and, beside each number, the action the game gives it today (cannon 0, missiles 2, formation 3, pause 9, d-pad 12 to 15).
 - A short guided pass: "Press the **bottom** face button", then right, left, top, L, R, Start. It records the number that goes down for each and shows the table. **Copy report** copies `padReportText(...)`.
 - With no controller it says so and how to wake one (press any button). The page's strings sit together at the top of `controller-page.ts`. Text contrast and focus follow WCAG 2.2 AA; every control is a real button.

@@ -2455,3 +2455,31 @@ The iPad numbers this controller by its printed letters, not by position. Nothin
 **Not checked.** Which number B (bottom) and X (top) arrive as on his Lite 2: inferred, not pressed in a test. The controller's `id` and `mapping` strings. The test page exists to answer both.
 
 **Next question.** How the game tells a controller numbered by letters from one numbered by position, once the test page's report is in.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 6a: controller test page · PR #142
+
+**What.** A new page, `controller.html`, shows what the browser on a device reports for the connected controller: its `id` and `mapping` strings, every button number with whether it is down, the stick values, and beside each number the action the game gives it today (cannon 0, missiles 2, formation 3, pause 9, d-pad 12 to 15). A guided pass asks for the bottom, right, left and top face buttons, L, R and Start, one at a time, and records the number each arrives as. **Copy report** copies the result as text. Edward asked for a controller test mode (2026-12-25); piece 6b needs its report.
+
+**Why first.** On his iPad the Lite 2's buttons arrive numbered by their printed letters, not by position (the entry above). Which numbers the bottom and top buttons, L and R arrive as is inferred, and the `id` and `mapping` strings are unknown. This page measures all of it.
+
+**How it is built (implementation choices).**
+- `src/pad-report.ts` has no DOM: `padReport` (pressed numbers, axes rounded to two places), the guided pass as a small state (`advancePass`, `skipStep`), and `padReportText`. `src/controller-page.ts` draws it, on the pattern of the timeline page, with its strings together at the top. `vite.config.ts` gains the `controller` input.
+- The page picks the controller the way the game does: the first one that is connected.
+- A step is answered by the first button to go down after every button has been up, so a button still held from the step before is not taken as the next answer. **Skip this button** covers a button the controller lacks; **Start again** clears the pass.
+- The report is always shown in a read-only text box under the button. If the clipboard is refused, that text is selected to copy by hand.
+- The pass names buttons by position (bottom, right, left, top), never by letter, because the letters are what is in question.
+- Two departures from the plan's sketch, noted in the plan: the report also gives the number of buttons and axes, and a skipped button is recorded as skipped.
+- Nothing in the game's own code changed, so no trace was recorded (the plan lists none for this piece).
+
+**Checks (simulated, headless Chromium at 834 × 1112, built page).** With a fake `navigator.getGamepads`:
+- No controller: the page says so and how to wake one; the pass says it is waiting.
+- A 17-button fake numbered by letters (bottom 1, right 0, left 3, top 2, L 4, R 5, Start 9): the page lists the id, marks each pressed number DOWN, and the pass fills its table with those seven numbers and ends.
+- **Copy report** put the expected text on the clipboard. **Start again** then **Skip this button** cleared the table and marked the first row skipped.
+- No console message or page error.
+- `npm run format:check`, `npm run lint`, `npm run typecheck` and the build pass; 733 tests pass (15 new, in `src/pad-report.test.ts`); `npm run smoke` passes both flights.
+
+**Review.** One independent review agent (a smaller model) read the diff and ran the tests and the build. One must-fix finding, fixed: a controller that went to sleep mid-pass left the step armed, so the press that woke it could be recorded as the button asked for. Losing the controller now makes the pass wait for every button to be up again (`disarmPass`, with a test). Three optional findings: the "let go" prompt now lists the numbers still down, so a button that reads as held all the time is visible; the report box's border is the brighter outline colour, for 3:1 contrast; a test covers two buttons down in one reading. Not taken: clearing the pass when a different controller takes over (one controller is the only case here, and **Start again** covers it).
+
+**Not checked.** Anything on the iPad or with a real controller: whether Safari shows the Lite 2 before a button is pressed, what its `id` and `mapping` read, and whether the clipboard copy works there. No automated accessibility checker was run; the page uses real buttons, table headers and captions, a labelled text box, a visible focus outline and the timeline page's colours, and marks a pressed button with the word DOWN as well as a colour. No screen reader was tried.
+
+**Next.** Edward opens the page on the iPad, does the guided pass and pastes the report. Then piece 6b's open question is settled from it: how the game tells a controller numbered by letters from one numbered by position.
