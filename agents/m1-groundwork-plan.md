@@ -342,7 +342,12 @@ So the iPad numbers this controller by its printed letters, not by position. By 
 
 ### Piece 6b. Pad and keyboard action map, with the actions moved
 
-**Open until 6a's report is in:** how the game tells a controller numbered by letters (his Lite 2 on the iPad: A is 0, B is 1, X is 2, Y is 3) from one numbered by position (bottom is 0, right is 1, left is 2, top is 3). The report's `id` and `mapping` strings decide between matching on the id and a choice saved from the test page. Write that into this piece before building it. The shoulder buttons for piece 8 (L, R) are confirmed from the same report.
+**Settled from 6a's report (2026-12-25).** On Edward's iPad the Lite 2 reports `id: Pro Controller Extended Gamepad`, `mapping: standard`, 17 buttons and 4 axes, with bottom 1, right 0, left 3, top 2 and Start 9: numbered by letters, as inferred. The `mapping` string says `standard` all the same, so it cannot tell the layouts apart; the `id` can. **Edward's choice: by name, automatically.** No saved switch.
+- `src/actions.ts` also exports `const letterNumberedPadIds = ["Pro Controller Extended Gamepad"] as const` and `padLayout(id: string | undefined): "position" | "letters"`, which returns `"letters"` only for an exact match and `"position"` for anything else, a missing id included.
+- `padHolds(pad, action)` takes `PadInput & { id?: string }` and reads the action's numbers from the layout `padLayout(pad.id)` gives. The traces' fake controller has no such id, so it stays by position.
+- The match is exact on purpose: a controller whose id only contains "Pro Controller" (as a desktop browser may report one) is not assumed to be numbered by letters. Only this one device and browser has been measured.
+- Tests add: `padLayout` for the exact id, a near miss, an empty string and `undefined`.
+- **L and R do not reach the page on his iPad.** Pressing them moved Safari's focus highlight and made Safari go back or change tab, and no row in the test page's live readings changed. Piece 8's shoulder controls cannot be built as answered; see piece 8 and Still to ask.
 
 **What is already decided.** Actions are named by position, and there are two layouts:
 
@@ -440,6 +445,8 @@ Needs pieces 2, 3 and 6. Everything here sits behind `?tune` at defaults that ma
 | Three gears | L (4) down, R (5) up | Q down, E up | 140, 210 or 280 px/s; starts in the middle |
 
 The button numbers are the standard layout's shoulder buttons. They have not been checked on the Lite 2 itself.
+
+**Checked 2026-12-25, and they do not work on his iPad.** On the controller test page L and R never showed as down; Safari took them for itself (the focus highlight moved, and it went back or changed tab). Not tried: whether the same happens during a flight or in full screen. Before this piece is built, Edward chooses other controls for the trial; the right face button (A) is free once piece 6b lands.
 
 **Change.**
 
@@ -555,6 +562,6 @@ Phaser's frame smoothing is left on. Graphics drawn inside `advance()` are redra
 
 ## Still to ask
 
-- **Telling the two controller layouts apart** (piece 6b), once the test page's report is in.
+- **Controls for the speed trial** (piece 8), now that L and R are known not to reach the page on his iPad. Answer 2 above cannot be built as given.
 
 - **Several chips at once.** The rule in piece 5c, before that piece is built.

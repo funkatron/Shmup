@@ -2483,3 +2483,37 @@ The iPad numbers this controller by its printed letters, not by position. Nothin
 **Not checked.** Anything on the iPad or with a real controller: whether Safari shows the Lite 2 before a button is pressed, what its `id` and `mapping` read, and whether the clipboard copy works there. No automated accessibility checker was run; the page uses real buttons, table headers and captions, a labelled text box, a visible focus outline and the timeline page's colours, and marks a pressed button with the word DOWN as well as a colour. No screen reader was tried.
 
 **Next.** Edward opens the page on the iPad, does the guided pass and pastes the report. Then piece 6b's open question is settled from it: how the game tells a controller numbered by letters from one numbered by position.
+
+## 2026-12-25 · M1 piece 6a: Edward's controller report from the iPad
+
+**Build.** The live build at `454cb13`, the controller test page, with his 8BitDo Lite 2.
+
+**Measured (the page's report, pasted by Edward).**
+
+| Field | Value |
+|---|---|
+| id | `Pro Controller Extended Gamepad` |
+| mapping | `standard` |
+| buttons, axes | 17, 4 |
+| bottom | 1 |
+| right | 0 |
+| left | 3 |
+| top | 2 |
+| L, R | skipped |
+| Start | 9 |
+
+The face buttons are numbered by letters, as the entry of this morning inferred. The `mapping` string is `standard` even so, so only the `id` tells this controller from one numbered by position.
+
+**Observed by Edward.** The shoulder buttons "seem to interact with the web interface". Asked as multiple choice: pressing L or R moved the focus highlight and made Safari go back or change tab, and no row in the live readings turned to DOWN. So on his iPad L and R do not reach the page at all.
+
+**Decision (Edward).** The game chooses the by-letter layout **by the controller's name, automatically**. No saved switch.
+
+**Implementation choice.** The match is on the exact id, not on "Pro Controller" inside a longer one, because only this device and browser has been measured.
+
+**What it changes.** Piece 6b's open question is closed and written into the plan. Piece 8's speed trial was answered as R to hold and L and R to shift; that cannot work on his iPad, so its controls are open again and listed under Still to ask.
+
+**Not checked.** Whether L and R are also taken by Safari during a flight or in full screen. Whether the page showed the controller before a button was pressed. The d-pad's numbers (12 to 15) were not part of the pass; he steers with it in play.
+
+**Changed in this PR.** Documentation only.
+
+**Next.** Piece 1, one entry point for a hit on the fighter. Before piece 8: ask Edward for the speed trial's controls.
