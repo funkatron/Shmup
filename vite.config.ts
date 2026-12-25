@@ -24,6 +24,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         timeline: fileURLToPath(new URL("./timeline.html", import.meta.url)),
+        controller: fileURLToPath(new URL("./controller.html", import.meta.url)),
       },
       output: {
         manualChunks: phaserChunk,

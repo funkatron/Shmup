@@ -89,6 +89,8 @@ With `?tune`, the build line also shows a frame meter, for example `58 fps · 41
 
 The [route timeline](https://funkatron.github.io/Shmup/timeline.html) (`timeline.html`) lists who flies in each 10-second pass, using the join passes saved on that device. `npm run timeline` prints the default timeline as a markdown table.
 
+The [controller test](https://funkatron.github.io/Shmup/controller.html) (`controller.html`) shows what the browser on that device reports for the connected controller: its name, every button number and whether it is down, the stick values, and what the game uses each number for today. Its guided pass asks for the bottom, right, left and top face buttons, L, R and Start in turn and records the number each arrives as. **Copy report** copies the result to paste in chat. Browsers do not all number a controller's buttons the same way, so this is how to check one before trusting the button names in the controls table.
+
 ## Design tools
 
 Three tools run as pages in chat. All three start from the game as it is, and nothing changes in the game until you press **Copy changes** in a tool and paste the text in chat.
