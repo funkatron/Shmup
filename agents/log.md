@@ -2732,7 +2732,7 @@ terrain hits within hits: Lower Valley 20, 17, 6
 
 **Next.** M1 piece 5c, several chips at once. A behaviour change; Edward agreed the rule on 2026-12-25.
 
-## 2026-12-25 · Groundwork milestone (M1), piece 5c: up to four chips at once · PR #PRNUM
+## 2026-12-25 · Groundwork milestone (M1), piece 5c: up to four chips at once · PR #153
 
 **What.** Up to four weapon chips can fall at once, by the rule Edward agreed. Each drop takes the next kind in the cycle and counts the chips already falling as collected, so two falling chips do not offer the same last level. A fifth drop takes the place of the lowest chip and keeps its kind. `nextChip` in `src/pickups.ts` holds the rule; the scene keeps four sprites (`chips`), and `scene.chip` still names the first for the trace tool. No saved keys.
 
