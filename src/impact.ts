@@ -1,3 +1,4 @@
+import { browserStorage, readSaved, saveKeys, writeSaved } from "./save";
 import { VoicePlayer, type VoiceLine } from "./voice";
 
 // Generate one impact per hull and cache it for successive hits.
@@ -268,11 +269,7 @@ export class CombatAudio {
   private voices?: VoicePlayer;
 
   attach(button: HTMLButtonElement) {
-    try {
-      this.enabled = localStorage.getItem("shmup.muted") !== "true";
-    } catch {
-      /* Storage is optional in embedded browsers. */
-    }
+    this.enabled = readSaved(browserStorage(), saveKeys.muted) !== "true";
 
     const sync = () => {
       const playing = this.enabled && this.context?.state === "running";
@@ -322,11 +319,7 @@ export class CombatAudio {
         return;
       }
       this.enabled = !this.enabled;
-      try {
-        localStorage.setItem("shmup.muted", String(!this.enabled));
-      } catch {
-        /* Storage is optional in embedded browsers. */
-      }
+      writeSaved(browserStorage(), saveKeys.muted, String(!this.enabled));
       sync();
       unlock(true);
     };

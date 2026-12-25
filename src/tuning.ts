@@ -4,6 +4,7 @@
 // leak into normal play.
 import { defaultJoins, defaultSpeeds, enemyWidths, type EnemyKind, type Joins } from "./encounters";
 import { maxWeaponLevel } from "./rules";
+import { saveKeys } from "./save";
 import {
   changedWeaponParams,
   defaultWeaponValues,
@@ -79,7 +80,7 @@ export const tuningLimits = {
   drones: { min: 0, max: maxWeaponLevel, step: 1 },
 };
 
-export const tuningStorageKey = "shmup.tuning";
+export const tuningStorageKey = saveKeys.tuning;
 
 export function joinLimits(key: keyof Joins) {
   return valleyJoinKeys.includes(key) ? tuningLimits.valleyJoin : tuningLimits.openingJoin;

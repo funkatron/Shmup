@@ -4,6 +4,7 @@
 import type { EnemyKind, Joins } from "./encounters";
 import { frameReadout, slowMomentLines, type FrameMeter, type SecondSample } from "./frame-meter";
 import { passSeconds, valleyStart } from "./meridian";
+import { browserStorage, readSaved, removeSaved, writeSaved } from "./save";
 import {
   enemyKinds,
   joinKeys,
@@ -121,33 +122,10 @@ export function mountTuneLink() {
   placeOpenButton(open);
 }
 
-/** The saved tuning text, or null where storage is missing or refused. */
-export function savedTuning(): string | null {
-  try {
-    return localStorage.getItem(tuningStorageKey);
-  } catch {
-    // Storage is optional: private browsing and embedded views can refuse it.
-    return null;
-  }
-}
-
-function clearTuning() {
-  try {
-    localStorage.removeItem(tuningStorageKey);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function saveTuning(tuning: Tuning) {
-  try {
-    localStorage.setItem(tuningStorageKey, JSON.stringify(tuning));
-    return true;
-  } catch {
-    return false;
-  }
-}
+/** The saved tuning text, or null where there is none or storage is refused. */
+export const savedTuning = () => readSaved(browserStorage(), tuningStorageKey);
+const clearTuning = () => removeSaved(browserStorage(), tuningStorageKey);
+const saveTuning = (tuning: Tuning) => writeSaved(browserStorage(), tuningStorageKey, JSON.stringify(tuning));
 
 type SliderGroup = "widths" | "speeds" | "joins" | "loadout";
 type Slider = {
