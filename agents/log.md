@@ -2205,4 +2205,6 @@ Edward's goal (2026-12-25): turn Surrender into a shooter comparable to the clas
 
 **Checks.** Simulated only: headless Chromium at 834 × 1112 with a scripted fighter, at 5 to 11 fps. The test suite was not re-run for the review. Nothing was played on the iPad and nothing was listened to.
 
-**Next.** Edward's answers to the eight decisions in section 7 of the review, starting with the damage model.
+**Decisions (Edward, 2026-12-25).** He answered all eight; the table is at the top of section 7 of the review. Three lives. Drones are armour in every formation (not the recommended option). 0.1.0 sits at the end of M0. Fixed 1/60 step after an iPad feel check. Glass Meridian splits at the valley into two stages, with a stage target of four to five minutes. Synthesized, pre-rendered music. Six stages. A hit-radius slider and a speed control trial.
+
+**Next.** Whether to start M0, the iPad baseline session and the small fixes. Open from the answers: whether drone reserves stay uncapped, and a boss for the first half of Glass Meridian.
