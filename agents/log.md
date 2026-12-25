@@ -2600,6 +2600,8 @@ The right button (A) does nothing until the speed trial (piece 8). Other control
 
 **Tooling note.** The first two baseline recordings lost both long crossings to the session's memory limit (13 files of 15). Recording the short traces together and each crossing alone worked. The handoff says how.
 
+**Review.** One independent review agent (a smaller model) read the diff, ran the type check and the four changed test files. No must-fix and no optional finding. It confirmed each value is unchanged, each use has the right new number, and the overlay restores its colour before the drone and ram circles. It did not look at the overlay's picture.
+
 **Not checked on the iPad.** Nothing should differ, so no playtest is asked for.
 
 **Next.** Piece 3, swept enemy shots (defect 12).
