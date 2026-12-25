@@ -52,6 +52,14 @@ export function advancePass(state: PassState, pressed: readonly number[]): PassS
   return answerStep(state, pressed[0]);
 }
 
+/**
+ * The pass when no controller can be read: it must see every button up again before taking an
+ * answer, so the press that wakes a sleeping controller is not recorded as the button asked for.
+ */
+export function disarmPass(state: PassState): PassState {
+  return state.armed ? { ...state, armed: false } : state;
+}
+
 /** The pass with the current step left unanswered, for a button the controller does not have. */
 export function skipStep(state: PassState): PassState {
   return passFinished(state) ? state : answerStep(state, null);

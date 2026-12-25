@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   advancePass,
+  disarmPass,
   padReport,
   padReportText,
   passButtons,
@@ -61,6 +62,16 @@ describe("the guided pass", () => {
   it("does not take a button still held from the step before as the next answer", () => {
     const state = play([[], [1], [1], [1]]);
     expect(state.named).toEqual({ bottom: 1 });
+  });
+
+  it("takes the lowest number when two buttons go down in one reading", () => {
+    expect(play([[], [2, 7]]).named).toEqual({ bottom: 2 });
+  });
+
+  it("does not record the press that wakes a controller that went away mid-pass", () => {
+    const asleep = disarmPass(play([[]]));
+    expect(play([[5], [5]], asleep).named).toEqual({});
+    expect(play([[5], [], [1]], asleep).named).toEqual({ bottom: 1 });
   });
 
   it("marks a skipped step and moves on", () => {

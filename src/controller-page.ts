@@ -4,6 +4,7 @@
 // position), so the report copied from here is what the game's button map is checked against.
 import {
   advancePass,
+  disarmPass,
   gameActionByButton,
   padReport,
   padReportText,
@@ -31,6 +32,7 @@ const strings = {
     Start: "Press Start (+).",
   } satisfies Record<PassButton, string>,
   release: "Let go of every button.",
+  stillDown: (numbers: string) => `Let go of every button. Still down: ${numbers}.`,
   passDone: "Done. Press Copy report and paste it in chat.",
   passWaiting: "Waiting for a controller.",
   skip: "Skip this button",
@@ -98,11 +100,13 @@ function sizeRows(body: HTMLTableSectionElement, count: number, cells: number) {
   }
 }
 
-function showPass(connected: boolean) {
+function showPass(connected: boolean, pressed: readonly number[]) {
   const asked = passButtons[pass.step];
   if (passFinished(pass)) setText(prompt, strings.passDone);
   else if (!connected) setText(prompt, strings.passWaiting);
-  else setText(prompt, pass.armed ? strings.prompts[asked] : strings.release);
+  else if (pass.armed) setText(prompt, strings.prompts[asked]);
+  // Naming the numbers shows a button that reads as held all the time, which Skip cannot get past.
+  else setText(prompt, pressed.length ? strings.stillDown(pressed.join(", ")) : strings.release);
 
   const body = namedTable.tBodies[0];
   sizeRows(body, passButtons.length, strings.namedHeader.length);
@@ -147,10 +151,11 @@ function readController() {
     setText(status, strings.controller(reading.id, reading.mapping || strings.noMapping));
     showReadings(reading.pressed, pad.buttons.length, reading.axes);
   } else {
+    pass = disarmPass(pass);
     setText(status, strings.noController);
     showReadings([], 0, []);
   }
-  showPass(Boolean(pad));
+  showPass(Boolean(pad), pad ? padReport(pad).pressed : []);
   requestAnimationFrame(readController);
 }
 

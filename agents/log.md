@@ -2476,7 +2476,9 @@ The iPad numbers this controller by its printed letters, not by position. Nothin
 - A 17-button fake numbered by letters (bottom 1, right 0, left 3, top 2, L 4, R 5, Start 9): the page lists the id, marks each pressed number DOWN, and the pass fills its table with those seven numbers and ends.
 - **Copy report** put the expected text on the clipboard. **Start again** then **Skip this button** cleared the table and marked the first row skipped.
 - No console message or page error.
-- `npm run format:check`, `npm run lint`, `npm run typecheck` and the build pass; 731 tests pass (13 new, in `src/pad-report.test.ts`); `npm run smoke` passes both flights.
+- `npm run format:check`, `npm run lint`, `npm run typecheck` and the build pass; 733 tests pass (15 new, in `src/pad-report.test.ts`); `npm run smoke` passes both flights.
+
+**Review.** One independent review agent (a smaller model) read the diff and ran the tests and the build. One must-fix finding, fixed: a controller that went to sleep mid-pass left the step armed, so the press that woke it could be recorded as the button asked for. Losing the controller now makes the pass wait for every button to be up again (`disarmPass`, with a test). Three optional findings: the "let go" prompt now lists the numbers still down, so a button that reads as held all the time is visible; the report box's border is the brighter outline colour, for 3:1 contrast; a test covers two buttons down in one reading. Not taken: clearing the pass when a different controller takes over (one controller is the only case here, and **Start again** covers it).
 
 **Not checked.** Anything on the iPad or with a real controller: whether Safari shows the Lite 2 before a button is pressed, what its `id` and `mapping` read, and whether the clipboard copy works there. No automated accessibility checker was run; the page uses real buttons, table headers and captions, a labelled text box, a visible focus outline and the timeline page's colours, and marks a pressed button with the word DOWN as well as a colour. No screen reader was tried.
 
