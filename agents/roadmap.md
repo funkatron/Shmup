@@ -2,7 +2,7 @@
 
 A full review of the game against the PC Engine and Genesis shooters is in [game-review-2026-12-25.md](game-review-2026-12-25.md) (Edward's goal, 2026-12-25). Its section 6 proposes milestones M0 to M6 that extend the phases below, and its section 7 lists eight decisions, which Edward answered on 2026-12-25: three lives; drones as armour in every formation; 0.1.0 at the end of M0; a fixed 1/60 step after an iPad feel check; Glass Meridian split at the valley into two stages of four to five minutes; synthesized, pre-rendered music; six stages; and a hit-radius slider with a speed control trial. The milestones themselves are not yet scheduled.
 
-Sequenced from the review of the local tree on 2026-11-26. Do not start a later phase to avoid the exit check of an earlier one. Do not merge or deploy without authorization. Leave the version at `0.0.0` until phase 3.
+Sequenced from the review of the local tree on 2026-11-26. Do not start a later phase to avoid the exit check of an earlier one. Do not merge or deploy without authorization.
 
 ## Phase 0 · Make both diffs real
 
@@ -40,6 +40,8 @@ Exit: the log says which of those felt right, and names the commit on screen.
 Recommend `0.1.0` only if phase 2 did not send a feel change back. Bump `package.json` when authorized. The header already shows the commit and the build time beside the version.
 
 Exit: the version, the log, and the running build agree.
+
+**Done.** Edward authorized 0.1.0 on 2026-12-25, after confirming the controller's buttons on the iPad. The notes are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Phase 4 · Tests that run on push
 
