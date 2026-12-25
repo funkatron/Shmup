@@ -2564,7 +2564,7 @@ The right button (A) does nothing until the speed trial (piece 8). Other control
 
 **Next.** M1 piece 1, one entry point for a hit on the fighter.
 
-## 2026-12-25 · Groundwork milestone (M1), piece 1: one entry point for a hit on the fighter
+## 2026-12-25 · Groundwork milestone (M1), piece 1: one entry point for a hit on the fighter · PR #146
 
 **What.** Shots, terrain, the Reaper's blade and the Super Warden's beam now all go through one function, `strikeFighter(source)` in `src/main.ts`. It counts the hit, takes any score, draws the burst and plays the cue. What a hit costs is decided in `src/fighter-state.ts` (`hitOutcome`), which has no Phaser in it. Nothing plays differently: M2 needs one place to add the life lost, the invulnerable time and the power lost.
 
@@ -2575,6 +2575,8 @@ The right button (A) does nothing until the speed trial (piece 8). Other control
 - The traces log hit counts and score but not cues or bursts, so those were compared separately: four seeded flights with a parked fighter (Lower Valley, Arc Reactor, Crown Gate, Super Warden), `main` against this branch, logging every hit, burst, cue and score change with its frame. All identical: 212 bursts, 202 cues, 20 of the hits on terrain.
 - The parked fighter did not bring the boss to half hull, so the beam was not flown. The handler tests now check that the beam and the blade each name themselves.
 - `format:check`, `lint`, `typecheck` and the build pass; 786 tests pass (5 new); `npm run smoke` passes both flights.
+
+**Review.** One independent review agent (a smaller model) read the diff and ran the tests. No must-fix finding. One optional, not taken: no unit test holds the calls inside the scene, such as terrain passing `"terrain"`. The traces catch that one through the score; the one-cue rule was only checked by the separate comparison above, so M2, which changes this function, should test it.
 
 **Not checked on the iPad.** Nothing should differ, so no playtest is asked for.
 
