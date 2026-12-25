@@ -2419,3 +2419,39 @@ Each flight ends by checking that the playfield is still changing, and each has 
 **Next.** Piece 1, one entry point for a hit on the fighter.
 
 **Handoff.** The state after piece 0, Edward's decisions of this session, the unplayed iPad checks and the next steps are in [handoff-2026-12-25-m1.md](handoff-2026-12-25-m1.md).
+
+## 2026-12-25 · M0 follow-up on the iPad: the collapse, Fly again, and the controller's buttons
+
+**Build.** The live build at `f69049c`. Asked as multiple-choice questions; the choices are Edward's.
+
+**Played on the iPad (player impressions).**
+- A tower's collapse at about 10 px: **about right**. He judged it in the Lower Valley.
+- A hangar's collapse: not judged. He did not know what a hangar is in the game.
+- Fly again after the boss's report: **Start works. The cannon button works.**
+
+**An error in the instructions.** The first handoff, and this session after it, sent Edward to the Switchyard to judge a tower's collapse. Towers and hangars are Lower Valley obstacles (`src/valley.ts`); nothing in the Switchyard collapses or shakes the camera. He had flown the valley anyway, so his answers stand, including yesterday's "too weak".
+
+**Found: the controller's buttons are not where the game says.** Edward's Lite 2 has the Super Nintendo layout (B bottom, A right, Y left, X top). After the report, pressing B, A, Y, X in that order, the first to start a new flight was **A**. He fires the cannon with **A** and changes formation with **Y**. So on his iPad:
+
+| The game listens for | Game and README call it | On his Lite 2 it is |
+|---|---|---|
+| Index 0: cannon, Fly again | B (bottom) | A (right) |
+| Index 2: missiles | Y (left) | X (top), by the same pattern; not pressed in a test |
+| Index 3: formation | X (top) | Y (left) |
+| Index 9: pause, Fly again | Start | Start |
+
+The iPad numbers this controller by its printed letters, not by position. Nothing is broken in the Fly again code. His first report this morning (the cannon button did nothing, X worked) does not fit this; the ordered test is the one relied on.
+
+**What it means for earlier notes.** Every instruction that named B, Y or X to him was naming the wrong button. Yesterday's Defensive check asked him to "press X"; he says he used Y, his usual formation button, so that answer stands.
+
+**Decisions (Edward).**
+- **Move the actions**, not the labels: cannon on B (bottom), missiles on Y (left), formation on X (top).
+- Do it **with M1 piece 6**.
+- **A controller test mode** should exist. His idea. It is now piece 6a, before the action map.
+- **0.1.0 waits** until the buttons and their names agree.
+
+**Changed in this PR.** Documentation only: the M1 plan's piece 6 is now 6a (controller test page) and 6b (action map with the actions moved, two layouts, by-position the default so the traces hold), and the handoff says what has been played since.
+
+**Not checked.** Which number B (bottom) and X (top) arrive as on his Lite 2: inferred, not pressed in a test. The controller's `id` and `mapping` strings. The test page exists to answer both.
+
+**Next question.** How the game tells a controller numbered by letters from one numbered by position, once the test page's report is in.

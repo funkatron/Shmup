@@ -64,12 +64,13 @@ After M1:
 | 5a | Pickups module, still one chip | M | identical | no |
 | 5b | Trace tool reads a list of chips | S | identical | no |
 | 5c | Several chips at once | S | change where two chips overlap | OK on the rule; a look on the iPad |
-| 6 | Pad and keyboard action map | M | identical | no |
+| 6a | Controller test page | S | none | he opens it and pastes its report |
+| 6b | Pad and keyboard action map, with the actions moved | M | identical | a flight on the iPad |
 | 7 | One save module | S | identical | no |
 | 8 | Fairness trials in the Tune panel | M | identical at defaults | iPad trial |
 | 9 | Fixed 1/60 s step, merged as the default | S | identical | a frame reading before; his verdict after |
 
-Each piece leaves the project building and passing its tests. Piece 0 goes first so every later piece has it. Pieces 1 to 4 are in dependency order. 5, 6 and 7 are independent of each other. 8 needs 2, 3 and 6. 9 goes last, alone, so it can be reverted cleanly.
+Each piece leaves the project building and passing its tests. Piece 0 goes first so every later piece has it. Pieces 1 to 4 are in dependency order. 5, 6 and 7 are independent of each other; 6a comes before 6b. 8 needs 2, 3 and 6b. 9 goes last, alone, so it can be reverted cleanly.
 
 ---
 
@@ -299,7 +300,59 @@ A tool-only PR, so 5c can show its change against an unchanged tool.
 
 ---
 
-### Piece 6. Pad and keyboard action map
+### Piece 6. Controller test page, then the action map
+
+**What Edward found on the iPad (2026-12-25).** His 8BitDo Lite 2 has the Super Nintendo layout: B bottom, A right, Y left, X top. The game, the README and this plan's first draft all say cannon B, missiles Y, formation X. Played, in an ordered test after the boss's report:
+
+| What the game listens for | Button that did it on his Lite 2 |
+|---|---|
+| Index 0: cannon, and Fly again | **A (right)** |
+| Index 3: formation | **Y (left)** |
+| Index 9: pause, and Fly again | Start (+) |
+
+So the iPad numbers this controller by its printed letters, not by position. By the same pattern index 1 is B (bottom) and index 2 is X (top); neither was pressed in a test that would show it. The code assumed index 0 is the bottom button.
+
+**Edward's decisions.**
+- **Move the actions** so the labels become true: cannon on B (bottom), missiles on Y (left), formation on X (top). His hands relearn; the README stays as written.
+- Do it **with this piece**, not as a separate fix.
+- **A controller test mode** should exist (his idea). It comes first, because the second half needs what it reports.
+- **0.1.0 waits** until the buttons and their names agree.
+
+### Piece 6a. Controller test page
+
+**Change.**
+- `controller.html` (new) and `src/controller-page.ts` (new), on the pattern of `timeline.html` and `src/timeline-page.ts`; `vite.config.ts` gains the `controller` input beside `timeline`.
+- `src/pad-report.ts` (new), with no DOM:
+  ```ts
+  export type PadReport = { id: string; mapping: string; pressed: number[]; axes: number[] };
+  /** What a connected controller reports right now. Axes are rounded to two places. */
+  export function padReport(pad: PadInput & { id: string; mapping: string }): PadReport;
+  /** The text Edward pastes in chat: the id, the mapping, and each button he named with its number. */
+  export function padReportText(id: string, mapping: string, named: Record<string, number>): string;
+  ```
+- The page shows the controller's `id` and `mapping` strings, every button number with whether it is down, both sticks' values, and, beside each number, the action the game gives it today (cannon 0, missiles 2, formation 3, pause 9, d-pad 12 to 15).
+- A short guided pass: "Press the **bottom** face button", then right, left, top, L, R, Start. It records the number that goes down for each and shows the table. **Copy report** copies `padReportText(...)`.
+- With no controller it says so and how to wake one (press any button). The page's strings sit together at the top of `controller-page.ts`. Text contrast and focus follow WCAG 2.2 AA; every control is a real button.
+- `README.md`: a link to the page in the playtest section.
+
+**Tests.** `src/pad-report.test.ts`: pressed numbers from a fake pad; no buttons; axes rounded; the report text for a named set.
+
+**Done when.** Headless, with a fake `navigator.getGamepads`: the page lists the id and the pressed numbers, and the guided pass fills its table. Then Edward opens the page from a link, does the pass, and pastes the report. The smoke test still passes.
+
+### Piece 6b. Pad and keyboard action map, with the actions moved
+
+**Open until 6a's report is in:** how the game tells a controller numbered by letters (his Lite 2 on the iPad: A is 0, B is 1, X is 2, Y is 3) from one numbered by position (bottom is 0, right is 1, left is 2, top is 3). The report's `id` and `mapping` strings decide between matching on the id and a choice saved from the test page. Write that into this piece before building it. The shoulder buttons for piece 8 (L, R) are confirmed from the same report.
+
+**What is already decided.** Actions are named by position, and there are two layouts:
+
+| Action | Position | Numbered by position | Numbered by letters (his Lite 2) |
+|---|---|---|---|
+| Cannon, Fly again | bottom (B) | 0 | 1 |
+| Missiles | left (Y) | 2 | 3 |
+| Formation | top (X) | 3 | 2 |
+| Pause, Fly again | Start | 9 | 9 |
+
+The by-position layout is the default, so the traces, which fly a fake controller on buttons 0 and 2, stay identical. On Edward's iPad the three face actions move; that is the intended change.
 
 **Today.** Controller buttons are bare numbers: Start 9 and X 3 (`main.ts:515, 518`), B 0 (`:882`), Y 2 (`:931`), the debrief's `[0, 9]` (`src/fly-again.ts:7`) and the d-pad (`src/steering.ts:11`). The keys are a table in `src/keyboard.ts:3-15`. No test names a button.
 
@@ -312,9 +365,9 @@ A tool-only PR, so 5c can show its change against an unchanged tool.
     down:      { pad: [13], keys: ["ArrowDown", "KeyS"] },
     left:      { pad: [14], keys: ["ArrowLeft", "KeyA"] },
     right:     { pad: [15], keys: ["ArrowRight", "KeyD"] },
-    cannon:    { pad: [0],  keys: ["KeyZ", "KeyJ", "Space"] },   // B on the Lite 2
-    missiles:  { pad: [2],  keys: ["KeyX", "KeyK"] },            // Y
-    formation: { pad: [3],  keys: ["KeyC", "KeyL"] },            // X
+    cannon:    { pad: [0],  keys: ["KeyZ", "KeyJ", "Space"] },   // bottom face button, by position
+    missiles:  { pad: [2],  keys: ["KeyX", "KeyK"] },            // left
+    formation: { pad: [3],  keys: ["KeyC", "KeyL"] },            // top
     pause:     { pad: [9],  keys: ["KeyP", "Escape"] },          // Start
     controls:  { pad: [],   keys: ["KeyH"] },
     flyAgain:  { pad: [0, 9], keys: [] },                        // Enter follows the focused link itself
@@ -333,7 +386,7 @@ A tool-only PR, so 5c can show its change against an unchanged tool.
 
 Reserved for M3, not added now: menu up, down, confirm and back.
 
-**Tests.** `src/actions.test.ts`: for each of the 17 standard buttons alone, exactly the expected actions are held (this pins B, Y, X, Start and the d-pad); no controller, and a controller with a short `buttons` array, hold nothing; no key appears under two actions; `freshPress` in its four cases.
+**Tests.** `src/actions.test.ts`: for each of the 17 standard buttons alone, exactly the expected actions are held, in each of the two layouts (this pins the bottom, left and top buttons, Start and the d-pad); no controller, and a controller with a short `buttons` array, hold nothing; no key appears under two actions; `freshPress` in its four cases.
 
 **Done when.** `grep -n "buttons\[" src/*.ts` shows only `src/actions.ts`. Traces identical (the `input` trace flies the pad and the keys).
 
@@ -500,5 +553,7 @@ Phaser's frame smoothing is left on. Graphics drawn inside `advance()` are redra
 | 4 | Browser smoke test in CI | Yes, as the first piece. |
 
 ## Still to ask
+
+- **Telling the two controller layouts apart** (piece 6b), once the test page's report is in.
 
 - **Several chips at once.** The rule in piece 5c, before that piece is built.
