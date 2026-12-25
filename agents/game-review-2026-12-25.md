@@ -187,6 +187,25 @@ A browser smoke test in CI was considered for M0. It needs Playwright as a proje
 
 ## 7. Decisions for Edward
 
+**Answered by Edward on 2026-12-25.** The options below are kept as they were asked.
+
+| # | Decision | Edward's answer |
+|---|---|---|
+| 1 | Damage model | (a) Three lives. One hit costs a life, with an instant respawn, about 2.5 s of invulnerability and partial power loss. |
+| 2 | What drones are | (b) Armour in every formation, shown as pips on the HUD. This was not the recommended option. Drones are now a second health pool beside the lives, so enemy fire has to be tuned with that in mind. Still open: whether reserves stay uncapped. |
+| 3 | Where 0.1.0 sits | (a) At the end of M0, as the prototype milestone. |
+| 4 | Fixed 1/60 step | (a) Adopt it in M1, after an iPad feel check. |
+| 5 | Glass Meridian's shape | Split at the valley into two stages. Edward first asked how long a stage should be. The answer given: four to five minutes with the boss, and the first stage shorter. With that target the recommendation changed from (a) to (b). The first of the two stages needs its own boss. |
+| 6 | Music | (a) Synthesized tracker songs rendered to looping buffers, starting with four pieces. |
+| 7 | Target size | (a) Six stages of about four minutes, with a one-line concept for each written before M5. |
+| 8 | Fairness controls | (a) A hit-radius slider and a speed control trial in M1, chosen in M2. |
+
+What the answers change in the plan of section 6:
+
+- **M4 and M5.** The stage split means M4's "one finished stage" is the first half of Glass Meridian with a new boss, and the valley half with the Super Warden is the natural second stage for M5. Two of the six stages then come from scenery that exists.
+- **M2.** The drone wing is designed as armour: pips on the HUD, and enemy fire tuned against lives plus drones.
+- **M1.** The fixed step is in scope, with its own unit test and iPad frame-meter check.
+
 1. **Damage model.** (a) *Recommended:* three lives, one hit costs a life, instant respawn with about 2.5 s of invulnerability and partial power loss. (b) Power as health: a hit removes a weapon level or a drone; a life is lost only at base loadout. (c) Checkpoint restarts. (d) Keep hits free for now.
 2. **What drones are.** (a) *Recommended:* weapons; only Defensive trades drone health for protection, and reserves, uncapped until now, are capped at about five. (b) Armour in every formation, shown as pips on the HUD. (c) Leave as is until the damage model has been played.
 3. **Where 0.1.0 sits.** (a) *Recommended:* authorise 0.1.0 at the end of M0 as the prototype milestone, so groundwork and stage data are not blocked. (b) 0.1.0 is the vertical slice (end of M4). (c) Keep the current rule and defer all stage-format work.
