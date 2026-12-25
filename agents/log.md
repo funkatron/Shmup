@@ -2551,3 +2551,15 @@ The right button (A) does nothing until the speed trial (piece 8). Other control
 **Not checked on the iPad.** The new buttons in play. That the game sees the same id during a flight as on the test page.
 
 **Next.** Edward flies it. Then piece 1.
+
+## 2026-12-25 · Version 0.1.0, and piece 6b confirmed on the iPad
+
+**Played on the iPad (Edward), build `61d2729`.** He was asked to fly the Switchyard with the cannon on B, missiles on Y and formation on X, then beat the Super Warden and fly again with B. His report: "Everything worked as expected."
+
+**Release (Edward's decision, multiple choice).** 0.1.0 now, ahead of the two unplayed checks. This is the milestone he placed at the end of M0, and the buttons agreeing with their names was the last thing it waited on. `package.json` and the lock file go to 0.1.0; [CHANGELOG.md](../CHANGELOG.md) is new and holds the notes, with the known limits stated.
+
+**Still unplayed.** A hangar's collapse (about 6 px). Edward asked what a hangar looks like and was sent a labelled picture. Esc on a keyboard to leave full screen.
+
+**Checks (simulated).** `main` at `61d2729` was green in CI, smoke test included. Reviews are noted in the entries of the changes they covered; no separate review of the whole release was made. No game code changes in this PR; the version in the build line is the only visible difference.
+
+**Next.** M1 piece 1, one entry point for a hit on the fighter.
