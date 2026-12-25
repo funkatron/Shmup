@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   advancePass,
   disarmPass,
+  gameActionNames,
   padReport,
   padReportText,
   passButtons,
@@ -42,6 +43,15 @@ describe("padReport", () => {
 
   it("reads a stick resting just below centre as 0, not -0", () => {
     expect(Object.is(padReport(fakePad([], [-0.001])).axes[0], 0)).toBe(true);
+  });
+});
+
+describe("gameActionNames", () => {
+  it("follows the layout the game uses for that controller", () => {
+    expect(gameActionNames("Some Pad", 0)).toEqual(["Cannon", "Fly again"]);
+    expect(gameActionNames("Some Pad", 1)).toEqual([]);
+    expect(gameActionNames("Pro Controller Extended Gamepad", 1)).toEqual(["Cannon", "Fly again"]);
+    expect(gameActionNames("Pro Controller Extended Gamepad", 0)).toEqual([]);
   });
 });
 

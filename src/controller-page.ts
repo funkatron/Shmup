@@ -5,7 +5,7 @@
 import {
   advancePass,
   disarmPass,
-  gameActionByButton,
+  gameActionNames,
   padReport,
   padReportText,
   passButtons,
@@ -121,7 +121,7 @@ function showPass(connected: boolean, pressed: readonly number[]) {
   if (report.value !== text) report.value = text;
 }
 
-function showReadings(pressed: readonly number[], buttonCount: number, axes: readonly number[]) {
+function showReadings(id: string, pressed: readonly number[], buttonCount: number, axes: readonly number[]) {
   const buttons = buttonsTable.tBodies[0];
   sizeRows(buttons, buttonCount, strings.buttonsHeader.length);
   for (let index = 0; index < buttonCount; index++) {
@@ -130,7 +130,7 @@ function showReadings(pressed: readonly number[], buttonCount: number, axes: rea
     row.classList.toggle("down", down);
     setText(row.cells[0], String(index));
     setText(row.cells[1], down ? strings.down : strings.up);
-    setText(row.cells[2], gameActionByButton[index] ?? strings.noAction);
+    setText(row.cells[2], gameActionNames(id, index).join(", ") || strings.noAction);
   }
   const axisRows = axesTable.tBodies[0];
   sizeRows(axisRows, axes.length, strings.axesHeader.length);
@@ -149,11 +149,11 @@ function readController() {
     seen = { id: reading.id, mapping: reading.mapping, buttons: pad.buttons.length, axes: pad.axes.length };
     pass = advancePass(pass, reading.pressed);
     setText(status, strings.controller(reading.id, reading.mapping || strings.noMapping));
-    showReadings(reading.pressed, pad.buttons.length, reading.axes);
+    showReadings(reading.id, reading.pressed, pad.buttons.length, reading.axes);
   } else {
     pass = disarmPass(pass);
     setText(status, strings.noController);
-    showReadings([], 0, []);
+    showReadings("", [], 0, []);
   }
   showPass(Boolean(pad), pad ? padReport(pad).pressed : []);
   requestAnimationFrame(readController);

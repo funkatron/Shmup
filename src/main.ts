@@ -49,7 +49,8 @@ import { chipKindOf, chipTexture, cityRouteTime, maxWeaponLevel, nextChip, segme
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
-import { debriefTyped, flyAgainButtons, flyAgainPressed } from "./fly-again";
+import { freshPress, padHolds } from "./actions";
+import { debriefTyped, flyAgainPressed } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
 import { chipBanksReserve, DroneWing, type DroneContext } from "./drones/drone-wing-state";
@@ -512,12 +513,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.controlsOverride = undefined;
       this.syncControls();
     }
-    const startHeld = pad?.buttons[9]?.pressed ?? false;
-    if (startHeld && !this.startWasHeld) this.togglePause();
+    const startHeld = padHolds(pad, "pause");
+    if (freshPress(startHeld, this.startWasHeld)) this.togglePause();
     this.startWasHeld = startHeld;
-    const xHeld = !!pad?.buttons[3]?.pressed;
-    if (xHeld && !this.formationHeld && !this.paused) this.cycleFormation();
-    this.formationHeld = xHeld;
+    const formationHeld = padHolds(pad, "formation");
+    if (freshPress(formationHeld, this.formationHeld) && !this.paused) this.cycleFormation();
+    this.formationHeld = formationHeld;
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
@@ -879,7 +880,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.playerInput.drag ||
       this.playerInput.touchFiring("cannon-trigger") ||
       keyboardInput(this.playerInput.keysHeld).cannon ||
-      pad?.buttons[0]?.pressed,
+      padHolds(pad, "cannon"),
     );
     const trigger = cannonTrigger(this.cannonTrigger, cannonHeld, seconds);
     this.cannonTrigger = trigger;
@@ -928,7 +929,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.playerInput.drag ||
       this.playerInput.touchFiring("missile-trigger") ||
       keyboardInput(this.playerInput.keysHeld).missiles ||
-      pad?.buttons[2]?.pressed;
+      padHolds(pad, "missiles");
     // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
     const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
     if ((missileHeld || lockHeld) && this.missileLevel && this.missileCooldown <= 0) {
@@ -1018,7 +1019,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** The controller's way out of the debrief: a fresh press of the cannon button or Start follows "Fly again". */
   private followFlyAgain(pad: Gamepad | null | undefined) {
-    const held = flyAgainButtons.some((button) => pad?.buttons[button]?.pressed);
+    const held = padHolds(pad, "flyAgain");
     const result = document.getElementById("result")!;
     if (flyAgainPressed({ held, wasHeld: this.flyAgainHeld, debriefRead: debriefTyped in result.dataset })) {
       location.assign(result.querySelector("a")!.href);

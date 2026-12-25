@@ -1,14 +1,13 @@
 // Steering: which way the fighter is asked to fly, from the controller, the keyboard, the touch steer
 // pad and a drag on the playfield, and how far that moves it. The game reads the sources each frame
 // (src/main.ts); the demo flight steers itself there.
+import { padHolds, type Action, type PadInput } from "./actions";
 
 /** A direction to fly in. From a button, key or pad each part is -1, 0 or 1; a drag can ask for more. */
 export type Direction = { x: number; y: number };
 
 /** Logical pixels per second at full deflection. */
 export const flightSpeed = 210;
-/** The d-pad's buttons in the standard gamepad layout. */
-const dpad = { up: 12, down: 13, left: 14, right: 15 } as const;
 /** A stick pushed less than this far counts as centred. */
 const stickDeadZone = 0.3;
 const eighthTurn = Math.PI / 4;
@@ -22,14 +21,11 @@ export function eightWay(dx: number, dy: number): Direction {
   return { x: Math.round(Math.cos(angle)), y: Math.round(Math.sin(angle)) };
 }
 
-/** The parts of a controller that steering reads; a browser Gamepad has them. */
-export type PadInput = { buttons: readonly { pressed: boolean }[]; axes: readonly number[] };
-
 /** The controller's direction: the d-pad, or else the left stick snapped to eight ways once it leaves its dead zone. */
 export function padDirection(pad: PadInput | null | undefined): Direction {
-  const held = (index: number) => Number(pad?.buttons[index]?.pressed ?? false);
-  const x = held(dpad.right) - held(dpad.left);
-  const y = held(dpad.down) - held(dpad.up);
+  const held = (action: Action) => Number(padHolds(pad, action));
+  const x = held("right") - held("left");
+  const y = held("down") - held("up");
   if (x || y) return { x, y };
   const stickX = pad?.axes[0] ?? 0;
   const stickY = pad?.axes[1] ?? 0;
