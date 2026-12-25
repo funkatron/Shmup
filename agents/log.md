@@ -2380,3 +2380,32 @@ The review computed that the biggest explosions might be the quietest on these s
 **0.1.0.** Not recommended yet. The roadmap's rule is to recommend it only if the session sent no feel change back, and it sent one (the shake) and one check is unplayed (Fly again). The version stays at 0.0.0 until Edward says otherwise.
 
 **Next question.** Whether the 10 px collapse feels right on the iPad, and whether to raise the hit cue and enemy fire now or with M2.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 0: browser smoke test in CI · PR #138
+
+**What.** `npm run smoke` flies the built game in headless Chromium and fails on a page error or a console error. CI runs it after the build and before the Pages upload, so a flight that throws in the browser no longer reaches the live build. Edward asked for it as M1's first piece (2026-12-25). Nothing under `src/` changed.
+
+**How it flies.** Two flights at 834 × 1112, from `dist` served by Vite's preview server:
+1. The Switchyard with the full loadout at render scale 1, for 600 drawn frames.
+2. Tune mode at the default render scale, until the frame meter reports, which needs the frame loop to have flown a full second.
+
+**What testing it taught.** The check for a smoke test is whether it goes red on a real fault, so each version was run against a build with a `throw` placed five seconds into the flight.
+- The first version waited for 120 frames. It passed the faulty build: 120 frames is two seconds, still inside the 2.6 s arrival.
+- A version that waited 15 s on the page's clock also passed the faulty build. When frames come slowly, Phaser caps the time it hands the game, so headless wall time runs well ahead of game time. This is the same effect the handoff describes as "judge by the game clock".
+- Counting frames is a floor on game time (each frame is at least 1/60 s), but 900 frames at the default scale took almost five minutes, because software rendering draws about 7 frames a second at ×3.
+- The version kept: 600 frames at render scale 1, where it draws about 31 frames a second (measured: 249 frames in 8 s, against 57 at ×3). It fails the faulty build and passes a clean one in about 30 s.
+
+**Playwright.** It becomes a development dependency, pinned to exactly 1.63.0: Apache-2.0, Microsoft, about 19 MB installed, never shipped. The pin is the version whose Chromium (build 1243) the cloud agent sessions carry with downloads switched off; a newer version would look for a browser that is not there and break `tools/trace` as well. When the sessions' browser changes, bump the pin. The trace tool now resolves the project's copy; its header comment says so.
+
+**Checks (simulated, headless Chromium).**
+- Clean build: both flights pass, about 30 s.
+- Faulty build (a `throw` in `advance` five seconds into the Switchyard, never committed): the first flight fails with the page error and the command exits 1.
+- Format, lint, typecheck and the build pass; 718 tests pass.
+- `npm run trace -- record smokecheck input` records without page errors using the project's Playwright.
+- CI and the scratch-branch red run are reported in the PR.
+
+**Not done.** `AGENTS.md` should list the new command, but this session's environment refuses edits to that file. The line for Edward to add under Commands is in the PR description.
+
+**Not checked on the iPad.** Nothing to check: no game code changed.
+
+**Next.** Piece 1, one entry point for a hit on the fighter.
