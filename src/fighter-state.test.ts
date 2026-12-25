@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hitOutcome, newFighter, setWeapons } from "./fighter-state";
+import { hitOutcome, newFighter, raiseWeapon, setWeapons } from "./fighter-state";
 
 describe("the fighter's weapons", () => {
   it("start with the cannon at level 1 and no missiles", () => {
@@ -10,6 +10,18 @@ describe("the fighter's weapons", () => {
     const fighter = newFighter();
     setWeapons(fighter, { cannon: 3, missiles: 2 });
     expect(fighter).toEqual({ cannonLevel: 3, missileLevel: 2 });
+  });
+
+  it("rise one level at a time, each on its own, and stop at level 4", () => {
+    const fighter = newFighter();
+    raiseWeapon(fighter, "missile");
+    expect(fighter).toEqual({ cannonLevel: 1, missileLevel: 1 });
+    raiseWeapon(fighter, "cannon");
+    expect(fighter).toEqual({ cannonLevel: 2, missileLevel: 1 });
+    setWeapons(fighter, { cannon: 4, missiles: 4 });
+    raiseWeapon(fighter, "cannon");
+    raiseWeapon(fighter, "missile");
+    expect(fighter).toEqual({ cannonLevel: 4, missileLevel: 4 });
   });
 });
 

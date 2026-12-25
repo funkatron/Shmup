@@ -1,7 +1,7 @@
 import { retreatY } from "./enemy-flight";
 import { carrierEntryX, carrierRules } from "./carrier";
 import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
-import { pickupRadius, inPlayfield, controlsVisible } from "./restoration";
+import { inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
 import { type EnemyHandler, standardLockBrackets } from "./enemy-handler";
@@ -44,22 +44,35 @@ import { prepareTraces, beam } from "./beam";
 import { hullScale } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
-import { chipKindOf, chipTexture, cityRouteTime, maxWeaponLevel, nextChip, segmentBoxEntry, simSlices } from "./rules";
+import { cityRouteTime, segmentBoxEntry, simSlices } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
 import { freshPress, padHolds } from "./actions";
-import { hitOutcome, setWeapons, type HitSource } from "./fighter-state";
+import { hitOutcome, raiseWeapon, setWeapons, type HitSource } from "./fighter-state";
 import { debriefTyped, flyAgainPressed } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
-import { chipBanksReserve, DroneWing, type DroneContext } from "./drones/drone-wing-state";
+import { DroneWing, type DroneContext } from "./drones/drone-wing-state";
 import { DroneBeams, type BeamContext } from "./drones/drone-beams";
 import { drawGuardMarks } from "./drones/guard-marks";
 import { droneRules } from "./drone-fire";
 import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutSet } from "./encounters";
 import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
+import {
+  chipDrop,
+  chipEffect,
+  chipKindOf,
+  chipLeft,
+  chipReached,
+  chipRules,
+  chipTexture,
+  nextChip,
+  pickupRadius,
+  stepChip,
+  type ChipKind,
+} from "./pickups";
 import {
   missileBearing,
   missileExhaustPower,
@@ -721,39 +734,17 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     this.pickupInk.clear();
     if (this.chip.visible) {
-      this.chip.x += this.chipDrift * seconds;
-      this.chip.y += 68 * seconds;
-      if (Math.hypot(this.chip.x - this.ship.x, this.chip.y - this.ship.y) <= pickupRadius + fighterPickupReach) {
+      stepChip(this.chip, this.chipDrift, seconds);
+      if (chipReached(this.chip, this.ship)) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
-        this.addScore(50);
+        this.addScore(chipRules.score);
         this.combatAudio.cue("pickup");
-        if (
-          chipBanksReserve({
-            cannon: this.run.fighter.cannonLevel,
-            missiles: this.run.fighter.missileLevel,
-            drones: this.wing.drones.length,
-          })
-        ) {
-          this.wing.reserves++;
-        } else
-          switch (this.chip.texture.key) {
-            case "chip-cannon":
-              this.run.fighter.cannonLevel = Math.min(maxWeaponLevel, this.run.fighter.cannonLevel + 1);
-              break;
-            case "chip-missile":
-              this.run.fighter.missileLevel = Math.min(maxWeaponLevel, this.run.fighter.missileLevel + 1);
-              break;
-            case "chip-double":
-              if (this.wing.drones.length < maxWeaponLevel) {
-                this.wing.deploy(this.droneContext);
-              }
-              break;
-          }
+        this.applyChip(chipKindOf(this.chip.texture.key)!);
         this.positionPods();
         this.burst(this.chip.x, this.chip.y);
         this.chip.setVisible(false);
-      } else if (this.chip.y > 490) {
+      } else if (chipLeft(this.chip)) {
         this.chip.setVisible(false);
       }
     }
@@ -1550,8 +1541,28 @@ class FlightScene extends Phaser.Scene implements BossContext {
     );
     this.dropIndex = drop.nextIndex;
     this.chip.setTexture(chipTexture(drop.kind));
-    this.chip.setPosition(Phaser.Math.Clamp(x, 8, 352), y).setVisible(true);
-    this.chipDrift = this.chip.x < 180 ? 20 : -20;
+    const start = chipDrop(x, y);
+    this.chip.setPosition(start.x, start.y).setVisible(true);
+    this.chipDrift = start.drift;
+  }
+
+  /** Gives the fighter what a collected chip of `kind` is worth. */
+  private applyChip(kind: ChipKind) {
+    const { fighter } = this.run;
+    const levels = { cannon: fighter.cannonLevel, missiles: fighter.missileLevel, drones: this.wing.drones.length };
+    const effect = chipEffect(kind, levels);
+    switch (effect) {
+      case "reserve":
+        this.wing.reserves++;
+        break;
+      case "cannon":
+      case "missile":
+        raiseWeapon(fighter, effect);
+        break;
+      case "drone":
+        this.wing.deploy(this.droneContext);
+        break;
+    }
   }
 
   cue(kind: Cue) {

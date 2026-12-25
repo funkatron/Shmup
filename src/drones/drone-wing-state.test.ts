@@ -4,7 +4,7 @@ import { droneRules } from "../drone-fire";
 import { catchingDrone, droneCatchRadius } from "../enemy-shot";
 import { fighterShotRadius } from "../fighter-shape";
 import { fakeSprite, type FakeSprite } from "../handlers/test-context";
-import { chipBanksReserve, DroneWing, type DroneContext } from "./drone-wing-state";
+import { DroneWing, type DroneContext } from "./drone-wing-state";
 
 type Image = Phaser.GameObjects.Image;
 const frame = 1 / 60;
@@ -226,14 +226,5 @@ describe("drone wing: Trailing", () => {
     wing.restartHistory();
     for (let t = 0; t < 0.3; t += frame) wing.step(frame, "Trailing", [], [], context);
     expect(wing.drones[0].x).toBeCloseTo(ship.x, 0);
-  });
-});
-
-describe("chip reserve rule", () => {
-  it("banks a reserve only when cannon, missiles and drones are all at level 4", () => {
-    expect(chipBanksReserve({ cannon: 4, missiles: 4, drones: 4 })).toBe(true);
-    expect(chipBanksReserve({ cannon: 3, missiles: 4, drones: 4 })).toBe(false);
-    expect(chipBanksReserve({ cannon: 4, missiles: 3, drones: 4 })).toBe(false);
-    expect(chipBanksReserve({ cannon: 4, missiles: 4, drones: 3 })).toBe(false);
   });
 });
