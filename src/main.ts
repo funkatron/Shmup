@@ -108,6 +108,7 @@ import { mountFullScreen } from "./full-screen";
 import { bindThreeFingerTap } from "./three-finger-tap";
 import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
+import { browserStorage } from "./save";
 import { addPoints, newRun, type RunState } from "./run-state";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
@@ -147,15 +148,6 @@ const hitAreaInk = {
 
 /** One Reaper: its sprite and arrival, with its flight and attack state from src/reaper.ts. */
 // A falling building jolts the view: [milliseconds, share of the view].
-/** Local storage, or nothing where the browser blocks it. */
-function browserStorage() {
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
-}
-
 const lessons = [
   "Steer · left stick or drag",
   "Hold B · continuous cannon fire",

@@ -1,4 +1,5 @@
 // The route timeline page: the same table `npm run timeline` prints, using this device's saved tuning.
+import { browserStorage, readSaved } from "./save";
 import { timelineCells, timelineHeader, timelineRows } from "./timeline";
 import { defaultTuning, readTuning, tuningStorageKey } from "./tuning";
 
@@ -7,16 +8,7 @@ const strings = {
   defaults: "Default join passes. Tune them in the flight with ?tune.",
 };
 
-function savedText() {
-  try {
-    return localStorage.getItem(tuningStorageKey);
-  } catch {
-    // Storage is optional: private browsing and embedded views can refuse it.
-    return null;
-  }
-}
-
-const saved = savedText();
+const saved = readSaved(browserStorage(), tuningStorageKey);
 const tuning = saved === null ? defaultTuning : readTuning(saved);
 const table = document.querySelector("table")!;
 table.caption!.textContent = saved === null ? strings.defaults : strings.saved;
