@@ -165,6 +165,8 @@ The beam margin (8 px, `boss-handler.ts:45`) and the blade reach (5.5 px, `reape
 
 ### Piece 3. Swept enemy shots (defect 12)
 
+**Built** (PR #149, 2026-12-25; see the log). Traces identical; the combat summary's weaving fighter takes 18 more hits, each a real graze. `tools/weapons/guard-preview.ts` also calls the rule and changed with it.
+
 **Today.** A shot is tested only where it ends each step (`shotHitsFighter(sprite, this.ship)`, `main.ts:1703`). The fastest shot is the raider's at 350 px/s (`src/raider.ts:30`): 5.8 px in a 1/60 s step, and 17.5 px in the 50 ms slice a slow frame gets today. A shot can clip the circle's edge between two tests and miss. With a smaller radius (piece 8) it could pass clean through.
 
 **Change.**

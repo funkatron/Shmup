@@ -2613,3 +2613,70 @@ Edward asked for a title screen with settings and test modes to choose from, and
 **Deployed.** M1 piece 2 (PR #147) is live: the build line on the public page read `945aec0`.
 
 **Next.** Unchanged: M1 piece 3, swept enemy shots (defect 12).
+
+## 2026-12-25 · Groundwork milestone (M1), piece 3: swept enemy shots (defect 12) · PR #149
+
+**What.** An enemy shot now hits if any part of its path in a step touches the fighter's 16 px circle. Before, only the point where it stopped was tested, so a shot could clip the edge between two steps and miss. `shotHitsFighter(from, to, fighter, radius)` and `distanceToSegment` are in `src/enemy-shot.ts`; the scene passes `fighterShotRadius`. The wall test and the drone catch come before it, unchanged. The weapons tool's Defensive preview (`tools/weapons/guard-preview.ts`) calls the same rule and was updated with it; the plan had not listed that caller.
+
+**Traces (simulated).** All 15 identical against a clean worktree of `main` at `4762464`.
+
+**Combat summary (simulated): the weaving fighter takes 18 more hits, 455 against 437 over its 18 flights.** The parked fighter's table, every kill time, every peak and every drone count are the same. The traces do not show it because no shot grazed the fighter in them.
+
+Each hit the old test would have missed in that step was logged in a throwaway copy: 22 of them. In every one the shot *began* the step inside the circle (14.3 to 15.8 px from the centre) and ended it outside (16.2 to 18.3 px). Four would have hit within a few steps anyway, which leaves 18. The cause is the order of a step: shots move, then the fighter steers. The fighter steers onto a shot, and the shot leaves before the next test. They are real contacts, not an effect of the sweep: shots move while the fighter is still, so both positions belong to the same moment. None was a shot crossing the whole circle in one step.
+
+Example: Super Warden, loadout 4. Fighter (225.5, 360.0); shot from (239.2, 364.8), 14.56 px away, to (239.2, 369.0), 16.42 px away.
+
+Parked fighter, before and after:
+
+```text
+Parked fighter
+row           sim s  heavy target  | loadout 1                           | loadout 2                          | loadout 4
+                                   | peak  hits  drones  kill s          | peak  hits  drones  kill s         | peak  hits  drones  kill s
+Neon Port       120  -             |   10    49       0  -               |    6    31       1  -              |    5    12       1  -
+Switchyard       80  patrol Warden |   17    95       0  26.9@1-0 26.7@0 |   17    76       0  9.1@2-1 12.3@0 |   13    39       0  3.7@3 5.4@1-0
+Lower Valley     80  -             |   18    85       0  -               |   18    75       0  -              |   14    50       0  -
+Arc Reactor      80  patrol Warden |   27   125       0  30.8@1-0 27.1@0 |   26   121       0  9.3@2-1 12.2@0 |   22    99       0  5.5@4-2 5.5@0
+Crown Gate       80  patrol Warden |   22   136       0  28.5@1-0 31.0@0 |   25   131       0  9.2@2-1 14.8@0 |   22   104       0  5.5@4-2 5.5@0
+Boss          <=240  Super Warden  |   11     8       0  80.1@1-0        |   11     2       2  35.7@2         |   11     1       4  16.8@4
+terrain hits within hits: Lower Valley 20, 14, 7
+```
+
+Weaving fighter, before:
+
+```text
+Weaving fighter
+row           sim s  heavy target  | loadout 1                           | loadout 2                          | loadout 4
+                                   | peak  hits  drones  kill s          | peak  hits  drones  kill s         | peak  hits  drones  kill s
+Neon Port       120  -             |   11    14       0  -               |    6     3       0  -              |    3     0       2  -
+Switchyard       80  patrol Warden |   18    32       0  24.7@0 24.9@0   |   15    25       0  6.7@2-1 9.4@0  |   12    13       0  3.0@3-2 3.8@0
+Lower Valley     80  -             |   19    43       0  -               |   18    34       0  -              |    7     9       1  -
+Arc Reactor      80  patrol Warden |   29    31       0  30.0@1-0 26.6@0 |   27    45       0  7.0@2-1 9.4@0  |   24    33       0  3.0@4 3.7@0
+Crown Gate       80  patrol Warden |   23    45       0  29.5@1-0 33.0@0 |   26    50       0  6.5@2-1 12.0@0 |   23    27       0  2.9@4 3.7@0
+Boss          <=240  Super Warden  |   11    22       0  97.3@1-0        |   11     9       0  44.8@2-0       |   10     2       3  17.6@4-3
+terrain hits within hits: Lower Valley 20, 17, 6
+```
+
+Weaving fighter, after:
+
+```text
+Weaving fighter
+row           sim s  heavy target  | loadout 1                           | loadout 2                          | loadout 4
+                                   | peak  hits  drones  kill s          | peak  hits  drones  kill s         | peak  hits  drones  kill s
+Neon Port       120  -             |   11    14       0  -               |    6     3       0  -              |    3     0       2  -
+Switchyard       80  patrol Warden |   18    32       0  24.7@0 24.9@0   |   15    26       0  6.7@2-1 9.4@0  |   12    13       0  3.0@3-2 3.8@0
+Lower Valley     80  -             |   19    45       0  -               |   18    36       0  -              |    7    11       1  -
+Arc Reactor      80  patrol Warden |   29    33       0  30.0@1-0 26.6@0 |   27    46       0  7.0@2-1 9.4@0  |   24    33       0  3.0@4 3.7@0
+Crown Gate       80  patrol Warden |   23    46       0  29.5@1-0 33.0@0 |   26    51       0  6.5@2-1 12.0@0 |   23    27       0  2.9@4 3.7@0
+Boss          <=240  Super Warden  |   11    25       0  97.3@1-0        |   11    11       0  44.8@2-0       |   10     3       3  17.6@4-3
+terrain hits within hits: Lower Valley 20, 17, 6
+```
+
+**Other checks (simulated).** `format:check`, `lint`, `typecheck`, the build and the tools build pass; 795 tests pass (7 more than before); `npm run smoke` passes both flights with no page or console errors.
+
+**Not checked on the iPad.** A hit costs nothing until M2, so the only difference to see is an occasional extra burst when grazing a shot.
+
+**Review.** One independent review agent (a smaller model) read the diff and ran the type check and the related tests. No must-fix finding. It confirmed the step order above, including that the arrival and the valley fly-in return before shots move. Two optional findings, neither taken: rounding could lose a hit within about 4e-14 px of the circle's edge, which has no practical effect; and the wall test and drone catch still go first, so a shot that crosses the circle and ends in a wall or a drone in the same step does not count, as before.
+
+**Noted for M2.** The drone catch is still a point test, as planned. Sweep it when drones become armour.
+
+**Next.** M1 piece 4, fighter state and run state.

@@ -1721,7 +1721,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const hit = shotHitsFighter(sprite, this.ship);
+      const hit = shotHitsFighter(from, sprite, this.ship, fighterShotRadius);
       if (hit) this.strikeFighter("shot");
       if (hit || shotOffscreen(sprite)) {
         sprite.destroy();
