@@ -1,5 +1,5 @@
 // The weapon pickup as drawn: a pulsing hexagon in the weapon's colour, a faint ring, and a white
-// letter (C for cannon, M for missiles, D for drones). The game places and collects it (src/main.ts).
+// letter (P for the cannon and its pods, M for missiles, D for drones). The game places and collects it (src/main.ts).
 
 /** The drawing calls the chip needs; a Phaser Graphics object has them. */
 export type ChipInk = {
@@ -12,7 +12,8 @@ export type ChipInk = {
 export type ChipKind = "chip-cannon" | "chip-missile" | "chip-double";
 type Stroke = readonly (readonly [number, number])[];
 
-const chipColors: Record<ChipKind, number> = {
+/** Each weapon's colour, on its chip and on the arcade display's weapon levels. */
+export const chipColors: Record<ChipKind, number> = {
   "chip-missile": 0xffae57,
   "chip-double": 0x67d8ff,
   "chip-cannon": 0xa5ee78,

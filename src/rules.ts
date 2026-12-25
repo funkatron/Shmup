@@ -5,6 +5,11 @@ export const maxWeaponLevel = 4;
 export const bastionGunHp = 4;
 export const chipOrder = ["cannon", "missile", "double"] as const;
 export type ChipKind = (typeof chipOrder)[number];
+const chipTexturePrefix = "chip-";
+/** The texture a chip of `kind` wears. */
+export const chipTexture = (kind: ChipKind) => chipTexturePrefix + kind;
+/** The kind of chip wearing `texture`, if it is a chip's. */
+export const chipKindOf = (texture: string) => chipOrder.find((kind) => chipTexture(kind) === texture);
 
 export type ChipLoadout = {
   cannonLevel: number;
@@ -28,7 +33,15 @@ export function loadoutComplete(loadout: ChipLoadout): boolean {
 }
 
 // Skip a track that is already full. Once every track is full, follow the cycle and bank a reserve.
-export function nextChip(index: number, loadout: ChipLoadout): { kind: ChipKind; nextIndex: number } {
+// Only one chip falls at a time: a drop while one is `falling` takes its place as the same kind and
+// leaves the cycle where it was, so that chip is not lost from the cycle. A falling chip whose track
+// has since filled (the tune panel can do that mid-flight) gives way to the cycle instead.
+export function nextChip(
+  index: number,
+  loadout: ChipLoadout,
+  falling?: ChipKind,
+): { kind: ChipKind; nextIndex: number } {
+  if (falling && (!trackFull(falling, loadout) || loadoutComplete(loadout))) return { kind: falling, nextIndex: index };
   if (loadoutComplete(loadout)) {
     const at = index % chipOrder.length;
     return { kind: chipOrder[at], nextIndex: (at + 1) % chipOrder.length };

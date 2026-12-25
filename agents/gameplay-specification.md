@@ -33,6 +33,6 @@ Cannon 8 volleys/s, 1500 px/s, 5 degree spread, 41px bolts, twin nose barrels 9p
 
 ## Frigate visibility and retreat
 
-The frigate has 14 HP (10 before 2026-12-17) and 12-second encounter. It enters from above, patrols, and retreats upward during the final 1.2 seconds, with its full hull beyond the top boundary before retirement. Damage flashes must use an existing same-size texture; missing texture fallbacks must retain the base hull.
+The frigate has 16 HP (14 before 2026-12-18, 10 before 2026-12-17) and 12-second encounter. It enters from above, patrols, and retreats upward during the final 1.2 seconds, with its full hull beyond the top boundary before retirement. Damage flashes must use an existing same-size texture; missing texture fallbacks must retain the base hull.
 
 Raider: mirror orientation fixed for the duration of its seven-second pass; retreat above screen before reuse. Striker: entire squadron clears the selected edge before retirement. Surviving airframes leave continuously during the existing three-second boss approach, with regular encounters suspended. Intentional terrain impacts and destruction remain immediate; lock references are cleared at retirement.

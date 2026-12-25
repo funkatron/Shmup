@@ -51,13 +51,16 @@ function emptyTally(): FlightTally {
 function fakeDebriefPage() {
   const output = { textContent: "" };
   const report = { textContent: "" };
+  const again = { href: "./", focus: vi.fn() };
+  const parts: Record<string, object> = { output, pre: report, a: again };
   const result = {
     hidden: true,
-    querySelector: (selector: string) => (selector === "output" ? output : report),
+    dataset: {} as Record<string, string>,
+    querySelector: (selector: string) => parts[selector],
   };
   const elements: Record<string, object> = { result };
   vi.stubGlobal("document", { getElementById: (id: string) => elements[id] ?? null });
-  return { output, report, result };
+  return { output, report, result, again };
 }
 
 function bossWith(hp: number, texture = "warden") {
@@ -161,7 +164,7 @@ describe("boss defeat, once the detonation has finished", () => {
 
   it("shows the score and types out the debrief report", () => {
     const reload = vi.fn();
-    vi.stubGlobal("location", { reload });
+    vi.stubGlobal("location", { reload, search: "?loadout=max&encounter=boss" });
     const page = fakeDebriefPage();
     const { handler, sprite, context, calls, pending } = bossWith(1);
     const stats = emptyTally();
@@ -170,12 +173,18 @@ describe("boss defeat, once the detonation has finished", () => {
     pending.shift()!.then();
     expect(reload).not.toHaveBeenCalled();
     expect(page.result.hidden).toBe(false);
+    // Fly again keeps the playtest settings, and takes focus so Enter follows it.
+    expect(page.again.href).toBe("./?loadout=max&encounter=boss");
+    expect(page.again.focus).toHaveBeenCalledOnce();
     expect(page.output.textContent).toBe("010000");
     const report = debriefReport(stats);
     expect(page.report.textContent).toBe(report.slice(0, 6));
     const typing = calls.length;
+    // The controller may not leave the debrief until the report has been typed out.
+    expect(page.result.dataset.typed).toBeUndefined();
     while (pending.length) pending.shift()!.then();
     expect(page.report.textContent).toBe(report);
+    expect(page.result.dataset.typed).toBe("true");
     // One step every 20 ms after the first, six characters a step, until the report is shown.
     const steps = calls.slice(typing - 1);
     expect(steps.every(([name, ms]) => name === "after" && ms === 20)).toBe(true);

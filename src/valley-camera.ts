@@ -3,6 +3,17 @@ import { passSeconds, valleyStart } from "./meridian";
 const centerX = 180;
 export const valleySteeringReturn = valleyStart + 8.5;
 
+/** The fly-in's lines for the pilot: on the deck's status line, and as a notice on the arcade display. */
+export const flyInPrompts = {
+  descent: "Lower Valley fly-in",
+  brace: "Brace for rooftops · Steer",
+};
+/** The line to show `time` seconds into the route, if the fly-in is under way. */
+export function flyInPrompt(time: number, arriving: boolean): string | undefined {
+  if (arriving || !isValleyFlyIn(time)) return undefined;
+  return time < valleySteeringReturn ? flyInPrompts.descent : flyInPrompts.brace;
+}
+
 export function isValleyFlyIn(time: number) {
   return time >= valleyStart && time < valleyStart + passSeconds;
 }

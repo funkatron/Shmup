@@ -2208,3 +2208,44 @@ Edward's goal (2026-12-25): turn Surrender into a shooter comparable to the clas
 **Decisions (Edward, 2026-12-25).** He answered all eight; the table is at the top of section 7 of the review. Three lives. Drones are armour in every formation (not the recommended option). 0.1.0 sits at the end of M0. Fixed 1/60 step after an iPad feel check. Glass Meridian splits at the valley into two stages, with a stage target of four to five minutes. Synthesized, pre-rendered music. Six stages. A hit-radius slider and a speed control trial.
 
 **Next.** Whether to start M0, the iPad baseline session and the small fixes. Open from the answers: whether drone reserves stay uncapped, and a boss for the first half of Glass Meridian.
+
+## 2026-12-25 · Baseline milestone (M0): small fixes
+
+Edward said to start the baseline milestone of the review's plan. This entry covers the fixes that change no approved value. The trace summary tool and the iPad session are separate.
+
+| Fix | Before | After |
+|---|---|---|
+| Cannon tapping | Releasing the button zeroed the cooldown, so fast taps beat the approved 8 volleys a second. | The cooldown keeps running while the button is up (`cannonTrigger` in `src/cannon-fire.ts`), the same rule the drone volley has had since PR #21. A press made during the cooldown is remembered and fires when the cooldown ends, so a quick tap is never lost. A rested cannon still fires on the press. |
+| Building shake | Phaser multiplies a shake by the canvas width and the zoom, so a tower's fall threw the picture about 3 px on a ×1 canvas, 26 px at ×3 and 46 px on the iPad's ×4. | `src/camera-shake.ts` divides by the zoom squared. The throw is the intended 0.8% of the playfield (about 3 px) at every scale. |
+| Leaving the debrief | **Fly again** linked to `./`, dropping the encounter and loadout, and no controller button worked after the boss. | The link keeps the page's options and takes focus, so Enter follows it. A fresh press of the cannon button or Start follows it from the controller (`src/fly-again.ts`). It waits until the report has finished typing. A button still held from the fight does nothing, and Start held across the reload does not pause the new flight. |
+| Weapon levels on the display | The colours were the old chip textures' (green, cyan, violet), and the cannon was lettered C. | The display takes each chip's drawn colour (green, orange, cyan) from `chipColors`, and letters the cannon **P** as the chip does. The letter goes beyond the review's list, which named only the colours. It is the same mismatch, and **C** was the agent's own choice in PR #126, not a value Edward set. It is one line to change back. |
+| Fly-in prompts | "Lower Valley fly-in" and "Brace for rooftops · Steer" went only to the deck's status line, which is hidden with a controller connected. | The arcade display also sets them as a notice under the top bar, in the stage's gold. |
+| Second chip drop | A carrier downed while a chip was falling replaced it with the next kind, so the first chip was lost from the cycle. | The new drop takes the falling chip's kind and the cycle stays where it was (`nextChip`). Still one chip at a time; several at once waits for the pickups module in M1. |
+| Docs | The chip comment said C; the spec gave the frigate 14 HP; the roadmap gave the patrol Warden 10 HP; the README named the SN30 Pro and a violet drone chip. | The comment says P; the spec says 16 HP (Edward's Tune values of 2026-12-18); the roadmap says 100 HP; the README names the buttons and the cyan D chip. |
+
+Not done from the review's list, on purpose: "Controller detected" stays in the deck only, since it tells a controller player nothing they need mid-flight. The timeline's wording (it shows which enemies may launch, not that they do) is left for the stage-format work.
+
+**Checks (simulated).**
+- Format, lint, typecheck and the build pass. 681 tests pass, 21 of them new: the trigger (first press, held rate over two seconds, no gain from tapping at four rhythms, a remembered tap, no burst after a rest), the shake at four zooms, the fly-again link and button, the display's letters, colours and notice, the chip cycle, the fly-in prompt, and the debrief's link, focus and typed mark.
+- All 15 seeded traces are identical before and after, recorded from a clean checkout of `b3cafa6` and from this change, and again after the review's fixes.
+- Headless Chromium at 834 × 1112:
+  - Held, the cannon fired 8.09 volleys a second. Tapped every other frame, 8.06: every tap fired and none beat the rate.
+  - A tower's shake at ×3 is at most the intended 2.9 playfield px across (3.8 down), against 26 px before. The frames sampled reached 2.7 px.
+  - The display showed P1 M0 D0 in green, orange and cyan, and "BRACE FOR ROOFTOPS - STEER" under the top bar during the fly-in. The notice cleared afterwards.
+  - After the boss with `?loadout=max&encounter=boss`: the link kept both options and had focus. Holding the cannon button through the clear did not leave the debrief, and neither did Start pressed while the report was typing. Once it was typed, Start, and separately Enter, reloaded the same link.
+  - The only console messages were Chromium's own audio-gesture and GPU notices.
+
+**Review.** Three independent review agents checked the change (gameplay, the debrief and display, tests and docs). Fixed from their findings:
+- Quick taps were being swallowed: a tap released before the cooldown ended fired nothing, so ten taps a second gave five volleys. The trigger now remembers the press.
+- A press as the debrief appeared skipped it unread. The controller now waits for the report to finish typing.
+- Start held across the reload could pause the new flight.
+- A re-dropped chip could be of a track the tune panel had just filled. It now follows the cycle.
+- The fly-in prompts were written in two modules. They now have one source, `flyInPrompts` in `src/valley-camera.ts`.
+- Weak tests, a misplaced comment, a wrong PR number and two stale README lines.
+
+Answered, not changed: the display's cannon letter (see the table). Left as a known gap: the scene's own wiring of these fixes (the button numbers, the shake's zoom) has no unit test, like the rest of `src/main.ts`; the headless check covers it once.
+
+**Not checked on the iPad.** The shake is now much smaller than anything Edward has seen on the iPad, where it was about 46 px; whether a collapse still feels significant is his call. The notice's place and colour, the display's new colours, and Fly again from the Lite 2 are also unplayed.
+
+**Next.** The trace summary tool, then Edward's iPad session and listening test.
+
