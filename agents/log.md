@@ -2762,7 +2762,7 @@ A simulated flight of the whole route, firing all the way, had 38 drops and neve
 
 **Next question.** What should make several chips fall: more carriers in a pass, other enemies dropping chips, or a hit that spills a weapon level (M2)? Then M1 piece 7, one save module.
 
-## 2026-12-25 · Groundwork milestone (M1), piece 7: one save module · PR #PRNUM
+## 2026-12-25 · Groundwork milestone (M1), piece 7: one save module · PR #154
 
 **What.** Everything the game saves in the browser goes through `src/save.ts` (new): the three key names and safe calls to read, write and remove. They were spread over five files, each with its own handling of blocked storage. The names stay as they are, by Edward's answer, so nothing is migrated and nothing saved is lost: `surrender.highScore.v1`, `shmup.tuning`, `shmup.muted`. M2 and M3 add theirs there as `surrender.<name>.v1`. The design tools under `tools/` keep their own keys, as the plan says.
 
