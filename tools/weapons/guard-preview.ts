@@ -7,6 +7,7 @@ import type Phaser from "phaser";
 import { DroneBeams, type BeamContext, type TerrainContact } from "../../src/drones/drone-beams";
 import { DroneWing, type DroneContext } from "../../src/drones/drone-wing-state";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "../../src/enemy-shot";
+import { fighterShotRadius } from "../../src/fighter-shape";
 import type { FormationName } from "../../src/formation-hud";
 import { frigateRules } from "../../src/frigate";
 import { raiderRules } from "../../src/raider";
@@ -197,6 +198,7 @@ export class GuardPreview {
     for (let i = this.rounds.length - 1; i >= 0; i--) {
       const round = this.rounds[i];
       const { sprite, vx, vy } = round;
+      const from = { x: sprite.x, y: sprite.y };
       flyShot(sprite, vx, vy, seconds);
       if (round.missileAge !== undefined) round.missileAge += seconds;
       const intercept = catchingDrone(this.wing.drones, sprite, droneCatchRadius(mode));
@@ -207,7 +209,7 @@ export class GuardPreview {
         this.rounds.splice(i, 1);
         continue;
       }
-      const hit = shotHitsFighter(sprite, this.ship);
+      const hit = shotHitsFighter(from, sprite, this.ship, fighterShotRadius);
       if (hit) this.tally.hits++;
       if (hit || shotOffscreen(sprite)) {
         sprite.destroy();

@@ -1,7 +1,7 @@
 // Enemy shots in flight: they fly straight, a drone in their path takes them, and they end on the
 // fighter or once they leave the playfield. Walls, damage, scoring and drawing stay in the game
 // (src/main.ts); missile exhaust is drawn by src/missile-plume.ts.
-import { droneGuardRadius, droneHitRadius, fighterShotRadius } from "./fighter-shape";
+import { droneGuardRadius, droneHitRadius } from "./fighter-shape";
 import type { FormationName } from "./formation-hud";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
@@ -24,9 +24,25 @@ export function catchingDrone(drones: readonly Point[], shot: Point, radius: num
   return drones.findIndex((drone) => Math.hypot(drone.x - shot.x, drone.y - shot.y) <= radius);
 }
 
-/** Whether the shot has reached the fighter's hit circle. */
-export const shotHitsFighter = (shot: Point, fighter: Point) =>
-  Math.hypot(shot.x - fighter.x, shot.y - fighter.y) <= fighterShotRadius;
+/** The shortest distance from `point` to the segment `from`–`to`. */
+export function distanceToSegment(point: Point, from: Point, to: Point) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const lengthSquared = dx * dx + dy * dy;
+  // How far along the segment its nearest point lies, from 0 at `from` to 1 at `to`.
+  const along = lengthSquared ? ((point.x - from.x) * dx + (point.y - from.y) * dy) / lengthSquared : 1;
+  // The ends are measured directly, so a shot that stops on the circle's edge is not lost to rounding.
+  if (along >= 1) return Math.hypot(to.x - point.x, to.y - point.y);
+  if (along <= 0) return Math.hypot(from.x - point.x, from.y - point.y);
+  return Math.hypot(from.x + dx * along - point.x, from.y + dy * along - point.y);
+}
+
+/**
+ * Whether a shot that flew from `from` to `to` this step touched the fighter's hit circle. The whole
+ * path counts: tested only where it stops, a fast shot can clip the circle between two steps and miss.
+ */
+export const shotHitsFighter = (from: Point, to: Point, fighter: Point, radius: number) =>
+  distanceToSegment(fighter, from, to) <= radius;
 
 /** Whether the shot has left the playfield for good. */
 export const shotOffscreen = (shot: Point) =>
