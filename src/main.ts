@@ -49,7 +49,7 @@ import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
 import { freshPress, padHolds } from "./actions";
-import { hitOutcome, type HitSource } from "./fighter-state";
+import { hitOutcome, setWeapons, type HitSource } from "./fighter-state";
 import { debriefTyped, flyAgainPressed } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
@@ -93,7 +93,8 @@ import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscree
 import { mountFullScreen } from "./full-screen";
 import { bindThreeFingerTap } from "./three-finger-tap";
 import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
-import { nextHighScore, readHighScore, saveHighScore, stillCounts } from "./high-score";
+import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
+import { addPoints, newRun, type RunState } from "./run-state";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
@@ -151,23 +152,10 @@ const lessons = [
 // 2026-12-15; the old distances were 30, 32 and 27).
 const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 
-const newFlightStats = () => ({
-  fired: 0,
-  hits: 0,
-  kills: 0,
-  wardens: 0,
-  chips: 0,
-  hitsTaken: 0,
-  terrainHits: 0,
-  killsByClass: {} as Record<string, number>,
-  cannon: { fired: 0, hits: 0 },
-  missiles: { fired: 0, hits: 0 },
-  beams: { fired: 0, hits: 0 },
-});
-
 class FlightScene extends Phaser.Scene implements BossContext {
   ship!: Phaser.GameObjects.Image;
-  score = 0;
+  /** What outlives the scene: the score, the counters and the fighter's weapons. */
+  private run!: RunState;
   demo = new URLSearchParams(location.search).get("mode") === "demo";
   private demoTime = 0;
   private pickupGuide?: Phaser.GameObjects.Graphics;
@@ -196,8 +184,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private shownDisplay = "";
   private stageTitle = "";
   private highScore = readHighScore(browserStorage());
-  /** Whether this flight can still set the high score. */
-  private scoreCounted = true;
   private strip = new FormationStrip();
   private hitInk!: Phaser.GameObjects.Graphics;
   /** The terrain as of the last simulated step, kept so the overlay can be drawn after every position has settled. */
@@ -205,8 +191,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private missileSide: 1 | -1 = -1;
   private lockColors = new Map<Phaser.GameObjects.Image, number>();
   private nextHue = 0.44;
-  private cannonLevel = 1;
-  private missileLevel = 0;
   private actors: Phaser.GameObjects.Image[] = [];
   private pickupInk!: Phaser.GameObjects.Graphics;
   // Every enemy the radar has swept, oldest first. A volley is shared among them.
@@ -243,7 +227,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }))(this);
   private formationHeld = false;
   private beams = new DroneBeams();
-  // What the drone beams ask of the scene; `stats` follows the flight's, which create() replaces.
+  // What the drone beams ask of the scene; `stats` follows the run's, which init() replaces.
   private beamContext: BeamContext = ((scene: FlightScene) => ({
     addInk: () => scene.add.graphics().setDepth(0.4),
     get stats() {
@@ -313,7 +297,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.raiderHandler,
   ];
   private chipDrift = 0;
-  stats = newFlightStats();
   private paused = false;
   // True until Start is seen up, so a press held across "Fly again" does not pause the new flight.
   private startWasHeld = true;
@@ -330,6 +313,19 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** Whether a fly-again button was down on the last cleared frame. */
   private flyAgainHeld = true;
   private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
+
+  /** The score and the flight's counters, read from the run. */
+  get score() {
+    return this.run.score;
+  }
+  get stats() {
+    return this.run.stats;
+  }
+
+  /** Phaser calls this before create(). A restart can hand over the run to go on with; otherwise a new one starts. */
+  init(data: { run?: RunState }) {
+    this.run = data.run ?? newRun();
+  }
 
   create() {
     // The canvas is a whole multiple of the playfield; zoom so game coordinates stay 360 × 480.
@@ -390,7 +386,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
       : [];
     const detachAudio = this.combatAudio.attach(document.querySelector<HTMLButtonElement>("#sound")!);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, detachAudio);
-    this.stats = newFlightStats();
     this.paused = false;
     this.showStats();
     this.frigateHandler.sprite = beam(this, -20, 94, "frigate").setVisible(false);
@@ -460,8 +455,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.hitInk = this.add.graphics().setDepth(hitAreaInk.depth);
     this.strip.reset();
     this.missileCooldown = 0;
-    this.cannonLevel = 1;
-    this.missileLevel = 0;
     this.wing.reset();
     this.formationHeld = false;
     this.dropIndex = 0;
@@ -481,8 +474,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
     this.positionPods();
-    this.score = 0;
-    this.scoreCounted = true;
     this.addScore(0);
     this.introTime = this.demoTime = 0;
     this.lesson = -1;
@@ -739,8 +730,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.combatAudio.cue("pickup");
         if (
           chipBanksReserve({
-            cannon: this.cannonLevel,
-            missiles: this.missileLevel,
+            cannon: this.run.fighter.cannonLevel,
+            missiles: this.run.fighter.missileLevel,
             drones: this.wing.drones.length,
           })
         ) {
@@ -748,10 +739,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
         } else
           switch (this.chip.texture.key) {
             case "chip-cannon":
-              this.cannonLevel = Math.min(maxWeaponLevel, this.cannonLevel + 1);
+              this.run.fighter.cannonLevel = Math.min(maxWeaponLevel, this.run.fighter.cannonLevel + 1);
               break;
             case "chip-missile":
-              this.missileLevel = Math.min(maxWeaponLevel, this.missileLevel + 1);
+              this.run.fighter.missileLevel = Math.min(maxWeaponLevel, this.run.fighter.missileLevel + 1);
               break;
             case "chip-double":
               if (this.wing.drones.length < maxWeaponLevel) {
@@ -911,7 +902,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const previousShots = this.shots.length;
     if (trigger.fires) {
       const barrels = cannonVolley(
-        this.cannonLevel,
+        this.run.fighter.cannonLevel,
         this.ship,
         this.pods.filter((pod) => pod.visible),
       );
@@ -937,8 +928,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       padHolds(pad, "missiles");
     // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
     const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
-    if ((missileHeld || lockHeld) && this.missileLevel && this.missileCooldown <= 0) {
-      this.launchMissiles(this.missileLevel);
+    if ((missileHeld || lockHeld) && this.run.fighter.missileLevel && this.missileCooldown <= 0) {
+      this.launchMissiles(this.run.fighter.missileLevel);
       this.combatAudio.projectile("missiles");
       this.missileCooldown = missileRules.cooldownSeconds;
     }
@@ -1014,9 +1005,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   addScore(points: number) {
-    this.score += points;
-    this.scoreCounted = stillCounts(this.scoreCounted, { demo: this.demo, invulnerable: this.invulnerable });
-    const high = nextHighScore(this.highScore, this.score, this.scoreCounted);
+    addPoints(this.run, points, { demo: this.demo, invulnerable: this.invulnerable });
+    const high = nextHighScore(this.highScore, this.run.score, this.run.scoreCounted);
     if (high === this.highScore) return;
     this.highScore = high;
     saveHighScore(browserStorage(), high);
@@ -1038,8 +1028,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       score: this.score,
       high: this.highScore,
       stage: this.cleared ? clearedStageTitle : this.stageTitle,
-      cannon: this.cannonLevel,
-      missiles: this.missileLevel,
+      cannon: this.run.fighter.cannonLevel,
+      missiles: this.run.fighter.missileLevel,
       drones: this.wing.drones.length,
       reserves: this.wing.reserves,
       hits: this.stats.hitsTaken,
@@ -1086,7 +1076,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       panel.hidden = false;
       panel.dataset.step = String(next);
       panel.querySelector(".caption")!.textContent = lessons[next];
-      if (next === 2) this.missileLevel = 2;
+      if (next === 2) setWeapons(this.run.fighter, { cannon: this.run.fighter.cannonLevel, missiles: 2 });
       if (next === 3) {
         while (this.wing.drones.length < 3) this.wing.deploy(this.droneContext);
         this.cycleFormation();
@@ -1227,8 +1217,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Sets the fighter's weapons for playtesting: cannon and missile levels, and the drones flying. */
   private setLoadout({ cannon, missiles, drones }: Loadout) {
-    this.cannonLevel = cannon;
-    this.missileLevel = missiles;
+    setWeapons(this.run.fighter, { cannon, missiles });
     this.wing.setCount(drones, this.droneContext);
     // The valley fly-in hides the pods and drones; its handoff shows them again.
     if (this.valleyFlyIn) for (const drone of this.wing.drones) drone.setVisible(false);
@@ -1420,7 +1409,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       `Destroyed    ${kills}`,
       `Wardens      ${wardens}`,
       `Chips        ${chips}`,
-      `Cannon ${this.cannonLevel}/4  Missiles ${this.missileLevel}/4  Drones ${this.wing.drones.length}/4`,
+      `Cannon ${this.run.fighter.cannonLevel}/4  Missiles ${this.run.fighter.missileLevel}/4  Drones ${this.wing.drones.length}/4`,
       `Reserve drones  ${this.wing.reserves}`,
       `Hits taken   ${hitsTaken}`,
       `Terrain hits ${terrainHits}`,
@@ -1432,12 +1421,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private updateMissileLock(seconds: number) {
     this.missileLocks = this.missileLocks.filter((lock) => this.isLockable(lock));
-    if (!this.missileLevel) {
+    if (!this.run.fighter.missileLevel) {
       this.missileLocks = [];
       this.radarSeconds = 0;
       return;
     }
-    const rules = radarForLevel(this.missileLevel);
+    const rules = radarForLevel(this.run.fighter.missileLevel);
     const before = this.radarSeconds;
     this.radarSeconds += seconds;
     const spans = radarPulseSpan(before, this.radarSeconds, rules);
@@ -1483,8 +1472,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private drawLocks() {
     this.lockOverlay.clear();
-    if (this.missileLevel)
-      drawRadar(this.lockOverlay, radarNose(this.ship), radarForLevel(this.missileLevel), this.radarSeconds);
+    if (this.run.fighter.missileLevel)
+      drawRadar(
+        this.lockOverlay,
+        radarNose(this.ship),
+        radarForLevel(this.run.fighter.missileLevel),
+        this.radarSeconds,
+      );
     if (this.strip.name === "Defensive" && this.wing.drones.some((drone) => drone.visible))
       drawGuardMarks(this.lockOverlay, this.ship, this.wing.locks);
     this.lockOverlay.lineStyle(1, 0xdf9eff, 0.95);
@@ -1517,7 +1511,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private positionPods() {
     this.pods.forEach((pod, index) => {
       const place = cannonPod(this.ship, index === 0 ? 1 : -1);
-      pod.setVisible(this.cannonLevel >= index + 2);
+      pod.setVisible(this.run.fighter.cannonLevel >= index + 2);
       pod.setPosition(place.x, place.y);
     });
   }
@@ -1547,7 +1541,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const falling = this.chip.visible ? chipKindOf(this.chip.texture.key) : undefined;
     const drop = nextChip(
       this.dropIndex,
-      { cannonLevel: this.cannonLevel, missileLevel: this.missileLevel, drones: this.wing.drones.length },
+      {
+        cannonLevel: this.run.fighter.cannonLevel,
+        missileLevel: this.run.fighter.missileLevel,
+        drones: this.wing.drones.length,
+      },
       falling,
     );
     this.dropIndex = drop.nextIndex;

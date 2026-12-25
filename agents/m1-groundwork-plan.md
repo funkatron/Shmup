@@ -198,6 +198,8 @@ Also run `npm run trace -- summary` before and after, and put both tables in the
 
 ### Piece 4. Fighter state and run state
 
+**Built** as written (PR #150, 2026-12-25; see the log, which has a note for M3 on restarting without a run).
+
 **Today.** The weapon levels, the score, whether the score still counts, and the flight's stats are fields of `FlightScene` (`main.ts:162, 192, 200-201, 306`), reset in `create()`. They die with the scene. M2's lives and M3's restart need them to outlive it.
 
 **Definition.** "Pure" here means: no Phaser, DOM, storage or audio. Plain records, changed only through the functions of their own module. The stats counters are the exception: the scene and handlers keep incrementing them in place, as today.
