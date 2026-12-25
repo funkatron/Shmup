@@ -140,6 +140,8 @@ The scene (`main.ts`, 1,757 lines) has no test, and `main` deploys by itself. M1
 
 ### Piece 2. Split the hit-radius constants
 
+**Done** (2026-12-25; see the log). Built as written. The line numbers below are from before the change.
+
 **Today.** `fighterHitRadius` (16 px, `src/fighter-shape.ts:42`) is four different things: the radius enemy shots hit (`src/enemy-shot.ts:29`), the radius terrain hits (`src/valley.ts:18`), the base of the pickup reach (`fighter-shape.ts:44`, 16 − 8 = 8) and half of the drones' ram radius (`src/drone-fire.ts:30`, 2 × 16 = 32). Shrinking it for fairness would move all four.
 
 **Change.**

@@ -78,6 +78,10 @@ describe("drone beam rules", () => {
   it("use the given volley time", () => {
     expect(droneVolley(0, 1 / 60, true, () => 1, { ...droneRules, volleySeconds: 0.5 })).toBe(0.5);
   });
+
+  it("send a Defensive drone to ram a shot within 32 px of the fighter's centre", () => {
+    expect(droneRules.ramRadius).toBe(32);
+  });
 });
 
 describe("beam flight", () => {

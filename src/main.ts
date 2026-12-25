@@ -77,7 +77,14 @@ import { applyWeaponValues } from "./weapon-tuning";
 import { applyEnemyValues } from "./enemy-tuning";
 import { stalkerRules, stalkerStartScale } from "./stalker";
 import { strikerRules } from "./striker";
-import { droneGuardRadius, droneHitRadius, fighterHitRadius, fighterLimits, fighterPickupReach } from "./fighter-shape";
+import {
+  droneGuardRadius,
+  droneHitRadius,
+  fighterLimits,
+  fighterPickupReach,
+  fighterShotRadius,
+  fighterTerrainRadius,
+} from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
@@ -1127,8 +1134,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     ink.lineStyle(width, shot, 1);
     for (const { sprite } of this.enemyShots) ink.strokeCircle(sprite.x, sprite.y, hitAreaInk.shotMark);
     if (this.valleyFlyIn || !this.ship.visible) return;
+    // Terrain first, so the shot circle shows on top while the two are the same size.
+    ink.lineStyle(width, terrain, 1);
+    ink.strokeCircle(this.ship.x, this.ship.y, fighterTerrainRadius);
     ink.lineStyle(width, own, 1);
-    ink.strokeCircle(this.ship.x, this.ship.y, fighterHitRadius);
+    ink.strokeCircle(this.ship.x, this.ship.y, fighterShotRadius);
     const droneRadius = this.strip.name === "Defensive" ? droneGuardRadius : droneHitRadius;
     for (const drone of this.wing.drones) if (drone.visible) ink.strokeCircle(drone.x, drone.y, droneRadius);
     // In Defensive, a shot inside this circle sends a drone to ram it.
