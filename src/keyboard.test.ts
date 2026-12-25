@@ -29,6 +29,20 @@ describe("keyboard play", () => {
     expect(held("KeyQ", "Tab")).toEqual({ x: 0, y: 0, cannon: false, missiles: false });
   });
 
+  it.each([
+    ["up", ["ArrowUp", "KeyW"]],
+    ["down", ["ArrowDown", "KeyS"]],
+    ["left", ["ArrowLeft", "KeyA"]],
+    ["right", ["ArrowRight", "KeyD"]],
+    ["cannon", ["KeyZ", "KeyJ", "Space"]],
+    ["missiles", ["KeyX", "KeyK"]],
+    ["formation", ["KeyC", "KeyL"]],
+    ["pause", ["KeyP", "Escape"]],
+    ["controls", ["KeyH"]],
+  ])("gives %s each of its keys", (action, codes) => {
+    expect(codes.map(keyRole)).toEqual(codes.map(() => action));
+  });
+
   it("leaves typing and button presses to the page", () => {
     expect(keyBelongsToPage("INPUT", false, "KeyA")).toBe(true);
     expect(keyBelongsToPage("DIV", true, "KeyA")).toBe(true);

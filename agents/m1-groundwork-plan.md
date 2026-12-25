@@ -276,11 +276,11 @@ A tool-only PR, so 5c can show its change against an unchanged tool.
 
 ---
 
-### Piece 5c. Several chips at once *(a behaviour change; rule is a proposal)*
+### Piece 5c. Several chips at once *(a behaviour change; rule agreed by Edward, 2026-12-25)*
 
 **Today.** One chip sprite. A second drop takes the falling chip's place (`nextChip`'s `falling` argument, M0's fix for defect 11). Only the carrier drops chips (`src/handlers/carrier-handler.ts:82`), so two at once is rare.
 
-**Proposed rule.**
+**Rule (Edward agreed, 2026-12-25).**
 
 - Up to four chips fall at once. Each new drop takes the next kind in the cycle.
 - A drop counts chips already falling as collected when it skips full tracks, so two falling chips never offer the same last level.
@@ -341,6 +341,8 @@ So the iPad numbers this controller by its printed letters, not by position. By 
 **Done when.** Headless, with a fake `navigator.getGamepads`: the page lists the id and the pressed numbers, and the guided pass fills its table. Then Edward opens the page from a link, does the pass, and pastes the report. The smoke test still passes.
 
 ### Piece 6b. Pad and keyboard action map, with the actions moved
+
+**As built (2026-12-25), where it differs from the text below.** `actionMap.pad` holds numbers by position only; `padButtons(id, action)` swaps the face buttons (0 with 1, 2 with 3) for a controller numbered by letters. `keyMap` and `flyAgainButtons` are gone rather than derived. The controller test page takes its "game uses it for" column from the same map (`gameActionNames`).
 
 **Settled from 6a's report (2026-12-25).** On Edward's iPad the Lite 2 reports `id: Pro Controller Extended Gamepad`, `mapping: standard`, 17 buttons and 4 axes, with bottom 1, right 0, left 3, top 2 and Start 9: numbered by letters, as inferred. The `mapping` string says `standard` all the same, so it cannot tell the layouts apart; the `id` can. **Edward's choice: by name, automatically.** No saved switch.
 - `src/actions.ts` also exports `const letterNumberedPadIds = ["Pro Controller Extended Gamepad"] as const` and `padLayout(id: string | undefined): "position" | "letters"`, which returns `"letters"` only for an exact match and `"position"` for anything else, a missing id included.
@@ -441,12 +443,10 @@ Needs pieces 2, 3 and 6. Everything here sits behind `?tune` at defaults that ma
 
 | Trial | Lite 2 | Keyboard | What it does |
 |---|---|---|---|
-| Hold to slow | hold R (button 5) | hold Shift | flies at 50% while held |
-| Three gears | L (4) down, R (5) up | Q down, E up | 140, 210 or 280 px/s; starts in the middle |
+| Hold to slow | hold A, the right face button | hold Shift | flies at 50% while held |
+| Three gears | tap A | tap E | steps middle, high, low and round again: 210, 280, 140 px/s |
 
-The button numbers are the standard layout's shoulder buttons. They have not been checked on the Lite 2 itself.
-
-**Checked 2026-12-25, and they do not work on his iPad.** On the controller test page L and R never showed as down; Safari took them for itself (the focus highlight moved, and it went back or changed tab). Not tried: whether the same happens during a flight or in full screen. Before this piece is built, Edward chooses other controls for the trial; the right face button (A) is free once piece 6b lands.
+**Why not L and R** (his first answer). On the controller test page L and R never showed as down; Safari took them for itself (the focus highlight moved, and it went back or changed tab). Not tried: whether the same happens during a flight or in full screen. So Edward chose the right face button for both modes (2026-12-25), which piece 6b frees. Its number by position is 1; `src/actions.ts` gives the by-letter number.
 
 **Change.**
 
@@ -470,15 +470,15 @@ The button numbers are the standard layout's shoulder buttons. They have not bee
 - `src/speed-control.ts` (new):
   ```ts
   export const middleGear = 1;
-  export function nextGear(gear: number, press: { up: boolean; down: boolean }): number;   // 0, 1 or 2
+  export const nextGear = (gear: number) => (gear + 1) % 3;   // one button, so it wraps: 1, 2, 0
   export function fighterSpeed(mode: number, gear: number, slowHeld: boolean, rules = fighterRules): number;
   ```
   Mode 0 gives `flightSpeed`; mode 1 gives `[gearLow, flightSpeed, gearHigh][gear]`; mode 2 gives `flightSpeed × slowShare` while held.
-- `src/actions.ts`: `slow: { pad: [5], keys: ["ShiftLeft", "ShiftRight"] }`, `gearDown: { pad: [4], keys: ["KeyQ"] }`, `gearUp: { pad: [5], keys: ["KeyE"] }`. The "no key twice" test allows R under `slow` and `gearUp`, because the two modes never run together.
+- `src/actions.ts`: `slow: { pad: [1], keys: ["ShiftLeft", "ShiftRight"] }`, `gear: { pad: [1], keys: ["KeyE"] }`. The two share a button because the two modes never run together.
 - `src/steering.ts`: `moveShip(at, direction, seconds, limits, speed = flightSpeed)`.
 - `src/main.ts`: `applyFighterValues(tuning.fighter)` at load in tune mode, beside `applyWeaponValues`; the shot test and the overlay's shot circle use `fighterRules.shotRadius`; `steerShip` passes `fighterSpeed(...)` (the demo keeps the default); gear presses are read once a frame in `update()` next to the formation button, not while paused; a gear change shows `SPEED 1 OF 3` on the arcade display's notice line for one second (the fly-in notices win).
 
-**Tests.** `src/fighter-tuning.test.ts`: every default equals its rule; values clamp; a changed value appears in the summary. `src/speed-control.test.ts`: gears stop at both ends; each mode's speed. `src/steering.test.ts`: `moveShip` at a given speed. `src/actions.test.ts`: the new buttons.
+**Tests.** `src/fighter-tuning.test.ts`: every default equals its rule; values clamp; a changed value appears in the summary. `src/speed-control.test.ts`: gears step middle, high, low and round again; each mode's speed. `src/steering.test.ts`: `moveShip` at a given speed. `src/actions.test.ts`: the new buttons.
 
 **Done when.** Traces identical. Headless with `?tune`: at radius 8 the cyan circle in "Show hit areas" is half the size, and the hits a parked fighter takes in Neon Port fall. Then Edward's trial on the iPad, from links given with the PR.
 
@@ -562,6 +562,4 @@ Phaser's frame smoothing is left on. Graphics drawn inside `advance()` are redra
 
 ## Still to ask
 
-- **Controls for the speed trial** (piece 8), now that L and R are known not to reach the page on his iPad. Answer 2 above cannot be built as given.
-
-- **Several chips at once.** The rule in piece 5c, before that piece is built.
+Nothing open for M1. Edward's two later answers (2026-12-25): the speed trial uses the right face button for both modes, in place of L and R (piece 8); up to four chips fall at once (piece 5c).

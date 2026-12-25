@@ -1,7 +1,7 @@
 // What a controller reports, for the controller test page (src/controller-page.ts): which button
 // numbers are down, the stick values, the guided pass that asks for one named button at a time, and
 // the text pasted back into chat. No DOM here, so all of it is tested without a browser.
-import type { PadInput } from "./steering";
+import { actions, padButtons, type Action, type PadInput } from "./actions";
 
 export type PadReport = { id: string; mapping: string; pressed: number[]; axes: number[] };
 
@@ -15,17 +15,22 @@ export function padReport(pad: PadInput & { id: string; mapping: string }): PadR
   return { id: pad.id, mapping: pad.mapping, pressed, axes };
 }
 
-/** The action the game gives each button number today (src/main.ts, src/steering.ts, src/fly-again.ts). */
-export const gameActionByButton: Readonly<Record<number, string>> = {
-  0: "Cannon, Fly again",
-  2: "Missiles",
-  3: "Formation",
-  9: "Pause, Fly again",
-  12: "Up",
-  13: "Down",
-  14: "Left",
-  15: "Right",
+const actionNames: Readonly<Record<Action, string>> = {
+  up: "Up",
+  down: "Down",
+  left: "Left",
+  right: "Right",
+  cannon: "Cannon",
+  missiles: "Missiles",
+  formation: "Formation",
+  pause: "Pause",
+  controls: "Show or hide the touch deck",
+  flyAgain: "Fly again",
 };
+
+/** What the game uses button number `button` for on the controller called `id`; empty when it uses it for nothing. */
+export const gameActionNames = (id: string, button: number): string[] =>
+  actions.filter((action) => padButtons(id, action).includes(button)).map((action) => actionNames[action]);
 
 /** The buttons the guided pass asks for, in order, named by where they sit on the controller. */
 export const passButtons = ["bottom", "right", "left", "top", "L", "R", "Start"] as const;
