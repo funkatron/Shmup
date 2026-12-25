@@ -2714,3 +2714,20 @@ terrain hits within hits: Lower Valley 20, 17, 6
 **Review.** One independent review agent (a smaller model) read the diff against the plan. No must-fix finding. Two optional findings about names and types, neither taken: `chipKindOf(...)!` in `src/main.ts` assumes the sprite wears a chip's texture, which it always does; and `src/pickup-chip.ts` has its own `ChipKind` (texture keys), from before this change.
 
 **Next.** M1 piece 5b, the trace tool reads a list of chips.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 5b: trace tool reads a list of chips · PR #152
+
+**What.** The trace tool reads `scene.chips` when the scene has it and `[scene.chip]` until then, so piece 5c can show its change against an unchanged tool. A flight trace keeps its `frame … chip` line for the first chip and adds `chip2`, `chip3` and `chip4` lines only for further chips that are falling. The combat summary takes every chip off the field, not only the first. `src/` is untouched.
+
+**One difference from the plan.** The plan had `chipsOf` as a constant in the tool's module. Both callers run inside the page, where the module's constants do not exist, so it is `window.__chipsOf`, set by the page's setup script (`seedPage`).
+
+**Checks (simulated, headless Chromium).**
+- All 15 traces identical, and the combat summary's table the same, old tool against new on `main` at `23e5c06`.
+- Today's game never holds several chips, so that path was run against a throwaway build with four, two of them visible. The new tool logged `chip2` and `chip4` on every sampled frame, left out the hidden third, and cleared all of them for the summary. The old tool left the further chips on the field.
+- `format:check`, `lint`, `typecheck` and the build pass; 817 tests pass; `npm run smoke` passes both flights.
+
+**Not checked on the iPad.** The game does not change.
+
+**Review.** One independent review agent (a smaller model) read the diff against the plan. No findings.
+
+**Next.** M1 piece 5c, several chips at once. A behaviour change; Edward agreed the rule on 2026-12-25.
