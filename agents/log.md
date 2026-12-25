@@ -2518,7 +2518,7 @@ The face buttons are numbered by letters, as the entry of this morning inferred.
 
 **Next.** Piece 1, one entry point for a hit on the fighter. Before piece 8: ask Edward for the speed trial's controls.
 
-## 2026-12-25 · Groundwork milestone (M1), piece 6b: action map, with the face buttons moved
+## 2026-12-25 · Groundwork milestone (M1), piece 6b: action map, with the face buttons moved · PR #144
 
 **What changes for Edward.** On his Lite 2 on the iPad, the buttons now match the names in the game and the README. His hands relearn three buttons:
 
@@ -2542,7 +2542,9 @@ The right button (A) does nothing until the speed trial (piece 8). Other control
 - All 15 traces identical to `main` at `1163e51`. Their fake controller is numbered by position, so they show nothing changed there; they cannot show the move.
 - The move itself, flown with a fake controller carrying the Lite 2's id: button 1 (B) fired the cannon and 0 (A) did not; 2 (X) changed formation; 9 paused and resumed; 14 steered left; 3, 4 and 5 changed neither cannon, formation nor pause. In a debrief set up by hand, 1 and 9 followed Fly again and 0 did not. A by-position controller did the same on 0, 3 and 9. No console errors.
 - Missiles were not measured in that flight, because salvos also fire by themselves on a lock. The unit tests cover their button in both layouts.
-- `format:check`, `lint`, `typecheck` and the build pass; 772 tests pass (39 new); `npm run smoke` passes both flights.
+- `format:check`, `lint`, `typecheck` and the build pass; 781 tests pass (48 new); `npm run smoke` passes both flights.
+
+**Review.** One independent review agent (a smaller model) read the diff and ran the tests. No must-fix finding. Two optional ones, both taken: a test now pins every key to its action, and the README says the match is by the reported name, so another controller reporting that name would be treated the same way.
 
 **Recording traces in a cloud session.** The tool runs four at a time, and the first baseline run ran out of memory (8 GB) on the two crossings. Naming the traces works: up to three flights per command, and each crossing alone.
 
