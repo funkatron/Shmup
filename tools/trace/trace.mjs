@@ -81,6 +81,8 @@ function seedPage(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  // The scene's weapon chips, falling or not: a list once several can fall at once, one sprite before that.
+  window.__chipsOf = (scene) => scene.chips ?? [scene.chip];
   window.__pad = null;
   navigator.getGamepads = () => (window.__pad ? [window.__pad] : []);
   // Phaser calls postBoot before it starts its loop. The wrapped step feeds Phaser fixed 1/60 s
@@ -368,7 +370,13 @@ async function recordFlight(page, trace) {
         );
         log.push("score " + scene.score);
         if (i % 10 !== 0) continue;
-        log.push("frame " + i + " chip " + scene.chip.visible + " " + scene.chip.texture.key);
+        const [firstChip, ...furtherChips] = window.__chipsOf(scene);
+        log.push("frame " + i + " chip " + firstChip.visible + " " + firstChip.texture.key);
+        // Further chips are numbered from 2 and logged only while they fall, so a flight that never
+        // has two at once records the same lines however many the scene holds.
+        furtherChips.forEach((chip, index) => {
+          if (chip.visible) log.push("chip" + (index + 2) + " " + chip.texture.key);
+        });
         log.push("kills " + JSON.stringify(scene.stats.killsByClass) + " wardens " + scene.stats.wardens);
         // Hidden objects are skipped: the hidden fold layer keeps the wall-clock scroll from before
         // the trace stopped Phaser's loop, which would differ between runs. The lines are sorted
@@ -482,7 +490,7 @@ async function flySummary(page, flight) {
           value: held.includes(button) ? 1 : 0,
         }));
         window.__pad = { connected: true, id: "trace", index: 0, buttons, axes: [0, 0] };
-        scene.chip.setVisible(false);
+        for (const chip of window.__chipsOf(scene)) chip.setVisible(false);
         scene.time.now = 100000 + i * frameMs;
         scene.advance(frameMs);
         const out = Boolean(heavy?.sprite.visible);
