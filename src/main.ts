@@ -1533,7 +1533,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.cameras.main.shake(ms, shakeIntensity(reach, this.cameras.main.zoom));
   }
 
-  /** The first chip's sprite: the trace tool's name for it, from when one chip fell at a time. */
+  /** The first chip's sprite, under the name trace tools from before several could fall look for. */
   get chip() {
     return this.chips[0];
   }

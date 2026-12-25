@@ -50,7 +50,8 @@ export function loadoutComplete(loadout: ChipLoadout): boolean {
 }
 
 // Skip a track that is already full. Once every track is full, follow the cycle and bank a reserve.
-// The kinds already `falling` count as collected, so two chips never offer the same last level.
+// The kinds already `falling` count as collected, so two chips do not offer the same last level
+// while another track still has room.
 // When no more chips can fall, the drop takes the place of one: it keeps the `replaced` chip's kind and
 // leaves the cycle where it was, so that chip is not lost from the cycle. `falling` leaves that chip out.
 // A replaced chip whose track has since filled (the tune panel can do that mid-flight) gives way to the
