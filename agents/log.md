@@ -2699,3 +2699,18 @@ terrain hits within hits: Lower Valley 20, 17, 6
 **Deployed before this.** Piece 3 (PR #149) is live: Edward accepted the extra grazes, and the build line on the public page read `3fb714f`.
 
 **Next.** M1 piece 5a, pickups module, still one chip.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 5a: pickups module, still one chip · PR #151
+
+**What.** The weapon chips' rules have one home, `src/pickups.ts`: which kind drops next, where a chip starts and which way it drifts, how it falls, when the fighter reaches it, when it is gone, and what collecting it does. They were spread over `src/rules.ts`, `src/restoration.ts`, `src/drones/drone-wing-state.ts` and the scene. `raiseWeapon` in `src/fighter-state.ts` raises a weapon one level, up to level 4. The chip's sprite still holds its position and kind, the scene still applies the effect, and one chip still falls at a time. No saved keys.
+
+**Checks (simulated, headless Chromium).**
+- All 15 traces identical, and the combat summary the same, against a clean worktree of `main` at `4d01e5d`.
+- The traces barely touch collecting a chip, so that was compared separately with a throwaway script, `main` against this branch: 100 s of the Neon Port at each of four loadouts (new flight, everything full, cannon one short of full, drones already full) with a chip dropped every 250 frames from nine places, including past both edges and either side of the centre, some replaced in the air and some left to fall off the bottom; and 60 s of the demo. The chip's place, kind and drift, the weapon levels, drones, reserves, score, counters, bursts and pickup cues are identical on all 27,600 frames.
+- `format:check`, `lint`, `typecheck` and the build pass; 817 tests pass (15 new; the moved ones keep their assertions); `npm run smoke` passes both flights.
+
+**Not checked on the iPad.** Nothing should differ, so no playtest is asked for.
+
+**Review.** One independent review agent (a smaller model) read the diff against the plan. No must-fix finding. Two optional findings about names and types, neither taken: `chipKindOf(...)!` in `src/main.ts` assumes the sprite wears a chip's texture, which it always does; and `src/pickup-chip.ts` has its own `ChipKind` (texture keys), from before this change.
+
+**Next.** M1 piece 5b, the trace tool reads a list of chips.
