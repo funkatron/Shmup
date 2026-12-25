@@ -20,6 +20,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build -- --base=./
+      # The smoke test flies the built game in headless Chromium; a flight that throws stops the deploy.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke
       - uses: actions/upload-artifact@v4
         with:
           name: surrender-preview

@@ -23,8 +23,8 @@
 // fighters do and what was held fixed, because the numbers mean nothing without it.
 // tools/trace/summary.ts does the counting, the layout and the header's wording.
 //
-// Playwright is not a project dependency: the cloud sessions have it installed globally, and on
-// another machine `npm install --no-save playwright && npx playwright install chromium` provides it.
+// Playwright is a development dependency, pinned to the version whose Chromium the cloud agent
+// sessions already carry. On another machine, `npx playwright install chromium` fetches that browser.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
