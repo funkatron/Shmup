@@ -2675,6 +2675,8 @@ terrain hits within hits: Lower Valley 20, 17, 6
 
 **Not checked on the iPad.** A hit costs nothing until M2, so the only difference to see is an occasional extra burst when grazing a shot.
 
+**Review.** One independent review agent (a smaller model) read the diff and ran the type check and the related tests. No must-fix finding. It confirmed the step order above, including that the arrival and the valley fly-in return before shots move. Two optional findings, neither taken: rounding could lose a hit within about 4e-14 px of the circle's edge, which has no practical effect; and the wall test and drone catch still go first, so a shot that crosses the circle and ends in a wall or a drone in the same step does not count, as before.
+
 **Noted for M2.** The drone catch is still a point test, as planned. Sweep it when drones become armour.
 
 **Next.** M1 piece 4, fighter state and run state.
