@@ -2417,3 +2417,5 @@ Each flight ends by checking that the playfield is still changing, and each has 
 **Not checked on the iPad.** Nothing to check: no game code changed.
 
 **Next.** Piece 1, one entry point for a hit on the fighter.
+
+**Handoff.** The state after piece 0, Edward's decisions of this session, the unplayed iPad checks and the next steps are in [handoff-2026-12-25-m1.md](handoff-2026-12-25-m1.md).
