@@ -23,6 +23,8 @@ const actionNames: Readonly<Record<Action, string>> = {
   cannon: "Cannon",
   missiles: "Missiles",
   formation: "Formation",
+  slow: "Slow (tune mode trial)",
+  gear: "Change gear (tune mode trial)",
   pause: "Pause",
   controls: "Show or hide the touch deck",
   flyAgain: "Fly again",

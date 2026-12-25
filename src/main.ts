@@ -87,6 +87,7 @@ import { radarForLevel, radarNose, radarPulseSpan, radarReaches, splitVolley } f
 import { drawLockBrackets, drawLockLine, drawRadar } from "./lock-overlay";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
+import { applyFighterValues, fighterRules, speedControls } from "./fighter-tuning";
 import { applyWeaponValues } from "./weapon-tuning";
 import { applyEnemyValues } from "./enemy-tuning";
 import { stalkerRules, stalkerStartScale } from "./stalker";
@@ -96,7 +97,6 @@ import {
   droneHitRadius,
   fighterLimits,
   fighterPickupReach,
-  fighterShotRadius,
   fighterTerrainRadius,
 } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
@@ -110,11 +110,13 @@ import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arc
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
 import { browserStorage } from "./save";
 import { addPoints, newRun, type RunState } from "./run-state";
+import { fighterSpeed, gearNotice, middleGear, nextGear } from "./speed-control";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
+if (tuneMode) applyFighterValues(tuning.fighter);
 if (tuneMode) applyWeaponValues(tuning.weapons);
 if (tuneMode) applyEnemyValues(tuning.enemies);
 const frameMeter = tuneMode ? new FrameMeter() : undefined;
@@ -145,6 +147,9 @@ const hitAreaInk = {
   limit: 0x8fa3ad,
   shotMark: 3,
 };
+
+/** How long the display names a new gear. */
+const gearNoticeSeconds = 1;
 
 /** One Reaper: its sprite and arrival, with its flight and attack state from src/reaper.ts. */
 // A falling building jolts the view: [milliseconds, share of the view].
@@ -213,6 +218,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     },
     togglePause: () => this.togglePause(),
     cycleFormation: () => this.cycleFormation(),
+    cycleGear: () => this.cycleGear(),
     toggleControls: () => this.toggleControls(),
   });
   private controlsOverride?: boolean;
@@ -232,6 +238,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
   }))(this);
   private formationHeld = false;
+  /** The speed trial's gear, and how much longer the display names it after a change. */
+  private gear = middleGear;
+  private gearHeld = false;
+  private gearNoticeSeconds = 0;
   private beams = new DroneBeams();
   // What the drone beams ask of the scene; `stats` follows the run's, which init() replaces.
   private beamContext: BeamContext = ((scene: FlightScene) => ({
@@ -467,6 +477,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.missileCooldown = 0;
     this.wing.reset();
     this.formationHeld = false;
+    this.gear = middleGear;
+    this.gearHeld = false;
+    this.gearNoticeSeconds = 0;
     this.dropIndex = 0;
     this.beams.reset();
     this.missileLocks = [];
@@ -529,10 +542,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const formationHeld = padHolds(pad, "formation");
     if (freshPress(formationHeld, this.formationHeld) && !this.paused) this.cycleFormation();
     this.formationHeld = formationHeld;
+    const gearHeld = padHolds(pad, "gear");
+    if (freshPress(gearHeld, this.gearHeld) && !this.paused) this.cycleGear();
+    this.gearHeld = gearHeld;
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
-    this.drawArcadeDisplay(flyIn);
+    this.drawArcadeDisplay(flyIn ?? (this.gearNoticeSeconds > 0 ? gearNotice(this.gear) : undefined));
     const message = this.paused
       ? "Paused"
       : flyIn
@@ -544,6 +560,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
             : "Hold to fire · Drag to steer";
     if (message !== this.status.textContent) this.status.textContent = message;
     if (this.paused) return;
+    this.gearNoticeSeconds = Math.max(0, this.gearNoticeSeconds - delta / 1000);
     // Paused frames are not flight time, so they stay out of the meter.
     this.measureFrame();
 
@@ -968,14 +985,24 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
+  /** The next gear, while the gears trial is on. The demo flies itself at the fighter's own speed. */
+  private cycleGear() {
+    if (fighterRules.speedControl !== speedControls.gears || this.demo) return;
+    this.gear = nextGear(this.gear);
+    this.gearNoticeSeconds = gearNoticeSeconds;
+  }
+
   private steerShip(pad: Gamepad | null | undefined, seconds: number) {
+    const keys = keyboardInput(this.playerInput.keysHeld);
+    let speed = fighterSpeed(fighterRules.speedControl, this.gear, padHolds(pad, "slow") || keys.slow);
     let { x, y } = steerDirection({
       pad: padDirection(pad),
-      keys: keyboardInput(this.playerInput.keysHeld),
+      keys,
       touch: this.playerInput.touch,
       drag: this.playerInput.drag,
     });
     if (this.demo) {
+      speed = flightSpeed;
       x = (180 + 105 * Math.sin(this.demoTime * 0.9) - this.ship.x) / 70;
       y = (345 + 36 * Math.cos(this.demoTime) - this.ship.y) / 70;
       if (this.pickupGuide) {
@@ -984,7 +1011,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         y = ((chased ? chased.y : 350) - this.ship.y) / 24;
       }
     }
-    const next = moveShip(this.ship, { x, y }, seconds, shipLimits);
+    const next = moveShip(this.ship, { x, y }, seconds, shipLimits, speed);
     if (next) {
       this.ship.x = next.x;
       this.ship.y = next.y;
@@ -1118,7 +1145,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     ink.lineStyle(width, terrain, 1);
     ink.strokeCircle(this.ship.x, this.ship.y, fighterTerrainRadius);
     ink.lineStyle(width, own, 1);
-    ink.strokeCircle(this.ship.x, this.ship.y, fighterShotRadius);
+    ink.strokeCircle(this.ship.x, this.ship.y, fighterRules.shotRadius);
     const droneRadius = this.strip.name === "Defensive" ? droneGuardRadius : droneHitRadius;
     for (const drone of this.wing.drones) if (drone.visible) ink.strokeCircle(drone.x, drone.y, droneRadius);
     // In Defensive, a shot inside this circle sends a drone to ram it.
@@ -1749,7 +1776,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const hit = shotHitsFighter(from, sprite, this.ship, fighterShotRadius);
+      const hit = shotHitsFighter(from, sprite, this.ship, fighterRules.shotRadius);
       if (hit) this.strikeFighter("shot");
       if (hit || shotOffscreen(sprite)) {
         sprite.destroy();
@@ -1774,6 +1801,11 @@ const tunePanel = frameMeter
       hitAreas: (on) => {
         playtest.hitAreas = on;
         // Redrawn here so the switch also takes effect while the flight is paused.
+        redrawHitAreas?.();
+      },
+      fighter: (values) => {
+        applyFighterValues(values);
+        // Redrawn here so a new hit radius also shows while the flight is paused.
         redrawHitAreas?.();
       },
       weapons: applyWeaponValues,

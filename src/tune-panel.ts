@@ -16,12 +16,14 @@ import {
   tuningStorageKey,
   tuningSummary,
   valleyJoinKeys,
+  fighterName,
   type Loadout,
   type Tuning,
   weaponNames,
 } from "./tuning";
 import { enemyBehaviorIds, enemyBehaviorNames, enemyBehaviorParams, type EnemyBehaviorId } from "./enemy-tuning";
-import { sliderValueText } from "./slider-param";
+import { fighterParams } from "./fighter-tuning";
+import { sliderValueText, type SliderValues } from "./slider-param";
 import { weaponIds, weaponParams, weaponValueText, type WeaponId, type WeaponValues } from "./weapon-tuning";
 
 const strings = {
@@ -31,6 +33,8 @@ const strings = {
   intro:
     "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
   fighter: "Your fighter",
+  fighterTrialNote:
+    "Trials, applied at once. Gears: tap A (right face button) or E to change. Hold to slow: hold A or Shift.",
   weapons: "Weapons",
   weaponsNote: "The same sliders as the weapons tool. Changes apply at once.",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
@@ -141,6 +145,7 @@ export type FighterChanges = {
   loadout: (loadout: Loadout) => void;
   invulnerable: (on: boolean) => void;
   hitAreas: (on: boolean) => void;
+  fighter: (values: SliderValues) => void;
   weapons: (weapons: Record<WeaponId, WeaponValues>) => void;
 };
 
@@ -226,6 +231,37 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
       },
       changed: group === "loadout" ? () => fighterChanged.loadout(tuning.loadout) : undefined,
     });
+  /** The fighter's hit radius and speed trials, folded away until asked for. */
+  const fighterSection = () => {
+    const section = document.createElement("details");
+    section.append(
+      Object.assign(document.createElement("summary"), { textContent: fighterName }),
+      Object.assign(document.createElement("p"), { textContent: strings.fighterTrialNote }),
+    );
+    const groups = new Map<string, HTMLFieldSetElement>();
+    for (const q of fighterParams) {
+      const set = groups.get(q.group) ?? fieldset(q.group);
+      groups.set(q.group, set);
+      addRow(
+        set,
+        `tune-fighter-${q.key}`,
+        q.label,
+        q,
+        {
+          read: () => tuning.fighter[q.key],
+          describe: (value) => sliderValueText(q, value),
+          write: (value) => {
+            tuning = readTuning(JSON.stringify({ ...tuning, fighter: { ...tuning.fighter, [q.key]: value } }));
+          },
+          changed: () => fighterChanged.fighter(tuning.fighter),
+        },
+        "tune-row tune-wide",
+      );
+    }
+    section.append(...groups.values());
+    return section;
+  };
+
   /** A weapon's sliders, folded away until asked for and grouped as in the weapons tool. */
   const weaponSection = (weapon: WeaponId) => {
     const section = document.createElement("details");
@@ -300,6 +336,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     show();
     return { key, show };
   });
+  fighter.append(fighterSection());
 
   const weapons = fieldset(strings.weapons, strings.weaponsNote);
   weapons.append(...weaponIds.map(weaponSection));
@@ -344,6 +381,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
       tuning = readTuning(null);
       sliders.forEach(show);
       fighterChanged.loadout(tuning.loadout);
+      fighterChanged.fighter(tuning.fighter);
       fighterChanged.weapons(tuning.weapons);
       for (const { key, show } of switches) {
         show();

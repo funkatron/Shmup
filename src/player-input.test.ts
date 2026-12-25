@@ -23,7 +23,7 @@ function deckButton(id: string, rect = { left: 0, top: 0, width: 100, height: 10
 }
 
 function setup(overrides: Partial<InputHooks> = {}) {
-  const calls = { pause: 0, formation: 0, controls: 0 };
+  const calls = { pause: 0, formation: 0, gear: 0, controls: 0 };
   const state = { paused: false, demo: false, cleared: false };
   const input = new PlayerInput({
     paused: () => state.paused,
@@ -32,6 +32,7 @@ function setup(overrides: Partial<InputHooks> = {}) {
     pageOwnsKey: () => false,
     togglePause: () => calls.pause++,
     cycleFormation: () => calls.formation++,
+    cycleGear: () => calls.gear++,
     toggleControls: () => calls.controls++,
     ...overrides,
   });
@@ -164,7 +165,19 @@ describe("keyboard", () => {
     state.paused = false;
     state.cleared = true;
     send(window, "keydown", { code: "KeyC" });
-    expect(calls).toEqual({ pause: 1, formation: 1, controls: 0 });
+    expect(calls).toEqual({ pause: 1, formation: 1, gear: 0, controls: 0 });
+  });
+
+  it("changes gear once per press, and not while paused or cleared", () => {
+    const { calls, state, window } = setup();
+    send(window, "keydown", { code: "KeyE" });
+    send(window, "keydown", { code: "KeyE", repeat: true });
+    state.paused = true;
+    send(window, "keydown", { code: "KeyE" });
+    state.paused = false;
+    state.cleared = true;
+    send(window, "keydown", { code: "KeyE" });
+    expect(calls.gear).toBe(1);
   });
 
   it("shows or hides the touch controls with H, once per press, even while paused", () => {

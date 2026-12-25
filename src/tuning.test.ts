@@ -181,4 +181,21 @@ describe("the fighter's loadout and invulnerability", () => {
     const tuning = readTuning(JSON.stringify({ enemies: { stalker: { interval: 1.5 } } }));
     expect(tuningSummary(tuning, "abc1234")).toContain("- Stalkers: Time between fans: 1.5 s (default 3 s)");
   });
+
+  it("loads tuning saved before the fighter's trials existed", () => {
+    const tuning = readTuning(JSON.stringify({ loadout: { cannon: 3 } }));
+    expect(tuning.loadout.cannon).toBe(3);
+    expect(tuning.fighter).toEqual(defaultTuning.fighter);
+  });
+
+  it("reads saved fighter trial values, clamping them and keeping defaults for the rest", () => {
+    const { fighter } = readTuning(JSON.stringify({ fighter: { shotRadius: 0, gearHigh: 9999, slow: "25" } }));
+    expect(fighter).toEqual({ ...defaultTuning.fighter, shotRadius: 2, gearHigh: 360 });
+  });
+
+  it("lists changed fighter trial values in the summary", () => {
+    const summary = tuningSummary(readTuning(JSON.stringify({ fighter: { shotRadius: 8 } })), "abc1234");
+    expect(summary).toContain("- Fighter: Enemy shots hit within: 8 px (default 16 px)");
+    expect(summary).not.toContain("Low gear");
+  });
 });

@@ -30,6 +30,8 @@ export type InputHooks = {
   pageOwnsKey(event: KeyboardEvent): boolean;
   togglePause(): void;
   cycleFormation(): void;
+  /** Steps to the next gear, when the gears trial is on. */
+  cycleGear(): void;
   /** Shows the touch deck if hidden, or hides it. */
   toggleControls(): void;
 };
@@ -46,7 +48,7 @@ export class PlayerInput {
   /** The steer pad's direction while a finger holds it; still otherwise. */
   readonly touch: Direction = { x: 0, y: 0 };
   drag?: DragStick;
-  /** Codes of the steering and fire keys held now. */
+  /** Codes of the steering, fire and slow keys held now. */
   readonly keysHeld = new Set<string>();
   /** Whether a game key has been pressed, so hints can name keys. */
   keyboardUsed = false;
@@ -151,6 +153,7 @@ export class PlayerInput {
         if (role === "pause") this.hooks.togglePause();
         else if (role === "controls") this.hooks.toggleControls();
         else if (role === "formation" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.cycleFormation();
+        else if (role === "gear" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.cycleGear();
         else this.keysHeld.add(key.code);
       },
       options,
