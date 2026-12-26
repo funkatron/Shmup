@@ -3005,6 +3005,6 @@ No frame advanced by a part of a step. The processor times are this machine's, w
 
 **Known effect.** On a screen that refreshes 120 times a second, the game moves on every other refresh. Before, it moved on each one.
 
-**Review.** REVIEW
+**Review.** One independent review agent (a smaller model). No must-fix finding. It measured what the 1 ms allowance costs: at a steady rate near 60 but not on it, the game locks to one step a frame and so runs off the clock (57 fps, 5.0% slow; 59.94, 0.1% slow; 61, 1.7% fast). Kept as the plan has it: a 60 or 120 Hz screen has no such drift, dropped frames are still made up, and carrying the difference instead would show as a doubled or missing step now and then. If a reading ever shows a steady rate in the high fifties, carry the signed remainder.
 
 **Next.** Edward flies the same link and gives a verdict and a second reading. It stays if it feels right and is no slower; otherwise this one PR is reverted. Nothing is built on it until then.
