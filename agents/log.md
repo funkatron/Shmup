@@ -3025,3 +3025,18 @@ No frame advanced by a part of a step. The processor times are this machine's, w
 | Hit radius and both speed controls tried | Met; 16 px and gears, already in play |
 
 **Next.** A written plan for M2 in `agents/`, for Edward to see before any M2 code.
+
+## 2026-12-26 · M2: Edward's four answers, and the written plan · PR #168
+
+**Edward's answers** (question tool, before the plan was written):
+
+| Question | His answer |
+|---|---|
+| Weapon power lost with a life | One level each from cannon and missiles; drones stay |
+| Flying into an enemy ship | Costs a life, for every enemy; small enemies are destroyed by it; scripted fly-ins exempt |
+| A panic move | "Automatic shield": no button. A hit while a reserve drone is banked spends it instead of a life, and the blast clears enemy shots. This was not the recommended option, which was a pulse on a button |
+| Reserve drones banked | Up to 5. Not the recommended 3 |
+
+**What.** [m2-plan.md](m2-plan.md): twelve pieces, from measuring his hits by district to a tuning pass. Twelve smaller rules and numbers in it are the agent's proposals, listed at its top for him to change. Piece 10 (sound levels) is an outline only and says so. No game code changes.
+
+**Next.** Edward reads the plan and says go, or changes it. Then piece 0.
