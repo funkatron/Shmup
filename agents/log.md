@@ -2880,3 +2880,11 @@ M2's durability tuning should start from the new numbers.
 **Checks (simulated, headless Chromium).** Four traces (`input`, `flight-yard-ahead`, `flight-valley-free`, `flight-boss-ahead`) identical to `main` at `26facc0`: only drawing changes. The bridge checked by eye crossing the screen with the fighter at three places, and the explosions over 0.7 s. `format:check`, `lint`, `typecheck` and the build pass; 858 tests pass; `npm run smoke` passes both flights. No review agent: nothing but drawing changes.
 
 **Next.** Edward's look at the bridge and the drift. Then hold to slow, and his frame-meter reading in Neon Port, which piece 9 waits for.
+
+## 2026-12-26 · M1 piece 8 closed: gears chosen, bridge and explosions kept
+
+**Played on the iPad (Edward, build `3a36875`).** Speed control: he prefers **gears** to hold to slow. Switchyard bridge: "Yes, keep it". Enemy missiles' explosions drift the way he had in mind: "Yes".
+
+**So M2 inherits:** hit radius 16 px; gears on A at 170, 210 and 280 px/s, with the chevrons; no hold to slow. Gears stay a tune-mode trial until M2 adopts them, as the plan says. M2 also has to settle a touch control for gears (one-finger play has no spare control) and remove the hold-to-slow trial.
+
+**Next.** Edward's frame-meter reading in Neon Port, then piece 9. The new [handoff](handoff-2026-12-26-m1.md) has the steps.
