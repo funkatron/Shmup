@@ -44,7 +44,7 @@ import { prepareTraces, beam } from "./beam";
 import { hullScale } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
-import { cityRouteTime, segmentBoxEntry, simSlices } from "./rules";
+import { cityRouteTime, fixedSteps, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
@@ -596,7 +596,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     // Paused frames are not flight time, so they stay out of the meter.
     this.measureFrame();
 
-    const stepped = simSlices(delta, this.simRemainder);
+    const stepped = fixedSteps(delta, this.simRemainder);
     this.simRemainder = stepped.remainderMs;
     const routeTime = cityRouteTime({
       bossPractice: this.bossPractice,
@@ -607,10 +607,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
       startTime: this.startTime,
     });
     let simulatedMs = 0;
-    for (const slice of stepped.slices) {
-      if (this.cleared) break;
-      this.advance(slice);
-      simulatedMs += slice;
+    for (let step = 0; step < stepped.steps && !this.cleared; step++) {
+      this.advance(simStepMs);
+      simulatedMs += simStepMs;
     }
     this.drawShotEnds(simulatedMs / 1000);
     this.drawHitAreas();

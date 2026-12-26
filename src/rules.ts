@@ -6,8 +6,15 @@ export const bastionGunHp = 4;
 
 const wardenTextureWidth = 104;
 const arrivalSeconds = 2.6;
-const simSliceMs = 50;
-const maxSimSlices = 3;
+/** The one length of a simulated step, in milliseconds. The traces step at the same length, so they check what is played. */
+export const simStepMs = 1000 / 60;
+/** At most this many steps run in one frame, 150 ms of flight; the rest is carried to the next. */
+const maxSimSteps = 9;
+/**
+ * A frame this close to a whole number of steps counts as whole. Browsers may round frame times to a
+ * millisecond, and without this a steady 60 fps would run no step on some frames and two on others.
+ */
+const stepSnapMs = 1;
 
 // The volley counter wraps to 0 on the fourth shot. That gap is two steps, and the others are one.
 export function cannonRestSteps(volleyAfterShot: number): number {
@@ -40,15 +47,17 @@ export function cityRouteTime(state: {
   return state.routeSeconds - state.untilBoss;
 }
 
-export function simSlices(deltaMs: number, remainderMs = 0): { slices: number[]; remainderMs: number } {
-  let pending = remainderMs + deltaMs;
-  const slices: number[] = [];
-  while (pending > 0 && slices.length < maxSimSlices) {
-    const slice = Math.min(pending, simSliceMs);
-    slices.push(slice);
-    pending -= slice;
-  }
-  return { slices, remainderMs: pending };
+/** How many fixed steps this frame runs, and the time carried to the next frame. */
+export function fixedSteps(deltaMs: number, remainderMs = 0): { steps: number; remainderMs: number } {
+  const pending = remainderMs + deltaMs;
+  let steps = Math.floor(pending / simStepMs);
+  let left = pending - steps * simStepMs;
+  if (simStepMs - left <= stepSnapMs) {
+    steps++;
+    left = 0;
+  } else if (left <= stepSnapMs) left = 0;
+  const run = Math.min(steps, maxSimSteps);
+  return { steps: run, remainderMs: left + (steps - run) * simStepMs };
 }
 
 // Return the first contact along a segment in box-relative coordinates.
