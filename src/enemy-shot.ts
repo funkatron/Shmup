@@ -1,11 +1,14 @@
 // Enemy shots in flight: they fly straight, a drone in their path takes them, and they end on the
 // fighter or once they leave the playfield. Walls, damage, scoring and drawing stay in the game
 // (src/main.ts); missile exhaust is drawn by src/missile-plume.ts.
+import type Phaser from "phaser";
 import { droneGuardRadius, droneHitRadius } from "./fighter-shape";
 import type { FormationName } from "./formation-hud";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 
 type Point = { x: number; y: number };
+/** An enemy shot in flight, in pixels per second. A missile also has its age in seconds; an energy shot has none. */
+export type EnemyShot = { sprite: Phaser.GameObjects.Image; vx: number; vy: number; missileAge?: number };
 
 /** A shot is gone once its centre is this far past an edge of the playfield. */
 const offscreenMargin = 9;

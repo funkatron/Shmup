@@ -508,9 +508,9 @@ export class City {
         }
         solid.strokePath();
       },
-      overhead: (points, height, fill, edge, edgeAlpha) => {
+      overhead: (points, height, fill, edge, edgeAlpha, fillAlpha = 0.96) => {
         const shape = points.map(([x, v]) => project(x, v, height));
-        this.spans.fillStyle(fill, 0.96).fillPoints(screen(shape), true);
+        if (fillAlpha > 0) this.spans.fillStyle(fill, fillAlpha).fillPoints(screen(shape), true);
         outline(this.spans, shape, edge, edgeAlpha);
       },
       tower: (foot, height, tone, topScale = 1, lamp) => {
