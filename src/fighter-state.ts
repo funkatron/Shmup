@@ -1,8 +1,5 @@
-// The fighter's weapons, and what a hit does to it. Every hit goes through FlightScene.strikeFighter
-// (src/main.ts), which asks here what it costs.
+// The fighter's weapons and its safe time. What a hit costs is in src/survival.ts.
 import { maxWeaponLevel } from "./rules";
-import type { HitSource } from "./survival";
-import { terrainHitCost } from "./valley";
 
 /**
  * The fighter's weapon levels, and the seconds it is still safe from hits (src/survival.ts). Its
@@ -25,10 +22,3 @@ export function raiseWeapon(fighter: FighterState, weapon: "cannon" | "missile")
 }
 
 export type { HitSource } from "./survival";
-export type HitOutcome = { terrain: boolean; scoreCost: number };
-
-/** What one hit on the fighter does: whether it counts as terrain, and the score it takes. */
-export function hitOutcome(source: HitSource, score: number, invulnerable: boolean): HitOutcome {
-  const terrain = source === "terrain";
-  return { terrain, scoreCost: terrain ? terrainHitCost(score, invulnerable) : 0 };
-}

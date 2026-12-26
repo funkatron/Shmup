@@ -55,7 +55,8 @@ import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
 import { freshPress, padHolds } from "./actions";
-import { hitOutcome, raiseWeapon, setWeapons, type HitSource } from "./fighter-state";
+import { raiseWeapon, setWeapons } from "./fighter-state";
+import { applySurvivalValues, safeBlink, stepSafety, survivalRules, takeHit, type HitSource } from "./survival";
 import { debriefTyped, flyAgainPressed } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
@@ -126,8 +127,11 @@ declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: stri
 const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
 if (tuneMode) applyFighterValues(tuning.fighter);
+if (tuneMode) applySurvivalValues(tuning.survival);
 if (tuneMode) applyWeaponValues(tuning.weapons);
 if (tuneMode) applyEnemyValues(tuning.enemies);
+/** The camera shake when a life is lost: its length, and its reach as a share of the playfield's width (about 6 px). */
+const lifeLostShake = { ms: 260, reach: 0.0175 };
 const frameMeter = tuneMode ? new FrameMeter() : undefined;
 const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
 // The fighter's playtest settings. `?loadout=max` works without ?tune; the tune panel changes
@@ -294,6 +298,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private overheadHidden = 0;
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
   private invulnerable = false;
+  /** The last life is gone and the run is over. Never set until a run can end (M2 piece 6). */
+  private lost = false;
   private patrolHandler = new PatrolHandler();
   private hangarInk!: Phaser.GameObjects.Graphics;
   private hangarDoorInk!: Phaser.GameObjects.Graphics;
@@ -521,6 +527,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.radarSeconds = 0;
     this.overheadHidden = 0;
     this.invulnerable = playtest.invulnerable;
+    this.lost = false;
     this.hitAreaTerrain = undefined;
     redrawHitAreas = () => this.drawHitAreas();
     applyPlaytest = () => {
@@ -642,7 +649,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera, this.buildings);
     this.diveInk.clear();
     const modelBlend = Math.min(1, camera.dive * 2);
-    this.ship.setAlpha(1 - modelBlend);
+    const shipAlpha = (1 - modelBlend) * safeBlink(this.run.fighter.safeSeconds);
+    this.ship.setAlpha(shipAlpha);
+    for (const pod of this.pods) pod.setAlpha(safeBlink(this.run.fighter.safeSeconds));
     if (modelBlend && this.ship.visible) {
       const pose = valleyFlightPose(elapsed);
       drawFighterModel(this.diveInk, {
@@ -662,6 +671,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const pad = Array.from(pads).find((controller) => controller?.connected);
     this.lockCuePlayed = false;
     const seconds = deltaMs / 1000;
+    stepSafety(this.run.fighter, seconds);
     for (const [actor, remaining] of this.flashes) {
       if (remaining > seconds) this.flashes.set(actor, remaining - seconds);
       else {
@@ -1701,13 +1711,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.combatAudio.cue(kind);
   }
 
-  clearField() {
+  /** Destroys every enemy shot and missile in flight, each with its ending. */
+  private clearEnemyFire() {
     for (const shot of this.enemyShots) {
       this.endEnemyShot(shot);
       shot.sprite.destroy();
     }
     this.enemyMissileInk.clear();
     this.enemyShots = [];
+  }
+
+  clearField() {
+    this.clearEnemyFire();
     this.cleared = true;
     this.enemyArtInk.clear();
   }
@@ -1732,17 +1747,40 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.strikeFighter(source);
   }
 
-  /** Every hit on the fighter comes through here: the counts, the score it costs, the burst and the cue. */
+  /**
+   * Every hit on the fighter comes through here. src/survival.ts decides what it costs: nothing while
+   * the fighter is safe; a banked reserve drone, whose shield clears the enemy's fire; or a life, with
+   * a level of each weapon. The counts, the burst and the cue follow from that.
+   */
   private strikeFighter(source: HitSource) {
-    const outcome = hitOutcome(source, this.score, this.invulnerable);
+    const result = takeHit(this.run, this.wing, {
+      invulnerable: this.invulnerable,
+      demo: this.demo,
+      scripted: Boolean(this.arrival) || this.valleyFlyIn,
+      lost: this.lost,
+    });
+    if (result.kind === "none") return;
     this.stats.hitsTaken++;
     this.stats.hitsByDistrict[this.stageTitle] = (this.stats.hitsByDistrict[this.stageTitle] ?? 0) + 1;
-    if (outcome.terrain) {
-      this.stats.terrainHits++;
-      // Called even at no cost: addScore also settles whether this flight's score still counts.
-      this.addScore(-outcome.scoreCost);
+    if (source === "terrain") this.stats.terrainHits++;
+    // Scores nothing: addScore also settles whether this flight's score still counts.
+    this.addScore(0);
+    if (result.kind === "shield") {
+      this.clearEnemyFire();
+      addShotEnd(this.shotEnds, "shield", this.ship);
+      this.combatAudio.cue("shield");
+      return;
     }
     this.burst(this.ship.x, this.ship.y);
+    if (result.kind === "life") {
+      phosphorBlast(this, this.ship.x, this.ship.y, "carrier");
+      this.cameras.main.shake(lifeLostShake.ms, shakeIntensity(lifeLostShake.reach, this.cameras.main.zoom));
+      this.combatAudio.cue("playerDown");
+      this.positionPods();
+      // Until a run can end (M2 piece 6), the last life is given back so the flight goes on.
+      if (result.last) this.run.lives = 1;
+      return;
+    }
     // Several shots can land in one step; updateEnemyShots plays their cue once, after the last.
     if (source === "shot") this.shotCueDue = true;
     else this.combatAudio.cue("playerHit");
@@ -1753,12 +1791,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   enemyShot(x: number, y: number, vx: number, vy: number) {
-    this.enemyShots.push({ sprite: beam(this, x, y, "incoming").setDepth(enemyFireDepth), vx, vy });
+    const share = survivalRules.shotSpeedShare;
+    const sprite = beam(this, x, y, "incoming").setDepth(enemyFireDepth);
+    this.enemyShots.push({ sprite, vx: vx * share, vy: vy * share });
   }
 
   enemyMissile(x: number, y: number, vx: number, vy: number, rotation: number) {
     const sprite = beam(this, x, y, "enemy-missile").setRotation(rotation).setDepth(enemyFireDepth);
-    this.enemyShots.push({ sprite, vx, vy, missileAge: 0 });
+    const share = survivalRules.shotSpeedShare;
+    this.enemyShots.push({ sprite, vx: vx * share, vy: vy * share, missileAge: 0 });
   }
 
   clearSky() {
@@ -1871,6 +1912,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const hit = shotHitsFighter(from, sprite, this.ship, fighterRules.shotRadius);
       if (hit) {
         this.strikeFighter("shot");
+        // The shield has just destroyed every shot, this one included.
+        if (!this.enemyShots.includes(shot)) break;
         this.endEnemyShot(shot);
       }
       if (hit || shotOffscreen(sprite)) {
@@ -1903,6 +1946,7 @@ const tunePanel = frameMeter
         // Redrawn here so a new hit radius also shows while the flight is paused.
         redrawHitAreas?.();
       },
+      survival: applySurvivalValues,
       weapons: applyWeaponValues,
     })
   : undefined;

@@ -23,6 +23,7 @@ import {
   type EnemyBehaviorId,
 } from "./enemy-tuning";
 import { changedFighterParams, defaultFighterValues, fighterParams } from "./fighter-tuning";
+import { changedSurvivalParams, defaultSurvivalValues, survivalGroup, survivalParams } from "./survival";
 import { sliderValueText, type SliderValues } from "./slider-param";
 
 /** The fighter's weapons: cannon and missile levels, and how many drones fly with it. */
@@ -42,6 +43,8 @@ export type Tuning = {
   hitAreas: boolean;
   /** The fighter's hit radius and speed control (src/fighter-tuning.ts). */
   fighter: SliderValues;
+  /** Lives, safe time and enemy shot speed (src/survival.ts). */
+  survival: SliderValues;
   /** Every value the weapons tool can change, in that tool's units (src/weapon-tuning.ts). */
   weapons: Record<WeaponId, WeaponValues>;
   /** Enemy behavior values from the enemy behavior tool (src/enemy-tuning.ts); apply on restart. */
@@ -66,6 +69,7 @@ export const defaultTuning: Tuning = {
   invulnerable: false,
   hitAreas: false,
   fighter: defaultFighterValues(),
+  survival: defaultSurvivalValues(),
   weapons: defaultWeaponValues(),
   enemies: defaultEnemyValues(),
 };
@@ -131,6 +135,11 @@ function readFighter(saved: unknown): Tuning["fighter"] {
   return readGroup(saved, defaultTuning.fighter, (key) => limits.get(key)!);
 }
 
+function readSurvival(saved: unknown): Tuning["survival"] {
+  const limits = new Map(survivalParams.map((q) => [q.key, q]));
+  return readGroup(saved, defaultTuning.survival, (key) => limits.get(key)!);
+}
+
 function readEnemies(saved: unknown): Tuning["enemies"] {
   const record = isRecord(saved) ? saved : {};
   return Object.fromEntries(
@@ -159,6 +168,7 @@ export function readTuning(text: string | null): Tuning {
     invulnerable: record.invulnerable === true,
     hitAreas: record.hitAreas === true,
     fighter: readFighter(record.fighter),
+    survival: readSurvival(record.survival),
     weapons: readWeapons(record.weapons),
     enemies: readEnemies(record.enemies),
   };
@@ -209,6 +219,10 @@ export function tuningSummary(tuning: Tuning, commit: string) {
     ...changedFighterParams(tuning.fighter).map((q) => {
       const now = sliderValueText(q, tuning.fighter[q.key]);
       return `${fighterName}: ${q.label}: ${now} (default ${sliderValueText(q, q.def)})`;
+    }),
+    ...changedSurvivalParams(tuning.survival).map((q) => {
+      const now = sliderValueText(q, tuning.survival[q.key]);
+      return `${survivalGroup}: ${q.label}: ${now} (default ${sliderValueText(q, q.def)})`;
     }),
     ...weaponIds.flatMap((id) =>
       changedWeaponParams(id, tuning.weapons[id]).map((q) => {

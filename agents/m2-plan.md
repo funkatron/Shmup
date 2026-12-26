@@ -187,7 +187,7 @@ export function extendsWon(run: RunState, rules = survivalRules): number;
   3. Otherwise count as today (`hitsTaken`, `hitsByDistrict`, and `terrainHits` for terrain), then `this.addScore(0)` so the flight's counting is settled.
   4. `free`: the burst and cue of today.
   5. `shield`: `this.clearEnemyFire()`; start the pulse (below); `this.combatAudio.cue("shield")`.
-  6. `life`: `this.burst` at the fighter, `this.explode(x, y, "carrier")` for the larger burst, a camera shake (`this.cameras.main.shake(260, shakeIntensity(6, zoom))`, as `src/camera-shake.ts` is used for falling towers), `this.combatAudio.cue("playerDown")`, `this.positionPods()` for the lost cannon level. If `last`, piece 6's `endRun("lost")`; until piece 6 exists, set `this.run.lives = 1` again so the flight goes on.
+  6. `life`: `this.burst` at the fighter, `this.explode(x, y, "carrier")` for the larger burst, a camera shake (`this.cameras.main.shake(260, shakeIntensity(0.0175, zoom))`; the reach is a share of the playfield's width, about 6 px, not pixels, as `src/camera-shake.ts` is used for falling towers), `this.combatAudio.cue("playerDown")`, `this.positionPods()` for the lost cannon level. If `last`, piece 6's `endRun("lost")`; until piece 6 exists, set `this.run.lives = 1` again so the flight goes on.
 - `private lost = false`, reset in `create()`. It is always false until piece 6.
 - Terrain: the valley's walls push the fighter out as they do now, and the safe time covers the push, so one scrape is one life.
 - `clearEnemyFire()`: the loop now at the top of `clearField()` (each shot through `endEnemyShot`, its sprite destroyed, the missile ink cleared, `this.enemyShots = []`). `clearField()` calls it.

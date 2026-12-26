@@ -11,7 +11,7 @@ export type EndInk = {
   lineBetween(x1: number, y1: number, x2: number, y2: number): unknown;
 };
 type Point = { x: number; y: number };
-export type ShotEndKind = "energy" | "enemyMissile" | "fighterMissile";
+export type ShotEndKind = "energy" | "enemyMissile" | "fighterMissile" | "shield";
 /** An ending under way: where the projectile was, its velocity then in pixels per second, and its age in seconds. */
 export type ShotEnd = Point & { kind: ShotEndKind; vx: number; vy: number; age: number };
 
@@ -29,6 +29,8 @@ export const shotEndRules: Record<
   enemyMissile: { seconds: 0.8, radius: 12, carrySeconds: 0.8, mostDrift: 160 },
   // Three times as fast as an enemy's, so held back to stay by what it hit.
   fighterMissile: { seconds: 0.55, radius: 12, carrySeconds: 0.2, mostDrift: 36 },
+  // The automatic shield's pulse, about the fighter: wide enough to read as what cleared the sky.
+  shield: { seconds: 0.5, radius: 150, carrySeconds: 0, mostDrift: 0 },
 };
 /** At most this many endings show at once; the oldest goes first. */
 export const mostShotEnds = 32;
@@ -71,6 +73,16 @@ export function drawShotEnd(ink: EndInk, end: ShotEnd) {
   const progress = Math.min(1, end.age / shotEndRules[end.kind].seconds);
   const fade = (1 - progress) ** 1.3;
   const radius = startRadius + (shotEndRules[end.kind].radius - startRadius) * (1 - (1 - progress) ** 3);
+  if (end.kind === "shield") {
+    // Rings only: a filled disc this wide would hide the fighter it protects.
+    ink.lineStyle(6, phosphor, 0.35 * fade);
+    ink.strokeCircle(x, y, radius);
+    ink.lineStyle(2, whiteHot, 0.9 * fade);
+    ink.strokeCircle(x, y, radius);
+    ink.lineStyle(1, phosphor, 0.5 * fade);
+    ink.strokeCircle(x, y, radius * 0.72);
+    return;
+  }
   if (end.kind === "energy") {
     ink.fillStyle(phosphor, 0.12 * fade);
     ink.fillCircle(x, y, radius * 1.5);

@@ -205,4 +205,16 @@ describe("the fighter's loadout and invulnerability", () => {
     expect(summary).toContain("- Fighter: Enemy shots hit within: 8 px (default 16 px)");
     expect(summary).not.toContain("Low gear");
   });
+
+  it("loads tuning saved before the survival sliders, clamps saved survival values, and lists a change", () => {
+    expect(readTuning(JSON.stringify({ fighter: { shotRadius: 8 } })).survival).toEqual({
+      lives: 3,
+      safe: 2.5,
+      shotSpeed: 100,
+    });
+    const { survival } = readTuning(JSON.stringify({ survival: { lives: 99, safe: 0, shotSpeed: "70" } }));
+    expect(survival).toEqual({ lives: 9, safe: 0.5, shotSpeed: 100 });
+    const summary = tuningSummary(readTuning(JSON.stringify({ survival: { lives: 5 } })), "abc1234");
+    expect(summary).toContain("Survival: Lives at the start: 5 (default 3)");
+  });
 });
