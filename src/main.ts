@@ -716,8 +716,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const patrol = this.patrolHandler;
     const wardenOnScreen = patrol.sprite.visible && patrol.hp > 0;
     // The others clear the hangar as soon as its doors part, before the Warden is out (Edward, 2026-12-26).
+    // Asked of the step before, so the fear holds through the step in which the Warden lifts off.
     const hangarNow = hangarAge(elapsed);
-    const emerging = hangarNow !== undefined && wardenWaits(hangarNow, this.hangarLaunching);
+    const hangarBefore = hangarAge(previousElapsed);
+    const emerging =
+      hangarNow !== undefined && hangarBefore !== undefined && wardenWaits(hangarBefore, this.hangarLaunching);
     const feared = wardenOnScreen ? patrol.sprite : emerging ? hangarBay(hangarNow, this.ship.x) : undefined;
     this.wardenFear = stepWardenFear(this.wardenFear, feared, seconds);
     // Enemies, stage 1: the Super Warden once the route is flown; before that, the route's wave clock

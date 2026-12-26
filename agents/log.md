@@ -2958,6 +2958,6 @@ The hangar and the city now share one camera formula, `streetView` in `src/scene
 
 **Checks (simulated, headless Chromium).** Enemies within 100 px of the bay, half a second after the doors start to part: none in all three districts (6, 7 and 5 without the change), and no ship jumps (the largest step in one frame is 9 px, as before). The launch checked by eye frame by frame in the Switchyard and Crown Gate. `format:check`, `lint`, `typecheck` and the build pass; 871 tests pass (2 more); `npm run smoke` passes both flights.
 
-**Review.** REVIEW
+**Review.** One independent review agent (a smaller model). One must-fix finding, taken: in the one step where the Warden takes over from its picture, nothing was feared, which could jolt nearby enemies about 5 px. The fear now holds through that step, checked in the running scene. Noted, not changed: a hit flash is dimmed too while the Warden is still in shadow.
 
 **Next.** Unchanged: Edward's look at the hangar and the Super Warden, his frame-meter reading in Neon Port, then piece 9.
