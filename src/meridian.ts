@@ -102,6 +102,7 @@ const districtOrder = Object.keys(districts) as DistrictId[];
 
 export const districtStarts = districtOrder.map((id, index) => ({
   id,
+  name: districts[id].name,
   time: districtOrder
     .slice(0, index)
     .reduce((time, previous) => time + districts[previous].passes.length * passSeconds, 0),

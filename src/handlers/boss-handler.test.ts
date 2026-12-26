@@ -48,6 +48,7 @@ function emptyTally(): FlightTally {
     chips: 0,
     hitsTaken: 0,
     terrainHits: 0,
+    hitsByDistrict: {},
     killsByClass: {},
     cannon: { fired: 0, hits: 0 },
     missiles: { fired: 0, hits: 0 },
@@ -215,6 +216,13 @@ describe("debrief report", () => {
     expect(lines).toContain("missiles    0/0");
     expect(lines).toContain("Power-ups   3");
     expect(lines.at(-1)).toBe("Terrain hits 0");
+  });
+
+  it("lists the hits taken in each district flown, in route order, and leaves out the rest", () => {
+    const tally = emptyTally();
+    tally.hitsByDistrict = { "SUPER WARDEN": 2, "Crown Gate": 7, "Neon Port": 1 };
+    const lines = debriefReport(tally).split("\n");
+    expect(lines.slice(-5)).toEqual(["", "HITS BY DISTRICT", "Neon Port     1", "Crown Gate    7", "SUPER WARDEN  2"]);
   });
 });
 

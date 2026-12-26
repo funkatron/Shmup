@@ -6,6 +6,7 @@ const played = { demo: false, invulnerable: false };
 describe("a run", () => {
   it("starts at 0 and counts towards the high score", () => {
     expect(newRun()).toMatchObject({ score: 0, scoreCounted: true });
+    expect(newRun().stats.hitsByDistrict).toEqual({});
   });
 
   it("starts with its own counters and weapons, not the last run's", () => {

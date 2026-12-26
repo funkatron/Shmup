@@ -5,6 +5,7 @@ import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { debriefTyped, flyAgainHref } from "../fly-again";
 import { hullHit, hullScale } from "../hull-art";
+import { districtStarts } from "../meridian";
 import {
   newSuperWardenState,
   stepSuperWarden,
@@ -82,7 +83,10 @@ const debriefText = {
   chips: "Power-ups   ",
   hitsTaken: "Hits taken  ",
   terrainHits: "Terrain hits ",
+  hitsBy: "HITS BY DISTRICT",
 };
+/** The Super Warden's stage title, which its hits are counted under. */
+export const bossStageTitle = "SUPER WARDEN";
 /** The kill classes the debrief lists, in order. */
 const debriefClasses = [
   "scout",
@@ -105,6 +109,7 @@ export type FlightTally = {
   chips: number;
   hitsTaken: number;
   terrainHits: number;
+  hitsByDistrict: Record<string, number>;
   killsByClass: Record<string, number>;
 } & Record<(typeof debriefWeapons)[number], WeaponTally>;
 
@@ -125,6 +130,14 @@ export type BossContext = FlightContext & {
 };
 
 /** The debrief's report: kills by class, then each weapon's hits and shots, then the other tallies. */
+/** The hits taken in each district flown through, in route order, under their heading; nothing when there were none. */
+export function districtHitLines(hitsByDistrict: Record<string, number>) {
+  const lines = [...districtStarts.map((district) => district.name), bossStageTitle]
+    .filter((name) => hitsByDistrict[name])
+    .map((name) => name.padEnd(14) + hitsByDistrict[name]);
+  return lines.length ? ["", debriefText.hitsBy, ...lines] : [];
+}
+
 export function debriefReport(stats: FlightTally) {
   return [
     debriefText.kills,
@@ -145,6 +158,7 @@ export function debriefReport(stats: FlightTally) {
     debriefText.chips + stats.chips,
     debriefText.hitsTaken + stats.hitsTaken,
     debriefText.terrainHits + stats.terrainHits,
+    ...districtHitLines(stats.hitsByDistrict),
   ].join("\n");
 }
 

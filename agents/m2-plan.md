@@ -10,7 +10,7 @@ A hit costs something, a run can be lost, and a lost run can be restarted from t
 
 ## Out of scope
 
-- A title, stage card, tally screen, continues, pause menu (M3).
+- A title, stage card, tally screen, pause menu, and the options screen that sets the number of continues (M3).
 - Re-authoring waves, enemy durability, kill scores, the Super Warden's length (M4). M2 gives survival its own few sliders so the game is playable now; the full re-tune happens once, in M4.
 - Splitting Glass Meridian into two stages (M4 and M5).
 - New enemies, new art for the fighter, music.
@@ -29,6 +29,9 @@ A hit costs something, a run can be lost, and a lost run can be restarted from t
 | Enemy hulls | Touching the core of any enemy costs a life. Small enemies are destroyed by it. Scripted fly-ins are exempt. | 2026-12-26 |
 | Panic move | Automatic shield, no button: a hit while a reserve drone is banked spends the reserve instead of a life, and the blast clears enemy shots. | 2026-12-26 |
 | Reserve drones | At most 5 banked. | 2026-12-26 |
+| Terrain | A terrain hit costs a life like any other hit. The 250-point penalty goes. | 2026-12-26 |
+| Continues | A lost run can be continued. Unlimited by default; an options screen will let that be changed. | 2026-12-26 |
+| Extra lives | At 30,000 points, then every 50,000. | 2026-12-26 |
 
 ## Proposals in this plan (the agent's, for Edward to change)
 
@@ -36,15 +39,17 @@ Each is a number or a small rule the plan needs. They are marked *proposal* wher
 
 | # | Proposal |
 |---|---|
-| P1 | A terrain hit costs a life like any other hit, and no longer takes 250 points. |
+| P1 | Confirmed by Edward; see above. |
 | P2 | The shield gives 1 s of safety after it fires. It costs no weapon power. |
 | P3 | A hit in tune mode with **Invulnerable** on, in the demo, in the arrival and in the valley fly-in costs nothing, as today. |
 | P4 | Lives show as small fighter marks at the top right, where **HITS** is now. **HITS** stays only on flights where hits cost nothing. |
 | P5 | Each flying drone shows as three pips, one for each hit it can still take. Banked reserves show as up to five marks after them. |
 | P6 | Once five reserves are banked, a chip that would bank another pays a bonus: 500, then 1,000, rising by 500 to 5,000. Losing a life starts it again at 500. |
 | P7 | Hull contact deals 12 damage to the enemy. That destroys a scout, striker, raider, stalker or carrier, and dents a frigate, Reaper or Warden. Ground guns have no contact. The contact area is the middle 60% of the enemy's hit area. |
-| P8 | When the last life is lost the fighter explodes, the enemies fly on for 2.5 s, and the panel reads **GAME OVER** with the debrief. **Fly again** restarts the same link, as now. |
-| P9 | An extra life at 30,000 points and every 50,000 after, up to five lives. A cleared flight adds 5,000 for each life left. Both numbers are provisional until Edward's first full run shows what a run scores. |
+| P8 | When the last life is lost the fighter explodes, the enemies fly on for 2.5 s, and the panel reads **GAME OVER** with the debrief. It offers **Continue** (first, and what B or Start chooses) and **Start over**. |
+| P8a | A continue restarts at the start of the district where the run ended (the Super Warden counts as its own), with three lives, the weapons and drones the run had when it was lost, and the score back to 0. A continued run does not set the high score. The debrief shows how many continues were used. |
+| P8b | Until M3's options screen exists, the number of continues is a **Continues** slider in the Tune panel's Survival section: 0 to 9, or unlimited (the default). |
+| P9 | Extra lives stop at five lives. A cleared flight adds 5,000 for each life left. The scores (Edward's, above) are checked against his first full run. |
 | P10 | The Super Warden's fan always sends one shot at the fighter, and the Super Warden takes no damage for the 1.8 s it drops in (defect 5). |
 | P11 | A district's second patrol Warden is still skipped if the first is flying. Left for M4's re-authoring. |
 | P12 | One-finger play gets no new control. The shield needs none, and speed is on the touch deck's A. |
@@ -184,6 +189,7 @@ export function extendsWon(run: RunState, rules = survivalRules): number;
   5. `shield`: `this.clearEnemyFire()`; start the pulse (below); `this.combatAudio.cue("shield")`.
   6. `life`: `this.burst` at the fighter, `this.explode(x, y, "carrier")` for the larger burst, a camera shake (`this.cameras.main.shake(260, shakeIntensity(6, zoom))`, as `src/camera-shake.ts` is used for falling towers), `this.combatAudio.cue("playerDown")`, `this.positionPods()` for the lost cannon level. If `last`, piece 6's `endRun("lost")`; until piece 6 exists, set `this.run.lives = 1` again so the flight goes on.
 - `private lost = false`, reset in `create()`. It is always false until piece 6.
+- Terrain: the valley's walls push the fighter out as they do now, and the safe time covers the push, so one scrape is one life.
 - `clearEnemyFire()`: the loop now at the top of `clearField()` (each shot through `endEnemyShot`, its sprite destroyed, the missile ink cleared, `this.enemyShots = []`). `clearField()` calls it.
 - In `advance()`, beside the other timers: `stepSafety(this.run.fighter, seconds)`.
 - The blink. In `update()` the fighter's alpha is set by `this.ship.setAlpha(1 - modelBlend)`. Multiply it by `safeBlink(this.run.fighter.safeSeconds)`: 1 when not safe, otherwise 0.35 or 1 on alternate 1/12 s (`Math.floor(safeSeconds * 12) % 2`). `safeBlink` is exported from `survival.ts` and tested. The cannon pods take the same alpha.
@@ -293,12 +299,18 @@ export function extendsWon(run: RunState, rules = survivalRules): number;
   - `"cleared"`: what `defeat()` does now, without the timer.
 - `update()`: while `this.ending`, and not paused, count `ending.seconds` down by `delta / 1000`. At zero: `this.cleared = true`, then `showDebrief(this, ending.kind)`, and for the demo `location.reload()` as today. Start still toggles the pause during the count (the early return for `cleared` only applies once the panel is up).
 - `src/handlers/boss-handler.ts`: `defeat()` calls `context.endRun("cleared")` in place of `clearField()` and `after()`. `BossContext` swaps those two for `endRun`. `showDebrief(context, kind)` sets the panel's `<strong>` from `debriefText.title[kind]`: `"GLASS MERIDIAN CLEAR"` or `"GAME OVER"`. `index.html` keeps the first as its static text.
-- **Fly again** is unchanged: the link keeps the flight's settings (`flyAgainHref`), and B or Start follows it once the debrief has typed out (`flyAgainPressed`).
+- **Continue** (Edward, 2026-12-26; *P8a*, *P8b*). No page reload: the run must outlive the restart.
+  - `src/run-state.ts`: `RunState` gains `continuesUsed: number` (0). `src/survival.ts`: `survivalRules.continues = Infinity`, and `continueRun(run, rules)`: `run.lives = rules.lives`; `run.score = 0`; `run.scoreCounted = false`; `run.nextExtend = rules.extendAt`; `run.surplusChips = 0`; `run.fighter.safeSeconds = rules.safeSeconds`; `run.continuesUsed++`. `canContinue(run, rules)` is `run.continuesUsed < rules.continues`. The flight's stats are kept, so the debrief covers the whole run.
+  - `index.html`: `#result` gains a second link, `#continue`, before `#again`, hidden by default. `showDebrief(context, "lost")` shows it when `canContinue`, focuses it, and labels `#again` with `debriefText.startOver`; on a clear it stays hidden and `#again` reads **Fly again** as now.
+  - `src/main.ts`: `private continueFrom?: { time: number; boss: boolean }`, a module-level value set by `continueFlight()` and read in `create()` in place of the link's `encounter` when present. `continueFlight()`: `continueRun(this.run)`; set `continueFrom` from where the run ended (`districtStarts` entry for `routeSection(this.routeTime).id`, or the boss); hide `#result`; `this.scene.restart()`. `create()` must not make a new run when `continueFrom` is set: `newRun()` moves behind that check, and the wing's drone count and reserves are carried the same way (`RunState` gains `drones: number` and `reserves: number`, written by `endRun("lost")` before the drones are destroyed, read by `create()`).
+  - The controller: once the debrief has typed (`flyAgainPressed`), B or Start follows the focused link; left and right on the D-pad move the focus between the two. Clicking or tapping either works as any link.
+  - The Tune slider `continues` (0 to 10, where 10 reads "Unlimited"; default 10) joins `survivalParams` and the saved `survival` object.
+- **Start over** is the old Fly again: the link keeps the flight's settings (`flyAgainHref`) and reloads the page.
 - `strikeFighter`: the `last` branch calls `this.endRun("lost")`, replacing piece 2's stopgap.
 
 **Saved keys.** None.
 
-**Tests.** `src/handlers/boss-handler.test.ts`: defeat asks for `endRun("cleared")`; the debrief's title for each kind. The running scene: three forced hits 3 s apart end the run; the fighter is hidden; enemies still move during the count; Start pauses and resumes it; the panel reads GAME OVER after 2.5 s of unpaused time; a press of B before the debrief is typed does nothing, and after it reloads the same link. The boss link: destroying the Super Warden still shows the clear panel after 5.22 s, and Start pauses during it.
+**Tests.** `src/survival.test.ts`: `continueRun` gives three lives, a zero score that no longer counts, and one more continue used; `canContinue` is false at the limit and always true when unlimited. `src/handlers/boss-handler.test.ts`: defeat asks for `endRun("cleared")`; the debrief's title for each kind; Continue is shown and focused on a loss with continues left, and hidden on a clear or at the limit. The running scene: lose in the Switchyard at cannon level 3 with two drones, press B: the flight restarts at the Switchyard's first pass with three lives, score 0, cannon level 3 and two drones, and `continuesUsed` is 1; with the slider at 0 only **Start over** is offered. The running scene: three forced hits 3 s apart end the run; the fighter is hidden; enemies still move during the count; Start pauses and resumes it; the panel reads GAME OVER after 2.5 s of unpaused time; a press of B before the debrief is typed does nothing, and after it reloads the same link. The boss link: destroying the Super Warden still shows the clear panel after 5.22 s, and Start pauses during it.
 
 **Expected trace differences.** None in the 15 if the cleared path keeps its order of calls; `crossing-crown-boss` and the two boss flights are the ones to read. `survival-yard` now ends in the lost state.
 
@@ -387,6 +399,5 @@ Whatever he settles becomes the defaults in `survivalRules`, in one PR, with the
 
 ## Still to ask Edward
 
-1. P8: after a game over, restart the whole link, or from the district where the run ended?
-2. P9: are extra lives at 30,000 and every 50,000 about right, once he has seen a full run's score?
-3. Any other proposal he would change.
+1. P8a: what a continue keeps (weapons and drones kept, score to 0, no high score) is the agent's proposal. Ask him when piece 6 is ready to play.
+2. Any other proposal he would change.

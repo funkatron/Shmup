@@ -6,7 +6,13 @@ import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
 import { type EnemyHandler, standardLockBrackets } from "./enemy-handler";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
-import { BossHandler, clearedStageTitle, type BossContext } from "./handlers/boss-handler";
+import {
+  BossHandler,
+  bossStageTitle,
+  clearedStageTitle,
+  districtHitLines,
+  type BossContext,
+} from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { stepCurtainGates } from "./handlers/route-handler";
 import { fearPush, holdsFire, noWardenFear, stepWardenFear, type WardenFear } from "./warden-fear";
@@ -447,7 +453,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.valleyFlyIn = false;
     this.diveInk = this.add.graphics().setDepth(0.35);
     this.valleyInk = this.add.graphics().setDepth(-1.25);
-    this.stageTitle = this.bossPractice ? "SUPER WARDEN" : routeSection(this.startTime).sector;
+    this.stageTitle = this.bossPractice ? bossStageTitle : routeSection(this.startTime).sector;
     this.simRemainder = 0;
     this.cleared = false;
     this.bossHandler.reset();
@@ -696,7 +702,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const previousShift = this.valleyShift;
     const terrain = obstacleField(previousElapsed, elapsed, previousShift, shift, this.buildings);
     this.valleyShift = shift;
-    this.stageTitle = this.untilBoss <= 0 ? "SUPER WARDEN" : section.sector;
+    this.stageTitle = this.untilBoss <= 0 ? bossStageTitle : section.sector;
     this.stageInk.clear();
     if (isValleyFlyIn(elapsed)) {
       if (!this.valleyFlyIn) this.beginValleyFlyIn(previousElapsed < valleyStart);
@@ -1507,6 +1513,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       `Reserve drones  ${this.wing.reserves}`,
       `Hits taken   ${hitsTaken}`,
       `Terrain hits ${terrainHits}`,
+      ...districtHitLines(this.stats.hitsByDistrict),
       "",
       // The deck shows the build too, but a controller hides the deck.
       this.buildLine,
@@ -1729,6 +1736,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private strikeFighter(source: HitSource) {
     const outcome = hitOutcome(source, this.score, this.invulnerable);
     this.stats.hitsTaken++;
+    this.stats.hitsByDistrict[this.stageTitle] = (this.stats.hitsByDistrict[this.stageTitle] ?? 0) + 1;
     if (outcome.terrain) {
       this.stats.terrainHits++;
       // Called even at no cost: addScore also settles whether this flight's score still counts.
