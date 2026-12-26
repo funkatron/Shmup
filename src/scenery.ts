@@ -26,21 +26,28 @@ export const laneHalfWidth = 85;
 /** Overhead bridges run this far to each side of the avenue: past both screen edges however far it sways or the fighter banks. */
 export const bridgeReach = 340;
 /**
- * The Switchyard's railway bridge, in world units. It stands far above the street, so perspective alone
- * sweeps it past about twice as fast as the ground, and its shadow falls well clear of it. Girders and
+ * How high the Neon Port's cranes and the Switchyard's bridge stand, in world units. So far above the
+ * street, perspective alone sweeps them past at about 1.9 times the ground's speed (Edward, 2026-12-26).
+ */
+export const highOverhead = 190;
+/**
+ * The Switchyard's railway bridge, in world units. Its shadow falls well clear of it. Girders and
  * sleepers are solid with open gaps between them, so the fighter still shows from below.
  */
 const yardBridge = {
   /** Its far and near edges within the block. */
   far: 32,
   near: 64,
-  height: 190,
+  height: highOverhead,
   girder: 6,
   /** The sleepers hang this far under the girders' tops, which gives the bridge thickness. */
   drop: 10,
   sleeper: { width: 7, pitch: 14 },
   shadow: 0.5,
 };
+
+/** The Neon Port's gantry crane, in world units: its boom's edges in the block, and how far its container hangs below it. */
+const portCrane = { far: 38, near: 56, girder: 4, brace: 15, hang: 34, shadow: 0.35 };
 
 /** Seconds for overhead scenery to fade out as the boss arrives. */
 export const overheadFadeSeconds = 0.8;
@@ -230,15 +237,25 @@ const painters: Record<DistrictKey, Painter> = {
         edgeAlpha: 0.55,
       });
     }
-    // A gantry crane reaches over the water from one quay.
+    // A tall gantry crane reaches over the water from one quay: a tower, and a boom of two braced girders.
     if (block.id % 5 === 0) {
+      const { far, near, girder, brace, hang, shadow } = portCrane;
       const side = block.id & 2 ? -1 : 1;
-      sketch.prism(rect(side * 96, side * 110, 40, 54), 70, districtTone(accent, 0.5));
-      sketch.overhead(rect(side * 110, side * -40, 42, 52), 70, 0x0a0d18, accent, 0.5);
-      // Its trolley runs a container out over the water and back.
+      const root = side * 110;
+      const tip = side * -40;
+      const steel = mixColor(accent, background, 0.78);
+      sketch.ground(rect(root, tip, far, near), 0x000000, shadow);
+      sketch.prism(rect(side * 96, root, 40, 54), highOverhead, districtTone(accent, 0.5));
+      // Its trolley runs a container out over the water and back, slung under the boom.
       const reach = 0.5 + 0.5 * Math.sin(block.phase * 0.8 + block.id);
-      const trolley = side * (104 - 136 * reach);
-      sketch.overhead(rect(trolley - 7, trolley + 7, 41, 53), 64, 0x2a1730, accent, 0.6);
+      const trolley = side * (100 - 128 * reach);
+      sketch.overhead(rect(trolley - 9, trolley + 9, far + 2, near - 2), highOverhead - hang, 0x2a1730, accent, 0.6);
+      for (let x = 0; x < Math.abs(root - tip); x += brace) {
+        const from = root - side * x;
+        sketch.overhead(rect(from, from - side * 3, far, near), highOverhead, steel, accent, 0.4);
+      }
+      for (const v of [far, near - girder])
+        sketch.overhead(rect(root, tip, v, v + girder), highOverhead, steel, accent, 0.9);
     }
     // A dockside silo on the outer quays, near enough to sweep past faster than the docks.
     if (block.id % 3 === 0) {

@@ -2888,3 +2888,15 @@ M2's durability tuning should start from the new numbers.
 **So M2 inherits:** hit radius 16 px; gears on A at 170, 210 and 280 px/s, with the chevrons; no hold to slow. Gears stay a tune-mode trial until M2 adopts them, as the plan says. M2 also has to settle a touch control for gears (one-finger play has no spare control) and remove the hold-to-slow trial.
 
 **Next.** Edward's frame-meter reading in Neon Port, then piece 9. The new [handoff](handoff-2026-12-26-m1.md) has the steps.
+
+## 2026-12-26 · Taller cranes in Neon Port · PR #161
+
+**Edward's note.** "The cranes in the first section should look taller and speed by at the same rate of 1.9x."
+
+**What.** The cranes stand at 190 units instead of 70, the Switchyard bridge's height (`highOverhead` in `src/scenery.ts` now sets both), so they pass at the same 1.9 times the ground's speed. The boom is two solid girders with open bracing instead of one dark slab, its tower reaches it, the container hangs below it, and it casts a shadow on the water.
+
+**Checks (simulated, headless Chromium).** `flight-port-ahead` identical to `main` at `9e60797`: only scenery drawing changes. A crane checked by eye all the way down the screen. `format:check`, `lint`, `typecheck` and the build pass; 859 tests pass (1 more); `npm run smoke` passes both flights. No review agent: one module's drawing.
+
+**Left alone.** Crown Gate's arch still stands at 60 units and passes at close to the ground's speed.
+
+**Next.** Unchanged: Edward's frame-meter reading in Neon Port, on this build, then piece 9.

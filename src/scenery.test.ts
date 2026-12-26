@@ -9,6 +9,7 @@ import {
   drawHaze,
   hazeClearance,
   bridgeReach,
+  highOverhead,
   laneHalfWidth,
   moverPositions,
   movers,
@@ -130,6 +131,18 @@ describe("parallax layers", () => {
       expect(sleepers.reduce((sum, sleeper) => sum + along(sleeper), 0)).toBeLessThan(2 * bridgeReach * 0.6);
       // Far above the street, where perspective sweeps it past faster than the ground.
       for (const { height } of shapes) expect(height).toBeGreaterThan(150);
+    }
+  });
+
+  it("raises the Neon Port's cranes as high as the Switchyard's bridge, on towers that reach them", () => {
+    const cranes = blockIds
+      .map((id) => record(block("port", id)))
+      .filter((shapes) => shapes.some((shape) => shape.kind === "overhead"));
+    expect(cranes.length).toBeGreaterThan(0);
+    for (const shapes of cranes) {
+      const boom = Math.max(...shapes.filter(({ kind }) => kind === "overhead").map(({ height }) => height));
+      expect(boom).toBe(highOverhead);
+      expect(shapes.some(({ kind, height }) => kind === "prism" && height === boom)).toBe(true);
     }
   });
 
