@@ -1,6 +1,6 @@
 // The fighter values Edward can trial in the ?tune panel (M1 piece 8): how near an enemy shot must
-// pass to hit, and two ways to change speed. Normal play always flies the defaults, which are the
-// game's own numbers; choosing between the trials is M2's.
+// pass to hit, and how the fighter changes speed. Normal play always flies the defaults: a 16 px hit
+// radius and three gears. Hold to slow stays here as the other speed control he tried.
 import { fighterShotRadius } from "./fighter-shape";
 import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
@@ -10,8 +10,8 @@ export const speedControls = { off: 0, gears: 1, holdToSlow: 2 } as const;
 export const fighterRules = {
   /** Enemy shots and missiles hit the fighter within this distance of its centre, in playfield pixels. */
   shotRadius: fighterShotRadius,
-  /** One of `speedControls`. */
-  speedControl: speedControls.off as number,
+  /** One of `speedControls`. Gears since 2026-12-26: Edward chose them over hold to slow and asked for them in every flight. */
+  speedControl: speedControls.gears as number,
   /** Speed while slow is held, as a share of the fighter's own. */
   slowShare: 0.5,
   /** The gears either side of the fighter's own speed, in playfield pixels per second. */

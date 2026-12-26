@@ -30,7 +30,7 @@ export type InputHooks = {
   pageOwnsKey(event: KeyboardEvent): boolean;
   togglePause(): void;
   cycleFormation(): void;
-  /** Steps to the next gear, when the gears trial is on. */
+  /** Steps to the next gear, unless gears are switched off. */
   cycleGear(): void;
   /** Shows the touch deck if hidden, or hides it. */
   toggleControls(): void;

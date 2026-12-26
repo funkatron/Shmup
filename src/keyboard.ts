@@ -2,7 +2,8 @@
 import { actionMap, actions, type Action } from "./actions";
 
 /** The line shown above the playfield once a key has been used. */
-export const keyboardHint = "Arrows or WASD steer · Z cannon · X missiles · C formation · P pause · H controls";
+export const keyboardHint =
+  "Arrows or WASD steer · Z cannon · X missiles · C formation · E speed · P pause · H controls";
 
 const roleOf = new Map<string, Action>(
   actions.flatMap((action) => actionMap[action].keys.map((code) => [code, action] as const)),

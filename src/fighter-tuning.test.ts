@@ -15,9 +15,9 @@ describe("fighter tuning", () => {
     Object.assign(fighterRules, shipped);
   });
 
-  it("ships today's hit radius with no speed control", () => {
+  it("ships a 16 px hit radius and gears", () => {
     expect(fighterRules.shotRadius).toBe(16);
-    expect(fighterRules.speedControl).toBe(speedControls.off);
+    expect(fighterRules.speedControl).toBe(speedControls.gears);
   });
 
   it("leaves the game's rules as they are when every value is the default", () => {

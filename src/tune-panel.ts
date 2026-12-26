@@ -33,8 +33,7 @@ const strings = {
   intro:
     "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
   fighter: "Your fighter",
-  fighterTrialNote:
-    "Trials, applied at once. Gears: tap A (right face button) or E to change. Hold to slow: hold A or Shift.",
+  fighterTrialNote: "Applied at once. Gears: tap A (right face button) or E to change. Hold to slow: hold A or Shift.",
   weapons: "Weapons",
   weaponsNote: "The same sliders as the weapons tool. Changes apply at once.",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
@@ -231,7 +230,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
       },
       changed: group === "loadout" ? () => fighterChanged.loadout(tuning.loadout) : undefined,
     });
-  /** The fighter's hit radius and speed trials, folded away until asked for. */
+  /** The fighter's hit radius and speed control, folded away until asked for. */
   const fighterSection = () => {
     const section = document.createElement("details");
     section.append(

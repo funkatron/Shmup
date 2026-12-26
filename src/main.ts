@@ -246,7 +246,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
   }))(this);
   private formationHeld = false;
-  /** The speed trial's gear, and how much longer the display names it after a change. */
+  /** The gear flown, and how much longer the display names it after a change. */
   private gear = middleGear;
   private gearHeld = false;
   private gearNoticeSeconds = 0;
@@ -575,7 +575,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const gearHeld = padHolds(pad, "gear");
     if (freshPress(gearHeld, this.gearHeld) && !this.paused) this.cycleGear();
     this.gearHeld = gearHeld;
-    // Leaving the gears trial forgets the gear, so coming back never starts in a fast one unannounced.
+    // Switching gears off in the Tune panel forgets the gear, so coming back never starts in a fast one unannounced.
     if (!this.gearsOn()) this.gear = middleGear;
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
@@ -1053,7 +1053,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
-  /** Whether the gears trial is on. The demo flies itself at the fighter's own speed. */
+  /** Whether gears are on, as they are unless tuned otherwise. The demo flies itself at the fighter's own speed. */
   private gearsOn() {
     return fighterRules.speedControl === speedControls.gears && !this.demo;
   }
@@ -1464,6 +1464,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
       "click",
       () => {
         if (!this.paused) this.cycleFormation();
+      },
+      { signal },
+    );
+    document.getElementById("speed")!.addEventListener(
+      "click",
+      () => {
+        if (!this.paused) this.cycleGear();
       },
       { signal },
     );

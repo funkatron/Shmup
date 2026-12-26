@@ -1,4 +1,4 @@
-// The two speed controls on trial in the ?tune panel: three gears on one button, or slow while held.
+// The fighter's speed: three gears on one button, or, as a trial in the ?tune panel, slow while held.
 // Which one is in use, and its speeds, are in src/fighter-tuning.ts; the button and keys are in src/actions.ts.
 import { fighterRules, speedControls } from "./fighter-tuning";
 import { flightSpeed } from "./steering";
