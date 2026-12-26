@@ -7,6 +7,9 @@ import {
   patrolRules,
   patrolRulesFrom,
   stepPatrol,
+  patrolEntrySeconds,
+  patrolPosition,
+  patrolRise,
 } from "./patrol-warden";
 import { sliderDefaults } from "./slider-param";
 
@@ -55,7 +58,7 @@ const previousRules = {
 };
 
 describe("Warden patrol", () => {
-  it("flies, rages and fires exactly as before while it takes damage", () => {
+  it("flies, rages and fires exactly as before while it takes damage, once it is on its patrol", () => {
     const drop = 25.208423515647848;
     const now = newPatrolState(previousRules);
     const before = { age: 0, phase: 0, cooldown: 1.5, x: 180, y: -40 };
@@ -66,7 +69,8 @@ describe("Warden patrol", () => {
       const step = stepPatrol(now, 1 / 60, patrolCondition(hp, previousRules).health, ship, drop, previousRules);
       const fan = oldUpdate(before, hp, 1 / 60, ship, drop);
       expect(now).toEqual({ age: before.age, phase: before.phase, cooldown: before.cooldown });
-      expect([step.x, step.y]).toEqual([before.x, before.y]);
+      // It used to drop in from above; now it climbs out of a hangar, so only the patrol itself is the same.
+      if (now.age >= patrolEntrySeconds) expect([step.x, step.y]).toEqual([before.x, before.y]);
       expect(step.fan).toEqual(fan);
       expect(patrolCondition(hp, previousRules)).toEqual(oldCondition(hp));
       if (fan) fans++;
@@ -74,16 +78,32 @@ describe("Warden patrol", () => {
     expect(fans).toBeGreaterThan(15);
   });
 
-  it("holds fire until it has dropped in, however short its first wait", () => {
+  it("holds fire until it has climbed onto its patrol, however short its first wait", () => {
     const rules = { ...patrolRules, firstShot: 0.3 };
     const state = newPatrolState(rules);
     const ship = { x: 180, y: 470 };
     const fired: number[] = [];
     for (let frame = 1; frame <= 120; frame++) if (stepPatrol(state, 1 / 60, 1, ship, 25, rules).fan) fired.push(frame);
-    // One fan, on the frame its 1.5 s drop-in ends (90 steps of 1/60 s add up to a hair under 1.5).
+    // One fan, on the frame its 1.5 s climb ends (90 steps of 1/60 s add up to a hair under 1.5).
     expect(fired).toHaveLength(1);
     expect(fired[0]).toBeGreaterThanOrEqual(90);
     expect(fired[0]).toBeLessThanOrEqual(91);
+  });
+
+  it("climbs from its hangar onto its patrol, growing to full size, without a jump", () => {
+    const launch = { x: 170, y: 120 };
+    const state = newPatrolState();
+    let last = { ...patrolPosition(0, 0, patrolRules, launch), size: patrolRise(0) };
+    expect(last).toMatchObject(launch);
+    expect(last.size).toBeLessThan(0.7);
+    for (let frame = 0; frame < 120; frame++) {
+      const { x, y } = stepPatrol(state, 1 / 60, 1, { x: 180, y: 400 }, 25, patrolRules, launch);
+      const size = patrolRise(state.age);
+      expect(Math.hypot(x - last.x, y - last.y)).toBeLessThan(6);
+      expect(size).toBeGreaterThanOrEqual(last.size);
+      last = { x, y, size };
+    }
+    expect(last.size).toBe(1);
   });
 
   it("shows a fresh Warden a full bar, an even pace and a whole hull", () => {

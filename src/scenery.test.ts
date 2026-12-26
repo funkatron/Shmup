@@ -134,6 +134,14 @@ describe("parallax layers", () => {
     }
   });
 
+  it("leaves the sky over a Warden's hangar open", () => {
+    for (const district of ["yard", "crown"] as const)
+      for (const id of blockIds) {
+        const shapes = record({ ...block(district, id), openSky: true });
+        expect(shapes.some(({ kind }) => kind === "overhead")).toBe(false);
+      }
+  });
+
   it("raises the Neon Port's cranes as high as the Switchyard's bridge, on towers that reach them", () => {
     const cranes = blockIds
       .map((id) => record(block("port", id)))

@@ -1,15 +1,22 @@
 import type Phaser from "phaser";
 import { type EnemyHandler, standardLockBrackets } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
-import { hullHit } from "../hull-art";
-import { newPatrolState, patrolCondition, patrolMuzzleShare, patrolRules, stepPatrol } from "../patrol-warden";
+import { hullHit, hullScale } from "../hull-art";
+import {
+  newPatrolState,
+  patrolCondition,
+  patrolLaunch,
+  patrolMuzzleShare,
+  patrolRise,
+  patrolRules,
+  stepPatrol,
+} from "../patrol-warden";
+import type { Point } from "../valley";
 
 /** Points for downing the Warden patrol. */
 export const patrolKillScore = 400;
 /** The patrol's drawn hull width, in playfield pixels. */
 export const patrolWidth = 120;
-/** Where the patrol enters from. */
-const entry = { x: 180, y: -40 };
 /** The health bar above the patrol: its width, height, gap above the hull and colours. */
 const healthBar = { width: 120, height: 5, gap: 7, back: 0x452b33, fill: 0xd98b73 };
 
@@ -23,26 +30,47 @@ export class PatrolHandler implements EnemyHandler {
   hp = 0;
   /** Its flight and fan clocks; fresh each time it arrives. */
   state = newPatrolState();
+  /** Its size now, as a share of its full size: it grows as it climbs out of its hangar. */
+  private rise = 1;
+  /** The hangar doors it lifted off from; they ride the ground, so the scene moves them while it climbs. */
+  private launch: Point = patrolLaunch;
 
   /** Starts a flight with no patrol out. */
   reset() {
     this.hp = 0;
   }
 
-  /** Brings the patrol in at full strength, with a growl. */
-  arrive(context: FlightContext) {
+  /** Brings the patrol out of its hangar's doors at `launch`, at full strength, with a growl. */
+  arrive(context: FlightContext, launch: Point = patrolLaunch) {
     this.hp = patrolRules.hp;
     this.state = newPatrolState();
+    this.launch = launch;
+    this.resize();
     context.clearFlash(this.sprite);
-    this.sprite.setTexture("warden").setPosition(entry.x, entry.y).setVisible(true);
+    this.sprite.setTexture("warden").setPosition(launch.x, launch.y).setVisible(true);
     context.cue("wardenGrowl");
   }
 
-  /** Flies a patrol that is out, fires its fans and draws its health bar. */
-  step(seconds: number, context: FlightContext) {
+  private resize() {
+    this.rise = patrolRise(this.state.age);
+    this.sprite.setScale(hullScale(this.sprite.width, "warden", patrolWidth * this.rise));
+  }
+
+  /** Flies a patrol that is out, fires its fans and draws its health bar. `launch` is where its hangar's doors are now. */
+  step(seconds: number, context: FlightContext, launch = this.launch) {
     if (!this.sprite.visible) return;
+    this.launch = launch;
     const muzzleDrop = () => this.sprite.displayHeight * patrolMuzzleShare;
-    const step = stepPatrol(this.state, seconds, patrolCondition(this.hp).health, context.ship, muzzleDrop());
+    const step = stepPatrol(
+      this.state,
+      seconds,
+      patrolCondition(this.hp).health,
+      context.ship,
+      muzzleDrop(),
+      patrolRules,
+      launch,
+    );
+    this.resize();
     this.sprite.setPosition(step.x, step.y);
     if (step.fan) {
       const y = this.sprite.y + muzzleDrop();
@@ -50,7 +78,8 @@ export class PatrolHandler implements EnemyHandler {
       for (const a of step.fan)
         context.enemyShot(this.sprite.x, y, patrolRules.shotSpeed * Math.cos(a), patrolRules.shotSpeed * Math.sin(a));
     }
-    const { width, height, gap, back, fill } = healthBar;
+    const { height, gap, back, fill } = healthBar;
+    const width = healthBar.width * this.rise;
     const x = this.sprite.x - width / 2,
       y = this.sprite.y - this.sprite.displayHeight / 2 - gap;
     context.stageInk.fillStyle(back, 1);
@@ -60,12 +89,12 @@ export class PatrolHandler implements EnemyHandler {
   }
 
   hitArea() {
-    return hullHit("warden", patrolWidth);
+    return hullHit("warden", patrolWidth * this.rise);
   }
 
   /** Brackets the whole hull's width, wider than its hit area. */
   lockBrackets(actor: Phaser.GameObjects.Image) {
-    return { ...standardLockBrackets(this.hitArea(), actor), halfWidth: patrolWidth / 2 };
+    return { ...standardLockBrackets(this.hitArea(), actor), halfWidth: (patrolWidth * this.rise) / 2 };
   }
 
   owns(actor: Phaser.GameObjects.Image) {

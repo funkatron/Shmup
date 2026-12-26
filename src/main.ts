@@ -106,6 +106,7 @@ import { PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen, type EnemyShot } from "./enemy-shot";
 import { mountFullScreen } from "./full-screen";
 import { bindThreeFingerTap } from "./three-finger-tap";
+import { doorsOpen, drawHangar, hangarAge, hangarMouth, hangarTimes } from "./patrol-hangar";
 import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
 import { addShotEnd, drawShotEnd, stepShotEnds, type ShotEnd } from "./shot-end";
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
@@ -149,6 +150,8 @@ const hitAreaInk = {
   shotMark: 3,
 };
 
+/** The fighter's own beams and muzzle flashes pass under overhead scenery, as the fighter does, but over every ship. */
+const underpassDepth = overheadDepth - 0.05;
 /** Enemy fire shows over anything the fighter flies under, so a bridge cannot hide it. */
 const enemyFireDepth = overheadDepth + 0.05;
 
@@ -249,7 +252,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private beams = new DroneBeams();
   // What the drone beams ask of the scene; `stats` follows the run's, which init() replaces.
   private beamContext: BeamContext = ((scene: FlightScene) => ({
-    addInk: () => scene.add.graphics().setDepth(0.4),
+    addInk: () => scene.add.graphics().setDepth(underpassDepth),
     get stats() {
       return scene.stats;
     },
@@ -285,6 +288,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
   private invulnerable = false;
   private patrolHandler = new PatrolHandler();
+  private hangarInk!: Phaser.GameObjects.Graphics;
+  /** Whether the hangar on screen is launching a Warden, so its doors open. */
+  private hangarLaunching = false;
   private frigateHandler = new FrigateHandler(enemySpeeds.frigate, enemyWidths.frigate);
   private raiderHandler = new RaiderHandler(enemySpeeds.raider, enemyWidths.raider);
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
@@ -477,6 +483,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.lockColors.clear();
     this.flashes.clear();
     this.patrolHandler.reset();
+    // On the ground: over the street, under the haze, every shot and every ship.
+    this.hangarInk = this.add.graphics().setDepth(-1.45);
+    this.hangarLaunching = false;
     this.wardenFear = noWardenFear;
     this.frigateHandler.reset();
     this.lockOverlay = this.add.graphics().setDepth(0.5);
@@ -597,11 +606,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.drawShotEnds(simulatedMs / 1000);
     this.drawHitAreas();
     const elapsed = routeSeconds - this.untilBoss;
+    this.hangarInk.clear();
+    const hangar = hangarAge(elapsed);
+    if (hangar !== undefined && !this.arrival)
+      drawHangar(this.hangarInk, hangar, doorsOpen(hangar, this.hangarLaunching), this.ship.x);
     const descent = valleyDescent(elapsed);
     const camera = valleyCamera(elapsed, descent, this.ship.x);
     this.overheadHidden = overheadFade(this.overheadHidden, this.bossHandler.sprite.visible, simulatedMs / 1000);
     const overhead = 1 - this.overheadHidden;
-    this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent, camera, overhead);
+    this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent, camera, overhead, hangar);
     const flatTerrain = 1 - camera.dive * 0.86;
     this.marks.forEach((mark) => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75) * flatTerrain));
     this.ledges.forEach((ledge) => ledge.setAlpha(0.55 * (1 - descent) * flatTerrain));
@@ -699,9 +712,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const roster = this.roster();
       if (newWave) this.mirrored = !this.mirrored;
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
-      if (section.patrol && encounterBeat && !this.patrolHandler.sprite.visible) {
-        this.patrolHandler.arrive(this);
-      }
+      const reaches = (time: number) => section.patrol && lastWaveTime < time && this.carrierTime >= time;
+      // The hangar's doors stay shut while the Warden before is still flying.
+      if (reaches(hangarTimes.open)) this.hangarLaunching = !this.patrolHandler.sprite.visible;
+      if (reaches(hangarTimes.launch) && this.hangarLaunching)
+        this.patrolHandler.arrive(this, hangarMouth(this.carrierTime, this.ship.x));
       this.frigateHandler.step(
         seconds,
         {
@@ -889,7 +904,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this,
       );
       this.reaperHandler.step(seconds, { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss }, this);
-      this.patrolHandler.step(seconds, this);
+      const age = hangarAge(elapsed);
+      this.patrolHandler.step(seconds, this, age === undefined ? undefined : hangarMouth(age, this.ship.x));
     }
     this.bastionHandler.step(
       seconds,
@@ -945,7 +961,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         const shot = beam(this, x, y, "bolt").setRotation(angle).setVisible(false);
         this.shots.push(shot);
         this.cannonInk.set(shot, this.add.graphics().setDepth(-1));
-        const flash = this.add.graphics().setDepth(1);
+        const flash = this.add.graphics().setDepth(underpassDepth);
         flash.fillStyle(0x9bffb4, 0.65);
         flash.fillCircle(x, y, 8 * 1.7);
         flash.fillStyle(0xe5ffdf, 1);

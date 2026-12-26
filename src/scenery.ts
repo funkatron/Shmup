@@ -49,6 +49,15 @@ const yardBridge = {
 /** The Neon Port's gantry crane, in world units: its boom's edges in the block, and how far its container hangs below it. */
 const portCrane = { far: 38, near: 56, girder: 4, brace: 15, hang: 34, shadow: 0.35 };
 
+/**
+ * Where the city's camera shows a world point on the playfield, with the fighter at `shipX`: `x` across the
+ * street, `y` growing toward the viewer, and `height` above the ground. Higher and nearer things look larger.
+ */
+export function streetView(x: number, y: number, height: number, shipX: number): [x: number, y: number] {
+  const scale = 345 / (430 - height - y * 0.3);
+  return [180 + (x - (shipX - 180) * 0.12) * scale, 210 + (y - height * 0.32) * scale];
+}
+
 /** Seconds for overhead scenery to fade out as the boss arrives. */
 export const overheadFadeSeconds = 0.8;
 
@@ -91,6 +100,8 @@ export type Block = {
   next: number;
   /** Seconds of flight, for the few moving parts. */
   phase: number;
+  /** Leaves out what crosses overhead, so a Warden's launch from its hangar is not hidden. */
+  openSky?: boolean;
 };
 
 const background = 0x04060b;
@@ -305,7 +316,7 @@ const painters: Record<DistrictKey, Painter> = {
       }
     }
     // A railway bridge crosses high overhead from edge to edge (Edward, 2026-12-25).
-    if (block.id % 4 === 1) {
+    if (block.id % 4 === 1 && !block.openSky) {
       const { far, near, height, girder, drop, sleeper, shadow } = yardBridge;
       const across = (v0: number, v1: number) => rect(-bridgeReach, bridgeReach, v0, v1);
       const steel = mixColor(accent, background, 0.78);
@@ -467,7 +478,7 @@ const painters: Record<DistrictKey, Painter> = {
       }
     }
     // The gate crosses overhead: a dark arch with lit trim and a crest.
-    if (block.id % 8 === 4) {
+    if (block.id % 8 === 4 && !block.openSky) {
       sketch.overhead(rect(-116, 116, 40, 54), 60, 0x080d18, accent, 0.6);
       sketch.segments(
         [

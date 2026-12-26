@@ -109,6 +109,7 @@ function oldUpdate(
 const previousRules = {
   ...superWardenRules,
   hp: 600,
+  height: 110,
   stage3: 100 / 3,
   firstShot: 2.8,
   beamSweep: 3,

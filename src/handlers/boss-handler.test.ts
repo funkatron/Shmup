@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type Phaser from "phaser";
 import { superWardenRules } from "../super-warden";
-import { BossHandler, bossKillScore, debriefReport, type BossContext, type FlightTally } from "./boss-handler";
+import {
+  BossHandler,
+  bossKillScore,
+  debriefReport,
+  type BossContext,
+  type FlightTally,
+  bossMeter,
+} from "./boss-handler";
+import { arcadeDisplay } from "../arcade-display";
 import { fakeSprite, recordingContext } from "./test-context";
 
 type FakeInk = { cleared: number; clear(): FakeInk };
@@ -273,9 +281,16 @@ describe("boss frame step", () => {
     calls.length = 0;
     handler.step(0.016, context);
     const [back, fill] = named(calls, "meter.fillRect");
-    expect(back.slice(3)).toEqual([336, 6]);
-    expect(fill[3]).toBeCloseTo(336 / 4);
+    expect(back[3]).toBe(bossMeter.width);
+    expect(fill[3]).toBeCloseTo(bossMeter.width / 4);
     expect(named(calls, "meter.fillStyle")[1]).toEqual(["meter.fillStyle", 0xff6948, 1]);
+  });
+
+  it("keeps its meter clear of the arcade display, which is drawn over everything", () => {
+    // It sat behind the score until Edward could not find it (2026-12-26).
+    expect(bossMeter.y).toBeGreaterThan(arcadeDisplay.band.height);
+    const notice = arcadeDisplay.band.height + arcadeDisplay.notice.drop;
+    expect(bossMeter.y + bossMeter.height).toBeLessThan(notice);
   });
 
   it("charges, then fires its first fan with one sound after the opening pause", () => {

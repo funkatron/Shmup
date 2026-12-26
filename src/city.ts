@@ -8,6 +8,7 @@ import {
   drawBlock,
   drawDepths,
   drawHaze,
+  streetView,
   hazeAbove,
   hazeSpeed,
   mixColor,
@@ -18,6 +19,7 @@ import {
   type Ground,
   type ScenerySketch,
 } from "./scenery";
+import { hidesLaunch } from "./patrol-hangar";
 import { valleyCamera } from "./valley-camera";
 
 const crossings = districtStarts.slice(1);
@@ -61,7 +63,7 @@ export class City {
     this.ink = scene.add.graphics().setDepth(-4).setBlendMode(Phaser.BlendModes.ADD);
   }
 
-  /** `overhead` dims the overhead scenery: 1 shows it, 0 hides it. */
+  /** `overhead` dims the overhead scenery: 1 shows it, 0 hides it. `hangar` is the age of a Warden's hangar on screen, if any. */
   draw(
     seconds: number,
     shipX: number,
@@ -69,6 +71,7 @@ export class City {
     descent: number,
     camera: ReturnType<typeof valleyCamera>,
     overhead = 1,
+    hangar?: number,
   ) {
     this.originTime ??= routeTime;
     this.distance += seconds * 62;
@@ -78,9 +81,7 @@ export class City {
     this.spans.clear().setAlpha((1 - descent) * overhead);
     const g = this.ink.clear();
     const project = (x: number, y: number, height: number) => {
-      const scale = 345 / (430 - height - y * 0.3);
-      const highX = 180 + (x - (shipX - 180) * 0.12) * scale;
-      const highY = 210 + (y - height * 0.32) * scale;
+      const [highX, highY] = streetView(x, y, height, shipX);
       if (!descent && !camera.dive) return [highX, highY];
       const low = camera.project(x, y, height);
       const blend = Math.min(1, descent * 2 + camera.dive);
@@ -166,7 +167,16 @@ export class City {
       const next = 28 * Math.sin((id - 1) * 0.42);
       if (sketch) {
         blockY = y;
-        drawBlock(sketch, { id, district: district.id, accent: facade, avenue, next, phase: this.distance / 62 });
+        const openSky = hangar !== undefined && hidesLaunch(y, hangar);
+        drawBlock(sketch, {
+          id,
+          district: district.id,
+          accent: facade,
+          avenue,
+          next,
+          phase: this.distance / 62,
+          openSky,
+        });
         continue;
       }
       // Landmarks occupy alternating blocks. Project every vertex with the streets

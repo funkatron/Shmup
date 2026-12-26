@@ -39,10 +39,12 @@ export type PatrolRules = typeof patrolRules;
 /** The patrol's clock, its place on the figure of eight, and the time left before its next fan. */
 export type PatrolState = { age: number; phase: number; cooldown: number };
 
-/** Seconds the Warden takes to drop in from above; it holds fire until then. */
+/** Seconds the Warden takes to climb out of its hangar onto its patrol; it holds fire until then. */
 export const patrolEntrySeconds = 1.5;
-/** How far above its patrol it starts. */
-const entryDrop = 180;
+/** Where it lifts off when nothing says otherwise, as in the enemy behavior tool: about where its hangar's doors are. */
+export const patrolLaunch = { x: 180, y: 118 };
+/** Its size as it lifts off, as a share of its full size: it is still far below. */
+const launchScale = 0.58;
 /** The hull shows cracks at or below this share of its hit points: 36 of 150. */
 const crackedShare = 0.24;
 /** Its fans leave the hull this share of the drawn hull's height below its middle. */
@@ -61,12 +63,22 @@ export function patrolCondition(hp: number, rules: PatrolRules = patrolRules) {
   return { health, pace: 1 + (1 - health) * (rules.rage / 100), cracked: hp <= rules.hp * crackedShare };
 }
 
-/** Where the Warden is at `phase` along its figure of eight, `age` seconds after it appeared. */
-export function patrolPosition(phase: number, age: number, rules: PatrolRules = patrolRules) {
-  return {
-    x: 180 + rules.sweep * Math.sin(phase / 120),
-    y: rules.height + rules.bob * Math.sin(phase / 60) - entryDrop * (1 - Math.min(1, age / patrolEntrySeconds)),
-  };
+/** How far the Warden has climbed `age` seconds after it lifted off, from 0 in the hangar to 1 on its patrol, easing at both ends. */
+function climbed(age: number) {
+  const share = Math.min(1, Math.max(0, age / patrolEntrySeconds));
+  return share * share * (3 - 2 * share);
+}
+
+/** Its size `age` seconds after it lifted off, as a share of its full size. */
+export const patrolRise = (age: number) => launchScale + (1 - launchScale) * climbed(age);
+
+/** Where the Warden is at `phase` along its figure of eight, `age` seconds after it lifted off from `launch`. */
+export function patrolPosition(phase: number, age: number, rules: PatrolRules = patrolRules, launch = patrolLaunch) {
+  const x = 180 + rules.sweep * Math.sin(phase / 120);
+  const y = rules.height + rules.bob * Math.sin(phase / 60);
+  const share = climbed(age);
+  if (share === 1) return { x, y };
+  return { x: launch.x + (x - launch.x) * share, y: launch.y + (y - launch.y) * share };
 }
 
 /** The heading of each shot of a fan aimed along `aim` radians. */
@@ -82,7 +94,7 @@ export type PatrolStep = { x: number; y: number; fan?: number[] };
 
 /**
  * Advances the patrol by `seconds` with `health` (0 to 1) of its hit points left: flies on along
- * the figure of eight and, once it has dropped in, fires a fan at the fighter when its timer runs out.
+ * the figure of eight and, once it has climbed to it from `launch`, fires a fan at the fighter when its timer runs out.
  */
 export function stepPatrol(
   state: PatrolState,
@@ -91,11 +103,12 @@ export function stepPatrol(
   ship: { x: number; y: number },
   muzzleDrop: number,
   rules: PatrolRules = patrolRules,
+  launch = patrolLaunch,
 ): PatrolStep {
   const boost = 1 + (1 - health) * (rules.rage / 100);
   state.age += seconds;
   state.phase += seconds * rules.pace * boost;
-  const { x, y } = patrolPosition(state.phase, state.age, rules);
+  const { x, y } = patrolPosition(state.phase, state.age, rules, launch);
   state.cooldown -= seconds * boost;
   if (state.age < patrolEntrySeconds || state.cooldown > 0) return { x, y };
   state.cooldown = rules.interval;

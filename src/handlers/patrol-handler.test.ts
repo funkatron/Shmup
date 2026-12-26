@@ -68,18 +68,30 @@ describe("Warden patrol's flight", () => {
     expect(handler.hp).toBe(0);
   });
 
-  it("arrives at full strength from the top centre, unflashed, with a growl", () => {
+  it("lifts off from its hangar's doors at full strength, unflashed, with a growl", () => {
     const handler = patrol();
     handler.state.age = 99;
     const { context, calls } = recordingContext();
-    handler.arrive(context);
+    handler.arrive(context, { x: 172, y: 121 });
     expect(handler.hp).toBe(patrolRules.hp);
     expect(handler.state).toEqual(newPatrolState());
-    expect([handler.sprite.x, handler.sprite.y, handler.sprite.visible]).toEqual([180, -40, true]);
+    expect([handler.sprite.x, handler.sprite.y, handler.sprite.visible]).toEqual([172, 121, true]);
     expect(calls).toEqual([
       ["clearFlash", handler.sprite],
       ["cue", "wardenGrowl"],
     ]);
+  });
+
+  it("is small in its hangar, with a hit area to match, and full size on its patrol", () => {
+    const handler = patrol();
+    const { context } = recordingContext();
+    const full = handler.hitArea().halfWidth;
+    handler.arrive(context, { x: 180, y: 120 });
+    const [size, area] = [handler.sprite.scale, handler.hitArea().halfWidth];
+    for (let i = 0; i < 100; i++) handler.step(1 / 60, context);
+    expect(handler.sprite.scale).toBeGreaterThan(size);
+    expect(area / full).toBeCloseTo(size / handler.sprite.scale);
+    expect(handler.hitArea().halfWidth).toBeCloseTo(full);
   });
 
   it("does nothing while no patrol is out", () => {

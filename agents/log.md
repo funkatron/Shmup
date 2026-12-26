@@ -2923,3 +2923,26 @@ M2's durability tuning should start from the new numbers.
 **On his iPad.** His saved tuning holds the old 100, so a link with `?tune` keeps it until he moves the slider (Enemy behavior, Warden patrol, Hit points) and restarts. A link without `?tune` flies 150.
 
 **Next.** Unchanged: his frame-meter reading in Neon Port, then piece 9.
+
+## 2026-12-26 · Warden hangar, the Super Warden's hit points, and beams under bridges · PR #163
+
+**Edward's notes.** "Make sure that the superwarden's hit points are visible on the screen. I was not able to see them last time I ran it. Also, the drone beams seem to pass over the things we fly under. Have the patrol wardens come out of a ground-based hangar with 2 doors that open up in the center." Then: "Consider moving the boss warden down below the score overlay at the top."
+
+**What.**
+1. **Hit points.** The Super Warden's bar was drawn all along, but 10 px from the top, behind the arcade display's band. It now sits just under the band, 7 px tall with a light edge.
+2. **Super Warden lower.** Its middle goes from 110 to 140 px, so the whole hull clears the score and the bar.
+3. **Beams.** Drone beams were drawn over overhead scenery. They now pass under it, and so does the cannon's muzzle flash, which had the same fault.
+4. **Hangar.** `src/patrol-hangar.ts` (new). A hangar scrolls in with the street at the start of each Warden pass. Its lamps flash from 2 s, its two doors part from the middle from 3 to 4 s, and the Warden lifts off at 4 s, when it used to appear. It climbs to its patrol in 1.5 s, growing from 58% to full size, and holds fire until then as before. It can be hit as it climbs, with a hit area that grows with it. The doors shut behind it. If the Warden before is still flying at 3 s, the doors stay shut and no second one comes: the old rule, decided one second earlier.
+5. **Clear sky.** Railway bridges and Crown Gate's arches are left out where they would pass over a launch.
+
+The hangar and the city now share one camera formula, `streetView` in `src/scenery.ts`, so the hangar stays fixed to the ground.
+
+**What it does to play (measured, simulated; combat summary's weaving fighter).** Patrol Warden fights last about as long as before (within 2.5 s). The Super Warden is 30 px nearer: 33 hits taken at level 1 (25 before), 13 at level 2 (12), 4 at level 4 (3), and it falls in about the same time.
+
+**Checks (simulated, headless Chromium).** By eye: the hangar in all three districts from arrival to doors shut, the Super Warden at full and at 30% hit points, a beam crossing a bridge. `format:check`, `lint`, `typecheck` and the build pass; 869 tests pass (10 more); `npm run smoke` passes both flights. The old patrol test now compares the path only once the Warden is on its patrol, because the entry is new.
+
+**On his iPad.** In tune mode his saved values keep the Super Warden at 110 px and the patrol Wardens at 100 hit points until he resets or moves those sliders. A link without `?tune` flies the new ones.
+
+**Review.** REVIEW
+
+**Next.** Edward's look at these. Then his frame-meter reading in Neon Port, and piece 9.
