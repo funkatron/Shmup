@@ -25,6 +25,13 @@ describe("where a projectile is destroyed", () => {
     expect((x - 100) / at(0.2)).toBeCloseTo(60 / 180);
   });
 
+  it("keeps a fast missile's explosion near where it hit", () => {
+    const fast = { ...end("missile", shotEndRules.seconds.missile), vx: 0, vy: -700 };
+    const drift = 200 - shotEndCentre(fast).y;
+    expect(drift).toBeGreaterThan(shotEndRules.mostDrift / 2);
+    expect(drift).toBeLessThanOrEqual(shotEndRules.mostDrift);
+  });
+
   it("shows for its time, then goes", () => {
     for (const kind of ["energy", "missile"] as const) {
       const seconds = shotEndRules.seconds[kind];

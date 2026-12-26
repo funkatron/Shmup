@@ -22,6 +22,8 @@ export const shotEndRules = {
   radius: { energy: 13, missile: 12 },
   /** How quickly an explosion loses the missile's speed, in seconds; it drifts its speed times this in all. */
   carrySeconds: 0.2,
+  /** The furthest an explosion drifts, in playfield pixels, so a fast missile's stays by what it hit. */
+  mostDrift: 36,
   /** At most this many show at once; the oldest goes first. */
   most: 32,
 };
@@ -53,8 +55,10 @@ export const stepShotEnds = (ends: readonly ShotEnd[], seconds: number): ShotEnd
 /** Where an ending is now. A sphere stays put; an explosion drifts on along the missile's path, slowing. */
 export function shotEndCentre({ kind, x, y, vx, vy, age }: ShotEnd): Point {
   if (kind === "energy") return { x, y };
-  const { carrySeconds } = shotEndRules;
-  const carried = carrySeconds * (1 - Math.exp(-age / carrySeconds));
+  const { carrySeconds, mostDrift } = shotEndRules;
+  const drift = Math.hypot(vx, vy) * carrySeconds;
+  const share = drift > mostDrift ? mostDrift / drift : 1;
+  const carried = share * carrySeconds * (1 - Math.exp(-age / carrySeconds));
   return { x: x + vx * carried, y: y + vy * carried };
 }
 

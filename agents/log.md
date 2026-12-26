@@ -2836,7 +2836,7 @@ A smaller radius rewards moving and does nothing for standing still, because mos
 **What.**
 1. Beams from the other five formations pass through enemy fire. Drones still catch a shot that touches them, at the cost of a hit, in every formation.
 2. The bars were the signal gantry: a strip 6 units deep that stopped short of the screen's edges. It is now a railway bridge 36 deep, past both edges, with a truss, two girders and the lamps on it. The deck is 40% opaque, so the fighter and enemy fire show through.
-3. `src/shot-end.ts` (new). An energy shot leaves a sphere for 0.45 s; a missile leaves an explosion for 0.55 s that slows as it drifts. Teal, not the shot's magenta, so a sphere does not read as a live shot. It shows for enemy fire that is shot down, caught by a drone, stopped by a building (no drift) or lands on the fighter, for what is left when the Super Warden falls, and for the fighter's own missiles when they hit or burn out. The fighter's cannon bolts and drone beams leave nothing new: at their rate the spheres would hide the target (the agent's choice).
+3. `src/shot-end.ts` (new). An energy shot leaves a sphere for 0.45 s; a missile leaves an explosion for 0.55 s that slows as it drifts, 36 px at most. Teal, not the shot's magenta, so a sphere does not read as a live shot. It shows for enemy fire that is shot down, caught by a drone, stopped by a building (no drift) or lands on the fighter, for what is left when the Super Warden falls, and for the fighter's own missiles when they hit or burn out. The fighter's cannon bolts and drone beams leave nothing new: at their rate the spheres would hide the target (the agent's choice).
 
 **What it does to play (measured, simulated).** Drones outside Defensive no longer shield the fighter. Hits taken by the combat summary's weaving fighter with everything at level 4, in Ahead:
 
@@ -2854,12 +2854,12 @@ M2's durability tuning should start from the new numbers.
 **Checks (simulated, headless Chromium).**
 - Traces against a clean worktree of `main` at `cb2e330`: both input traces identical. The other 13 list one more Graphics object, the new effect's ink. Setting that line aside, `flight-boss-free`, `flight-port-free` and `lock-port` are identical, and each of the other ten first differs where an enemy shot is still flying that a beam destroyed before.
 - By eye in the Switchyard: the bridge with the fighter at the left, middle and right, and both effects frame by frame. In the running scene the effects hold still while paused and finish after the field is cleared.
-- `format:check`, `lint`, `typecheck` and the build pass; 857 tests pass (12 more); `npm run smoke` passes both flights.
+- `format:check`, `lint`, `typecheck` and the build pass; 858 tests pass (13 more); `npm run smoke` passes both flights.
 
 **Not checked on the iPad.** The look of all three, and the frame rate with many effects at once (32 at most). This should be in place before his frame-meter reading for piece 9.
 
 **Left alone.** Neon Port's crane and Crown Gate's arch are built the same way as the old gantry; he named only the Switchyard. The published weapons tool page shows neither the effects nor the new rule until it is rebuilt.
 
-**Review.** REVIEW
+**Review.** One independent review agent (a smaller model). No must-fix finding. Taken: the fighter's missiles reach 700 px/s, so their explosions would have slid about 130 px past the target; the drift now stops at 36 px, which an enemy missile rarely reaches. The README says whose energy shots leave a sphere. Not taken: tests for the scene's own wiring, because the scene has none. Noted, not fixed: if a beam fells the Super Warden in the same step as an older Defensive beam meets a shot, that shot can count and show twice; the stale list was there before.
 
 **Next.** Edward's look at these, then hold to slow and the 170 px/s low gear, then the frame-meter reading.
