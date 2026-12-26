@@ -29,7 +29,7 @@ export const actionMap = {
 export type Action = keyof typeof actionMap;
 export const actions = Object.keys(actionMap) as Action[];
 
-export type PadLayout = "position" | "letters";
+export type PadLayout = "position" | "letters" | "sn30Mac";
 
 /**
  * Controllers that number the face buttons by their printed letters (A 0, B 1, X 2, Y 3) on a Super
@@ -38,22 +38,71 @@ export type PadLayout = "position" | "letters";
  */
 const letterNumberedPadIds: readonly string[] = ["Pro Controller Extended Gamepad"];
 
-/** By-letter number of each face button, from its number by position. Every other button is the same in both. */
-const letterNumbers: Readonly<Record<number, number>> = { 0: 1, 1: 0, 2: 3, 3: 2 };
+/**
+ * Edward's 8BitDo SN30 Pro over Bluetooth in Chrome on a Mac, which reports no mapping. Measured with
+ * the controller test, 2026-12-26: bottom 1, right 0, left 4, top 3, Start 11. Matched exactly.
+ */
+const sn30MacPadIds: readonly string[] = ["8Bitdo SN30 Pro (Vendor: 2dc8 Product: 6101)"];
 
-/** How the controller called `id` numbers its face buttons. */
-export const padLayout = (id: string | undefined): PadLayout =>
-  id !== undefined && letterNumberedPadIds.includes(id) ? "letters" : "position";
+/** The number each button arrives as, from its number by position. A button not listed is the same in both. */
+const layoutNumbers: Readonly<Record<PadLayout, Readonly<Record<number, number>>>> = {
+  position: {},
+  letters: { 0: 1, 1: 0, 2: 3, 3: 2 },
+  sn30Mac: { 0: 1, 1: 0, 2: 4, 3: 3, 9: 11 },
+};
 
-/** The numbers `action`'s buttons arrive as on the controller called `id`. */
+/**
+ * Controllers whose d-pad is not four buttons but one "hat" axis. Chrome reports the eight ways as
+ * eight evenly spaced values from -1 (up) clockwise to 1 (up and left), and a value outside them at rest.
+ * Not measured on Edward's SN30 Pro: this is Chrome's usual report for a controller with no mapping.
+ */
+const hatAxis: Readonly<Partial<Record<PadLayout, number>>> = { sn30Mac: 9 };
+const hatWays = 8;
+const hatStep = 2 / (hatWays - 1);
+const hatTolerance = 0.05;
+/** The d-pad actions held at each of the hat's eight ways, clockwise from up. */
+const hatHeld: readonly (readonly Action[])[] = [
+  ["up"],
+  ["up", "right"],
+  ["right"],
+  ["down", "right"],
+  ["down"],
+  ["down", "left"],
+  ["left"],
+  ["up", "left"],
+];
+
+/** The d-pad actions a hat axis value holds; none at rest. */
+export function hatActions(value: number | undefined): readonly Action[] {
+  if (value === undefined) return [];
+  const way = Math.round((value + 1) / hatStep);
+  const onWay = way >= 0 && way < hatWays && Math.abs(value - (way * hatStep - 1)) <= hatTolerance;
+  return onWay ? hatHeld[way] : [];
+}
+
+/** How the controller called `id` numbers its buttons. */
+export function padLayout(id: string | undefined): PadLayout {
+  if (id === undefined) return "position";
+  if (letterNumberedPadIds.includes(id)) return "letters";
+  return sn30MacPadIds.includes(id) ? "sn30Mac" : "position";
+}
+
+const dpad: readonly Action[] = ["up", "down", "left", "right"];
+
+/** The numbers `action`'s buttons arrive as on the controller called `id`; none for a d-pad that is a hat axis. */
 export function padButtons(id: string | undefined, action: Action): readonly number[] {
+  const layout = padLayout(id);
+  if (hatAxis[layout] !== undefined && dpad.includes(action)) return [];
   const byPosition: readonly number[] = actionMap[action].pad;
-  return padLayout(id) === "letters" ? byPosition.map((button) => letterNumbers[button] ?? button) : byPosition;
+  return byPosition.map((button) => layoutNumbers[layout][button] ?? button);
 }
 
 /** Whether the controller holds any button of `action`. No controller holds nothing. */
 export function padHolds(pad: PadInput | null | undefined, action: Action): boolean {
-  return !!pad && padButtons(pad.id, action).some((button) => pad.buttons[button]?.pressed);
+  if (!pad) return false;
+  const hat = hatAxis[padLayout(pad.id)];
+  if (hat !== undefined && hatActions(pad.axes[hat]).includes(action)) return true;
+  return padButtons(pad.id, action).some((button) => pad.buttons[button]?.pressed);
 }
 
 /** A press that was not down on the frame before. */
