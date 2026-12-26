@@ -2961,3 +2961,19 @@ The hangar and the city now share one camera formula, `streetView` in `src/scene
 **Review.** One independent review agent (a smaller model). One must-fix finding, taken: in the one step where the Warden takes over from its picture, nothing was feared, which could jolt nearby enemies about 5 px. The fear now holds through that step, checked in the running scene. Noted, not changed: a hit flash is dimmed too while the Warden is still in shadow.
 
 **Next.** Unchanged: Edward's look at the hangar and the Super Warden, his frame-meter reading in Neon Port, then piece 9.
+
+## 2026-12-26 · Gears in every flight, and Crown Gate's gate raised · PR #165
+
+**Edward.** On the hangar (build `4c828c2`): "It looks great." Then: "I think there are a couple things we fly under in the last section that need adjustment like the cranes", and "I need the speed modes to be enabled and shown on screen."
+
+**What.**
+- **Gears in normal play.** They were a tune-mode trial that M2 was to adopt; he asked for them now. Each flight starts in the middle speed (210 px/s), and the chevrons show at the bottom right from the start. A changes speed on the controller, E on a keyboard, and a new **A** button on the touch deck. The demo keeps its one speed. The Tune panel can still switch gears off or try hold to slow.
+- **Crown Gate.** The only thing that passes overhead there was the gate, a thin bar 60 units up that stopped short of the edges and came by about every 12 s. It now stands at 190 units like the bridge and the cranes, so it passes at about 1.9 times the ground's speed, and it crosses the whole screen: two battlemented walls, open ribs between them, a crest and a shadow. The Arc Reactor has nothing overhead.
+
+**Checks (simulated, headless Chromium).** In a plain flight: chevrons 2, then 3, 1 and 2 by the deck's button, the controller and the keyboard; 170 px/s measured in the low gear; nothing in the demo. The deck by eye at 834 and 390 px wide; on a phone the four buttons pair up. The gate by eye crossing the screen. Traces `input-demo` and `flight-boss-free` identical to `main` at `4c828c2`. `input` first differs only in where its mouse drag starts on the page, because the deck is a line taller once a key is used. `format:check`, `lint`, `typecheck` and the build pass; 876 tests pass (5 more).
+
+**On his iPad.** A speed control saved while gears were a trial is left behind: the slider now saves as `speedMode` inside `shmup.tuning`, so tune mode flies gears too. His other saved values stay.
+
+**Review.** One independent review agent (a smaller model). One must-fix finding, taken: the touch deck's A did nothing while another finger held the steer pad, because browsers send no click for a second finger. It now acts as the finger lands. X had the same fault from before and is fixed with it. Also taken: the saved speed control above.
+
+**Next.** Unchanged: his frame-meter reading in Neon Port, then piece 9.

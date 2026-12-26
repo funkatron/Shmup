@@ -17,7 +17,7 @@ export const actionMap = {
   cannon: { pad: [0], keys: ["KeyZ", "KeyJ", "Space"] },
   missiles: { pad: [2], keys: ["KeyX", "KeyK"] },
   formation: { pad: [3], keys: ["KeyC", "KeyL"] },
-  /** The two speed trials (src/speed-control.ts) share a button, because only one runs at a time. */
+  /** Changing gear, and the hold-to-slow trial (src/speed-control.ts), share a button, because only one is on at a time. */
   slow: { pad: [1], keys: ["ShiftLeft", "ShiftRight"] },
   gear: { pad: [1], keys: ["KeyE"] },
   pause: { pad: [9], keys: ["KeyP", "Escape"] },

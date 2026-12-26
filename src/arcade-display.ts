@@ -1,6 +1,6 @@
 // The arcade display traced into the playfield (Edward, 2026-12-19): a top bar with the player's
 // score, the high score, the stage and the hits taken, over a dark band, and the weapon levels along
-// the bottom-left edge in the pickup chips' colours. The gears trial adds the speed at the bottom right. Lettering is src/vector-font.ts; the game keeps
+// the bottom-left edge in the pickup chips' colours. The gear flown is at the bottom right. Lettering is src/vector-font.ts; the game keeps
 // the numbers and redraws the display when they change (src/main.ts).
 import type Phaser from "phaser";
 import { chipColors } from "./pickup-chip";
@@ -18,7 +18,7 @@ export type DisplayState = {
   reserves: number;
   hits: number;
   demo: boolean;
-  /** The gear flown, from 1 up, while the gears trial is on (src/speed-control.ts). */
+  /** The gear flown, from 1 up, unless gears are switched off or it is the demo (src/speed-control.ts). */
   speed?: number;
   /** A line for the pilot, centred under the top bar, such as the valley fly-in's. */
   notice?: string;

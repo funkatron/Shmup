@@ -30,7 +30,7 @@ export type InputHooks = {
   pageOwnsKey(event: KeyboardEvent): boolean;
   togglePause(): void;
   cycleFormation(): void;
-  /** Steps to the next gear, when the gears trial is on. */
+  /** Steps to the next gear, unless gears are switched off. */
   cycleGear(): void;
   /** Shows the touch deck if hidden, or hides it. */
   toggleControls(): void;
@@ -43,6 +43,16 @@ const steerId = "steer";
 /** A drag reaches full deflection at the playfield's width divided by this. */
 const dragReachDivisor = 10;
 const releaseEvents = ["pointerup", "pointercancel", "lostpointercapture"] as const;
+
+/**
+ * Runs `act` once for each tap of a deck button. A finger counts as it lands, because the browser sends no
+ * click for a second finger while the first holds the steer pad. A click with no pointer behind it is the
+ * keyboard pressing the focused button.
+ */
+export function bindDeckTap(button: EventTarget, act: () => void, signal: AbortSignal) {
+  button.addEventListener("pointerdown", (event) => (event as PointerEvent).button === 0 && act(), { signal });
+  button.addEventListener("click", (event) => (event as MouseEvent).detail === 0 && act(), { signal });
+}
 
 export class PlayerInput {
   /** The steer pad's direction while a finger holds it; still otherwise. */
