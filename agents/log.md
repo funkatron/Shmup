@@ -2943,6 +2943,6 @@ The hangar and the city now share one camera formula, `streetView` in `src/scene
 
 **On his iPad.** In tune mode his saved values keep the Super Warden at 110 px and the patrol Wardens at 100 hit points until he resets or moves those sliders. A link without `?tune` flies the new ones.
 
-**Review.** REVIEW
+**Review.** One independent review agent (a smaller model). One must-fix finding, taken: whether a bridge is left out was first decided from the hangar's clock, so a bridge already in view could vanish as a hangar's pass began. It now depends only on the block's fixed route time. Checked in the running scene for 55 s each from the Switchyard and Crown Gate: no overhead piece appears or vanishes in view, none covers a launch, and each district launches two Wardens (the first shot down in time). Not taken: unit tests for the scene's wiring, because the scene has none; and `?backgrounds=old`, whose line-drawn girders can still cross a launch.
 
 **Next.** Edward's look at these. Then his frame-meter reading in Neon Port, and piece 9.

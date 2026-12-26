@@ -2,7 +2,7 @@
 // building, its two doors part in the middle, and the Warden rises through the opening. When it comes
 // and how far its doors are open are pure functions of the route's clock; the Warden's own flight is in
 // src/patrol-warden.ts, and the scene asks each step whether a Warden may launch (src/main.ts).
-import { passSeconds, routeSection } from "./meridian";
+import { passSeconds, route, routeSection } from "./meridian";
 import { blockDepth, streetView, type Ground } from "./scenery";
 
 type Point = { x: number; y: number };
@@ -68,14 +68,19 @@ export function doorsOpen(age: number, launching: boolean) {
   return share * share * (3 - 2 * share);
 }
 
+/** The route seconds at which each hangar's pass begins. */
+const hangarPasses = route.flatMap((section, pass) => (section.patrol ? [pass * passSeconds] : []));
+
 /**
- * Whether anything crossing overhead from a block whose far edge is at street position `blockY` would hide the
- * launch. Overhead scenery stands nearer the camera, so it is the pieces some way in front of the hangar that
- * pass over it as the Warden climbs. The block and the hangar scroll together, so the answer never changes.
+ * Whether anything crossing overhead from the city block of route time `blockTime` would hide a launch.
+ * Overhead scenery stands nearer the camera, so it is the pieces some way in front of a hangar that pass
+ * over it as the Warden climbs. A block's route time is fixed, so its bridge never comes or goes in view.
  */
-export function hidesLaunch(blockY: number, age: number) {
-  const ahead = blockY - middle(age);
-  return ahead > -blockDepth && ahead < launchClearance;
+export function hidesLaunch(blockTime: number) {
+  return hangarPasses.some((start) => {
+    const ahead = -startY - (blockTime - start) * streetSpeed;
+    return ahead > -blockDepth && ahead < launchClearance;
+  });
 }
 
 const middle = (age: number) => startY + age * streetSpeed;

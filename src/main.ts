@@ -614,7 +614,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const camera = valleyCamera(elapsed, descent, this.ship.x);
     this.overheadHidden = overheadFade(this.overheadHidden, this.bossHandler.sprite.visible, simulatedMs / 1000);
     const overhead = 1 - this.overheadHidden;
-    this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent, camera, overhead, hangar);
+    this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent, camera, overhead);
     const flatTerrain = 1 - camera.dive * 0.86;
     this.marks.forEach((mark) => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75) * flatTerrain));
     this.ledges.forEach((ledge) => ledge.setAlpha(0.55 * (1 - descent) * flatTerrain));

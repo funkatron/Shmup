@@ -63,7 +63,7 @@ export class City {
     this.ink = scene.add.graphics().setDepth(-4).setBlendMode(Phaser.BlendModes.ADD);
   }
 
-  /** `overhead` dims the overhead scenery: 1 shows it, 0 hides it. `hangar` is the age of a Warden's hangar on screen, if any. */
+  /** `overhead` dims the overhead scenery: 1 shows it, 0 hides it. */
   draw(
     seconds: number,
     shipX: number,
@@ -71,7 +71,6 @@ export class City {
     descent: number,
     camera: ReturnType<typeof valleyCamera>,
     overhead = 1,
-    hangar?: number,
   ) {
     this.originTime ??= routeTime;
     this.distance += seconds * 62;
@@ -162,12 +161,12 @@ export class City {
       const y = row * 96 + scroll;
       const id = block - row;
       // A block keeps its architecture from first sight to the bottom edge.
-      const { district, facade, passage } = districtAt(this.originTime + (id * 96) / 62);
+      const blockTime = this.originTime + (id * 96) / 62;
+      const { district, facade, passage } = districtAt(blockTime);
       const avenue = 28 * Math.sin(id * 0.42);
       const next = 28 * Math.sin((id - 1) * 0.42);
       if (sketch) {
         blockY = y;
-        const openSky = hangar !== undefined && hidesLaunch(y, hangar);
         drawBlock(sketch, {
           id,
           district: district.id,
@@ -175,7 +174,7 @@ export class City {
           avenue,
           next,
           phase: this.distance / 62,
-          openSky,
+          openSky: hidesLaunch(blockTime),
         });
         continue;
       }

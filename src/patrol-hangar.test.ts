@@ -26,14 +26,16 @@ describe("the patrol Warden's hangar", () => {
     expect(doorsOpen(close + 2, true)).toBe(0);
   });
 
-  it("clears the sky over its launch, and only there, the whole time it is on screen", () => {
-    // The hangar launches with its middle here, in world units, and scrolls 62 a second.
-    const middle = (age: number) => -385 + age * 62;
-    for (let age = 0; age < gone; age += 0.5) {
-      expect(hidesLaunch(middle(age) + 100, age)).toBe(true);
-      expect(hidesLaunch(middle(age) + 300, age)).toBe(false);
-      expect(hidesLaunch(middle(age) - 150, age)).toBe(false);
-    }
+  it("clears the sky in front of its launch, and only there", () => {
+    // A block's far edge is at the screen's street position 0 at its own route time. The hangar's middle
+    // reaches it 385 / 62 seconds after its pass begins, so earlier blocks lie in front of it.
+    const hangarBlock = yard + 385 / 62;
+    const inFront = (units: number) => hidesLaunch(hangarBlock - units / 62);
+    expect(inFront(100)).toBe(true);
+    expect(inFront(200)).toBe(true);
+    expect(inFront(300)).toBe(false);
+    expect(inFront(-150)).toBe(false);
+    expect(hidesLaunch(yard + 2.5 * passSeconds)).toBe(false);
   });
 
   it("keeps its doors shut when no Warden launches", () => {
