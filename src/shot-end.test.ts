@@ -53,6 +53,15 @@ describe("where a projectile is destroyed", () => {
     }
   });
 
+  it("keeps the shield's pulse about the fighter for half a second, as rings with no fill", () => {
+    expect(shotEndCentre(end("shield", 0.3))).toEqual({ x: 100, y: 200 });
+    expect(stepShotEnds([end("shield")], 0.45)).toHaveLength(1);
+    expect(stepShotEnds([end("shield")], 0.5)).toEqual([]);
+    const calls = drawn(end("shield", 0.2)).map(([name]) => name);
+    expect(calls).toContain("ink.strokeCircle");
+    expect(calls).not.toContain("ink.fillCircle");
+  });
+
   it("drops the oldest when too many show at once", () => {
     const ends: ShotEnd[] = [];
     for (let x = 0; x < mostShotEnds + 2; x++) addShotEnd(ends, "energy", { x, y: 0 });

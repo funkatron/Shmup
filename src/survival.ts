@@ -2,6 +2,7 @@
 // with it, the automatic shield a banked reserve drone gives, and the bonuses around them. Plain
 // functions over the run's records, with no Phaser, page, storage or audio.
 import type { FighterState } from "./fighter-state";
+import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 import type { RunState } from "./run-state";
 
 export const survivalRules = {
@@ -107,3 +108,31 @@ export function extendsWon(run: RunState, rules: SurvivalRules = survivalRules) 
   }
   return won;
 }
+
+const blinksPerSecond = 12;
+const blinkDim = 0.35;
+/** How strongly the fighter is drawn while it is safe: it blinks, and is drawn in full once the time is up. */
+export const safeBlink = (safeSeconds: number) =>
+  safeSeconds > 0 && Math.floor(safeSeconds * blinksPerSecond) % 2 === 0 ? blinkDim : 1;
+
+const d = survivalRules;
+export const survivalGroup = "Survival";
+/** The survival values Edward can set in the ?tune panel while M2 is tuned. */
+export const survivalParams: SliderParam[] = [
+  sliderParam("lives", "Lives at the start", survivalGroup, d.lives, 1, 9, 1),
+  sliderParam("safe", "Safe time after losing a life", survivalGroup, d.safeSeconds, 0.5, 5, 0.5, "s"),
+  sliderParam("shotSpeed", "Enemy shot speed", survivalGroup, d.shotSpeedShare * 100, 50, 100, 5, "%"),
+];
+
+/** Every survival value as the game ships it. */
+export const defaultSurvivalValues = (): SliderValues => sliderDefaults(survivalParams);
+
+/** Makes the running game use these values. Only tune mode calls this. Lives apply from the next flight. */
+export function applySurvivalValues(values: SliderValues) {
+  survivalRules.lives = values.lives;
+  survivalRules.safeSeconds = values.safe;
+  survivalRules.shotSpeedShare = values.shotSpeed / 100;
+}
+
+/** The survival values that differ from the game's own. */
+export const changedSurvivalParams = (values: SliderValues) => changedSliders(survivalParams, values);

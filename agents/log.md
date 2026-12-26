@@ -3092,3 +3092,35 @@ bottom: 1  right: 0  left: 4  top: 3  L: 6  R: 7  Start: 11
 **Checks.** Format, lint, typecheck, 925 unit tests, build and smoke pass. The existing tests for a standard controller and for the Lite 2 pass unchanged. Traces `input` and `input-demo` identical to `main`. Not checked on any hardware: there is no SN30 Pro or Mac here. No review agent: one module, one controller id.
 
 **Next.** Edward says whether the buttons and the d-pad work on the Mac.
+
+## 2026-12-26 · M2 piece 2: hits cost a life · PR #172
+
+**Edward's full flight** (screenshot of the debrief, Chrome on his Mac, build before this one; the controller was the SN30 Pro as far as his messages say):
+
+| | |
+|---|---|
+| Final score | 162,150 |
+| Hits taken | 15; terrain hits 0 |
+| By district | Neon Port 2, Switchyard 0, Lower Valley 1, Arc Reactor 0, Crown Gate 10, Super Warden 2 |
+| At the end | Cannon 4, missiles 4, 2 drones, 36 power-ups collected |
+
+Read against the plan: 15 hits against three lives, three extra lives by 162,150 points (30,000, 80,000, 130,000) and a shield for each banked reserve is close, so the shipped defaults are left as planned: 3 lives, 2.5 s safe, shot speed 100%. Crown Gate is where a run will be decided. Each life lost also takes weapon levels, which will raise the hits taken after it; that is not in his numbers.
+
+**What.**
+- `FlightScene.strikeFighter` asks `takeHit` (src/survival.ts). Safe: nothing. Free (Invulnerable, the demo, the arrival, the valley fly-in): counted, burst and cue as before. Shield (a reserve is banked): the reserve is spent, `clearEnemyFire()` destroys every enemy shot and missile, a ring pulse 150 px wide (`"shield"` in src/shot-end.ts) and the `shield` cue; 1 s safe. Life: a life and one level each of cannon and missiles, a blast, a 6 px camera shake, the `playerDown` cue; 2.5 s safe, blinking 12 times a second.
+- Until piece 6 a run cannot end: the last life is given back.
+- Terrain costs a life. `terrainHitCost`, `valleyHitPenalty` and `hitOutcome` are gone, with their tests.
+- Tune panel: a folded **Survival** section (lives 1 to 9, safe time 0.5 to 5 s, enemy shot speed 50 to 100%), saved as `survival` in `shmup.tuning`. The Fighter section is built by the same function now.
+- Trace tool: every existing trace and the combat summary set `scene.invulnerable`, so they still fly their whole stretch at their loadout. Two new traces fly with costs on, `survival-yard` and `survival-crown`, and log lives, reserves, weapon levels and safe time each step. The plan named `survival-chips` at Neon Port; Crown Gate was recorded instead, as the district his flight shows matters.
+
+**A mistake caught before merging.** The plan gave the camera shake a reach of 6, as pixels. `shakeIntensity` takes a share of the playfield's width, so 6 threw the picture 800 px and the screen went black for the 260 ms of the shake. Found by looking at a screenshot of the running scene; now 0.0175 (about 6 px), and the plan is corrected.
+
+**Review** (separate agent, smaller model). No must-fix. Fixed: the fighter could stay dim through the debrief if the Super Warden died while it was safe (it is drawn in full once cleared). Fixed: four tool pages had been reformatted by accident and are restored.
+
+**Checks.** Format, lint, typecheck, 924 unit tests, build and smoke pass.
+- Traces against `main`: 13 of 15 identical. `flight-valley-ahead` and `flight-valley-free` differ from their first terrain hit, by the 250 points no longer taken (score 1300 to 1550, and 800 to 1050). The combat summary's tables are identical. The two new traces repeat exactly on a second recording.
+- Simulated (headless Chromium, 834×1112, Switchyard link): a hit took a life and a level of each weapon and gave 2.5 s; a hit 1 s later did nothing; one after the safe time took another. With a reserve banked and two shots landing in one step: all 8 shots cleared, one reserve spent, no life lost, 1 s safe. Hits in the arrival, the valley fly-in, the demo and with Invulnerable on were counted and cost nothing. The fighter's alpha alternated 0.35 and 1 while safe. No page errors. The Tune panel shows the three sliders at 3, 2.5 and 100.
+- `survival-crown`: the scripted fighter, which never dodges, lost three lives in the first 12 s of Crown Gate at the full loadout. It is not a measure of a pilot, but with his 10 hits there it says Crown Gate needs his eye first.
+- Not checked: any hardware; the two new sounds by ear.
+
+**Next.** Edward plays it. Then piece 3 (lives and pips on the display); until then the pause panel does not show lives either.

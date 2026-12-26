@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { newRun } from "./run-state";
-import { extendsWon, isSafe, stepSafety, surplusBonus, survivalRules, takeHit, type HitFlags } from "./survival";
+import {
+  applySurvivalValues,
+  changedSurvivalParams,
+  defaultSurvivalValues,
+  extendsWon,
+  isSafe,
+  safeBlink,
+  stepSafety,
+  surplusBonus,
+  survivalRules,
+  takeHit,
+  type HitFlags,
+} from "./survival";
 
 const played: HitFlags = { invulnerable: false, demo: false, scripted: false, lost: false };
 
@@ -133,5 +145,38 @@ describe("extra lives", () => {
     full.score = 30000;
     expect(extendsWon(full)).toBe(0);
     expect(full.nextExtend).toBe(80000);
+  });
+});
+
+describe("the blink while safe", () => {
+  it("draws the fighter in full when it is not safe", () => {
+    expect(safeBlink(0)).toBe(1);
+  });
+
+  it("alternates dim and full twelve times a second", () => {
+    const steps = Array.from({ length: 12 }, (_, i) => safeBlink((i + 0.5) / 12));
+    expect(steps.filter((alpha) => alpha === 1)).toHaveLength(6);
+    expect(steps.filter((alpha) => alpha < 1)).toHaveLength(6);
+    steps.slice(1).forEach((alpha, i) => expect(alpha).not.toBe(steps[i]));
+  });
+});
+
+describe("the survival sliders", () => {
+  it("leave the rules as shipped at their defaults", () => {
+    const shipped = structuredClone(survivalRules);
+    applySurvivalValues(defaultSurvivalValues());
+    expect(survivalRules).toEqual(shipped);
+    expect(changedSurvivalParams(defaultSurvivalValues())).toEqual([]);
+  });
+
+  it("set the lives, the safe time and the enemy shot speed", () => {
+    const shipped = structuredClone(survivalRules);
+    try {
+      applySurvivalValues({ lives: 5, safe: 1.5, shotSpeed: 70 });
+      expect(survivalRules).toMatchObject({ lives: 5, safeSeconds: 1.5, shotSpeedShare: 0.7 });
+      expect(newRun().lives).toBe(5);
+    } finally {
+      Object.assign(survivalRules, shipped);
+    }
   });
 });

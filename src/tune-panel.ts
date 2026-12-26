@@ -23,7 +23,8 @@ import {
 } from "./tuning";
 import { enemyBehaviorIds, enemyBehaviorNames, enemyBehaviorParams, type EnemyBehaviorId } from "./enemy-tuning";
 import { fighterParams } from "./fighter-tuning";
-import { sliderValueText, type SliderValues } from "./slider-param";
+import { survivalGroup, survivalParams } from "./survival";
+import { sliderValueText, type SliderParam, type SliderValues } from "./slider-param";
 import { weaponIds, weaponParams, weaponValueText, type WeaponId, type WeaponValues } from "./weapon-tuning";
 
 const strings = {
@@ -34,6 +35,8 @@ const strings = {
     "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
   fighter: "Your fighter",
   fighterTrialNote: "Applied at once. Gears: tap A (right face button) or E to change. Hold to slow: hold A or Shift.",
+  survivalNote:
+    "Safe time and shot speed apply at once. Lives apply when you restart the flight. With Invulnerable on, hits cost nothing.",
   weapons: "Weapons",
   weaponsNote: "The same sliders as the weapons tool. Changes apply at once.",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
@@ -145,6 +148,7 @@ export type FighterChanges = {
   invulnerable: (on: boolean) => void;
   hitAreas: (on: boolean) => void;
   fighter: (values: SliderValues) => void;
+  survival: (values: SliderValues) => void;
   weapons: (weapons: Record<WeaponId, WeaponValues>) => void;
 };
 
@@ -230,29 +234,29 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
       },
       changed: group === "loadout" ? () => fighterChanged.loadout(tuning.loadout) : undefined,
     });
-  /** The fighter's hit radius and speed control, folded away until asked for. */
-  const fighterSection = () => {
+  /** A folded group of sliders saved together under `group`: a heading, a note, and its fieldsets. */
+  const sliderSection = (group: "fighter" | "survival", title: string, note: string, params: SliderParam[]) => {
     const section = document.createElement("details");
     section.append(
-      Object.assign(document.createElement("summary"), { textContent: fighterName }),
-      Object.assign(document.createElement("p"), { textContent: strings.fighterTrialNote }),
+      Object.assign(document.createElement("summary"), { textContent: title }),
+      Object.assign(document.createElement("p"), { textContent: note }),
     );
     const groups = new Map<string, HTMLFieldSetElement>();
-    for (const q of fighterParams) {
+    for (const q of params) {
       const set = groups.get(q.group) ?? fieldset(q.group);
       groups.set(q.group, set);
       addRow(
         set,
-        `tune-fighter-${q.key}`,
+        `tune-${group}-${q.key}`,
         q.label,
         q,
         {
-          read: () => tuning.fighter[q.key],
+          read: () => tuning[group][q.key],
           describe: (value) => sliderValueText(q, value),
           write: (value) => {
-            tuning = readTuning(JSON.stringify({ ...tuning, fighter: { ...tuning.fighter, [q.key]: value } }));
+            tuning = readTuning(JSON.stringify({ ...tuning, [group]: { ...tuning[group], [q.key]: value } }));
           },
-          changed: () => fighterChanged.fighter(tuning.fighter),
+          changed: () => fighterChanged[group](tuning[group]),
         },
         "tune-row tune-wide",
       );
@@ -335,7 +339,10 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     show();
     return { key, show };
   });
-  fighter.append(fighterSection());
+  fighter.append(
+    sliderSection("fighter", fighterName, strings.fighterTrialNote, fighterParams),
+    sliderSection("survival", survivalGroup, strings.survivalNote, survivalParams),
+  );
 
   const weapons = fieldset(strings.weapons, strings.weaponsNote);
   weapons.append(...weaponIds.map(weaponSection));
@@ -381,6 +388,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
       sliders.forEach(show);
       fighterChanged.loadout(tuning.loadout);
       fighterChanged.fighter(tuning.fighter);
+      fighterChanged.survival(tuning.survival);
       fighterChanged.weapons(tuning.weapons);
       for (const { key, show } of switches) {
         show();

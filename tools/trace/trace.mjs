@@ -69,6 +69,9 @@ const traces = {
   "flight-boss-free": { kind: "flight", encounter: "boss", cycles: 5, fire: true },
   "crossing-port-yard": { kind: "flight", encounter: "port", cycles: 0, fire: true, frames: portCrossingFrames },
   "crossing-crown-boss": { kind: "flight", encounter: "crown", cycles: 0, fire: true, frames: crossingFrames },
+  // The only traces in which a hit costs what it does in play: lives, weapon levels, reserves, safe time.
+  "survival-yard": { kind: "flight", encounter: "yard", cycles: 0, fire: true, costs: true },
+  "survival-crown": { kind: "flight", encounter: "crown", cycles: 0, fire: true, costs: true },
 };
 
 /** Replaces Math.random with mulberry32 before the game loads, so every run sees the same numbers. */
@@ -123,6 +126,7 @@ async function recordInput(page, trace) {
   await page.evaluate(() => {
     const scene = window.__game.scene.scenes[0];
     window.__game.loop.sleep();
+    scene.invulnerable = true;
     scene.arrival = undefined;
     scene.introTime = 0;
     scene.ship.setPosition(180, 400);
@@ -287,6 +291,9 @@ async function recordFlight(page, trace) {
       const scene = window.__game.scene.scenes[0];
       window.__game.loop.sleep();
       for (let i = 0; i < 400 && scene.arrival; i++) scene.advance(frameMs);
+      // Hits cost nothing unless the trace is about what they cost, so every other trace still flies
+      // its whole stretch at the loadout it was given.
+      scene.invulnerable = !trace.costs;
       for (let i = 0; i < trace.cycles; i++) scene.cycleFormation();
       const log = ["formation " + document.getElementById("formation-name").textContent];
       const round = (v) => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v);
@@ -369,6 +376,11 @@ async function recordFlight(page, trace) {
           "stats " + JSON.stringify(scene.stats.beams) + " " + scene.stats.hits + " " + scene.beams.beams.length,
         );
         log.push("score " + scene.score);
+        if (trace.costs) {
+          const { lives, fighter } = scene.run;
+          const values = [lives, scene.wing.reserves, fighter.cannonLevel, fighter.missileLevel, fighter.safeSeconds];
+          log.push("survival " + values.map(round).join(","));
+        }
         if (i % 10 !== 0) continue;
         const [firstChip, ...furtherChips] = window.__chipsOf(scene);
         log.push("frame " + i + " chip " + firstChip.visible + " " + firstChip.texture.key);
@@ -468,6 +480,8 @@ async function flySummary(page, flight) {
       for (let i = 0; i < 400 && scene.arrival; i++) scene.advance(frameMs);
       // The game's own playtest call: ?loadout=max and the tune panel set the fighter through it.
       scene.setLoadout(flight.loadout);
+      // The summary measures each loadout over the whole flight, so hits are counted and cost nothing.
+      scene.invulnerable = true;
       const handlers = { patrol: scene.patrolHandler, boss: scene.bossHandler };
       const heavy = handlers[flight.heavy] ?? null;
       const start = { x: scene.ship.x, y: scene.ship.y };
