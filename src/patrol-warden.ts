@@ -43,8 +43,10 @@ export type PatrolState = { age: number; phase: number; cooldown: number };
 export const patrolEntrySeconds = 1.5;
 /** Where it lifts off when nothing says otherwise, as in the enemy behavior tool: about where its hangar's doors are. */
 export const patrolLaunch = { x: 180, y: 118 };
-/** Its size as it lifts off, as a share of its full size: it is still far below. */
-const launchScale = 0.58;
+/** Its size in the hangar, as a share of its full size: it is still far below. */
+const launchScale = 0.52;
+/** How brightly it shows in the hangar's shadow, as a share of its full colours. */
+const shadowedLight = 0.3;
 /** The hull shows cracks at or below this share of its hit points: 36 of 150. */
 const crackedShare = 0.24;
 /** Its fans leave the hull this share of the drawn hull's height below its middle. */
@@ -71,6 +73,12 @@ function climbed(age: number) {
 
 /** Its size `age` seconds after it lifted off, as a share of its full size. */
 export const patrolRise = (age: number) => launchScale + (1 - launchScale) * climbed(age);
+
+/** How lit it is `age` seconds after it lifted off: in shadow in the hangar, in full colour before its climb ends. */
+export const patrolLight = (age: number) => shadowedLight + (1 - shadowedLight) * Math.min(1, climbed(age) * 1.5);
+
+/** The tint that shows a sprite at `light` of its full colours, from 0 to 1. */
+export const lightTint = (light: number) => Math.round(255 * light) * 0x010101;
 
 /** Where the Warden is at `phase` along its figure of eight, `age` seconds after it lifted off from `launch`. */
 export function patrolPosition(phase: number, age: number, rules: PatrolRules = patrolRules, launch = patrolLaunch) {

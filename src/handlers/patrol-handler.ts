@@ -5,7 +5,9 @@ import { hullHit, hullScale } from "../hull-art";
 import {
   newPatrolState,
   patrolCondition,
+  lightTint,
   patrolLaunch,
+  patrolLight,
   patrolMuzzleShare,
   patrolRise,
   patrolRules,
@@ -45,15 +47,17 @@ export class PatrolHandler implements EnemyHandler {
     this.hp = patrolRules.hp;
     this.state = newPatrolState();
     this.launch = launch;
-    this.resize();
+    this.emerge();
     context.clearFlash(this.sprite);
     this.sprite.setTexture("warden").setPosition(launch.x, launch.y).setVisible(true);
     context.cue("wardenGrowl");
   }
 
-  private resize() {
+  /** Its size and light as it climbs out of the hangar's shadow. */
+  private emerge() {
     this.rise = patrolRise(this.state.age);
     this.sprite.setScale(hullScale(this.sprite.width, "warden", patrolWidth * this.rise));
+    this.sprite.setTint(lightTint(patrolLight(this.state.age)));
   }
 
   /** Flies a patrol that is out, fires its fans and draws its health bar. `launch` is where its hangar's doors are now. */
@@ -70,7 +74,7 @@ export class PatrolHandler implements EnemyHandler {
       patrolRules,
       launch,
     );
-    this.resize();
+    this.emerge();
     this.sprite.setPosition(step.x, step.y);
     if (step.fan) {
       const y = this.sprite.y + muzzleDrop();
@@ -79,12 +83,14 @@ export class PatrolHandler implements EnemyHandler {
         context.enemyShot(this.sprite.x, y, patrolRules.shotSpeed * Math.cos(a), patrolRules.shotSpeed * Math.sin(a));
     }
     const { height, gap, back, fill } = healthBar;
+    // The bar comes up with the light, so it does not float over a hull still in shadow.
+    const shown = patrolLight(this.state.age);
     const width = healthBar.width * this.rise;
     const x = this.sprite.x - width / 2,
       y = this.sprite.y - this.sprite.displayHeight / 2 - gap;
-    context.stageInk.fillStyle(back, 1);
+    context.stageInk.fillStyle(back, shown);
     context.stageInk.fillRect(x, y, width, height);
-    context.stageInk.fillStyle(fill, 1);
+    context.stageInk.fillStyle(fill, shown);
     context.stageInk.fillRect(x, y, width * patrolCondition(this.hp).health, height);
   }
 

@@ -94,6 +94,20 @@ describe("Warden patrol's flight", () => {
     expect(handler.hitArea().halfWidth).toBeCloseTo(full);
   });
 
+  it("lifts off in shadow and is in full colour before it can fire", () => {
+    const handler = patrol();
+    const { context, calls } = recordingContext();
+    handler.arrive(context, { x: 180, y: 120 });
+    const tints = [handler.sprite.tint as unknown as number];
+    while (!calls.some(([name]) => name === "enemyShot")) {
+      handler.step(1 / 60, context);
+      tints.push(handler.sprite.tint as unknown as number);
+    }
+    expect(tints[0]).toBeLessThan(0x808080);
+    expect(tints).toEqual([...tints].sort((a, b) => a - b));
+    expect(tints.at(-1)).toBe(0xffffff);
+  });
+
   it("does nothing while no patrol is out", () => {
     const handler = patrol();
     const { context, calls } = recordingContext();

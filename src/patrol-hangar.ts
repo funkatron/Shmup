@@ -43,6 +43,8 @@ const tone = {
   lamp: 0xff6948,
 };
 const lampFlashesPerSecond = 3;
+/** How far behind the bay's middle a Warden parks, as a share of the bay's half depth, so its nose stays behind the front lip. */
+const parkedBack = 0.45;
 /** How far in front of the hangar overhead scenery is left out, in world units. */
 const launchClearance = 230;
 
@@ -58,6 +60,10 @@ export function hangarAge(elapsed: number): number | undefined {
     ? age
     : undefined;
 }
+
+/** Whether a Warden about to launch is waiting in the bay, to be seen in shadow as the doors part. */
+export const wardenWaits = (age: number, launching: boolean) =>
+  launching && age >= hangarTimes.open && age < hangarTimes.launch;
 
 /** How far the doors are open, from 0 shut to 1 fully open. They stay shut when no Warden launches. */
 export function doorsOpen(age: number, launching: boolean) {
@@ -85,9 +91,9 @@ export function hidesLaunch(blockTime: number) {
 
 const middle = (age: number) => startY + age * streetSpeed;
 
-/** The middle of the hangar's opening on screen, with the fighter at `shipX`. */
-export function hangarMouth(age: number, shipX: number): Point {
-  const [x, y] = streetView(0, middle(age), shell.height, shipX);
+/** Where a Warden waits on the bay's floor, on screen, with the fighter at `shipX`. */
+export function hangarBay(age: number, shipX: number): Point {
+  const [x, y] = streetView(0, middle(age) - shell.bayDepth * parkedBack, shell.floor, shipX);
   return { x, y };
 }
 
@@ -101,8 +107,12 @@ export type HangarInk = {
   lineBetween(x1: number, y1: number, x2: number, y2: number): unknown;
 };
 
-/** Draws the hangar `age` seconds into its pass, its doors `open` from 0 to 1. */
-export function drawHangar(ink: HangarInk, age: number, open: number, shipX: number) {
+/**
+ * Draws the hangar `age` seconds into its pass, its doors `open` from 0 to 1: the building and its bay on
+ * `under`, then the doors and what stands above them on `over`, so a waiting Warden fits between the two.
+ */
+export function drawHangar(under: HangarInk, over: HangarInk, age: number, open: number, shipX: number) {
+  let ink = under;
   const y0 = middle(age);
   const at = ([x, y]: Ground, height: number): Point => {
     const [sx, sy] = streetView(x, y0 + y, height, shipX);
@@ -146,7 +156,7 @@ export function drawHangar(ink: HangarInk, age: number, open: number, shipX: num
       tone.bay,
     );
     // The floor lies deep, so it shifts against the opening; it is kept inside what the opening shows.
-    const deep = box(-bayWidth * 0.8, bayWidth * 0.8, -bayDepth * 0.7, bayDepth * 0.7);
+    const deep = box(-bayWidth * 0.8, bayWidth * 0.8, -bayDepth * 0.8, bayDepth * 0.35);
     face(
       deep.map((corner) => at(corner, floor)),
       tone.bayFloor,
@@ -154,8 +164,9 @@ export function drawHangar(ink: HangarInk, age: number, open: number, shipX: num
       0.5,
     );
     ink.lineStyle(1, tone.guide, 0.7);
-    for (const v of [-0.4, 0, 0.4]) line([-bayWidth * 0.5, bayDepth * v], [bayWidth * 0.5, bayDepth * v], floor);
+    for (const v of [-0.55, -0.22, 0.1]) line([-bayWidth * 0.5, bayDepth * v], [bayWidth * 0.5, bayDepth * v], floor);
   }
+  ink = over;
   // Two doors meet in the middle and slide outward under the roof.
   for (const side of [-1, 1]) {
     const inner = side * bayWidth * open;

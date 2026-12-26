@@ -106,7 +106,8 @@ import { PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen, type EnemyShot } from "./enemy-shot";
 import { mountFullScreen } from "./full-screen";
 import { bindThreeFingerTap } from "./three-finger-tap";
-import { doorsOpen, drawHangar, hangarAge, hangarMouth, hangarTimes } from "./patrol-hangar";
+import { doorsOpen, drawHangar, hangarAge, hangarBay, hangarTimes, wardenWaits } from "./patrol-hangar";
+import { lightTint, patrolLight, patrolRise } from "./patrol-warden";
 import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
 import { addShotEnd, drawShotEnd, stepShotEnds, type ShotEnd } from "./shot-end";
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
@@ -289,6 +290,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private invulnerable = false;
   private patrolHandler = new PatrolHandler();
   private hangarInk!: Phaser.GameObjects.Graphics;
+  private hangarDoorInk!: Phaser.GameObjects.Graphics;
+  /** The Warden seen in the bay before it launches. It is only a picture: nothing can lock or hit it. */
+  private waitingWarden!: Phaser.GameObjects.Image;
   /** Whether the hangar on screen is launching a Warden, so its doors open. */
   private hangarLaunching = false;
   private frigateHandler = new FrigateHandler(enemySpeeds.frigate, enemyWidths.frigate);
@@ -485,6 +489,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.patrolHandler.reset();
     // On the ground: over the street, under the haze, every shot and every ship.
     this.hangarInk = this.add.graphics().setDepth(-1.45);
+    this.waitingWarden = beam(this, 0, 0, "warden").setDepth(-1.44).setVisible(false);
+    this.waitingWarden
+      .setScale(hullScale(this.waitingWarden.width, "warden", patrolWidth * patrolRise(0)))
+      .setTint(lightTint(patrolLight(0)));
+    this.hangarDoorInk = this.add.graphics().setDepth(-1.43);
     this.hangarLaunching = false;
     this.wardenFear = noWardenFear;
     this.frigateHandler.reset();
@@ -608,8 +617,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const elapsed = routeSeconds - this.untilBoss;
     this.hangarInk.clear();
     const hangar = hangarAge(elapsed);
-    if (hangar !== undefined && !this.arrival)
-      drawHangar(this.hangarInk, hangar, doorsOpen(hangar, this.hangarLaunching), this.ship.x);
+    this.hangarDoorInk.clear();
+    this.waitingWarden.setVisible(false);
+    if (hangar !== undefined && !this.arrival) {
+      const { hangarInk, hangarDoorInk, hangarLaunching, waitingWarden } = this;
+      drawHangar(hangarInk, hangarDoorInk, hangar, doorsOpen(hangar, hangarLaunching), this.ship.x);
+      const bay = hangarBay(hangar, this.ship.x);
+      waitingWarden.setPosition(bay.x, bay.y).setVisible(wardenWaits(hangar, hangarLaunching));
+    }
     const descent = valleyDescent(elapsed);
     const camera = valleyCamera(elapsed, descent, this.ship.x);
     this.overheadHidden = overheadFade(this.overheadHidden, this.bossHandler.sprite.visible, simulatedMs / 1000);
@@ -700,7 +715,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.demo) this.updateDemo(seconds);
     const patrol = this.patrolHandler;
     const wardenOnScreen = patrol.sprite.visible && patrol.hp > 0;
-    this.wardenFear = stepWardenFear(this.wardenFear, wardenOnScreen ? patrol.sprite : undefined, seconds);
+    // The others clear the hangar as soon as its doors part, before the Warden is out (Edward, 2026-12-26).
+    // Asked of the step before, so the fear holds through the step in which the Warden lifts off.
+    const hangarNow = hangarAge(elapsed);
+    const hangarBefore = hangarAge(previousElapsed);
+    const emerging =
+      hangarNow !== undefined && hangarBefore !== undefined && wardenWaits(hangarBefore, this.hangarLaunching);
+    const feared = wardenOnScreen ? patrol.sprite : emerging ? hangarBay(hangarNow, this.ship.x) : undefined;
+    this.wardenFear = stepWardenFear(this.wardenFear, feared, seconds);
     // Enemies, stage 1: the Super Warden once the route is flown; before that, the route's wave clock
     // drives the patrol's arrival, the frigate, raider, carrier, curtain gates and scouts, in that order.
     if (this.untilBoss <= 0) {
@@ -716,7 +738,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       // The hangar's doors stay shut while the Warden before is still flying.
       if (reaches(hangarTimes.open)) this.hangarLaunching = !this.patrolHandler.sprite.visible;
       if (reaches(hangarTimes.launch) && this.hangarLaunching)
-        this.patrolHandler.arrive(this, hangarMouth(this.carrierTime, this.ship.x));
+        this.patrolHandler.arrive(this, hangarBay(this.carrierTime, this.ship.x));
       this.frigateHandler.step(
         seconds,
         {
@@ -905,7 +927,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       );
       this.reaperHandler.step(seconds, { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss }, this);
       const age = hangarAge(elapsed);
-      this.patrolHandler.step(seconds, this, age === undefined ? undefined : hangarMouth(age, this.ship.x));
+      this.patrolHandler.step(seconds, this, age === undefined ? undefined : hangarBay(age, this.ship.x));
     }
     this.bastionHandler.step(
       seconds,
