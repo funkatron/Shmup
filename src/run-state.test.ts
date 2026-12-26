@@ -7,6 +7,8 @@ describe("a run", () => {
   it("starts at 0 and counts towards the high score", () => {
     expect(newRun()).toMatchObject({ score: 0, scoreCounted: true });
     expect(newRun().stats.hitsByDistrict).toEqual({});
+    expect(newRun()).toMatchObject({ lives: 3, nextExtend: 30000, surplusChips: 0 });
+    expect(newRun().fighter.safeSeconds).toBe(0);
   });
 
   it("starts with its own counters and weapons, not the last run's", () => {
