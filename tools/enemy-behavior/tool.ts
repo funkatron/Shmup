@@ -47,6 +47,7 @@ import {
 } from "../../src/super-warden";
 import {
   newPatrolState,
+  patrolLaunch,
   patrolMuzzleShare,
   patrolParams,
   patrolPosition,
@@ -614,7 +615,7 @@ const defs: Def[] = [
       ...(patrolParams as Param[]),
     ],
     // `s` follows src/patrol-warden.ts, plus where the Warden is.
-    init: () => ({ ...newPatrolState(), x: 180, y: -40 }),
+    init: () => ({ ...newPatrolState(), ...patrolLaunch }),
     pos(s, p, age) {
       const rules = patrolRulesFrom(p);
       return [patrolPosition(age * rules.pace, age, rules)];

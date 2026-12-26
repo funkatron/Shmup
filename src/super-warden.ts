@@ -12,8 +12,8 @@ export const superWardenRules = {
   sway: 22,
   /** How fast it sways. */
   pace: 40,
-  /** Its height on screen once it has dropped in, in pixels from the top. */
-  height: 110,
+  /** Its height on screen once it has dropped in, in pixels from the top: its whole hull clears the score and its meter (Edward, 2026-12-26). */
+  height: 140,
   /** Curtains join the fans once its health falls to this percentage or below. */
   stage2: 200 / 3,
   /** The beam joins them once its health falls to this percentage or below. */

@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "../beam-delta";
+import { arcadeDisplay } from "../arcade-display";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { debriefTyped, flyAgainHref } from "../fly-again";
@@ -28,8 +29,20 @@ const wardenBeamDelta = beamDelta(
 /** How far its beam and its aimed volleys' guide lines reach. */
 const beamLength = 650;
 const volleyGuideLength = 550;
-/** The health meter across the top of the screen; it turns hotter in the last stage. */
-const meter = { x: 12, y: 10, width: 336, height: 6, back: 0x452b33, fill: 0xd98b73, lastStage: 0xff6948 };
+/**
+ * The health meter across the top of the screen, just under the arcade display's band, which would cover it;
+ * it turns hotter in the last stage.
+ */
+export const bossMeter = {
+  x: 12,
+  y: arcadeDisplay.band.height + 4,
+  width: 336,
+  height: 7,
+  edge: 0xf3c6b8,
+  back: 0x452b33,
+  fill: 0xd98b73,
+  lastStage: 0xff6948,
+};
 /** While the beam charges: a faint band where it will fire, and a ring growing at its core. */
 const chargeBand = { fill: 0xff5145, fillAlpha: 0.18, edge: 0xff9b75, edgeAlpha: 0.8 };
 const chargeRing = { width: 3, colour: 0xffcf85, radius: 10, growth: 12 };
@@ -171,13 +184,14 @@ export class BossHandler implements EnemyHandler<BossContext> {
     this.sprite.setPosition(step.x, step.y);
     const g = this.meter.clear();
     const beamInk = this.beam.clear();
-    g.fillStyle(meter.back, 1).fillRect(meter.x, meter.y, meter.width, meter.height);
-    g.fillStyle(step.stage === 2 ? meter.lastStage : meter.fill, 1).fillRect(
-      meter.x,
-      meter.y,
-      meter.width * health,
-      meter.height,
+    g.fillStyle(bossMeter.back, 1).fillRect(bossMeter.x, bossMeter.y, bossMeter.width, bossMeter.height);
+    g.fillStyle(step.stage === 2 ? bossMeter.lastStage : bossMeter.fill, 1).fillRect(
+      bossMeter.x,
+      bossMeter.y,
+      bossMeter.width * health,
+      bossMeter.height,
     );
+    g.lineStyle(1, bossMeter.edge, 0.9).strokeRect(bossMeter.x, bossMeter.y, bossMeter.width, bossMeter.height);
     if (step.charge) context.cue("charge");
     if (step.beamStarted) this.beamHit = false;
     const wardenBeam = step.beam;

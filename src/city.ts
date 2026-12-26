@@ -8,6 +8,7 @@ import {
   drawBlock,
   drawDepths,
   drawHaze,
+  streetView,
   hazeAbove,
   hazeSpeed,
   mixColor,
@@ -18,6 +19,7 @@ import {
   type Ground,
   type ScenerySketch,
 } from "./scenery";
+import { hidesLaunch } from "./patrol-hangar";
 import { valleyCamera } from "./valley-camera";
 
 const crossings = districtStarts.slice(1);
@@ -78,9 +80,7 @@ export class City {
     this.spans.clear().setAlpha((1 - descent) * overhead);
     const g = this.ink.clear();
     const project = (x: number, y: number, height: number) => {
-      const scale = 345 / (430 - height - y * 0.3);
-      const highX = 180 + (x - (shipX - 180) * 0.12) * scale;
-      const highY = 210 + (y - height * 0.32) * scale;
+      const [highX, highY] = streetView(x, y, height, shipX);
       if (!descent && !camera.dive) return [highX, highY];
       const low = camera.project(x, y, height);
       const blend = Math.min(1, descent * 2 + camera.dive);
@@ -161,12 +161,21 @@ export class City {
       const y = row * 96 + scroll;
       const id = block - row;
       // A block keeps its architecture from first sight to the bottom edge.
-      const { district, facade, passage } = districtAt(this.originTime + (id * 96) / 62);
+      const blockTime = this.originTime + (id * 96) / 62;
+      const { district, facade, passage } = districtAt(blockTime);
       const avenue = 28 * Math.sin(id * 0.42);
       const next = 28 * Math.sin((id - 1) * 0.42);
       if (sketch) {
         blockY = y;
-        drawBlock(sketch, { id, district: district.id, accent: facade, avenue, next, phase: this.distance / 62 });
+        drawBlock(sketch, {
+          id,
+          district: district.id,
+          accent: facade,
+          avenue,
+          next,
+          phase: this.distance / 62,
+          openSky: hidesLaunch(blockTime),
+        });
         continue;
       }
       // Landmarks occupy alternating blocks. Project every vertex with the streets
