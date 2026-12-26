@@ -13,9 +13,10 @@ describe("the speed trials", () => {
     expect(flown.map((gear) => fighterSpeed(gears, gear, false, rules))).toEqual([flightSpeed, 300, 100, flightSpeed]);
   });
 
-  it("name the gear from 1 up", () => {
-    expect(gearNotice(middleGear)).toBe("SPEED 2 OF 3");
-    expect(gearNotice(nextGear(middleGear))).toBe("SPEED 3 OF 3");
+  it("show the gear as one to three chevrons", () => {
+    expect(gearNotice(middleGear)).toBe("SPEED >>");
+    expect(gearNotice(nextGear(middleGear))).toBe("SPEED >>>");
+    expect(gearNotice(nextGear(nextGear(middleGear)))).toBe("SPEED >");
   });
 
   it("slow the fighter only while slow is held, whatever gear was left on", () => {

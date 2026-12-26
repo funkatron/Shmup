@@ -2818,3 +2818,13 @@ A smaller radius rewards moving and does nothing for standing still, because mos
 **Checks (simulated, headless Chromium).** In the running scene the corner reads 2, then 3, 1, 2 as A is tapped, and stays after the notice goes. With hold to slow, in the demo and without `?tune` it is absent. Checked by eye in the Switchyard. `format:check`, `lint`, `typecheck` and the build pass; 845 tests pass (1 more); `npm run smoke` passes both flights. The traces were not recorded again: only the display, drawn in `update()`, changes, and only in the gears trial. No review agent, for the same reason.
 
 **Next.** Edward's verdict on gears and on hold to slow, then his frame-meter reading in Neon Port. Then M1 piece 9.
+
+## 2026-12-25 · M1 piece 8: gears trial, chevrons for the speed, a faster low gear · PR #157
+
+**Played on the iPad (Edward, build `83f89ca`).** Flight 2, Switchyard, gears on A: "Useful, I changed gear often". Of the speeds, low (140 px/s) is too slow; he did not mark the high one as too fast. The speed level on screen: "I would use something other than a number. Maybe 1-3 Chevrons?"
+
+**What.** The speed is now one, two or three chevrons after the word SPEED, both at the bottom right and in the one-second line after a change. The line keeps its place, so only the chevrons change. The low gear's default goes from 140 to 170 px/s: about four fifths of the middle speed rather than two thirds. 170 is the agent's proposal, for him to judge. His iPad has 140 saved with his other tuned values, so he has to move the slider once.
+
+**Checks (simulated, headless Chromium).** In the running scene, tapping A gives 280 px/s with three chevrons, 170 with one and 210 with two, in both places. Checked by eye in the Switchyard. `format:check`, `lint`, `typecheck` and the build pass; 845 tests pass; `npm run smoke` passes both flights. The traces were not recorded again and no review agent was used: only the gears trial's display and one of its defaults change.
+
+**Next.** Edward's word on 170, and on hold to slow. Then his frame-meter reading in Neon Port and M1 piece 9.

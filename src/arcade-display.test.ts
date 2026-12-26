@@ -63,8 +63,12 @@ describe("displayTexts", () => {
   });
 
   it("shows the speed at the bottom right only while there is a gear to show, clear of the formation strip", () => {
-    expect(texts()).not.toContain("SPEED 2");
-    const speed = displayTexts({ ...flight, speed: 2 }).find(({ text }) => text === "SPEED 2")!;
+    const speedAt = (level?: number) =>
+      displayTexts({ ...flight, speed: level }).find(({ text }) => text.startsWith("SPEED"));
+    expect(speedAt()).toBeUndefined();
+    expect([1, 2, 3].map((level) => speedAt(level)!.text)).toEqual(["SPEED >", "SPEED >>", "SPEED >>>"]);
+    const speed = speedAt(3)!;
+    expect(speedAt(1)!.x).toBe(speed.x);
     const xs = strokes(speed).flatMap(([x1, , x2]) => [x1, x2]);
     const lastIcon = formationHudCentres().at(-1)!;
     expect(Math.min(...xs)).toBeGreaterThan(lastIcon.x + formationHud.box / 2);
