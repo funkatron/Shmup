@@ -2946,3 +2946,18 @@ The hangar and the city now share one camera formula, `streetView` in `src/scene
 **Review.** One independent review agent (a smaller model). One must-fix finding, taken: whether a bridge is left out was first decided from the hangar's clock, so a bridge already in view could vanish as a hangar's pass began. It now depends only on the block's fixed route time. Checked in the running scene for 55 s each from the Switchyard and Crown Gate: no overhead piece appears or vanishes in view, none covers a launch, and each district launches two Wardens (the first shot down in time). Not taken: unit tests for the scene's wiring, because the scene has none; and `?backgrounds=old`, whose line-drawn girders can still cross a launch.
 
 **Next.** Edward's look at these. Then his frame-meter reading in Neon Port, and piece 9.
+
+## 2026-12-26 · The Warden waits in shadow, and the others clear its hangar · PR #164
+
+**Edward's notes.** "Show the warden inside the hangar in shadow. Then have it rise up out of the shadows." And: "As the hangar doors open, let the enemies on the screen immediately start to evade the hangar area."
+
+**What.**
+- As the doors part (3 to 4 s into the pass) the Warden is seen parked in the bay at 30% of its colours. At 4 s it lifts off from there and brightens to full colour before its climb ends. Its health bar fades in with it. While it waits it is only a picture: nothing can lock or hit it.
+- The other enemies fear the Warden from the moment the doors part, a second earlier than before: they are pushed out of the 110 px circle around the bay over 0.4 s, and hold fire within 160 px, by the rules they already follow while it flies.
+- The bay's floor used to spill over the hangar's front lip. It now stays inside the opening.
+
+**Checks (simulated, headless Chromium).** Enemies within 100 px of the bay, half a second after the doors start to part: none in all three districts (6, 7 and 5 without the change), and no ship jumps (the largest step in one frame is 9 px, as before). The launch checked by eye frame by frame in the Switchyard and Crown Gate. `format:check`, `lint`, `typecheck` and the build pass; 871 tests pass (2 more); `npm run smoke` passes both flights.
+
+**Review.** REVIEW
+
+**Next.** Unchanged: Edward's look at the hangar and the Super Warden, his frame-meter reading in Neon Port, then piece 9.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { recordingInk } from "./handlers/test-context";
 import { districtStarts, passSeconds, routeSeconds } from "./meridian";
-import { doorsOpen, drawHangar, hangarAge, hangarMouth, hangarTimes, hidesLaunch } from "./patrol-hangar";
+import { doorsOpen, drawHangar, hangarAge, hangarBay, hangarTimes, hidesLaunch, wardenWaits } from "./patrol-hangar";
 import { playfieldHeight } from "./resolution";
 
 const yard = districtStarts.find(({ id }) => id === "yard")!.time;
@@ -38,6 +38,14 @@ describe("the patrol Warden's hangar", () => {
     expect(hidesLaunch(yard + 2.5 * passSeconds)).toBe(false);
   });
 
+  it("shows a Warden waiting only while the doors part, and only when one will launch", () => {
+    expect(wardenWaits(open - 0.1, true)).toBe(false);
+    expect(wardenWaits((open + launch) / 2, true)).toBe(true);
+    // From then on the Warden's own sprite is climbing out.
+    expect(wardenWaits(launch, true)).toBe(false);
+    expect(wardenWaits((open + launch) / 2, false)).toBe(false);
+  });
+
   it("keeps its doors shut when no Warden launches", () => {
     for (let age = 0; age < gone; age += 0.25) expect(doorsOpen(age, false)).toBe(0);
   });
@@ -45,7 +53,8 @@ describe("the patrol Warden's hangar", () => {
   /** The drawing calls' points, from filled shapes. */
   const drawnPoints = (age: number, doors: number) => {
     const calls: unknown[][] = [];
-    drawHangar(recordingInk(calls), age, doors, 180);
+    const ink = recordingInk(calls);
+    drawHangar(ink, ink, age, doors, 180);
     return calls
       .filter(([name]) => name === "ink.fillPoints")
       .map(([, points]) => points as { x: number; y: number }[]);
@@ -55,7 +64,7 @@ describe("the patrol Warden's hangar", () => {
     const rows = (age: number) => drawnPoints(age, 0).flatMap((points) => points.map(({ y }) => y));
     expect(Math.max(...rows(0))).toBeLessThanOrEqual(0);
     expect(Math.min(...rows(gone))).toBeGreaterThanOrEqual(playfieldHeight);
-    const mouth = hangarMouth(launch, 180);
+    const mouth = hangarBay(launch, 180);
     expect(mouth.x).toBeCloseTo(180);
     expect(mouth.y).toBeGreaterThan(60);
     expect(mouth.y).toBeLessThan(playfieldHeight / 2);
@@ -63,7 +72,7 @@ describe("the patrol Warden's hangar", () => {
 
   it("parts its doors evenly from the middle", () => {
     const widths = (doors: number) => {
-      const y = hangarMouth(launch, 180).y;
+      const y = hangarBay(launch, 180).y;
       // Every filled shape lying across the opening's middle, on either side of it.
       return drawnPoints(launch, doors)
         .filter((points) => Math.min(...points.map((p) => p.y)) < y && Math.max(...points.map((p) => p.y)) > y)
