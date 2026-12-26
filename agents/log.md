@@ -2777,7 +2777,7 @@ A simulated flight of the whole route, firing all the way, had 38 drops and neve
 
 **Next.** M1 piece 8, the fairness trials in the Tune panel. It ends with a trial by Edward on the iPad.
 
-## 2026-12-25 · Groundwork milestone (M1), piece 8: fairness trials in the Tune panel · PR #NNN
+## 2026-12-25 · Groundwork milestone (M1), piece 8: fairness trials in the Tune panel · PR #155
 
 **What.** Tune mode has a folded **Fighter** section under **Your fighter**: how near an enemy shot must pass to hit (16 px today, down to 2), and a speed control that is off, three gears or hold to slow. Gears step 210, 280, 140 px/s on each tap of A (right face button) or E, and the display names the gear for a second. Hold to slow flies at 50% while A or Shift is held. The sliders apply at once. The rules are `src/fighter-tuning.ts` and `src/speed-control.ts`. Valley buildings keep their own 16 px. Nothing is chosen here: that is M2's, by Edward's feel.
 
@@ -2805,6 +2805,6 @@ A smaller radius rewards moving and does nothing for standing still, because mos
 
 **Not checked on the iPad.** All of it: how the radius feels, both speed controls, and whether A reaches the game cleanly while held.
 
-**Review.** REVIEW
+**Review.** One independent review agent (a smaller model) read the diff against the plan. No must-fix finding. Taken: the gear used to survive switching the trial off and on, so gears could start fast with no notice; now they start in the middle. This line is in `update()`, which the traces do not run, and was checked in the running scene. The README's keyboard row names the new keys. Not taken: unit tests for the scene's own wiring, because the scene has none; the headless run above covers it.
 
 **Next.** Edward's trial, and his frame-meter reading in Neon Port on the build as it is. Then M1 piece 9, the fixed step.

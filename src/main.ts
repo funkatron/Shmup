@@ -545,6 +545,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const gearHeld = padHolds(pad, "gear");
     if (freshPress(gearHeld, this.gearHeld) && !this.paused) this.cycleGear();
     this.gearHeld = gearHeld;
+    // Leaving the gears trial forgets the gear, so coming back never starts in a fast one unannounced.
+    if (fighterRules.speedControl !== speedControls.gears) this.gear = middleGear;
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
