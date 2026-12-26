@@ -649,9 +649,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera, this.buildings);
     this.diveInk.clear();
     const modelBlend = Math.min(1, camera.dive * 2);
-    const shipAlpha = (1 - modelBlend) * safeBlink(this.run.fighter.safeSeconds);
-    this.ship.setAlpha(shipAlpha);
-    for (const pod of this.pods) pod.setAlpha(safeBlink(this.run.fighter.safeSeconds));
+    // Once the flight is cleared nothing steps the safe time, so the blink would freeze as it was.
+    const blink = this.cleared ? 1 : safeBlink(this.run.fighter.safeSeconds);
+    this.ship.setAlpha((1 - modelBlend) * blink);
+    for (const pod of this.pods) pod.setAlpha(blink);
     if (modelBlend && this.ship.visible) {
       const pose = valleyFlightPose(elapsed);
       drawFighterModel(this.diveInk, {
