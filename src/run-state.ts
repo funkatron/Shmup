@@ -12,6 +12,8 @@ export const newFlightStats = () => ({
   chips: 0,
   hitsTaken: 0,
   terrainHits: 0,
+  /** Hits taken under each stage title the display showed: a district's name, or the Super Warden's. */
+  hitsByDistrict: {} as Record<string, number>,
   killsByClass: {} as Record<string, number>,
   cannon: { fired: 0, hits: 0 },
   missiles: { fired: 0, hits: 0 },

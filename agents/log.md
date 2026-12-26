@@ -3040,3 +3040,24 @@ No frame advanced by a part of a step. The processor times are this machine's, w
 **What.** [m2-plan.md](m2-plan.md): twelve pieces, from measuring his hits by district to a tuning pass. Twelve smaller rules and numbers in it are the agent's proposals, listed at its top for him to change. Piece 10 (sound levels) is an outline only and says so. No game code changes.
 
 **Next.** Edward reads the plan and says go, or changes it. Then piece 0.
+
+## 2026-12-26 · M2 piece 0: hits by district; and his answers on the plan · PR #169
+
+**Edward's answers on the plan** (question tool):
+
+| Question | His answer |
+|---|---|
+| Where Fly again restarts after GAME OVER | "I think we should allow continues. By default, unlimited. Options screen would let us change that" |
+| Terrain | A life, like any hit |
+| Extra lives | 30,000, then every 50,000 |
+| Start piece 0 | Yes |
+
+The plan now has continues in piece 6 (restart at the district where the run ended; what is kept is the agent's proposal P8a), with a Tune slider standing in for the options screen until M3.
+
+**What.** Each hit on the fighter is also counted under the stage title showing at the time. The debrief and the pause panel list them as HITS BY DISTRICT, in route order, leaving out districts with none.
+
+**Why.** Nobody knows how many hits Edward takes in a normal flight. Lives, safe time and shot speed are set against that number.
+
+**Checks.** Format, lint, typecheck, 882 unit tests, build and smoke pass. Three traces compared with `main` (`flight-yard-ahead`, `flight-valley-free`, `flight-boss-free`): identical; the other twelve were not run, as the change only adds a counter. Simulated (headless Chromium, 834×1112, Crown Gate link, fighter parked): the pause panel listed `Crown Gate 119` and `SUPER WARDEN 1`. The debrief uses the same lines (unit test); the debrief panel itself was not opened in the running scene. No review agent: a counter and its display.
+
+**Next.** Edward flies one full flight as he normally would and reports the list. Then piece 1.
