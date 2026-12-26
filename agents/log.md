@@ -3071,3 +3071,24 @@ The plan now has continues in piece 6 (restart at the district where the run end
 **Checks.** Format, lint, typecheck, 897 unit tests (15 new in `src/survival.test.ts`), build and smoke pass. `grep survival src/main.ts` prints nothing. Three traces compared with `main` (`flight-yard-ahead`, `flight-valley-free`, `flight-boss-free`): identical; the other twelve not run. No review agent: nothing calls the new code.
 
 **Next.** Piece 2 (hits cost). It waits for Edward's hits by district from his full flight on `698ffee`, as the plan's first risk says.
+
+## 2026-12-26 · The SN30 Pro in Chrome on a Mac · PR #171
+
+**Edward's report.** "I can't get my controller working in Surrender on Chrome/Mac", "using SN30Pro", then, once the controller test saw it:
+
+```
+id: 8Bitdo SN30 Pro (Vendor: 2dc8 Product: 6101)
+mapping: (empty)
+buttons: 16, axes: 10
+bottom: 1  right: 0  left: 4  top: 3  L: 6  R: 7  Start: 11
+```
+
+**Cause.** With no mapping, the browser passes the controller's own numbers through, and the game read them as standard positions: cannon on the right button, missiles on a button that does not exist on the face, Start on R2's number, and no d-pad.
+
+**What.** `src/actions.ts` gains a third layout, `sn30Mac`, matched by that exact id: bottom 1, right 0, left 4, top 3, Start 11 (measured). Its d-pad is read from axis 9 as a hat, eight values from -1 (up) clockwise in steps of 2/7. **The hat is not measured**: his report has no d-pad reading, and this is how Chrome usually reports one. If the d-pad does not steer, the left stick still does; ask him for the axes line of the controller test while holding up.
+
+**Standing.** AGENTS.md still says the SN30 Pro is not a test controller, and the iPad with the Lite 2 is the only hardware test. This is a convenience for his Mac, not a new target.
+
+**Checks.** Format, lint, typecheck, 925 unit tests, build and smoke pass. The existing tests for a standard controller and for the Lite 2 pass unchanged. Traces `input` and `input-demo` identical to `main`. Not checked on any hardware: there is no SN30 Pro or Mac here. No review agent: one module, one controller id.
+
+**Next.** Edward says whether the buttons and the d-pad work on the Mac.

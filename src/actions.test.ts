@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { actionMap, actions, freshPress, padHolds, padLayout } from "./actions";
+import { actionMap, actions, freshPress, hatActions, padHolds, padLayout } from "./actions";
 
 const lite2OnIPad = "Pro Controller Extended Gamepad";
+const sn30OnMac = "8Bitdo SN30 Pro (Vendor: 2dc8 Product: 6101)";
 const standardButtonCount = 17;
 
 const padWith = (down: number, id?: string, buttonCount = standardButtonCount) => ({
@@ -28,6 +29,15 @@ const byLetters: Record<number, string[]> = {
   2: ["formation"], // X, top
 };
 
+/** Edward's SN30 Pro in Chrome on a Mac, as its controller test reported it. Its d-pad is a hat axis. */
+const onSn30Mac: Record<number, string[]> = {
+  1: ["cannon", "flyAgain"], // bottom
+  0: ["slow", "gear"], // right
+  4: ["missiles"], // left
+  3: ["formation"], // top
+  11: ["pause", "flyAgain"], // Start
+};
+
 describe("padHolds", () => {
   const numbers = Array.from({ length: standardButtonCount }, (_, index) => index);
 
@@ -37,6 +47,35 @@ describe("padHolds", () => {
 
   it.each(numbers)("gives button %i its actions on Edward's Lite 2, numbered by letters", (button) => {
     expect(heldBy(button, lite2OnIPad).sort()).toEqual((byLetters[button] ?? []).sort());
+  });
+
+  it.each(numbers)("gives button %i its actions on Edward's SN30 Pro in Chrome on a Mac", (button) => {
+    expect(heldBy(button, sn30OnMac).sort()).toEqual((onSn30Mac[button] ?? []).sort());
+  });
+
+  it.each([
+    [-1, ["up"]],
+    [-5 / 7, ["up", "right"]],
+    [-3 / 7, ["right"]],
+    [-1 / 7, ["down", "right"]],
+    [1 / 7, ["down"]],
+    [3 / 7, ["down", "left"]],
+    [5 / 7, ["left"]],
+    [1, ["up", "left"]],
+    [9 / 7, []], // at rest
+    [0, []],
+  ])("reads the SN30 Pro's d-pad from its hat axis at %f", (value, held) => {
+    const axes = [0, 0, 0, 0, 0, 0, 0, 0, 0, value];
+    const pad = { ...padWith(-1, sn30OnMac), axes };
+    expect(actions.filter((action) => padHolds(pad, action)).sort()).toEqual([...held].sort());
+    // A controller numbered by position has no hat, whatever that axis reads.
+    expect(actions.filter((action) => padHolds({ ...padWith(-1), axes }, action))).toEqual([]);
+  });
+
+  it("reads no direction from a hat value between two ways, or from a missing axis", () => {
+    expect(hatActions(-0.86)).toEqual([]);
+    expect(hatActions(undefined)).toEqual([]);
+    expect(hatActions(-0.99)).toEqual(["up"]);
   });
 
   it("holds nothing with no controller, or with fewer buttons than the action needs", () => {
@@ -49,6 +88,8 @@ describe("padHolds", () => {
 describe("padLayout", () => {
   it("knows the Lite 2 on the iPad by its exact name and takes every other controller by position", () => {
     expect(padLayout(lite2OnIPad)).toBe("letters");
+    expect(padLayout(sn30OnMac)).toBe("sn30Mac");
+    expect(padLayout("8Bitdo SN30 Pro")).toBe("position");
     expect(padLayout("Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)")).toBe("position");
     expect(padLayout(`${lite2OnIPad} 2`)).toBe("position");
     expect(padLayout("")).toBe("position");
