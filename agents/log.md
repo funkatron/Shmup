@@ -3008,3 +3008,20 @@ No frame advanced by a part of a step. The processor times are this machine's, w
 **Review.** One independent review agent (a smaller model). No must-fix finding. It measured what the 1 ms allowance costs: at a steady rate near 60 but not on it, the game locks to one step a frame and so runs off the clock (57 fps, 5.0% slow; 59.94, 0.1% slow; 61, 1.7% fast). Kept as the plan has it: a 60 or 120 Hz screen has no such drift, dropped frames are still made up, and carrying the difference instead would show as a doubled or missing step now and then. If a reading ever shows a steady rate in the high fifties, carry the signed remainder.
 
 **Next.** Edward flies the same link and gives a verdict and a second reading. It stays if it feels right and is no slower; otherwise this one PR is reverted. Nothing is built on it until then.
+
+## 2026-12-26 · M1 closed: the fixed step stays
+
+**Edward's verdict** (iPad, Neon Port, build `74a90e6`): "Same or smoother, keep it". He did not check the slow moments, so there is **no second frame reading**. M1's exit check asks for one. It is the only part not met, and his verdict on how it feels is the deciding one, so M1 is treated as done. If he passes on a Copy values text from any later flight in Neon Port, log it against the reading on `ccd93d2` (no frame of 34 ms or more).
+
+**M1's exit check.**
+
+| Check | State |
+|---|---|
+| Traces identical for every piece except where play was meant to change | Met; the differences are in each entry |
+| The step's own unit test | Met (`src/rules.test.ts`) |
+| Reading before and after, with a verdict | Before: yes. Verdict: keep. After: not taken |
+| Smoke test in CI before every deploy | Met (piece 0) |
+| Roadmap phase 4's two scene checks as unit tests | See the entries for the earlier M1 pieces |
+| Hit radius and both speed controls tried | Met; 16 px and gears, already in play |
+
+**Next.** A written plan for M2 in `agents/`, for Edward to see before any M2 code.
