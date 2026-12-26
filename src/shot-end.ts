@@ -11,22 +11,27 @@ export type EndInk = {
   lineBetween(x1: number, y1: number, x2: number, y2: number): unknown;
 };
 type Point = { x: number; y: number };
-export type ShotEndKind = "energy" | "missile";
+export type ShotEndKind = "energy" | "enemyMissile" | "fighterMissile";
 /** An ending under way: where the projectile was, its velocity then in pixels per second, and its age in seconds. */
 export type ShotEnd = Point & { kind: ShotEndKind; vx: number; vy: number; age: number };
 
-export const shotEndRules = {
-  /** How long each kind lasts, in seconds. */
-  seconds: { energy: 0.45, missile: 0.55 },
-  /** The radius each kind grows to, in playfield pixels. */
-  radius: { energy: 13, missile: 12 },
-  /** How quickly an explosion loses the missile's speed, in seconds; it drifts its speed times this in all. */
-  carrySeconds: 0.2,
-  /** The furthest an explosion drifts, in playfield pixels, so a fast missile's stays by what it hit. */
-  mostDrift: 36,
-  /** At most this many show at once; the oldest goes first. */
-  most: 32,
+/**
+ * Each kind's length in seconds and the radius it grows to, in playfield pixels. An explosion loses the
+ * missile's speed over `carrySeconds`, and drifts at most `mostDrift` pixels.
+ */
+export const shotEndRules: Record<
+  ShotEndKind,
+  { seconds: number; radius: number; carrySeconds: number; mostDrift: number }
+> = {
+  // A sphere stays where the shot was.
+  energy: { seconds: 0.45, radius: 13, carrySeconds: 0, mostDrift: 0 },
+  // Carried well on toward the fighter, as the missile was flying (Edward, 2026-12-25).
+  enemyMissile: { seconds: 0.8, radius: 12, carrySeconds: 0.8, mostDrift: 160 },
+  // Three times as fast as an enemy's, so held back to stay by what it hit.
+  fighterMissile: { seconds: 0.55, radius: 12, carrySeconds: 0.2, mostDrift: 36 },
 };
+/** At most this many endings show at once; the oldest goes first. */
+export const mostShotEnds = 32;
 
 const startRadius = 3;
 /** The sphere glows in the phosphor's teal, not the shot's magenta, so it never reads as a live shot. */
@@ -45,28 +50,27 @@ const goldenAngle = 2.399963;
 /** Adds an ending, dropping the oldest when there are too many. */
 export function addShotEnd(ends: ShotEnd[], kind: ShotEndKind, at: Point, vx = 0, vy = 0) {
   ends.push({ kind, x: at.x, y: at.y, vx, vy, age: 0 });
-  if (ends.length > shotEndRules.most) ends.shift();
+  if (ends.length > mostShotEnds) ends.shift();
 }
 
 /** The endings still showing after `seconds` more. */
 export const stepShotEnds = (ends: readonly ShotEnd[], seconds: number): ShotEnd[] =>
-  ends.map((end) => ({ ...end, age: end.age + seconds })).filter((end) => end.age < shotEndRules.seconds[end.kind]);
+  ends.map((end) => ({ ...end, age: end.age + seconds })).filter((end) => end.age < shotEndRules[end.kind].seconds);
 
-/** Where an ending is now. A sphere stays put; an explosion drifts on along the missile's path, slowing. */
+/** Where an ending is now: an explosion drifts on along the missile's path, slowing. */
 export function shotEndCentre({ kind, x, y, vx, vy, age }: ShotEnd): Point {
-  if (kind === "energy") return { x, y };
-  const { carrySeconds, mostDrift } = shotEndRules;
+  const { carrySeconds, mostDrift } = shotEndRules[kind];
   const drift = Math.hypot(vx, vy) * carrySeconds;
-  const share = drift > mostDrift ? mostDrift / drift : 1;
-  const carried = share * carrySeconds * (1 - Math.exp(-age / carrySeconds));
+  if (!drift) return { x, y };
+  const carried = Math.min(1, mostDrift / drift) * carrySeconds * (1 - Math.exp(-age / carrySeconds));
   return { x: x + vx * carried, y: y + vy * carried };
 }
 
 export function drawShotEnd(ink: EndInk, end: ShotEnd) {
   const { x, y } = shotEndCentre(end);
-  const progress = Math.min(1, end.age / shotEndRules.seconds[end.kind]);
+  const progress = Math.min(1, end.age / shotEndRules[end.kind].seconds);
   const fade = (1 - progress) ** 1.3;
-  const radius = startRadius + (shotEndRules.radius[end.kind] - startRadius) * (1 - (1 - progress) ** 3);
+  const radius = startRadius + (shotEndRules[end.kind].radius - startRadius) * (1 - (1 - progress) ** 3);
   if (end.kind === "energy") {
     ink.fillStyle(phosphor, 0.12 * fade);
     ink.fillCircle(x, y, radius * 1.5);

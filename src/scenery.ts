@@ -25,8 +25,22 @@ export const laneHalfWidth = 85;
 
 /** Overhead bridges run this far to each side of the avenue: past both screen edges however far it sways or the fighter banks. */
 export const bridgeReach = 340;
-/** The Switchyard's railway bridge: its near and far edges in the block, height, truss bay, and the deck's and truss's opacity. */
-const yardBridge = { near: 30, far: 66, height: 40, bay: 34, deck: 0.4, truss: 0.4 };
+/**
+ * The Switchyard's railway bridge, in world units. It stands far above the street, so perspective alone
+ * sweeps it past about twice as fast as the ground, and its shadow falls well clear of it. Girders and
+ * sleepers are solid with open gaps between them, so the fighter still shows from below.
+ */
+const yardBridge = {
+  /** Its far and near edges within the block. */
+  far: 32,
+  near: 64,
+  height: 190,
+  girder: 6,
+  /** The sleepers hang this far under the girders' tops, which gives the bridge thickness. */
+  drop: 10,
+  sleeper: { width: 7, pitch: 14 },
+  shadow: 0.5,
+};
 
 /** Seconds for overhead scenery to fade out as the boss arrives. */
 export const overheadFadeSeconds = 0.8;
@@ -54,8 +68,8 @@ export interface ScenerySketch {
   prism(foot: Ground[], height: number, tone: Tone, topScale?: number): void;
   /** Separate line segments at a height, stroked together. */
   segments(pairs: [Ground, Ground][], height: number, color: number, alpha: number, width?: number): void;
-  /** A band that crosses over the fighter at a height, like the old girders; solid unless `fillAlpha` lets it be seen through. */
-  overhead(points: Ground[], height: number, fill: number, edge: number, edgeAlpha: number, fillAlpha?: number): void;
+  /** A band that crosses over the fighter at a height, like the old girders. */
+  overhead(points: Ground[], height: number, fill: number, edge: number, edgeAlpha: number): void;
   /** A tall piece at the screen edge, painted over the city so it sweeps past faster, with an optional lamp on top. */
   tower(foot: Ground[], height: number, tone: Tone, topScale?: number, lamp?: number): void;
 }
@@ -273,23 +287,23 @@ const painters: Record<DistrictKey, Painter> = {
         sketch.segments(teeth, 22, accent, 0.35);
       }
     }
-    // A railway bridge crosses overhead from edge to edge. It is see-through, so the fighter and enemy
-    // fire stay visible under it, and deep enough to read as a structure (Edward, 2026-12-25).
+    // A railway bridge crosses high overhead from edge to edge (Edward, 2026-12-25).
     if (block.id % 4 === 1) {
-      const { near, far, height, bay, deck, truss } = yardBridge;
-      sketch.overhead(rect(-bridgeReach, bridgeReach, near, far), height, 0x0b0a08, accent, 0.6, deck);
-      // Girders along both edges, then a truss between them.
-      for (const v of [near + 4, far - 4])
-        sketch.overhead(rect(-bridgeReach, bridgeReach, v - 1.5, v + 1.5), height, accent, accent, 0.45, 0.18);
-      for (let x = -bridgeReach; x < bridgeReach; x += bay) {
-        const brace = [at(x, far - 4), at(x + bay / 2, near + 4), at(x + bay, far - 4)];
-        sketch.overhead(brace, height, accent, accent, truss, 0);
-      }
+      const { far, near, height, girder, drop, sleeper, shadow } = yardBridge;
+      const across = (v0: number, v1: number) => rect(-bridgeReach, bridgeReach, v0, v1);
+      const steel = mixColor(accent, background, 0.78);
+      sketch.ground(across(far, near), 0x000000, shadow);
+      for (let x = -bridgeReach; x < bridgeReach; x += sleeper.pitch)
+        sketch.overhead(rect(x, x + sleeper.width, far, near), height - drop, 0x15110a, accent, 0.3);
+      // The rails, then the girders along both edges.
+      for (const v of [far + 11, near - 11])
+        sketch.overhead(across(v - 0.8, v + 0.8), height - drop, steel, accent, 0.7);
+      for (const v of [far, near - girder]) sketch.overhead(across(v, v + girder), height, steel, accent, 0.95);
       // A signal lamp over every track.
       for (const [k, x] of tracks.entries()) {
         const clear = Math.sin(block.phase * 1.7 + k * 1.3 + block.id) > -0.2;
         const lamp = clear ? 0x58e08a : 0xe0a23a;
-        sketch.overhead(rect(x - 2, x + 2, far - 1, far + 2), height, lamp, lamp, 0.9, 0.9);
+        sketch.overhead(rect(x - 2, x + 2, near - 4, near - 2), height, lamp, lamp, 0.9);
       }
     }
     // Water towers along the sidings, lit on top.

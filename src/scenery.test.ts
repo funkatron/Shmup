@@ -8,6 +8,7 @@ import {
   drawDepths,
   drawHaze,
   hazeClearance,
+  bridgeReach,
   laneHalfWidth,
   moverPositions,
   movers,
@@ -35,8 +36,7 @@ function record(block: Block, draw = drawBlock) {
     prism: (foot, height, tone) => shapes.push({ kind: "prism", points: foot, height, color: tone.roof, alpha: 1 }),
     segments: (pairs, height, color, alpha) =>
       shapes.push({ kind: "segments", points: pairs.flat(), height, color, alpha }),
-    overhead: (points, height, fill, _edge, _edgeAlpha, alpha = 0.96) =>
-      shapes.push({ kind: "overhead", points, height, color: fill, alpha }),
+    overhead: (points, height, fill) => shapes.push({ kind: "overhead", points, height, color: fill, alpha: 0.96 }),
     tower: (foot, height, tone) => shapes.push({ kind: "tower", points: foot, height, color: tone.roof, alpha: 1 }),
   };
   draw(sketch, block);
@@ -109,18 +109,27 @@ describe("district scenery", () => {
 describe("parallax layers", () => {
   const offset = (b: Block, [x, v]: Ground) => Math.abs(x - (b.avenue + ((b.next - b.avenue) * v) / blockDepth));
 
-  it("bridges the Switchyard from edge to edge, see-through enough to follow what flies under it", () => {
-    const decks = blockIds
+  it("bridges the Switchyard from edge to edge, high up, with open gaps to see the fighter through", () => {
+    const bridges = blockIds
       .map((id) => record(block("yard", id)).filter((shape) => shape.kind === "overhead"))
-      .filter((shapes) => shapes.length)
-      .map(([deck]) => deck);
-    expect(decks.length).toBeGreaterThan(0);
-    for (const { points, alpha } of decks) {
-      const xs = points.map(([x]) => x);
-      // At the top of the screen, the farthest it is seen, half the playfield spans about 280 world units.
-      expect(Math.min(...xs)).toBeLessThan(-280);
-      expect(Math.max(...xs)).toBeGreaterThan(280);
-      expect(alpha).toBeLessThanOrEqual(0.5);
+      .filter((shapes) => shapes.length);
+    expect(bridges.length).toBeGreaterThan(0);
+    const width = ({ points }: Shape) => Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x));
+    const depth = ({ points }: Shape) => Math.abs(points[2][1] - points[0][1]);
+    for (const shapes of bridges) {
+      const spans = shapes.filter((shape) => width(shape) >= 2 * 280);
+      expect(spans.length).toBeGreaterThan(0);
+      const [first] = shapes;
+      const v = shapes.flatMap(({ points }) => points.map((point) => point[1]));
+      const bridgeDepth = Math.max(...v) - Math.min(...v);
+      // Pieces that run the whole way across leave most of its depth to the spaced sleepers.
+      expect(spans.reduce((sum, span) => sum + depth(span), 0)).toBeLessThan(bridgeDepth / 2);
+      const sleepers = shapes.filter((shape) => shape.height === first.height && width(shape) < 20);
+      // Along one edge, since the sleepers slant with the avenue.
+      const along = ({ points }: Shape) => Math.abs(points[1][0] - points[0][0]);
+      expect(sleepers.reduce((sum, sleeper) => sum + along(sleeper), 0)).toBeLessThan(2 * bridgeReach * 0.6);
+      // Far above the street, where perspective sweeps it past faster than the ground.
+      for (const { height } of shapes) expect(height).toBeGreaterThan(150);
     }
   });
 
@@ -189,8 +198,7 @@ describe("moving parts", () => {
       prism: (foot, height, tone) => shapes.push({ kind: "prism", points: foot, height, color: tone.roof, alpha: 1 }),
       segments: (pairs, height, color, alpha) =>
         shapes.push({ kind: "segments", points: pairs.flat(), height, color, alpha }),
-      overhead: (points, height, fill, _edge, _edgeAlpha, alpha = 0.96) =>
-        shapes.push({ kind: "overhead", points, height, color: fill, alpha }),
+      overhead: (points, height, fill) => shapes.push({ kind: "overhead", points, height, color: fill, alpha: 0.96 }),
       tower: (foot, height, tone) => shapes.push({ kind: "tower", points: foot, height, color: tone.roof, alpha: 1 }),
     };
     const b = block(mover.district, id);
