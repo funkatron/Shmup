@@ -97,6 +97,8 @@ const glyphs: Record<string, Glyph> = {
     [0, 5, 6, 5],
   ],
   "-": [[1, 5, 5, 5]],
+  // A chevron, for the speed level.
+  ">": [[1, 0, 5, 5, 1, 10]],
 };
 
 /** A straight stroke in playfield pixels. */

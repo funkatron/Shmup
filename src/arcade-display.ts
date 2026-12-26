@@ -33,7 +33,7 @@ const strings = {
   cannon: "P",
   missiles: "M",
   drones: "D",
-  speed: (level: number) => `SPEED ${level}`,
+  speed: (level: number) => `SPEED ${">".repeat(level)}`,
 };
 /** The vector font has no middle dot, so a notice's separator is traced as a dash. */
 const noticeSeparators = /·/g;
@@ -61,6 +61,8 @@ export const arcadeDisplay = {
   weapons: { height: 8, gap: 8 },
   /** A notice: how far its top sits under the band, and its letter height. */
   notice: { drop: 14, height: 8 },
+  /** The fastest speed level, which the speed line leaves room for. */
+  topSpeed: 3,
   /** Score digits, with leading zeros. */
   digits: 6,
   glow: { width: 2.6, alpha: 0.22 },
@@ -121,7 +123,9 @@ export function displayTexts(state: DisplayState): DisplayText[] {
   }
   if (state.speed !== undefined) {
     const text = strings.speed(state.speed);
-    texts.push({ text, x: right, y, height: weapons.height, align: "right", ink: ink.number });
+    // Set from where the longest line would start, so only the chevrons change and nothing slides.
+    const start = right - textWidth(strings.speed(arcadeDisplay.topSpeed), weapons.height);
+    texts.push({ text, x: start, y, height: weapons.height, align: "left", ink: ink.number });
   }
   return texts;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hasGlyph, textSegments, textWidth } from "./vector-font";
 
-const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-";
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+->";
 const bounds = (segments: readonly (readonly number[])[]) => {
   const xs = segments.flatMap(([x1, , x2]) => [x1, x2]),
     ys = segments.flatMap(([, y1, , y2]) => [y1, y2]);

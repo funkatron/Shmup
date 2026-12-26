@@ -15,7 +15,7 @@ export const fighterRules = {
   /** Speed while slow is held, as a share of the fighter's own. */
   slowShare: 0.5,
   /** The gears either side of the fighter's own speed, in playfield pixels per second. */
-  gearLow: 140,
+  gearLow: 170,
   gearHigh: 280,
 };
 export type FighterRules = typeof fighterRules;
