@@ -2,7 +2,7 @@ import { crownStart, routeSection, routeSeconds, valleyEnd, valleyStart } from "
 import { activeObstacles, hitsObstacle, obstacleY, valleyDescent, valleyObstacles } from "./valley";
 import { describe, expect, it } from "vitest";
 import { superWardenRules } from "./super-warden";
-import { bastionGunHp, cannonRestSteps, cityRouteTime, hullHalfWidth, simSlices } from "./rules";
+import { bastionGunHp, cannonRestSteps, cityRouteTime, hullHalfWidth, fixedSteps, simStepMs } from "./rules";
 
 describe("durability", () => {
   it("gives the Super Warden 1000 HP from Edward's 2026-12-18 Tune run, and each Bastion gun 4 HP", () => {
@@ -102,16 +102,53 @@ describe("cityRouteTime", () => {
   });
 });
 
-describe("simSlices", () => {
-  it("keeps the remainder of a frame instead of dropping it at 50ms", () => {
-    expect(simSlices(67)).toEqual({ slices: [50, 17], remainderMs: 0 });
-    expect(simSlices(16)).toEqual({ slices: [16], remainderMs: 0 });
+describe("fixedSteps", () => {
+  /** Runs frames of the given lengths in turn: the steps each ran, and the time still carried at the end. */
+  const fly = (frames: number, ...lengths: number[]) => {
+    const steps: number[] = [];
+    let carried = 0;
+    for (let frame = 0; frame < frames; frame++) {
+      const result = fixedSteps(lengths[frame % lengths.length], carried);
+      expect(result.remainderMs).toBeGreaterThanOrEqual(0);
+      carried = result.remainderMs;
+      steps.push(result.steps);
+    }
+    return { steps, carried };
+  };
+  const total = (steps: number[]) => steps.reduce((sum, count) => sum + count, 0);
+
+  it("runs one step a frame at 60 fps and carries nothing", () => {
+    expect(fixedSteps(16.667)).toEqual({ steps: 1, remainderMs: 0 });
   });
 
-  it("caps a hitch at three slices and carries the rest", () => {
-    const hitch = simSlices(200);
-    expect(hitch).toEqual({ slices: [50, 50, 50], remainderMs: 50 });
-    expect(simSlices(10, hitch.remainderMs)).toEqual({ slices: [50, 10], remainderMs: 0 });
+  it("runs one step every frame when the browser rounds frame times to a millisecond", () => {
+    expect(new Set(fly(600, 16, 17).steps)).toEqual(new Set([1]));
+    expect(new Set(fly(600, 17, 17, 16).steps)).toEqual(new Set([1]));
+  });
+
+  it("steps every other frame on a 120 Hz screen", () => {
+    expect(fly(6, 8.333).steps).toEqual([0, 1, 0, 1, 0, 1]);
+  });
+
+  it("keeps up with the clock at 40 fps", () => {
+    const { steps } = fly(600, 25);
+    expect(steps.slice(0, 4)).toEqual([1, 2, 1, 2]);
+    expect(Math.abs(total(steps) * simStepMs - 600 * 25)).toBeLessThanOrEqual(simStepMs);
+  });
+
+  it("runs two steps a frame at 30 fps", () => {
+    expect(new Set(fly(60, 33.333).steps)).toEqual(new Set([2]));
+  });
+
+  it("caps a long hitch at nine steps and works through the rest", () => {
+    const hitch = fixedSteps(1000);
+    expect(hitch.steps).toBe(9);
+    expect(hitch.remainderMs).toBeCloseTo(850);
+    expect(fixedSteps(16.667, hitch.remainderMs).steps).toBe(9);
+  });
+
+  it("runs nothing for a frame of no time", () => {
+    expect(fixedSteps(0)).toEqual({ steps: 0, remainderMs: 0 });
   });
 });
 

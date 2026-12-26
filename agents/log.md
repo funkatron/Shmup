@@ -2977,3 +2977,34 @@ The hangar and the city now share one camera formula, `streetView` in `src/scene
 **Review.** One independent review agent (a smaller model). One must-fix finding, taken: the touch deck's A did nothing while another finger held the steer pad, because browsers send no click for a second finger. It now acts as the finger lands. X had the same fault from before and is fixed with it. Also taken: the saved speed control above.
 
 **Next.** Unchanged: his frame-meter reading in Neon Port, then piece 9.
+
+## 2026-12-26 · M1 piece 9: a fixed 1/60 s step · PR #166
+
+**Edward's reading before the change** (iPad, Neon Port, build `ccd93d2`, pasted from Copy values):
+
+```
+Surrender tuning, build ccd93d2
+Changed: none
+Slow moments (a frame of 34 ms or more): none
+```
+
+He did not give the worst second's fps. Also from him, the same day, about that build: "the look great", taken to mean the Crown Gate gate and the speed chevrons.
+
+**What.** The game now advances only in steps of exactly 1/60 s, the length the traces use, so the traces check what is played. Before, a frame's time was cut into pieces of any length up to 50 ms. `fixedSteps` in `src/rules.ts` replaces `simSlices`: it says how many steps a frame runs and carries the rest. A frame within 1 ms of a whole step counts as whole, so frame times rounded to a millisecond still give one step a frame. At most nine steps (150 ms) run in one frame, as before.
+
+**Checks (simulated, headless Chromium).** All 15 traces and the combat summary identical to `main` at `ccd93d2`. The running scene over 20 s at each rate:
+
+| Frames | Steps in each frame | Game time against real time | Processor time a frame, before and after |
+|---|---|---|---|
+| 60 fps, exact or rounded to 16 and 17 ms | 1 | 0 ms | 0.8 to 0.9 ms, 0.8 ms |
+| 120 Hz | 0, 1 in turn | 8 ms behind | 0.7 ms, 0.6 ms |
+| 40 fps | 1, 2 in turn | 0 ms | 0.9 ms, 0.9 ms |
+| 30 fps | 2 | 0 ms | 0.9 ms, 1.0 ms |
+
+No frame advanced by a part of a step. The processor times are this machine's, without the graphics chip, so they say nothing about the iPad. `format:check`, `lint`, `typecheck` and the build pass; 881 tests pass (5 more); `npm run smoke` passes both flights.
+
+**Known effect.** On a screen that refreshes 120 times a second, the game moves on every other refresh. Before, it moved on each one.
+
+**Review.** REVIEW
+
+**Next.** Edward flies the same link and gives a verdict and a second reading. It stays if it feels right and is no slower; otherwise this one PR is reverted. Nothing is built on it until then.
