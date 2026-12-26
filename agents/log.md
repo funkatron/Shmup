@@ -3061,3 +3061,13 @@ The plan now has continues in piece 6 (restart at the district where the run end
 **Checks.** Format, lint, typecheck, 882 unit tests, build and smoke pass. Three traces compared with `main` (`flight-yard-ahead`, `flight-valley-free`, `flight-boss-free`): identical; the other twelve were not run, as the change only adds a counter. Simulated (headless Chromium, 834×1112, Crown Gate link, fighter parked): the pause panel listed `Crown Gate 119` and `SUPER WARDEN 1`. The debrief uses the same lines (unit test); the debrief panel itself was not opened in the running scene. No review agent: a counter and its display.
 
 **Next.** Edward flies one full flight as he normally would and reports the list. Then piece 1.
+
+## 2026-12-26 · M2 piece 1: the survival rules · PR #170
+
+**What.** New `src/survival.ts`: `survivalRules`, `takeHit`, `stepSafety`, `isSafe`, `surplusBonus`, `extendsWon`. `FighterState` gains `safeSeconds`; `RunState` gains `lives`, `nextExtend` and `surplusChips`. `HitSource` moves there and gains `"hull"`. Nothing in the scene calls any of it yet, so play is unchanged.
+
+**Plan correction.** The plan's test line said a jump to 130,000 wins three lives. From the starting three lives it wins two, because five is the most. The plan and the tests now say both cases.
+
+**Checks.** Format, lint, typecheck, 897 unit tests (15 new in `src/survival.test.ts`), build and smoke pass. `grep survival src/main.ts` prints nothing. Three traces compared with `main` (`flight-yard-ahead`, `flight-valley-free`, `flight-boss-free`): identical; the other twelve not run. No review agent: nothing calls the new code.
+
+**Next.** Piece 2 (hits cost). It waits for Edward's hits by district from his full flight on `698ffee`, as the plan's first risk says.

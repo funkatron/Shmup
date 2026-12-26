@@ -1,0 +1,109 @@
+// What a hit on the fighter costs: lives, the safe time after one is lost, the weapon levels that go
+// with it, the automatic shield a banked reserve drone gives, and the bonuses around them. Plain
+// functions over the run's records, with no Phaser, page, storage or audio.
+import type { FighterState } from "./fighter-state";
+import type { RunState } from "./run-state";
+
+export const survivalRules = {
+  lives: 3,
+  maxLives: 5,
+  /** Seconds of safety after a life is lost. */
+  safeSeconds: 2.5,
+  /** Seconds of safety after the shield fires. */
+  shieldSeconds: 1,
+  /** Weapon levels lost with a life, from the cannon and from the missiles. */
+  powerLoss: 1,
+  /** The most reserve drones that can be banked. */
+  reserveCap: 5,
+  /** Damage an enemy takes when the fighter touches its hull. */
+  contactDamage: 12,
+  /** The share of an enemy's hit area, about its centre, that the fighter must touch. */
+  contactCore: 0.6,
+  /** The score that wins the first extra life, and the score between each one after it. */
+  extendAt: 30000,
+  extendEvery: 50000,
+  /** Points for each life left when the route is cleared. */
+  lifeBonus: 5000,
+  /** Points for a chip that cannot bank another reserve: the first, the rise for each one after, and the most. */
+  surplusBonus: { first: 500, step: 500, most: 5000 },
+  /** Enemy shots and missiles fly at this share of their own speed. A tuning aid until M4. */
+  shotSpeedShare: 1,
+};
+export type SurvivalRules = typeof survivalRules;
+
+/** What struck the fighter. */
+export type HitSource = "shot" | "terrain" | "blade" | "beam" | "hull";
+
+/** What makes a hit cost nothing. */
+export type HitFlags = {
+  /** The Tune panel's Invulnerable switch. */
+  invulnerable: boolean;
+  /** The attract demo. */
+  demo: boolean;
+  /** A scripted flight the pilot does not steer: the arrival, the valley fly-in. */
+  scripted: boolean;
+  /** The run is already lost. */
+  lost: boolean;
+};
+
+export type HitResult =
+  /** The fighter is safe, or the run is already lost: nothing is counted or shown. */
+  | { kind: "none" }
+  /** Counted and shown, at no cost. */
+  | { kind: "free" }
+  /** A reserve drone was spent in place of a life. */
+  | { kind: "shield" }
+  /** A life was lost; `last` when none are left. */
+  | { kind: "life"; last: boolean };
+
+export const isSafe = (fighter: FighterState) => fighter.safeSeconds > 0;
+
+/** Counts the safe time down to 0. */
+export function stepSafety(fighter: FighterState, seconds: number) {
+  fighter.safeSeconds = Math.max(0, fighter.safeSeconds - seconds);
+}
+
+/**
+ * Decides one hit on the fighter and applies it to the run and the wing's reserves. The safe time
+ * starts here, so a second hit in the same step finds the fighter already safe.
+ */
+export function takeHit(
+  run: RunState,
+  wing: { reserves: number },
+  flags: HitFlags,
+  rules: SurvivalRules = survivalRules,
+): HitResult {
+  const { fighter } = run;
+  if (flags.lost || isSafe(fighter)) return { kind: "none" };
+  if (flags.invulnerable || flags.demo || flags.scripted) return { kind: "free" };
+  if (wing.reserves > 0) {
+    wing.reserves--;
+    fighter.safeSeconds = rules.shieldSeconds;
+    return { kind: "shield" };
+  }
+  run.lives--;
+  fighter.cannonLevel = Math.max(1, fighter.cannonLevel - rules.powerLoss);
+  fighter.missileLevel = Math.max(0, fighter.missileLevel - rules.powerLoss);
+  run.surplusChips = 0;
+  fighter.safeSeconds = rules.safeSeconds;
+  return { kind: "life", last: run.lives <= 0 };
+}
+
+/** The bonus for a chip that cannot bank another reserve. It rises with each one until a life is lost. */
+export function surplusBonus(run: RunState, rules: SurvivalRules = survivalRules) {
+  const { first, step, most } = rules.surplusBonus;
+  return Math.min(most, first + step * run.surplusChips++);
+}
+
+/**
+ * The extra lives the run's score has won since the last call, never taking the run past the most
+ * lives. Moves the next winning score on; the caller adds the lives.
+ */
+export function extendsWon(run: RunState, rules: SurvivalRules = survivalRules) {
+  let won = 0;
+  while (run.score >= run.nextExtend) {
+    run.nextExtend += rules.extendEvery;
+    if (run.lives + won < rules.maxLives) won++;
+  }
+  return won;
+}

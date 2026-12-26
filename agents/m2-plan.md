@@ -170,7 +170,7 @@ export function extendsWon(run: RunState, rules = survivalRules): number;
 - Each of the three flags gives `free` and changes nothing; `lost` gives `none`.
 - The third life lost reports `last: true`.
 - `surplusBonus` pays 500, 1,000, up to 5,000 and stays there; a life lost starts it again.
-- `extendsWon`: none at 29,999; one at 30,000 with `nextExtend` 80,000; a jump from 0 to 130,000 wins three; never past `maxLives`.
+- `extendsWon`: none at 29,999; one at 30,000 with `nextExtend` 80,000; a jump from 0 to 130,000 wins three from one life and two from three lives (the fifth life is the most); `nextExtend` moves on either way.
 
 **Done when.** Traces identical; `grep -rn "survival" src/main.ts` prints nothing.
 

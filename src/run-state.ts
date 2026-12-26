@@ -2,6 +2,7 @@
 // records with no Phaser, page, storage or audio, so a run can outlive the scene that flies it.
 import { newFighter, type FighterState } from "./fighter-state";
 import { stillCounts } from "./high-score";
+import { survivalRules } from "./survival";
 
 /** The counters behind the debrief. The scene and its handlers add to them in place. */
 export const newFlightStats = () => ({
@@ -27,6 +28,12 @@ export type RunState = {
   scoreCounted: boolean;
   stats: FlightStats;
   fighter: FighterState;
+  /** Lives left, the one being flown included. */
+  lives: number;
+  /** The score that wins the next extra life. */
+  nextExtend: number;
+  /** Chips collected past the reserve cap since the last life was lost; each raises the next one's bonus. */
+  surplusChips: number;
 };
 
 export const newRun = (): RunState => ({
@@ -34,6 +41,9 @@ export const newRun = (): RunState => ({
   scoreCounted: true,
   stats: newFlightStats(),
   fighter: newFighter(),
+  lives: survivalRules.lives,
+  nextExtend: survivalRules.extendAt,
+  surplusChips: 0,
 });
 
 /** Adds points and, once any are scored in the demo or while invulnerable, stops the run counting for good. */
