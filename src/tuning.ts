@@ -22,6 +22,7 @@ import {
   enemyBehaviorParams,
   type EnemyBehaviorId,
 } from "./enemy-tuning";
+import { changedFighterParams, defaultFighterValues, fighterParams } from "./fighter-tuning";
 import { sliderValueText, type SliderValues } from "./slider-param";
 
 /** The fighter's weapons: cannon and missile levels, and how many drones fly with it. */
@@ -39,6 +40,8 @@ export type Tuning = {
   invulnerable: boolean;
   /** Draws the hit areas over the flight, for checking collisions by eye (issue #48). */
   hitAreas: boolean;
+  /** The fighter's hit radius and speed trials (src/fighter-tuning.ts). */
+  fighter: SliderValues;
   /** Every value the weapons tool can change, in that tool's units (src/weapon-tuning.ts). */
   weapons: Record<WeaponId, WeaponValues>;
   /** Enemy behavior values from the enemy behavior tool (src/enemy-tuning.ts); apply on restart. */
@@ -62,6 +65,7 @@ export const defaultTuning: Tuning = {
   loadout: { ...defaultLoadout },
   invulnerable: false,
   hitAreas: false,
+  fighter: defaultFighterValues(),
   weapons: defaultWeaponValues(),
   enemies: defaultEnemyValues(),
 };
@@ -122,6 +126,11 @@ function readWeapons(saved: unknown): Tuning["weapons"] {
   ) as Tuning["weapons"];
 }
 
+function readFighter(saved: unknown): Tuning["fighter"] {
+  const limits = new Map(fighterParams.map((q) => [q.key, q]));
+  return readGroup(saved, defaultTuning.fighter, (key) => limits.get(key)!);
+}
+
 function readEnemies(saved: unknown): Tuning["enemies"] {
   const record = isRecord(saved) ? saved : {};
   return Object.fromEntries(
@@ -149,6 +158,7 @@ export function readTuning(text: string | null): Tuning {
     loadout: readGroup(record.loadout, defaultTuning.loadout, loadoutLimits, Math.round),
     invulnerable: record.invulnerable === true,
     hitAreas: record.hitAreas === true,
+    fighter: readFighter(record.fighter),
     weapons: readWeapons(record.weapons),
     enemies: readEnemies(record.enemies),
   };
@@ -177,6 +187,8 @@ export const weaponNames: Record<WeaponId, string> = {
   drones: "Drone lasers",
 };
 
+export const fighterName = "Fighter";
+
 /** The short text Edward pastes in chat: the build, then each value that differs from its default. */
 export function tuningSummary(tuning: Tuning, commit: string) {
   const changes = [
@@ -194,6 +206,10 @@ export function tuningSummary(tuning: Tuning, commit: string) {
       .map((key) => `${loadoutNames[key]} ${tuning.loadout[key]} (default ${defaultTuning.loadout[key]})`),
     ...(tuning.invulnerable ? ["invulnerable on (default off)"] : []),
     ...(tuning.hitAreas ? ["hit areas shown (default hidden)"] : []),
+    ...changedFighterParams(tuning.fighter).map((q) => {
+      const now = sliderValueText(q, tuning.fighter[q.key]);
+      return `${fighterName}: ${q.label}: ${now} (default ${sliderValueText(q, q.def)})`;
+    }),
     ...weaponIds.flatMap((id) =>
       changedWeaponParams(id, tuning.weapons[id]).map((q) => {
         const now = weaponValueText(q, tuning.weapons[id][q.key]);

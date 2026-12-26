@@ -46,17 +46,19 @@ export function steerDirection(sources: { pad: Direction; keys: Direction; touch
 
 /**
  * Where a fighter at `at` ends up after flying toward `direction` for `seconds`, kept inside `limits`.
- * A direction shorter than 1 flies slower; a longer one is no faster. Undefined when it is not asked to move.
+ * `speed` is in logical pixels per second at full deflection. A direction shorter than 1 flies slower; a
+ * longer one is no faster. Undefined when it is not asked to move.
  */
 export function moveShip(
   at: Direction,
   direction: Direction,
   seconds: number,
   limits: { left: number; right: number; top: number; bottom: number },
+  speed = flightSpeed,
 ) {
   const length = Math.hypot(direction.x, direction.y);
   if (!length) return undefined;
-  const distance = flightSpeed * seconds * Math.min(1, length);
+  const distance = speed * seconds * Math.min(1, length);
   return {
     x: Math.max(limits.left, Math.min(limits.right, at.x + (distance * direction.x) / length)),
     y: Math.max(limits.top, Math.min(limits.bottom, at.y + (distance * direction.y) / length)),

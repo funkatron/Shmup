@@ -16,7 +16,7 @@ describe("keyboard play", () => {
   });
 
   it("holds the cannon and the missiles separately", () => {
-    expect(held()).toEqual({ x: 0, y: 0, cannon: false, missiles: false });
+    expect(held()).toEqual({ x: 0, y: 0, cannon: false, missiles: false, slow: false });
     expect(held("KeyZ")).toMatchObject({ cannon: true, missiles: false });
     expect(held("Space", "KeyK")).toMatchObject({ cannon: true, missiles: true });
   });
@@ -26,7 +26,12 @@ describe("keyboard play", () => {
     expect(keyRole("Escape")).toBe("pause");
     expect(keyRole("KeyH")).toBe("controls");
     expect(keyRole("KeyQ")).toBeUndefined();
-    expect(held("KeyQ", "Tab")).toEqual({ x: 0, y: 0, cannon: false, missiles: false });
+    expect(held("KeyQ", "Tab")).toEqual({ x: 0, y: 0, cannon: false, missiles: false, slow: false });
+  });
+
+  it("holds slow with either Shift, beside the other keys", () => {
+    expect(held("ShiftLeft", "KeyZ", "ArrowLeft")).toMatchObject({ x: -1, cannon: true, slow: true });
+    expect(held("ShiftRight")).toMatchObject({ slow: true });
   });
 
   it.each([
@@ -37,6 +42,8 @@ describe("keyboard play", () => {
     ["cannon", ["KeyZ", "KeyJ", "Space"]],
     ["missiles", ["KeyX", "KeyK"]],
     ["formation", ["KeyC", "KeyL"]],
+    ["slow", ["ShiftLeft", "ShiftRight"]],
+    ["gear", ["KeyE"]],
     ["pause", ["KeyP", "Escape"]],
     ["controls", ["KeyH"]],
   ])("gives %s each of its keys", (action, codes) => {

@@ -2776,3 +2776,35 @@ A simulated flight of the whole route, firing all the way, had 38 drops and neve
 **Review.** One independent review agent (a smaller model) read the diff against the plan. No must-fix finding. Its one suggestion is taken: a test for a browser that refuses local storage outright.
 
 **Next.** M1 piece 8, the fairness trials in the Tune panel. It ends with a trial by Edward on the iPad.
+
+## 2026-12-25 · Groundwork milestone (M1), piece 8: fairness trials in the Tune panel · PR #155
+
+**What.** Tune mode has a folded **Fighter** section under **Your fighter**: how near an enemy shot must pass to hit (16 px today, down to 2), and a speed control that is off, three gears or hold to slow. Gears step 210, 280, 140 px/s on each tap of A (right face button) or E, and the display names the gear for a second. Hold to slow flies at 50% while A or Shift is held. The sliders apply at once. The rules are `src/fighter-tuning.ts` and `src/speed-control.ts`. Valley buildings keep their own 16 px. Nothing is chosen here: that is M2's, by Edward's feel.
+
+**Saved key.** A `fighter` object inside the `shmup.tuning` JSON. Tuning saved before this loads with the defaults.
+
+**Small differences from the plan.** E changes gear on the key press itself, as C does for the formation, so a tap shorter than a frame still counts. Outside tune mode, Shift and E now count as game keys: they do nothing to the flight, but pressing one brings up the keyboard hint. The controller test page names the right face button's two trial actions.
+
+**Checks (simulated, headless Chromium).**
+- All 15 traces identical, and the combat summary's table the same, against a clean worktree of `main` at `ae56a29`.
+- Speeds measured in the running scene, with the Lite 2's name and with a controller numbered by position: off 210 with A up or held; hold to slow 210, 105, 210; gears 210, 280, 140, 210. The same by E and Shift. A tap while paused, or in the demo, changes nothing. With trial values saved, a link without `?tune` still flies 210.
+- The shot circle in "Show hit areas" is 16, then 8 with the slider at 8, and the terrain circle stays 16. Reset to defaults restores it all. Panel and notice checked by eye.
+- Hits taken in 60 s by a scripted fighter, cannon off, by hit radius:
+
+| Fighter | 16 px | 12 px | 8 px | 4 px |
+|---|---|---|---|---|
+| Parked, Neon Port | 24 | 24 | 23 | 23 |
+| Weaving, Neon Port | 0 | 0 | 0 | 0 |
+| Weaving, Switchyard | 12 | 9 | 6 | 1 |
+| Weaving, Crown Gate | 25 | 20 | 17 | 9 |
+| Weaving at half speed, Switchyard | 15 | 10 | 7 | 5 |
+| Weaving at half speed, Crown Gate | 36 | 25 | 19 | 13 |
+
+A smaller radius rewards moving and does nothing for standing still, because most fire is aimed at the fighter's centre. So the trial belongs in the Switchyard and Crown Gate, not Neon Port, and the plan's check is corrected. The weave does not look at the shots, so its slow rows say nothing about how slow helps a player who does.
+- `format:check`, `lint`, `typecheck` and the build pass; 844 tests pass (17 more than before); `npm run smoke` passes both flights.
+
+**Not checked on the iPad.** All of it: how the radius feels, both speed controls, and whether A reaches the game cleanly while held.
+
+**Review.** One independent review agent (a smaller model) read the diff against the plan. No must-fix finding. Taken: the gear used to survive switching the trial off and on, so gears could start fast with no notice; now they start in the middle. This line is in `update()`, which the traces do not run, and was checked in the running scene. The README's keyboard row names the new keys. Not taken: unit tests for the scene's own wiring, because the scene has none; the headless run above covers it.
+
+**Next.** Edward's trial, and his frame-meter reading in Neon Port on the build as it is. Then M1 piece 9, the fixed step.

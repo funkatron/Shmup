@@ -49,9 +49,11 @@ describe("padReport", () => {
 describe("gameActionNames", () => {
   it("follows the layout the game uses for that controller", () => {
     expect(gameActionNames("Some Pad", 0)).toEqual(["Cannon", "Fly again"]);
-    expect(gameActionNames("Some Pad", 1)).toEqual([]);
+    expect(gameActionNames("Some Pad", 4)).toEqual([]);
     expect(gameActionNames("Pro Controller Extended Gamepad", 1)).toEqual(["Cannon", "Fly again"]);
-    expect(gameActionNames("Pro Controller Extended Gamepad", 0)).toEqual([]);
+    const speedTrials = gameActionNames("Some Pad", 1);
+    expect(speedTrials).toHaveLength(2);
+    expect(gameActionNames("Pro Controller Extended Gamepad", 0)).toEqual(speedTrials);
   });
 });
 

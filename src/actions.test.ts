@@ -16,12 +16,14 @@ const sameInBothLayouts = { 9: ["pause", "flyAgain"], 12: ["up"], 13: ["down"], 
 const byPosition: Record<number, string[]> = {
   ...sameInBothLayouts,
   0: ["cannon", "flyAgain"], // bottom
+  1: ["slow", "gear"], // right
   2: ["missiles"], // left
   3: ["formation"], // top
 };
 const byLetters: Record<number, string[]> = {
   ...sameInBothLayouts,
   1: ["cannon", "flyAgain"], // B, bottom
+  0: ["slow", "gear"], // A, right
   3: ["missiles"], // Y, left
   2: ["formation"], // X, top
 };

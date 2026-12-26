@@ -134,6 +134,12 @@ describe("steering", () => {
     });
   });
 
+  it("flies at the speed it is given, and at the fighter's own without one", () => {
+    const from = { x: 100, y: 200 };
+    expect(moveShip(from, { x: 1, y: 0 }, 0.5, limits, 100)).toEqual({ x: 150, y: 200 });
+    expect(moveShip(from, { x: 1, y: 0 }, 0.5, limits)).toEqual({ x: 205, y: 200 });
+  });
+
   it("stops at the edges of the playfield", () => {
     expect(moveShip({ x: 30, y: 200 }, { x: -1, y: 0 }, 1, limits)).toEqual({ x: 26, y: 200 });
   });
