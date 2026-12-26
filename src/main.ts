@@ -110,7 +110,7 @@ import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arc
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
 import { browserStorage } from "./save";
 import { addPoints, newRun, type RunState } from "./run-state";
-import { fighterSpeed, gearNotice, middleGear, nextGear } from "./speed-control";
+import { fighterSpeed, gearLevel, gearNotice, middleGear, nextGear } from "./speed-control";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
@@ -546,7 +546,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (freshPress(gearHeld, this.gearHeld) && !this.paused) this.cycleGear();
     this.gearHeld = gearHeld;
     // Leaving the gears trial forgets the gear, so coming back never starts in a fast one unannounced.
-    if (fighterRules.speedControl !== speedControls.gears) this.gear = middleGear;
+    if (!this.gearsOn()) this.gear = middleGear;
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
@@ -987,9 +987,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
-  /** The next gear, while the gears trial is on. The demo flies itself at the fighter's own speed. */
+  /** Whether the gears trial is on. The demo flies itself at the fighter's own speed. */
+  private gearsOn() {
+    return fighterRules.speedControl === speedControls.gears && !this.demo;
+  }
+
   private cycleGear() {
-    if (fighterRules.speedControl !== speedControls.gears || this.demo) return;
+    if (!this.gearsOn()) return;
     this.gear = nextGear(this.gear);
     this.gearNoticeSeconds = gearNoticeSeconds;
   }
@@ -1052,6 +1056,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       reserves: this.wing.reserves,
       hits: this.stats.hitsTaken,
       demo: this.demo,
+      speed: this.gearsOn() ? gearLevel(this.gear) : undefined,
       notice,
     };
     const key = displayKey(state);

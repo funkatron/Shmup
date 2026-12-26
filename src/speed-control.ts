@@ -10,8 +10,11 @@ export const middleGear = 1;
 /** The gear after `gear`. One button changes them, so the high gear is followed by the low one. */
 export const nextGear = (gear: number) => (gear + 1) % gearCount;
 
+/** The gear as the player reads it, from 1 up. */
+export const gearLevel = (gear: number) => gear + 1;
+
 /** The arcade display's line after a gear change. */
-export const gearNotice = (gear: number) => `SPEED ${gear + 1} OF ${gearCount}`;
+export const gearNotice = (gear: number) => `SPEED ${gearLevel(gear)} OF ${gearCount}`;
 
 /** The fighter's speed at full deflection, in playfield pixels per second. */
 export function fighterSpeed(mode: number, gear: number, slowHeld: boolean, rules = fighterRules): number {

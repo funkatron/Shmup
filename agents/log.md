@@ -2808,3 +2808,13 @@ A smaller radius rewards moving and does nothing for standing still, because mos
 **Review.** One independent review agent (a smaller model) read the diff against the plan. No must-fix finding. Taken: the gear used to survive switching the trial off and on, so gears could start fast with no notice; now they start in the middle. This line is in `update()`, which the traces do not run, and was checked in the running scene. The README's keyboard row names the new keys. Not taken: unit tests for the scene's own wiring, because the scene has none; the headless run above covers it.
 
 **Next.** Edward's trial, and his frame-meter reading in Neon Port on the build as it is. Then M1 piece 9, the fixed step.
+
+## 2026-12-25 · M1 piece 8: Edward's first trial, and the speed level on screen · PR #156
+
+**Played on the iPad (Edward, build `36cb24a`).** Flight 1, Switchyard, hit radius at 16 px and then 8. His words: "16 is fine. We need to show the speed level on the screen." So the fighter's hit radius stays at 16 px. He also said the Fighter section of the Tune panel worked as expected (a bare "Yes", taken as the answer to that question). Gears and hold to slow are not yet reported on.
+
+**What.** While the gears trial is on, the gear in use stays at the bottom right of the playfield (`SPEED 2`), in the score's colours. The one-second `SPEED 2 OF 3` after a change stays too. The place is the agent's choice: the weapon levels are bottom left, the formation strip is bottom centre, and this corner was empty. Hold to slow shows nothing, because holding the button is its own sign (assumption).
+
+**Checks (simulated, headless Chromium).** In the running scene the corner reads 2, then 3, 1, 2 as A is tapped, and stays after the notice goes. With hold to slow, in the demo and without `?tune` it is absent. Checked by eye in the Switchyard. `format:check`, `lint`, `typecheck` and the build pass; 845 tests pass (1 more); `npm run smoke` passes both flights. The traces were not recorded again: only the display, drawn in `update()`, changes, and only in the gears trial. No review agent, for the same reason.
+
+**Next.** Edward's verdict on gears and on hold to slow, then his frame-meter reading in Neon Port. Then M1 piece 9.

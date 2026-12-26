@@ -7,6 +7,7 @@ import {
   type DisplayState,
   type DisplayText,
 } from "./arcade-display";
+import { formationHud, formationHudCentres } from "./formation-hud";
 import { recordingInk } from "./handlers/test-context";
 import { chipColors } from "./pickup-chip";
 import { playfieldHeight, playfieldWidth } from "./resolution";
@@ -59,6 +60,16 @@ describe("displayTexts", () => {
   it("marks the demo and adds reserve drones when there are any", () => {
     expect(texts({ demo: true })[0]).toBe("DEMO");
     expect(texts({ reserves: 2 })).toContain("+2");
+  });
+
+  it("shows the speed at the bottom right only while there is a gear to show, clear of the formation strip", () => {
+    expect(texts()).not.toContain("SPEED 2");
+    const speed = displayTexts({ ...flight, speed: 2 }).find(({ text }) => text === "SPEED 2")!;
+    const xs = strokes(speed).flatMap(([x1, , x2]) => [x1, x2]);
+    const lastIcon = formationHudCentres().at(-1)!;
+    expect(Math.min(...xs)).toBeGreaterThan(lastIcon.x + formationHud.box / 2);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(playfieldWidth);
+    expect(speed.y).toBeGreaterThan(playfieldHeight / 2);
   });
 
   it("keeps every line inside the playfield, even the longest stage title and a long score", () => {
