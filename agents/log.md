@@ -2863,3 +2863,20 @@ M2's durability tuning should start from the new numbers.
 **Review.** One independent review agent (a smaller model). No must-fix finding. Taken: the fighter's missiles reach 700 px/s, so their explosions would have slid about 130 px past the target; the drift now stops at 36 px, which an enemy missile rarely reaches. The README says whose energy shots leave a sphere. Not taken: tests for the scene's own wiring, because the scene has none. Noted, not fixed: if a beam fells the Super Warden in the same step as an older Defensive beam meets a shot, that shot can count and show twice; the stale list was there before.
 
 **Next.** Edward's look at these, then hold to slow and the 170 px/s low gear, then the frame-meter reading.
+
+## 2026-12-25 · Playtest answers: a higher, solid Switchyard bridge, and enemy missiles' explosions drift further · PR #159
+
+**Played on the iPad (Edward, build `26facc0`).**
+- Bridge: "Too translucent. They also don't appear to be higher than the rest of the level. They should scroll by faster."
+- Destroyed projectiles: the explosions need changing. Asked how, he chose "Drift further with the missile", for enemy missiles. He did not mark the spheres.
+- Drone beams sparing enemy fire outside Defensive: "Better, Defensive has a purpose".
+- Low gear at 170 px/s: "About right".
+
+**What.**
+- The bridge stands at 190 units instead of 40, so perspective sweeps it past at about 1.9 times the ground's speed on screen (it was 1.1), and it casts a shadow on the street. Its girders and sleepers are solid; the gaps between sleepers are open, so the fighter shows through from below.
+- Enemy fire is now drawn above overhead scenery everywhere. The faster bridge moves at 73 to 135 px/s down the screen and the curtain missiles at 118, so one could otherwise have ridden hidden under it. The same holds for Neon Port's crane and Crown Gate's arch.
+- An enemy missile's explosion lasts 0.8 s (was 0.55) and drifts about 60 px for a curtain missile and 110 for a frigate's (both were 36 at most). The fighter's own missiles are unchanged.
+
+**Checks (simulated, headless Chromium).** Four traces (`input`, `flight-yard-ahead`, `flight-valley-free`, `flight-boss-ahead`) identical to `main` at `26facc0`: only drawing changes. The bridge checked by eye crossing the screen with the fighter at three places, and the explosions over 0.7 s. `format:check`, `lint`, `typecheck` and the build pass; 858 tests pass; `npm run smoke` passes both flights. No review agent: nothing but drawing changes.
+
+**Next.** Edward's look at the bridge and the drift. Then hold to slow, and his frame-meter reading in Neon Port, which piece 9 waits for.

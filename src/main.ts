@@ -36,7 +36,7 @@ import {
 import { flyInPrompt, isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
 import { drawArrival, drawFighterModel } from "./arrival";
-import { City } from "./city";
+import { City, overheadDepth } from "./city";
 import { cityStyle, overheadFade } from "./scenery";
 import Phaser from "phaser";
 
@@ -148,6 +148,9 @@ const hitAreaInk = {
   limit: 0x8fa3ad,
   shotMark: 3,
 };
+
+/** Enemy fire shows over anything the fighter flies under, so a bridge cannot hide it. */
+const enemyFireDepth = overheadDepth + 0.05;
 
 /** How long the display names a new gear. */
 const gearNoticeSeconds = 1;
@@ -862,7 +865,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
           const carried = blocked ? 0 : speed;
           addShotEnd(
             this.shotEnds,
-            "missile",
+            "fighterMissile",
             at,
             Math.sin(shot.rotation) * carried,
             -Math.cos(shot.rotation) * carried,
@@ -1228,7 +1231,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Marks where an enemy shot was destroyed: `stopped` when a wall took its momentum. */
   private endEnemyShot({ sprite, vx, vy, missileAge }: EnemyShot, stopped = false) {
-    const kind = missileAge === undefined ? "energy" : "missile";
+    const kind = missileAge === undefined ? "energy" : "enemyMissile";
     addShotEnd(this.shotEnds, kind, sprite, stopped ? 0 : vx, stopped ? 0 : vy);
   }
 
@@ -1710,11 +1713,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   enemyShot(x: number, y: number, vx: number, vy: number) {
-    this.enemyShots.push({ sprite: beam(this, x, y, "incoming"), vx, vy });
+    this.enemyShots.push({ sprite: beam(this, x, y, "incoming").setDepth(enemyFireDepth), vx, vy });
   }
 
   enemyMissile(x: number, y: number, vx: number, vy: number, rotation: number) {
-    const sprite = beam(this, x, y, "enemy-missile").setRotation(rotation);
+    const sprite = beam(this, x, y, "enemy-missile").setRotation(rotation).setDepth(enemyFireDepth);
     this.enemyShots.push({ sprite, vx, vy, missileAge: 0 });
   }
 

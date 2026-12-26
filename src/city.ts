@@ -35,6 +35,9 @@ function districtAt(time: number) {
   };
 }
 
+/** Overhead scenery passes over the fighter; enemy fire is drawn above it (src/main.ts), so nothing deadly is ever hidden. */
+export const overheadDepth = 0.25;
+
 // World y grows toward the viewer. Pitch the camera slightly toward the next block.
 export class City {
   private ink: Phaser.GameObjects.Graphics;
@@ -49,7 +52,7 @@ export class City {
     scene: Phaser.Scene,
     private style: CityStyle = "traced",
   ) {
-    this.spans = scene.add.graphics().setDepth(0.25);
+    this.spans = scene.add.graphics().setDepth(overheadDepth);
     // Filled scenery draws with normal blending so its dark volumes cover what lies behind them.
     this.deep = scene.add.graphics().setDepth(-4.5);
     this.solid = scene.add.graphics().setDepth(-4);
@@ -508,9 +511,9 @@ export class City {
         }
         solid.strokePath();
       },
-      overhead: (points, height, fill, edge, edgeAlpha, fillAlpha = 0.96) => {
+      overhead: (points, height, fill, edge, edgeAlpha) => {
         const shape = points.map(([x, v]) => project(x, v, height));
-        if (fillAlpha > 0) this.spans.fillStyle(fill, fillAlpha).fillPoints(screen(shape), true);
+        this.spans.fillStyle(fill, 0.96).fillPoints(screen(shape), true);
         outline(this.spans, shape, edge, edgeAlpha);
       },
       tower: (foot, height, tone, topScale = 1, lamp) => {
