@@ -44,6 +44,16 @@ const steerId = "steer";
 const dragReachDivisor = 10;
 const releaseEvents = ["pointerup", "pointercancel", "lostpointercapture"] as const;
 
+/**
+ * Runs `act` once for each tap of a deck button. A finger counts as it lands, because the browser sends no
+ * click for a second finger while the first holds the steer pad. A click with no pointer behind it is the
+ * keyboard pressing the focused button.
+ */
+export function bindDeckTap(button: EventTarget, act: () => void, signal: AbortSignal) {
+  button.addEventListener("pointerdown", (event) => (event as PointerEvent).button === 0 && act(), { signal });
+  button.addEventListener("click", (event) => (event as MouseEvent).detail === 0 && act(), { signal });
+}
+
 export class PlayerInput {
   /** The steer pad's direction while a finger holds it; still otherwise. */
   readonly touch: Direction = { x: 0, y: 0 };

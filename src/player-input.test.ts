@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PlayerInput, type DeckButton, type InputHooks } from "./player-input";
+import { bindDeckTap, PlayerInput, type DeckButton, type InputHooks } from "./player-input";
 
 // The page is faked at its boundary: Node's EventTarget stands in for elements, window and document.
 type Fields = Record<string, unknown>;
@@ -42,6 +42,35 @@ function setup(overrides: Partial<InputHooks> = {}) {
   input.bindKeyboard(window, page, listeners.signal);
   return { input, calls, state, window, page, listeners };
 }
+
+describe("a deck button that is tapped", () => {
+  const tapped = () => {
+    const button = new EventTarget();
+    let taps = 0;
+    bindDeckTap(button, () => taps++, new AbortController().signal);
+    return { button, taps: () => taps };
+  };
+
+  it("acts as a finger lands, and not again for the click that may follow", () => {
+    const { button, taps } = tapped();
+    send(button, "pointerdown", { button: 0 });
+    expect(taps()).toBe(1);
+    send(button, "click", { detail: 1 });
+    expect(taps()).toBe(1);
+  });
+
+  it("acts for the keyboard, whose click has no pointer behind it", () => {
+    const { button, taps } = tapped();
+    send(button, "click", { detail: 0 });
+    expect(taps()).toBe(1);
+  });
+
+  it("ignores the other mouse buttons", () => {
+    const { button, taps } = tapped();
+    send(button, "pointerdown", { button: 2 });
+    expect(taps()).toBe(0);
+  });
+});
 
 describe("steer pad", () => {
   it("steers toward the finger and stops when it lifts", () => {

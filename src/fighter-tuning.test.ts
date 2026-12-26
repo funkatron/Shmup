@@ -25,7 +25,7 @@ describe("fighter tuning", () => {
   });
 
   it("writes changed values onto the rules the game reads", () => {
-    applyFighterValues({ ...defaultFighterValues(), shotRadius: 8, speedControl: speedControls.holdToSlow, slow: 40 });
+    applyFighterValues({ ...defaultFighterValues(), shotRadius: 8, speedMode: speedControls.holdToSlow, slow: 40 });
     expect(fighterRules).toMatchObject({ shotRadius: 8, speedControl: 2, slowShare: 0.4, gearLow: shipped.gearLow });
   });
 

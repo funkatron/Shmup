@@ -23,7 +23,8 @@ export type FighterRules = typeof fighterRules;
 const d = fighterRules;
 export const fighterParams: SliderParam[] = [
   sliderParam("shotRadius", "Enemy shots hit within", "Fairness", d.shotRadius, 2, 16, 1, "px"),
-  sliderParam("speedControl", "Speed control: 0 off, 1 gears, 2 hold to slow", "Speed", d.speedControl, 0, 2, 1),
+  // Saved as "speedControl" while gears were a trial. The new key leaves that behind, so a saved "off" cannot hide them.
+  sliderParam("speedMode", "Speed control: 0 off, 1 gears, 2 hold to slow", "Speed", d.speedControl, 0, 2, 1),
   sliderParam("slow", "Speed while slow is held", "Speed", d.slowShare * 100, 25, 90, 5, "%"),
   sliderParam("gearLow", "Low gear", "Speed", d.gearLow, 90, 200, 10, "px/s"),
   sliderParam("gearHigh", "High gear", "Speed", d.gearHigh, 220, 360, 10, "px/s"),
@@ -34,7 +35,7 @@ export const defaultFighterValues = (): SliderValues => sliderDefaults(fighterPa
 
 export const fighterRulesFrom = (v: SliderValues): FighterRules => ({
   shotRadius: v.shotRadius,
-  speedControl: v.speedControl,
+  speedControl: v.speedMode,
   slowShare: v.slow / 100,
   gearLow: v.gearLow,
   gearHigh: v.gearHigh,

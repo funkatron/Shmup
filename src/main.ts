@@ -102,7 +102,7 @@ import {
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
-import { PlayerInput } from "./player-input";
+import { bindDeckTap, PlayerInput } from "./player-input";
 import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen, type EnemyShot } from "./enemy-shot";
 import { mountFullScreen } from "./full-screen";
 import { bindThreeFingerTap } from "./three-finger-tap";
@@ -1460,20 +1460,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       input.bindDeckButton(document.getElementById(id)!, signal);
     document.getElementById("controls-toggle")!.addEventListener("click", () => this.toggleControls(), { signal });
     document.getElementById("formation-name")!.textContent = formationNames[0];
-    document.getElementById("formation")!.addEventListener(
-      "click",
-      () => {
-        if (!this.paused) this.cycleFormation();
-      },
-      { signal },
-    );
-    document.getElementById("speed")!.addEventListener(
-      "click",
-      () => {
-        if (!this.paused) this.cycleGear();
-      },
-      { signal },
-    );
+    bindDeckTap(document.getElementById("formation")!, () => !this.paused && this.cycleFormation(), signal);
+    bindDeckTap(document.getElementById("speed")!, () => !this.paused && this.cycleGear(), signal);
     document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
     bindThreeFingerTap(
       window,
