@@ -2900,3 +2900,26 @@ M2's durability tuning should start from the new numbers.
 **Left alone.** Crown Gate's arch still stands at 60 units and passes at close to the ground's speed.
 
 **Next.** Unchanged: Edward's frame-meter reading in Neon Port, on this build, then piece 9.
+
+## 2026-12-26 · Patrol Wardens: 150 hit points · PR #162
+
+**Edward's request.** "Increase the hit points of the patrol wardens 50%." They go from 100 to 150. The hull still cracks at 24%, now 36 hit points, and the Warden still quickens evenly as its bar empties. The Tune panel's slider now reaches 300 (it stopped at 200), so there is room above the new default. The Super Warden is unchanged.
+
+**What it does (measured, simulated).** Seconds from arrival to destruction for the two Wardens of each district, from the combat summary's weaving fighter in Ahead. Before is commit `14e0e31`; only scenery and explosion drawing changed between it and this.
+
+| District | Level 1 | Level 2 | Level 4 |
+|---|---|---|---|
+| Switchyard, before | 24.7, 24.9 | 8.5, 9.4 | 3.0, 3.8 |
+| Switchyard, after | 37.9, over 36.0 | 15.0, 15.3 | 5.3, 6.3 |
+| Arc Reactor, before | 30.1, 26.6 | 9.0, 9.4 | 3.0, 3.7 |
+| Arc Reactor, after | 40.8, no second | 15.3, 15.8 | 4.0, 6.2 |
+| Crown Gate, before | 29.5, 33.0 | 8.9, 12.0 | 3.0, 3.7 |
+| Crown Gate, after | 40.8, no second | 15.1, 21.4 | 4.4, 6.2 |
+
+**Side effect.** The second Warden is due 40 s after the first and is skipped if the first is still flying. With everything at level 1, the first now lasts 40.8 s in the Arc Reactor and Crown Gate, so the second does not come. From level 2 up both come. Not changed; it is a question for M2.
+
+**Checks (simulated).** `format:check`, `lint`, `typecheck` and the build pass; 859 tests pass; `npm run smoke` passes both flights. The test against the old patrol now names the 100 hit points it was written for. No review agent: one value and its slider's range.
+
+**On his iPad.** His saved tuning holds the old 100, so a link with `?tune` keeps it until he moves the slider (Enemy behavior, Warden patrol, Hit points) and restarts. A link without `?tune` flies 150.
+
+**Next.** Unchanged: his frame-meter reading in Neon Port, then piece 9.

@@ -42,6 +42,7 @@ function oldUpdate(
 // The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
 const previousRules = {
   ...patrolRules,
+  hp: 100,
   bob: 55,
   height: 140,
   pace: 70,
@@ -86,19 +87,19 @@ describe("Warden patrol", () => {
   });
 
   it("shows a fresh Warden a full bar, an even pace and a whole hull", () => {
-    expect(patrolCondition(100)).toEqual({ health: 1, pace: 1, cracked: false });
+    expect(patrolCondition(150)).toEqual({ health: 1, pace: 1, cracked: false });
   });
 
-  it("halves the bar and quickens the pace at 50 HP, the old maximum", () => {
-    const half = patrolCondition(50);
+  it("halves the bar and quickens the pace at 75 HP", () => {
+    const half = patrolCondition(75);
     expect(half.health).toBeCloseTo(0.5, 6);
     expect(half.pace).toBeCloseTo(1.125, 6);
     expect(half.cracked).toBe(false);
   });
 
-  it("cracks the hull at 24 HP and not at 25", () => {
-    expect(patrolCondition(25).cracked).toBe(false);
-    expect(patrolCondition(24).cracked).toBe(true);
+  it("cracks the hull at 36 HP and not at 37", () => {
+    expect(patrolCondition(37).cracked).toBe(false);
+    expect(patrolCondition(36).cracked).toBe(true);
   });
 
   it("empties the bar and reaches the fastest pace at 0 HP", () => {
