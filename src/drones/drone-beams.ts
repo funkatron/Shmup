@@ -4,6 +4,7 @@
 import type Phaser from "phaser";
 import { beamDelta, beamOutline, type BeamDelta } from "../beam-delta";
 import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam, type DroneRules } from "../drone-fire";
+import type { EnemyShot } from "../enemy-shot";
 import type { FormationName } from "../formation-hud";
 import { playfieldHeight } from "../resolution";
 import { segmentBoxEntry } from "../rules";
@@ -23,7 +24,7 @@ export type DroneBeam = {
   dx: number;
   dy: number;
   distance: number;
-  /** Enemies and shots it has already struck, each once. */
+  /** Enemies it has already struck, each once. */
   hits: Set<Image>;
   /** Buildings it has already damaged, by entry time, each once. */
   buildings: Set<number>;
@@ -48,6 +49,8 @@ export type BeamContext = {
   damageBuilding(obstacle: Obstacle, damage: number, elapsed: number): void;
   /** Sparks where a beam meets a wall, `fraction` of the way from `from` to `to`. */
   terrainImpact(from: Point, to: Point, fraction: number): void;
+  /** An enemy shot a Defensive beam has destroyed, before its sprite goes. */
+  shotDestroyed(shot: EnemyShot): void;
   halfWidth(actor: Image): number;
   halfHeight(actor: Image): number;
 };
@@ -62,9 +65,22 @@ const beamLayers = [
 const muzzleWidth = 4;
 const flareLength = 30;
 const beamFlare = beamDelta(muzzleWidth, beamLayers[0][0], flareLength);
-/** Beams reach this far past an enemy's hit box, and this far around an enemy shot. */
+/** Beams reach this far past an enemy's hit box, and this far around an enemy shot in Defensive. */
 const enemyReach = 2;
 const shotReach = 5;
+
+/** The index of the first enemy shot met along (`dx`, `dy`) from `from`; -1 for none. */
+function firstShotMet(from: Point, dx: number, dy: number, enemyShots: readonly EnemyShot[]) {
+  let struck = -1;
+  let first = Infinity;
+  for (const [index, { sprite }] of enemyShots.entries()) {
+    const entry = segmentBoxEntry(sprite.x - from.x, sprite.y - from.y, dx, dy, shotReach, shotReach);
+    if (entry === undefined || entry > first) continue;
+    first = entry;
+    struck = index;
+  }
+  return struck;
+}
 
 export class DroneBeams {
   beams: DroneBeam[] = [];
@@ -144,16 +160,16 @@ export class DroneBeams {
   }
 
   /**
-   * Moves every beam one frame: it damages each enemy and building once, destroys the enemy shots
-   * it crosses (removing them from `enemyShots`), stops at a wall, and is dropped once it is gone. A
-   * Defensive beam damages no enemy or building, and is spent on the first shot it meets.
+   * Moves every beam one frame: it damages each enemy and building once, passes through enemy fire,
+   * stops at a wall, and is dropped once it is gone. A Defensive beam damages no enemy or building:
+   * it is spent on the first enemy shot it meets, which it destroys (removing it from `enemyShots`).
    */
   update(
     seconds: number,
     contact: TerrainContact,
     elapsed: number,
     actors: readonly Image[],
-    enemyShots: { sprite: Image }[],
+    enemyShots: EnemyShot[],
     context: BeamContext,
   ) {
     const { stats } = context;
@@ -189,27 +205,14 @@ export class DroneBeams {
           context.damageEnemy(actor, droneRules.damage);
         }
       }
-      const struck: number[] = [];
-      let first = Infinity;
-      for (let j = enemyShots.length - 1; j >= 0; j--) {
-        const sprite = enemyShots[j].sprite;
-        const entry = segmentBoxEntry(sprite.x - sweptTail.x, sprite.y - sweptTail.y, dx, dy, shotReach, shotReach);
-        if (entry === undefined) continue;
-        if (!shot.guard) struck.push(j);
-        else if (entry < first) {
-          first = entry;
-          struck[0] = j;
-        }
-      }
-      for (const j of struck) {
-        const sprite = enemyShots[j].sprite;
-        if (shot.hits.size === 0) stats.beams.hits++;
-        shot.hits.add(sprite);
-        enemyShots.splice(j, 1);
-        sprite.destroy();
+      // Only Defensive beams touch enemy fire (Edward, 2026-12-25).
+      const struck = shot.guard ? firstShotMet(sweptTail, dx, dy, enemyShots) : -1;
+      if (struck >= 0) {
+        const [met] = enemyShots.splice(struck, 1);
+        context.shotDestroyed(met);
+        met.sprite.destroy();
+        stats.beams.hits++;
         stats.hits++;
-      }
-      if (shot.guard && struck.length) {
         shot.ink.destroy();
         this.beams.splice(i, 1);
         continue;

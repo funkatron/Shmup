@@ -23,6 +23,11 @@ export const towerClearance = 124;
 /** Half-width of the flight lane, in world units either side of the avenue. Only ground detail and overhead pieces sit inside it. */
 export const laneHalfWidth = 85;
 
+/** Overhead bridges run this far to each side of the avenue: past both screen edges however far it sways or the fighter banks. */
+export const bridgeReach = 340;
+/** The Switchyard's railway bridge: its near and far edges in the block, height, truss bay, and the deck's and truss's opacity. */
+const yardBridge = { near: 30, far: 66, height: 40, bay: 34, deck: 0.4, truss: 0.4 };
+
 /** Seconds for overhead scenery to fade out as the boss arrives. */
 export const overheadFadeSeconds = 0.8;
 
@@ -49,8 +54,8 @@ export interface ScenerySketch {
   prism(foot: Ground[], height: number, tone: Tone, topScale?: number): void;
   /** Separate line segments at a height, stroked together. */
   segments(pairs: [Ground, Ground][], height: number, color: number, alpha: number, width?: number): void;
-  /** A band that crosses over the fighter at a height, like the old girders. */
-  overhead(points: Ground[], height: number, fill: number, edge: number, edgeAlpha: number): void;
+  /** A band that crosses over the fighter at a height, like the old girders; solid unless `fillAlpha` lets it be seen through. */
+  overhead(points: Ground[], height: number, fill: number, edge: number, edgeAlpha: number, fillAlpha?: number): void;
   /** A tall piece at the screen edge, painted over the city so it sweeps past faster, with an optional lamp on top. */
   tower(foot: Ground[], height: number, tone: Tone, topScale?: number, lamp?: number): void;
 }
@@ -268,27 +273,24 @@ const painters: Record<DistrictKey, Painter> = {
         sketch.segments(teeth, 22, accent, 0.35);
       }
     }
-    // A signal gantry crosses overhead with a lamp over every track.
+    // A railway bridge crosses overhead from edge to edge. It is see-through, so the fighter and enemy
+    // fire stay visible under it, and deep enough to read as a structure (Edward, 2026-12-25).
     if (block.id % 4 === 1) {
-      sketch.overhead(rect(-96, 96, 46, 52), 40, 0x0b0a08, accent, 0.45);
-      sketch.segments(
-        tracks
-          .filter((x, k) => Math.sin(block.phase * 1.7 + k * 1.3 + block.id) > -0.2)
-          .map((x) => [at(x - 4, 49), at(x - 2, 49)]),
-        40,
-        0x58e08a,
-        0.9,
-        2,
-      );
-      sketch.segments(
-        tracks
-          .filter((x, k) => Math.sin(block.phase * 1.7 + k * 1.3 + block.id) <= -0.2)
-          .map((x) => [at(x - 4, 49), at(x - 2, 49)]),
-        40,
-        0xe0a23a,
-        0.9,
-        2,
-      );
+      const { near, far, height, bay, deck, truss } = yardBridge;
+      sketch.overhead(rect(-bridgeReach, bridgeReach, near, far), height, 0x0b0a08, accent, 0.6, deck);
+      // Girders along both edges, then a truss between them.
+      for (const v of [near + 4, far - 4])
+        sketch.overhead(rect(-bridgeReach, bridgeReach, v - 1.5, v + 1.5), height, accent, accent, 0.45, 0.18);
+      for (let x = -bridgeReach; x < bridgeReach; x += bay) {
+        const brace = [at(x, far - 4), at(x + bay / 2, near + 4), at(x + bay, far - 4)];
+        sketch.overhead(brace, height, accent, accent, truss, 0);
+      }
+      // A signal lamp over every track.
+      for (const [k, x] of tracks.entries()) {
+        const clear = Math.sin(block.phase * 1.7 + k * 1.3 + block.id) > -0.2;
+        const lamp = clear ? 0x58e08a : 0xe0a23a;
+        sketch.overhead(rect(x - 2, x + 2, far - 1, far + 2), height, lamp, lamp, 0.9, 0.9);
+      }
     }
     // Water towers along the sidings, lit on top.
     if (block.id % 2 === 0) {

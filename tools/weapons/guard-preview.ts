@@ -143,6 +143,7 @@ export class GuardPreview {
       damageEnemy: (_actor, damage) => this.hull?.strike(damage),
       damageBuilding: () => {},
       terrainImpact: () => {},
+      shotDestroyed: () => {},
       halfWidth,
       halfHeight: (actor) => (this.hull && actor === asImage(this.hull.sprite) ? this.hull.halfHeight : 0),
     };

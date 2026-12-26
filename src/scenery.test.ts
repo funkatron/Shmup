@@ -35,7 +35,8 @@ function record(block: Block, draw = drawBlock) {
     prism: (foot, height, tone) => shapes.push({ kind: "prism", points: foot, height, color: tone.roof, alpha: 1 }),
     segments: (pairs, height, color, alpha) =>
       shapes.push({ kind: "segments", points: pairs.flat(), height, color, alpha }),
-    overhead: (points, height, fill) => shapes.push({ kind: "overhead", points, height, color: fill, alpha: 0.96 }),
+    overhead: (points, height, fill, _edge, _edgeAlpha, alpha = 0.96) =>
+      shapes.push({ kind: "overhead", points, height, color: fill, alpha }),
     tower: (foot, height, tone) => shapes.push({ kind: "tower", points: foot, height, color: tone.roof, alpha: 1 }),
   };
   draw(sketch, block);
@@ -108,6 +109,21 @@ describe("district scenery", () => {
 describe("parallax layers", () => {
   const offset = (b: Block, [x, v]: Ground) => Math.abs(x - (b.avenue + ((b.next - b.avenue) * v) / blockDepth));
 
+  it("bridges the Switchyard from edge to edge, see-through enough to follow what flies under it", () => {
+    const decks = blockIds
+      .map((id) => record(block("yard", id)).filter((shape) => shape.kind === "overhead"))
+      .filter((shapes) => shapes.length)
+      .map(([deck]) => deck);
+    expect(decks.length).toBeGreaterThan(0);
+    for (const { points, alpha } of decks) {
+      const xs = points.map(([x]) => x);
+      // At the top of the screen, the farthest it is seen, half the playfield spans about 280 world units.
+      expect(Math.min(...xs)).toBeLessThan(-280);
+      expect(Math.max(...xs)).toBeGreaterThan(280);
+      expect(alpha).toBeLessThanOrEqual(0.5);
+    }
+  });
+
   it.each(districts)("stands the %s's tall edge pieces well clear of the lane, every few blocks", (district) => {
     let count = 0;
     for (const id of blockIds) {
@@ -173,7 +189,8 @@ describe("moving parts", () => {
       prism: (foot, height, tone) => shapes.push({ kind: "prism", points: foot, height, color: tone.roof, alpha: 1 }),
       segments: (pairs, height, color, alpha) =>
         shapes.push({ kind: "segments", points: pairs.flat(), height, color, alpha }),
-      overhead: (points, height, fill) => shapes.push({ kind: "overhead", points, height, color: fill, alpha: 0.96 }),
+      overhead: (points, height, fill, _edge, _edgeAlpha, alpha = 0.96) =>
+        shapes.push({ kind: "overhead", points, height, color: fill, alpha }),
       tower: (foot, height, tone) => shapes.push({ kind: "tower", points: foot, height, color: tone.roof, alpha: 1 }),
     };
     const b = block(mover.district, id);

@@ -103,10 +103,11 @@ import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
 import { arrivalSecond, FrameMeter } from "./frame-meter";
 import { keyBelongsToPage, keyboardHint, keyboardInput } from "./keyboard";
 import { PlayerInput } from "./player-input";
-import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen } from "./enemy-shot";
+import { catchingDrone, droneCatchRadius, flyShot, shotHitsFighter, shotOffscreen, type EnemyShot } from "./enemy-shot";
 import { mountFullScreen } from "./full-screen";
 import { bindThreeFingerTap } from "./three-finger-tap";
 import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
+import { addShotEnd, drawShotEnd, stepShotEnds, type ShotEnd } from "./shot-end";
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
 import { browserStorage } from "./save";
 import { addPoints, newRun, type RunState } from "./run-state";
@@ -254,6 +255,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     damageBuilding: (obstacle: Obstacle, damage: number, elapsed: number) =>
       scene.damageBuilding(obstacle, damage, elapsed),
     terrainImpact: (from: Point, to: Point, fraction: number) => scene.terrainImpact(from, to, fraction),
+    shotDestroyed: (shot: EnemyShot) => scene.endEnemyShot(shot),
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
     halfHeight: (actor: Phaser.GameObjects.Image) => scene.halfHeight(actor),
   }))(this);
@@ -325,7 +327,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private ledgeScroll = 0;
   private combatAudio = new CombatAudio();
   // `missileAge` marks a missile: seconds since launch, for its exhaust and trail.
-  private enemyShots: { sprite: Phaser.GameObjects.Image; vx: number; vy: number; missileAge?: number }[] = [];
+  private enemyShots: EnemyShot[] = [];
+  /** Projectiles just destroyed, still glowing or exploding. */
+  private shotEnds: ShotEnd[] = [];
+  private shotEndInk!: Phaser.GameObjects.Graphics;
   private enemyMissileInk!: Phaser.GameObjects.Graphics;
   private cannonTrigger = restedCannon;
   /** Whether a fly-again button was down on the last cleared frame. */
@@ -435,6 +440,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.bossHandler.reset();
     this.stageInk = this.add.graphics().setDepth(-0.5);
     this.enemyMissileInk = this.add.graphics().setDepth(-0.5);
+    this.shotEnds = [];
+    // Under the fighter and the shots still flying, so neither is hidden.
+    this.shotEndInk = this.add.graphics().setDepth(-0.35).setBlendMode(Phaser.BlendModes.ADD);
     this.enemyArtInk = this.add.graphics().setDepth(0.1);
     this.carrierTime = 0;
     this.carrierHandler.reset();
@@ -526,6 +534,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
     if (this.cleared) {
+      this.drawShotEnds(delta / 1000);
       this.drawArcadeDisplay();
       this.followFlyAgain(pad);
       return;
@@ -582,6 +591,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.advance(slice);
       simulatedMs += slice;
     }
+    this.drawShotEnds(simulatedMs / 1000);
     this.drawHitAreas();
     const elapsed = routeSeconds - this.untilBoss;
     const descent = valleyDescent(elapsed);
@@ -845,6 +855,19 @@ class FlightScene extends Phaser.Scene implements BossContext {
         shot.x > 372 ||
         (missile && missile.age > missileRules.lifetimeSeconds)
       ) {
+        if (missile && (blocked || hit || missile.age > missileRules.lifetimeSeconds)) {
+          const fraction = (blocked ? wall : hit?.fraction) ?? 1;
+          const at = { x: previousX + (shot.x - previousX) * fraction, y: previousY + (shot.y - previousY) * fraction };
+          // A wall stops it dead; anything else leaves the explosion its momentum.
+          const carried = blocked ? 0 : speed;
+          addShotEnd(
+            this.shotEnds,
+            "missile",
+            at,
+            Math.sin(shot.rotation) * carried,
+            -Math.cos(shot.rotation) * carried,
+          );
+        }
         missile?.trail.destroy();
         missile?.exhaust.destroy();
         ink?.destroy();
@@ -956,6 +979,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     for (const shot of this.shots) shot.destroy();
     for (const shot of this.enemyShots) shot.sprite.destroy();
     this.enemyMissileInk.clear();
+    this.shotEnds = [];
+    this.shotEndInk.clear();
     for (const missile of this.missiles.values()) {
       missile.trail.destroy();
       missile.exhaust.destroy();
@@ -1199,6 +1224,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private halfHeight(actor: Phaser.GameObjects.Image) {
     return this.hitArea(actor).halfHeight;
+  }
+
+  /** Marks where an enemy shot was destroyed: `stopped` when a wall took its momentum. */
+  private endEnemyShot({ sprite, vx, vy, missileAge }: EnemyShot, stopped = false) {
+    const kind = missileAge === undefined ? "energy" : "missile";
+    addShotEnd(this.shotEnds, kind, sprite, stopped ? 0 : vx, stopped ? 0 : vy);
+  }
+
+  private drawShotEnds(seconds: number) {
+    this.shotEnds = stepShotEnds(this.shotEnds, seconds);
+    this.shotEndInk.clear();
+    for (const end of this.shotEnds) drawShotEnd(this.shotEndInk, end);
   }
 
   private terrainImpact(from: Point, to: Point, fraction: number) {
@@ -1623,7 +1660,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   clearField() {
-    for (const shot of this.enemyShots) shot.sprite.destroy();
+    for (const shot of this.enemyShots) {
+      this.endEnemyShot(shot);
+      shot.sprite.destroy();
+    }
     this.enemyMissileInk.clear();
     this.enemyShots = [];
     this.cleared = true;
@@ -1772,6 +1812,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const wall = contact(from, sprite, 2);
       if (wall !== undefined) {
         this.terrainImpact(from, sprite, wall);
+        this.endEnemyShot(shot, true);
         sprite.destroy();
         this.enemyShots.splice(i, 1);
         continue;
@@ -1779,12 +1820,16 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const intercept = catchingDrone(this.wing.drones, sprite, droneCatchRadius(this.strip.name));
       if (intercept >= 0) {
         this.wing.damage(intercept, this.droneContext);
+        this.endEnemyShot(shot);
         sprite.destroy();
         this.enemyShots.splice(i, 1);
         continue;
       }
       const hit = shotHitsFighter(from, sprite, this.ship, fighterRules.shotRadius);
-      if (hit) this.strikeFighter("shot");
+      if (hit) {
+        this.strikeFighter("shot");
+        this.endEnemyShot(shot);
+      }
       if (hit || shotOffscreen(sprite)) {
         sprite.destroy();
         this.enemyShots.splice(i, 1);

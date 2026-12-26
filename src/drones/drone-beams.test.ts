@@ -1,13 +1,16 @@
 import type Phaser from "phaser";
 import { describe, expect, it } from "vitest";
 import { droneRules, droneVolleyInterval } from "../drone-fire";
+import { formationNames } from "../formation-hud";
 import { fakeSprite, recordingInk, type FakeSprite } from "../handlers/test-context";
+import type { EnemyShot } from "../enemy-shot";
 import type { Obstacle } from "../valley";
 import { DroneBeams, type BeamContext, type TerrainContact } from "./drone-beams";
 
 type Image = Phaser.GameObjects.Image;
 const frame = 1 / 60;
 const sprite = (x: number, y: number) => fakeSprite(x, y) as Image;
+const shotAt = (x: number, y: number): EnemyShot => ({ sprite: sprite(x, y), vx: 0, vy: 0 });
 const open: TerrainContact = () => undefined;
 type Point = { x: number; y: number };
 
@@ -21,6 +24,7 @@ function beamContext() {
     damageEnemy: (actor, damage) => calls.push(["damageEnemy", actor, damage]),
     damageBuilding: (obstacle, damage) => calls.push(["damageBuilding", obstacle, damage]),
     terrainImpact: () => calls.push(["terrainImpact"]),
+    shotDestroyed: (shot) => calls.push(["shotDestroyed", shot]),
     halfWidth: () => 10,
     halfHeight: () => 10,
   };
@@ -149,16 +153,13 @@ describe("drone beams in flight", () => {
     expect(stats.beams.hits).toBe(1);
   });
 
-  it("reaches 2 px past an enemy's hit box and 5 px around an enemy shot, and no further", () => {
+  it("reaches 2 px past an enemy's hit box, and no further", () => {
     // The context gives every enemy a 10 px half width, so the beam reaches 12 px either side.
     const { beams, context, calls } = fired();
     const inside = sprite(180 + 11.5, 330),
       outside = sprite(180 - 12.5, 330);
-    const shots = [{ sprite: sprite(180 + 4.5, 360) }, { sprite: sprite(180 - 5.5, 360) }];
-    const missed = shots[1].sprite;
-    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [inside, outside], shots, context);
+    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [inside, outside], [], context);
     expect(named(calls, "damageEnemy").map(([, actor]) => actor)).toEqual([inside]);
-    expect(shots.map((shot) => shot.sprite)).toEqual([missed]);
   });
 
   it("passes enemies out of its path untouched", () => {
@@ -167,15 +168,18 @@ describe("drone beams in flight", () => {
     expect(named(calls, "damageEnemy")).toEqual([]);
   });
 
-  it("destroys the enemy shots it crosses and counts them, but one beam hit per beam", () => {
-    const { beams, context, stats } = fired();
-    const shots = [{ sprite: sprite(180, 380) }, { sprite: sprite(180, 360) }, { sprite: sprite(60, 360) }];
-    const [first, second, wide] = shots.map((shot) => shot.sprite);
-    for (let i = 0; i < 3; i++) beams.update(frame, open, 0, [], shots, context);
-    expect(shots.map((shot) => shot.sprite)).toEqual([wide]);
-    expect([first, second].every((shot) => (shot as unknown as FakeSprite).destroyed)).toBe(true);
-    expect(stats.hits).toBe(2);
-    expect(stats.beams.hits).toBe(1);
+  // Only Defensive beams destroy enemy fire (Edward, 2026-12-25).
+  it.each(formationNames.filter((mode) => mode !== "Defensive"))("in %s, passes through enemy shots", (mode) => {
+    const beams = new DroneBeams();
+    const { context, calls, stats } = beamContext();
+    const drone = sprite(180, 400);
+    beams.volley(frame, true, mode, [drone], new Map([[drone, sprite(180, 100)]]), context);
+    const shots = [shotAt(180, 380), shotAt(180, 360)];
+    const before = [...shots];
+    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [], shots, context);
+    expect(shots).toEqual(before);
+    expect(named(calls, "shotDestroyed")).toEqual([]);
+    expect(stats.hits).toBe(0);
   });
 
   it("stops at a wall: damages the building, sparks, and is gone", () => {
@@ -204,14 +208,27 @@ describe("drone beams in flight", () => {
   }
 
   it("in Defensive, stops at the first enemy shot it meets", () => {
-    const { beams, context, stats } = guardBeam();
-    const shots = [{ sprite: sprite(180, 380) }, { sprite: sprite(180, 360) }];
-    const [near, far] = shots.map((shot) => shot.sprite);
+    const { beams, context, calls, stats } = guardBeam();
+    const shots = [shotAt(180, 360), shotAt(180, 380)];
+    const [far, near] = shots;
     for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [], shots, context);
-    expect(shots.map((shot) => shot.sprite)).toEqual([far]);
-    expect((near as unknown as FakeSprite).destroyed).toBe(true);
+    expect(shots).toEqual([far]);
+    expect((near.sprite as unknown as FakeSprite).destroyed).toBe(true);
+    expect(named(calls, "shotDestroyed")).toEqual([["shotDestroyed", near]]);
     expect(stats.hits).toBe(1);
     expect(beams.beams).toEqual([]);
+  });
+
+  it("in Defensive, reaches 5 px around an enemy shot and no further", () => {
+    for (const [offset, left] of [
+      [4.5, 0],
+      [5.5, 1],
+    ]) {
+      const { beams, context } = guardBeam();
+      const shots = [shotAt(180 + offset, 370)];
+      for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [], shots, context);
+      expect(shots).toHaveLength(left);
+    }
   });
 
   it("in Defensive, passes over enemies and buildings without damaging them", () => {
