@@ -110,29 +110,32 @@ describe("district scenery", () => {
 describe("parallax layers", () => {
   const offset = (b: Block, [x, v]: Ground) => Math.abs(x - (b.avenue + ((b.next - b.avenue) * v) / blockDepth));
 
-  it("bridges the Switchyard from edge to edge, high up, with open gaps to see the fighter through", () => {
-    const bridges = blockIds
-      .map((id) => record(block("yard", id)).filter((shape) => shape.kind === "overhead"))
-      .filter((shapes) => shapes.length);
-    expect(bridges.length).toBeGreaterThan(0);
-    const width = ({ points }: Shape) => Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x));
-    const depth = ({ points }: Shape) => Math.abs(points[2][1] - points[0][1]);
-    for (const shapes of bridges) {
-      const spans = shapes.filter((shape) => width(shape) >= 2 * 280);
-      expect(spans.length).toBeGreaterThan(0);
-      const [first] = shapes;
-      const v = shapes.flatMap(({ points }) => points.map((point) => point[1]));
-      const bridgeDepth = Math.max(...v) - Math.min(...v);
-      // Pieces that run the whole way across leave most of its depth to the spaced sleepers.
-      expect(spans.reduce((sum, span) => sum + depth(span), 0)).toBeLessThan(bridgeDepth / 2);
-      const sleepers = shapes.filter((shape) => shape.height === first.height && width(shape) < 20);
-      // Along one edge, since the sleepers slant with the avenue.
-      const along = ({ points }: Shape) => Math.abs(points[1][0] - points[0][0]);
-      expect(sleepers.reduce((sum, sleeper) => sum + along(sleeper), 0)).toBeLessThan(2 * bridgeReach * 0.6);
-      // Far above the street, where perspective sweeps it past faster than the ground.
-      for (const { height } of shapes) expect(height).toBeGreaterThan(150);
-    }
-  });
+  it.each(["yard", "crown"] as const)(
+    "bridges the %s from edge to edge, high up, with open gaps to see the fighter through",
+    (district) => {
+      const bridges = blockIds
+        .map((id) => record(block(district, id)).filter((shape) => shape.kind === "overhead"))
+        .filter((shapes) => shapes.length);
+      expect(bridges.length).toBeGreaterThan(0);
+      const width = ({ points }: Shape) => Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x));
+      const depth = ({ points }: Shape) => Math.abs(points[2][1] - points[0][1]);
+      for (const shapes of bridges) {
+        const spans = shapes.filter((shape) => width(shape) >= 2 * 280);
+        expect(spans.length).toBeGreaterThan(0);
+        const [first] = shapes;
+        const v = shapes.flatMap(({ points }) => points.map((point) => point[1]));
+        const bridgeDepth = Math.max(...v) - Math.min(...v);
+        // Pieces that run the whole way across leave most of its depth to the spaced sleepers.
+        expect(spans.reduce((sum, span) => sum + depth(span), 0)).toBeLessThan(bridgeDepth / 2);
+        const sleepers = shapes.filter((shape) => shape.height === first.height && width(shape) < 20);
+        // Along one edge, since the sleepers slant with the avenue.
+        const along = ({ points }: Shape) => Math.abs(points[1][0] - points[0][0]);
+        expect(sleepers.reduce((sum, sleeper) => sum + along(sleeper), 0)).toBeLessThan(2 * bridgeReach * 0.6);
+        // Far above the street, where perspective sweeps it past faster than the ground.
+        for (const { height } of shapes) expect(height).toBeGreaterThan(150);
+      }
+    },
+  );
 
   it("leaves the sky over a Warden's hangar open", () => {
     for (const district of ["yard", "crown"] as const)

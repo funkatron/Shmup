@@ -26,7 +26,7 @@ export const laneHalfWidth = 85;
 /** Overhead bridges run this far to each side of the avenue: past both screen edges however far it sways or the fighter banks. */
 export const bridgeReach = 340;
 /**
- * How high the Neon Port's cranes and the Switchyard's bridge stand, in world units. So far above the
+ * How high the Neon Port's cranes, the Switchyard's bridge and Crown Gate's gate stand, in world units. So far above the
  * street, perspective alone sweeps them past at about 1.9 times the ground's speed (Edward, 2026-12-26).
  */
 export const highOverhead = 190;
@@ -43,6 +43,21 @@ const yardBridge = {
   /** The sleepers hang this far under the girders' tops, which gives the bridge thickness. */
   drop: 10,
   sleeper: { width: 7, pitch: 14 },
+  shadow: 0.5,
+};
+
+/**
+ * Crown Gate's overhead gate, in world units: its walls' outer edges in the block and how deep each wall is,
+ * the ribs that hang under them, their battlements, and the crest's half width and reach from the middle.
+ */
+const crownGate = {
+  far: 30,
+  near: 66,
+  wall: 8,
+  drop: 10,
+  rib: { width: 5, pitch: 28 },
+  merlon: { width: 9, depth: 5, pitch: 18 },
+  crest: { halfWidth: 15, reach: 17 },
   shadow: 0.5,
 };
 
@@ -477,19 +492,28 @@ const painters: Record<DistrictKey, Painter> = {
         sketch.ground([center, beam(sweep - 0.12), beam(sweep + 0.12)], 0xcfe0ff, 0.07);
       }
     }
-    // The gate crosses overhead: a dark arch with lit trim and a crest.
+    // The gate crosses high overhead from edge to edge: two battlemented walls joined by ribs, with a crest.
     if (block.id % 8 === 4 && !block.openSky) {
-      sketch.overhead(rect(-116, 116, 40, 54), 60, 0x080d18, accent, 0.6);
-      sketch.segments(
-        [
-          [at(-52, 54), at(-26, 46)],
-          [at(-26, 46), at(26, 46)],
-          [at(26, 46), at(52, 54)],
-        ],
-        60,
-        accent,
-        0.5,
-      );
+      const { far, near, wall, drop, rib, merlon, crest, shadow } = crownGate;
+      const across = (v0: number, v1: number) => rect(-bridgeReach, bridgeReach, v0, v1);
+      const stone = 0x16223a;
+      sketch.ground(across(far, near), 0x000000, shadow);
+      for (let x = -bridgeReach; x < bridgeReach; x += rib.pitch)
+        sketch.overhead(rect(x, x + rib.width, far, near), highOverhead - drop, 0x0c1424, accent, 0.4);
+      for (let x = -bridgeReach; x < bridgeReach; x += merlon.pitch)
+        for (const v of [far - merlon.depth, near])
+          sketch.overhead(rect(x, x + merlon.width, v, v + merlon.depth), highOverhead, stone, accent, 0.7);
+      for (const v of [far, near - wall]) sketch.overhead(across(v, v + wall), highOverhead, stone, accent, 0.95);
+      const middle = (far + near) / 2;
+      const shield = (half: number, reach: number) => [
+        at(-half, middle - reach),
+        at(half, middle - reach),
+        at(half, middle),
+        at(0, middle + reach),
+        at(-half, middle),
+      ];
+      sketch.overhead(shield(crest.halfWidth, crest.reach), highOverhead, 0x1a2944, 0xe8eefa, 0.85);
+      sketch.overhead(shield(crest.halfWidth * 0.5, crest.reach * 0.5), highOverhead, stone, accent, 0.9);
     }
     // Spired towers on the outer city rise past the walls.
     if (block.id % 2 === 1) {
