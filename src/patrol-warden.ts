@@ -5,8 +5,8 @@
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const patrolRules = {
-  /** Hit points. Doubled from 50 after Edward's enemy behavior tool run on build e94c2e2 (agents/log.md, 2026-12-15). */
-  hp: 100,
+  /** Hit points: 50 at first, 100 from 2026-12-15, and half as many again since 2026-12-26 (Edward; agents/log.md). */
+  hp: 150,
   /** How far the figure of eight reaches to each side of the middle, in pixels. */
   sweep: 108,
   /** How far it reaches above and below its patrol height, in pixels. */
@@ -43,7 +43,7 @@ export type PatrolState = { age: number; phase: number; cooldown: number };
 export const patrolEntrySeconds = 1.5;
 /** How far above its patrol it starts. */
 const entryDrop = 180;
-/** The hull shows cracks at or below this share of its hit points: 24 of 100. */
+/** The hull shows cracks at or below this share of its hit points: 36 of 150. */
 const crackedShare = 0.24;
 /** Its fans leave the hull this share of the drawn hull's height below its middle. */
 export const patrolMuzzleShare = 0.3;
@@ -105,7 +105,7 @@ export function stepPatrol(
 
 /** The Warden patrol sliders shown by the enemy behavior tool and the ?tune panel. */
 export const patrolParams: SliderParam[] = [
-  sliderParam("hp", "Hit points", "Body", patrolRules.hp, 10, 200, 5),
+  sliderParam("hp", "Hit points", "Body", patrolRules.hp, 10, 300, 5),
   sliderParam(
     "sweep",
     "Side-to-side reach, either side of the screen's centre",

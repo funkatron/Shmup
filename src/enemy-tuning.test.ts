@@ -74,12 +74,12 @@ describe("enemy behavior tuning", () => {
     expect(scoutRules).toMatchObject({ fanShots: 5, fanSpread: shippedScouts.fanSpread });
     values.reaper.bladeEvery = 2;
     values.bastion.guns = 1;
-    values.patrol.hp = 150;
+    values.patrol.hp = 120;
     values.boss.beamArc = 60;
     applyEnemyValues(values);
     expect(reaperRules).toMatchObject({ bladeEvery: 2, hp: shippedReaper.hp });
     expect(bastionRules).toMatchObject({ guns: 1, shots: shippedBastion.shots });
-    expect(patrolRules).toMatchObject({ hp: 150, rage: shippedPatrol.rage });
+    expect(patrolRules).toMatchObject({ hp: 120, rage: shippedPatrol.rage });
     expect(superWardenRules).toMatchObject({ beamArc: 60, hp: shippedBoss.hp });
   });
 
