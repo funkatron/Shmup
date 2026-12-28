@@ -4,12 +4,12 @@
 import { fighterPickupReach } from "./fighter-shape";
 import { playfieldWidth } from "./resolution";
 import { maxWeaponLevel } from "./rules";
-import { survivalRules } from "./survival";
+import { survivalRules, type WeaponTrack } from "./survival";
 
 type Point = { x: number; y: number };
 
-/** How many chips can fall at once. */
-export const maxFallingChips = 4;
+/** How many chips can fall at once: four from carriers, and three thrown from a wreck. */
+export const maxFallingChips = 7;
 
 /** The widest the chip's pulsing outline gets, in pixels. */
 export const pickupRadius = 22;
@@ -25,6 +25,20 @@ export const chipRules = {
   /** Points for collecting one. */
   score: 50,
 };
+
+/** How the wreck of the fighter throws its chips: up the screen first, then falling as any chip does. */
+export const throwRules = {
+  /** Starting speed up the screen, and between neighbouring chips sideways, in pixels per second. */
+  riseSpeed: 330,
+  spreadSpeed: 70,
+  /** The throw's speed falls to about a third in each of these many seconds. */
+  settleSeconds: 0.6,
+  /** A thrown chip goes no higher than this, under the display's top bar. */
+  topY: 44,
+};
+
+/** How a falling chip moves besides its fall: `drift` stays, and the throw's `rise` and `spread` die away. */
+export type ChipMotion = { drift: number; rise: number; spread: number };
 
 export const chipOrder = ["cannon", "missile", "double"] as const;
 export type ChipKind = (typeof chipOrder)[number];
@@ -104,15 +118,34 @@ export const chipBanksReserve = (levels: { cannon: number; missiles: number; dro
   levels.cannon === maxWeaponLevel && levels.missiles === maxWeaponLevel && levels.drones === maxWeaponLevel;
 
 /** Where a chip dropped at (`x`, `y`) starts, and which way it drifts: kept on screen, towards the centre. */
-export function chipDrop(x: number, y: number): { x: number; y: number; drift: number } {
+export function chipDrop(x: number, y: number): Point & ChipMotion {
   const startX = Math.max(chipRules.edgeMargin, Math.min(playfieldWidth - chipRules.edgeMargin, x));
-  return { x: startX, y, drift: startX < playfieldWidth / 2 ? chipRules.driftSpeed : -chipRules.driftSpeed };
+  const drift = startX < playfieldWidth / 2 ? chipRules.driftSpeed : -chipRules.driftSpeed;
+  return { x: startX, y, drift, rise: 0, spread: 0 };
 }
 
-/** Moves a falling chip in place. */
-export function stepChip(chip: Point, drift: number, seconds: number): void {
-  chip.x += drift * seconds;
-  chip.y += chipRules.fallSpeed * seconds;
+/**
+ * The chips a destroyed fighter throws: one for each weapon that lost a level, and a drone chip as a
+ * bonus (Edward, 2026-12-27: "Lose 2, throw 3").
+ */
+export const wreckChips = (lost: readonly WeaponTrack[]): ChipKind[] => [...lost, "double"];
+
+/** Where chip `index` of `count` thrown from a wreck at (`x`, `y`) starts, and how it flies: fanned out, up the screen. */
+export function throwChip(index: number, count: number, x: number, y: number): Point & ChipMotion {
+  const lane = index - (count - 1) / 2;
+  return { ...chipDrop(x, y), rise: throwRules.riseSpeed, spread: lane * throwRules.spreadSpeed };
+}
+
+/** Moves a falling chip in place, and lets the speed it was thrown with die away. */
+export function stepChip(chip: Point, motion: ChipMotion, seconds: number): void {
+  chip.x += (motion.drift + motion.spread) * seconds;
+  chip.y += (chipRules.fallSpeed - motion.rise) * seconds;
+  if (!motion.rise) return;
+  chip.x = Math.max(chipRules.edgeMargin, Math.min(playfieldWidth - chipRules.edgeMargin, chip.x));
+  chip.y = Math.max(throwRules.topY, chip.y);
+  const kept = Math.exp(-seconds / throwRules.settleSeconds);
+  motion.rise *= kept;
+  motion.spread *= kept;
 }
 
 /** Whether the fighter is close enough to collect the chip. */
