@@ -3538,3 +3538,20 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Pictures of the Super Warden and a patrol Warden, lit and unlit, looked at (headless Chromium). Drawing only, so no review agent; traces not run, because every texture change on a hit differs by design. Not checked on hardware. The turrets and nose doors light one frame after the hull.
 
 **Next.** Edward flies it. The lit share and the rest are `hitFlashRules` and `hitLift`, if he wants it stronger or weaker.
+
+## 2026-12-28 · M2 piece 10: sound levels · PR #198
+
+**Edward**, on the iPad's speakers (2026-12-24): the cannon covers the hit on his fighter, and enemy fire is too quiet.
+
+**What.** Enemy fire, and a hit that costs nothing, play at twice their level. The fighter's weapons and the explosions drop to 35% for a moment under any hit on the fighter: that one, a lost ship and the shield. Two sliders in a new **Sound** section of the Tune panel set both by ear. The measurements and the numbers are in [m2-plan.md](m2-plan.md), piece 10.
+
+**Choices the agent made.**
+- All the numbers. They come from computed levels, not from listening.
+- A lost ship's own sound is no louder, so the super bomb keeps at least twice its level. The drop makes its room instead.
+- Voice lines, pickups, locks and growls do not drop. Neither does enemy fire.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, 834×1112): a hit in the Switchyard at full loadout took the weapons to 0.35 and back to 1; the slider saved, reloaded and reset. No page errors. Traces were not run: nothing in the simulation changed. **Nobody has heard it**, on any device.
+
+**Review** (separate agent, smaller model). Nothing that must be fixed. Three gaps in the tests, all closed: a second drop starting during the first, explosions under the super bomb, and the mute button. One thing to listen for: a possible faint tick on the iPad when hits land very close together.
+
+**Next.** Edward listens on the iPad's speakers. The iPad must not be muted, and headphones would not answer the question. Then piece 11, the tuning pass with him.
