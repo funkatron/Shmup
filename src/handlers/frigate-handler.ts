@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext, TerrainContact } from "../flight-context";
 import {
   frigateFlareSeconds,
@@ -145,6 +145,10 @@ export class FrigateHandler implements EnemyHandler {
 
   hitArea() {
     return { halfWidth: hitHalfWidth("frigate", this.width), halfHeight: hitHalfHeight("frigate", this.width) };
+  }
+
+  contactArea() {
+    return coreArea(this.hitArea());
   }
 
   owns(actor: Phaser.GameObjects.Image) {

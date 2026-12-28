@@ -1,8 +1,15 @@
 import type Phaser from "phaser";
 import type { FlightContext } from "./flight-context";
+import { survivalRules } from "./survival";
 
 /** Half the width and height of a box centred on an enemy's sprite. */
 export type HitArea = { readonly halfWidth: number; readonly halfHeight: number };
+
+/** The middle of a hit area: `share` of it each way, the part the fighter must touch to strike the hull. */
+export const coreArea = ({ halfWidth, halfHeight }: HitArea, share = survivalRules.contactCore): HitArea => ({
+  halfWidth: halfWidth * share,
+  halfHeight: halfHeight * share,
+});
 
 // The lock brackets sit a little outside the hit area, and never shorter than a small ship.
 const bracketWidthMargin = 4;
@@ -31,6 +38,11 @@ export type EnemyHandler<Context extends FlightContext = FlightContext> = {
   hitArea(actor: Phaser.GameObjects.Image): HitArea;
   /** The missile lock brackets around an actor this handler owns, if not `standardLockBrackets`. */
   lockBrackets?(actor: Phaser.GameObjects.Image): HitArea;
+  /**
+   * The part of an actor this handler owns that the fighter can fly into, centred on the sprite. Left out
+   * for ground guns; undefined while the actor cannot be touched yet.
+   */
+  contactArea?(actor: Phaser.GameObjects.Image): HitArea | undefined;
   /** Applies a hit to an actor this handler owns. The scene has already counted the hit. */
   hit(actor: Phaser.GameObjects.Image, damage: number, context: Context): void;
 };

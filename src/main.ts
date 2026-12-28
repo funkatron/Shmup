@@ -1,3 +1,4 @@
+import { touchesHull } from "./contact";
 import { retreatY } from "./enemy-flight";
 import { carrierEntryX, carrierRules } from "./carrier";
 import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
@@ -73,6 +74,7 @@ import { raiseWeapon, setWeapons } from "./fighter-state";
 import { respawnRules, respawnView, stepRespawn, type Respawn } from "./respawn";
 import {
   applySurvivalValues,
+  isSafe,
   safeBlink,
   stepSafety,
   surplusBonus,
@@ -129,6 +131,7 @@ import { strikerRules } from "./striker";
 import {
   droneGuardRadius,
   droneHitRadius,
+  fighterContactRadius,
   fighterLimits,
   fighterNose,
   fighterPickupReach,
@@ -195,13 +198,15 @@ let redrawHitAreas: (() => void) | undefined;
 // The Reaper's hit area, unchanged by the hull redesign: an 80-pixel box at the former Warden's
 // proportions (58 high for every 104 wide).
 // The hit area overlay sits above everything in the playfield. Its colours follow the game: cyan for the
-// player's side, green for pickups, red for enemies, gold for their shots, white for terrain.
+// player's side, green for pickups, red for enemies, orange for the cores
+// the fighter can fly into, gold for their shots, white for terrain.
 const hitAreaInk = {
   depth: 20,
   width: 1,
   own: 0x79fff3,
   reach: 0x7dff9a,
   foe: 0xff5a6e,
+  core: 0xff9a3c,
   shot: 0xffe27a,
   terrain: 0xffffff,
   limit: 0x8fa3ad,
@@ -1110,6 +1115,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (!this.respawn) this.updateMissileLock(seconds);
     this.drawFormationHud(seconds);
     this.wing.step(seconds, this.strip.name, this.actors, this.enemyShots, this.droneContext);
+    this.touchHulls();
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.hitAreaTerrain = { obstacles: terrain.obstacles, elapsed, shift };
     // Enemies, stage 4, after enemy rounds move: the raider fires.
@@ -1269,6 +1275,26 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.bombBlast) drawBombBlast(this.bombInk, this.bombBlast);
   }
 
+  /**
+   * The fighter flying into an enemy's core: the enemy takes damage, which destroys a small one, and the
+   * fighter takes a hit. One contact a step is enough, because the hit starts the safe time.
+   */
+  private touchHulls() {
+    if (this.arrival || this.valleyFlyIn || this.demo || this.respawn || this.invulnerable) return;
+    if (this.lost || this.cleared || isSafe(this.run.fighter)) return;
+    for (const actor of this.actors) {
+      if (!actor.visible) continue;
+      const owner = this.ownerOf(actor);
+      const area = owner.contactArea?.(actor);
+      if (!area || !touchesHull(this.ship, actor, area, fighterContactRadius)) continue;
+      // Not damageEnemy: ramming is not a shot, and must not raise the accuracy.
+      owner.hit(actor, survivalRules.contactDamage, this);
+      // Ramming the last of the Super Warden's health ends the flight in a win, not a lost ship.
+      if (!this.cleared) this.strikeFighter("hull");
+      return;
+    }
+  }
+
   private setOffBomb() {
     const blast = fireBomb(this.run, { x: this.ship.x, y: this.ship.y - fighterNose });
     if (!blast) return;
@@ -1423,7 +1449,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const ink = this.hitInk.clear();
     if (!playtest.hitAreas || !this.hitAreaTerrain) return;
     const { obstacles, elapsed, shift } = this.hitAreaTerrain;
-    const { own, reach, foe, shot, terrain, limit, width } = hitAreaInk;
+    const { own, reach, foe, core, shot, terrain, limit, width } = hitAreaInk;
     ink.lineStyle(width, limit, 0.7);
     ink.strokeRect(
       shipLimits.left,
@@ -1444,12 +1470,20 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const halfHeight = this.halfHeight(actor);
       ink.strokeRect(actor.x - halfWidth, actor.y - halfHeight, halfWidth * 2, halfHeight * 2);
     }
+    ink.lineStyle(width, core, 1);
+    for (const actor of this.actors) {
+      const area = actor.visible ? this.ownerOf(actor).contactArea?.(actor) : undefined;
+      if (!area) continue;
+      ink.strokeRect(actor.x - area.halfWidth, actor.y - area.halfHeight, area.halfWidth * 2, area.halfHeight * 2);
+    }
     ink.lineStyle(width, shot, 1);
     for (const { sprite } of this.enemyShots) ink.strokeCircle(sprite.x, sprite.y, hitAreaInk.shotMark);
     if (this.valleyFlyIn || !this.ship.visible) return;
     // Terrain first, so the shot circle shows on top while the two are the same size.
     ink.lineStyle(width, terrain, 1);
     ink.strokeCircle(this.ship.x, this.ship.y, fighterTerrainRadius);
+    ink.lineStyle(width, core, 1);
+    ink.strokeCircle(this.ship.x, this.ship.y, fighterContactRadius);
     ink.lineStyle(width, own, 1);
     ink.strokeCircle(this.ship.x, this.ship.y, fighterRules.shotRadius);
     const droneRadius = this.strip.name === "Defensive" ? droneGuardRadius : droneHitRadius;

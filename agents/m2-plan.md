@@ -88,7 +88,7 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 4 | Built. The surplus-chip bonus | Yes | S |
 | 9 | Built. Remove the hold-to-slow trial | No | S |
 | 4c | Built, except the controller's buttons: A stays on speed until Edward's two reports are in. The super bomb | Yes | L |
-| 5 | Hull contact | Yes | M |
+| 5 | Built. Hull contact | Yes | M |
 | 6 | Game over, restart, and the end-of-run clock (defect 3) | Yes | M |
 | 7 | Extra lives and the clear bonus | Yes | S |
 | 8 | Super Warden: fan and entry (defect 5) | Yes | S |

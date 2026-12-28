@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "../beam-delta";
 import { arcadeDisplay } from "../arcade-display";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { debriefTyped, flyAgainHref } from "../fly-again";
 import { hullHit, hullScale } from "../hull-art";
@@ -9,6 +9,7 @@ import { districtStarts } from "../meridian";
 import {
   newSuperWardenState,
   stepSuperWarden,
+  superWardenEntrySeconds,
   superWardenHealth,
   superWardenMuzzleShare,
   superWardenRules,
@@ -271,6 +272,11 @@ export class BossHandler implements EnemyHandler<BossContext> {
 
   hitArea() {
     return hullHit("warden", superWardenWidth);
+  }
+
+  /** Its core, once it has dropped in: a scripted fly-in costs nothing (Edward, 2026-12-26). */
+  contactArea() {
+    return this.state.age < superWardenEntrySeconds ? undefined : coreArea(this.hitArea());
   }
 
   /** Brackets the whole hull, wider than its hit area. */

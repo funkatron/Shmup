@@ -3400,3 +3400,18 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Review** (separate agent, smaller model). No must-fix. Two optional, both taken: a blast fired near a side could destroy a carrier already off the screen, and clicking **Bomb** left it focused, so Space, meant for the cannon, would have spent the next bomb.
 
 **Next.** Edward's two controller reports, then A and Select change hands. Meanwhile, piece 5 (hull contact).
+
+## 2026-12-28 · M2 piece 5: flying into an enemy costs a life · PR #190
+
+**What.** As planned in [m2-plan.md](m2-plan.md): touching the middle 60% of any flying enemy's hit area is a hit like any other, so it spends a banked reserve or a life. It deals the enemy 12 damage, which destroys a scout, striker, raider, stalker or carrier. Ground guns, a stalker still climbing, a Warden still leaving its hangar and the Super Warden dropping in cannot be touched. **Show hit areas** draws each core, and the fighter's own contact circle (6 px), in orange.
+
+**A choice the agent made.** Ramming the last of the Super Warden's health wins the flight; the ship is not lost with it.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass.
+- Traces `survival-yard`, `survival-crown` and `flight-valley-free` identical: no hull reaches the scripted fighter. The others fly with **Invulnerable** on, which skips contact, and were not run.
+- Simulated (headless Chromium, 834×1112): a scout placed on the fighter was destroyed and a life was lost; a frigate went from 20 to 8 and lived; a banked reserve was spent in place of a life. Nothing happened while safe, in the fly-in, with **Invulnerable** on, or over a roof gun. The accuracy count did not change. One screenshot of the cores was looked at; no page errors.
+- Not checked on hardware.
+
+**Review** (separate agent, smaller model). No must-fix. One optional, taken: the Super Warden could be touched while it dropped in, though Edward's rule exempts scripted fly-ins. The scene checks above were run by hand and are not unit tests; the scene has none.
+
+**Next.** Edward flies the Neon Port with **Show hit areas** on: is the contact area fair, too big or too small. Then piece 6 (game over and restart).

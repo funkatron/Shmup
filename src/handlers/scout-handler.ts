@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth, type ScoutSet } from "../encounters";
 import type { FlightContext, TerrainContact } from "../flight-context";
 import { playfieldWidth } from "../resolution";
@@ -98,6 +98,10 @@ export class ScoutHandler implements EnemyHandler {
 
   hitArea() {
     return { halfWidth: hitHalfWidth("scout", this.width), halfHeight: hitHalfHeight("scout", this.width) };
+  }
+
+  contactArea() {
+    return coreArea(this.hitArea());
   }
 
   owns(actor: Phaser.GameObjects.Image) {

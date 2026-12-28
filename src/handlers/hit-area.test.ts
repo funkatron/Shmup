@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type HitArea, standardLockBrackets } from "../enemy-handler";
+import { coreArea, type HitArea, standardLockBrackets } from "../enemy-handler";
 import { type EnemyKind, bastionGunHit, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
 import { hullHit } from "../hull-art";
+import { patrolEntrySeconds } from "../patrol-warden";
+import { superWardenEntrySeconds } from "../super-warden";
 import { BastionHandler } from "./bastion-handler";
 import { BossHandler, superWardenWidth } from "./boss-handler";
 import { CarrierHandler } from "./carrier-handler";
@@ -48,6 +50,58 @@ describe("enemy hit areas", () => {
     expect(new PatrolHandler().hitArea()).toEqual(hullHit("warden", patrolWidth));
     expect(new ReaperHandler().hitArea()).toEqual(reaperHit);
     expect(new BastionHandler().hitArea()).toEqual(bastionGunHit);
+  });
+});
+
+describe("contact areas", () => {
+  const core = ({ halfWidth, halfHeight }: HitArea) => ({
+    halfWidth: expect.closeTo(halfWidth * 0.6),
+    halfHeight: expect.closeTo(halfHeight * 0.6),
+  });
+
+  it("are the middle 60% of each flying enemy's hit area", () => {
+    const flying = [
+      new ScoutHandler(1, 40),
+      new RaiderHandler(1, 40),
+      new FrigateHandler(1, 40),
+      new CarrierHandler(1, 40),
+      new StrikerHandler(1, 40),
+      new ReaperHandler(),
+    ];
+    for (const handler of flying) expect(handler.contactArea()).toEqual(core(handler.hitArea()));
+  });
+
+  it("wait until a stalker has finished climbing", () => {
+    const stalkers = new StalkerHandler(1, 40);
+    const sprite = fakeSprite();
+    stalkers.stalkers = [{ sprite, hp: 1, cooldown: 1, ready: false }];
+    expect(stalkers.contactArea(sprite)).toBeUndefined();
+    stalkers.stalkers[0].ready = true;
+    expect(stalkers.contactArea(sprite)).toEqual(core(stalkers.hitArea()));
+  });
+
+  it("wait until a patrol Warden is out of its hangar", () => {
+    const patrol = new PatrolHandler();
+    patrol.state.age = patrolEntrySeconds - 0.01;
+    expect(patrol.contactArea()).toBeUndefined();
+    patrol.state.age = patrolEntrySeconds;
+    expect(patrol.contactArea()).toEqual(core(patrol.hitArea()));
+  });
+
+  it("wait until the Super Warden has dropped in", () => {
+    const boss = new BossHandler();
+    boss.state.age = superWardenEntrySeconds - 0.01;
+    expect(boss.contactArea()).toBeUndefined();
+    boss.state.age = superWardenEntrySeconds;
+    expect(boss.contactArea()).toEqual(core(boss.hitArea()));
+  });
+
+  it("are left out for ground guns", () => {
+    expect("contactArea" in new BastionHandler()).toBe(false);
+  });
+
+  it("take the share they are given", () => {
+    expect(coreArea({ halfWidth: 20, halfHeight: 8 }, 0.5)).toEqual({ halfWidth: 10, halfHeight: 4 });
   });
 });
 
