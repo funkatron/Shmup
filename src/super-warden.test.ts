@@ -1,3 +1,4 @@
+import { superWardenTurrets } from "./super-warden-art";
 import { describe, expect, it } from "vitest";
 import {
   newSuperWardenState,
@@ -8,7 +9,10 @@ import {
   superWardenRulesFrom,
   superWardenStage,
   superWardenFanTurn,
+  superWardenNose,
+  superWardenOpen,
   superWardenVolley,
+  turretShots,
 } from "./super-warden";
 import { sliderDefaults } from "./slider-param";
 
@@ -162,6 +166,7 @@ describe("Super Warden", () => {
         warned: before.warned,
         beamStarted: before.beamStarted,
         aim: before.aim,
+        range: expect.any(Number),
         salvo: before.salvo,
         fans,
       });
@@ -240,5 +245,62 @@ describe("Super Warden", () => {
 
   it("rebuilds the game's rules from the slider defaults", () => {
     expect(superWardenRulesFrom(sliderDefaults(superWardenParams))).toEqual(superWardenRules);
+  });
+});
+
+describe("the nose", () => {
+  const at = (age: number) => ({ ...newSuperWardenState(), age: 100 + age, beamStarted: 100 });
+  const { beamAim, beamSweep } = superWardenRules;
+
+  it("is shut with no beam", () => {
+    expect(superWardenNose(newSuperWardenState())).toBe(0);
+    expect(superWardenOpen(newSuperWardenState())).toBe(false);
+  });
+
+  it("opens as the beam aims, stays open while it fires, and shuts before the next attack", () => {
+    expect(superWardenNose(at(0))).toBe(0);
+    expect(superWardenNose(at(0.35))).toBeCloseTo(0.5);
+    expect(superWardenNose(at(beamAim))).toBe(1);
+    expect(superWardenNose(at(beamAim + beamSweep))).toBe(1);
+    expect(superWardenOpen(at(beamAim + beamSweep))).toBe(true);
+    expect(superWardenNose(at(beamAim + beamSweep + superWardenRules.beamRest))).toBe(0);
+  });
+});
+
+describe("the turrets", () => {
+  const hull = { x: 180, y: 140 };
+  const muzzle = { x: 180, y: 220 };
+
+  it("drop the shipped curtain in the lanes it always fell in", () => {
+    const curtain = superWardenVolley("barrage", muzzle.x, 0);
+    const shots = turretShots("barrage", curtain, muzzle, 200, hull);
+    expect(shots.map(({ turret }) => turret)).toEqual([0, 1, 2, 3, 4, 5]);
+    shots.forEach((shot, index) => {
+      expect(shot.x).toBeCloseTo(curtain[index].x);
+      expect(shot.x).toBeCloseTo(hull.x + superWardenTurrets[shot.turret].x);
+      expect(shot.angle).toBe(Math.PI / 2);
+    });
+  });
+
+  it("bring a fan to the places it always reached at the fighter's range", () => {
+    const range = 210;
+    const fan = superWardenVolley("fan", muzzle.x, 1.4);
+    const shots = turretShots("fan", fan, muzzle, range, hull);
+    expect(new Set(shots.map(({ turret }) => turret)).size).toBe(6);
+    shots.forEach(({ x, y, angle }, index) => {
+      const to = {
+        x: muzzle.x + range * Math.cos(fan[index].angle),
+        y: muzzle.y + range * Math.sin(fan[index].angle),
+      };
+      expect((to.x - x) * Math.sin(angle) - (to.y - y) * Math.cos(angle)).toBeCloseTo(0);
+      expect((to.x - x) * Math.cos(angle) + (to.y - y) * Math.sin(angle)).toBeGreaterThan(0);
+    });
+  });
+
+  it("share a larger fan among them", () => {
+    const rules = { ...superWardenRules, shots: 11 };
+    const shots = turretShots("fan", superWardenVolley("fan", 180, 1.5, rules), muzzle, 200, hull);
+    expect(shots).toHaveLength(11);
+    expect(new Set(shots.map(({ turret }) => turret)).size).toBe(6);
   });
 });

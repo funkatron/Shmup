@@ -45,8 +45,15 @@ describe("enemy hit areas", () => {
     });
   });
 
+  it("keep the Super Warden as large a target as it was before its redesign", () => {
+    const now = new BossHandler().hitArea();
+    const before = hullHit("warden", superWardenWidth);
+    expect(now.halfWidth).toBeCloseTo(before.halfWidth);
+    expect(Math.abs(now.halfHeight - before.halfHeight)).toBeLessThan(1);
+  });
+
   it("give the Wardens their hulls' areas and the Reaper and roof guns their fixed boxes", () => {
-    expect(new BossHandler().hitArea()).toEqual(hullHit("warden", superWardenWidth));
+    expect(new BossHandler().hitArea()).toEqual(hullHit("superWarden", superWardenWidth));
     expect(new PatrolHandler().hitArea()).toEqual(hullHit("warden", patrolWidth));
     expect(new ReaperHandler().hitArea()).toEqual(reaperHit);
     expect(new BastionHandler().hitArea()).toEqual(bastionGunHit);

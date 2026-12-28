@@ -5,17 +5,19 @@
 // enemy redesign art board (2026-12-13).
 
 type Point = [number, number];
-type Fill = "base" | "panel" | "edge" | "dark" | "core";
+type Fill = "base" | "panel" | "accent" | "edge" | "dark" | "core";
 type Shape =
-  | { kind: "poly"; points: Point[]; fill: Fill; opacity: number }
+  | { kind: "poly"; points: Point[]; fill: Fill; opacity: number; outline: Fill }
   | { kind: "line"; from: Point; to: Point; color: Fill | "white"; width: number; opacity: number }
   | { kind: "dot"; at: Point; radius: number; color: Fill }
-  | { kind: "flame"; x: number; top: number; length: number };
+  | { kind: "flame"; x: number; top: number; length: number; halfWidth: number };
 
-export type HullKind = "scout" | "raider" | "carrier" | "frigate" | "warden";
-export type Palette = { edge: number; base: number; panel: number; core?: number };
+export type HullKind = "scout" | "raider" | "carrier" | "frigate" | "warden" | "superWarden";
+export type Palette = { edge: number; base: number; panel: number; core?: number; accent?: number };
 export type HullDesign = {
   palette: Palette;
+  /** What a hit flash paints instead of white, for a hull so large that white would strobe the screen. */
+  lit?: Palette;
   /** Degrees to turn the nose-down drawing so the nose leads along the enemy's heading. */
   rotate: 0 | 90 | -90;
   shapes: Shape[];
@@ -29,12 +31,23 @@ const flameHalfWidth = 4.5;
 
 /** The texture key of each Warden damage stage, from undamaged to critical. */
 export const wardenStages = ["warden", "warden-cracked", "warden-breached", "warden-critical"] as const;
+/** The texture key of each Super Warden damage stage. */
+export const superWardenStages = [
+  "super-warden",
+  "super-warden-cracked",
+  "super-warden-breached",
+  "super-warden-critical",
+] as const;
+/** Its red edge runs hotter as it breaks up. */
+const superWardenEdges = [0xff4a3d, 0xff5c38, 0xff7434, 0xff9030];
+/** The Super Warden as a hit lights it up. */
+export const superWardenLit = { edge: 0xffd9c9, base: 0x4a171a, panel: 0x7d2226, accent: 0xd8403e, core: 0xfff1c9 };
 const wardenEdges = [0xc79bff, 0xd29aff, 0xf08dc7, 0xff887a];
 
 class Sketch {
   shapes: Shape[] = [];
-  poly(points: Point[], fill: Fill = "base", opacity = 0.85) {
-    this.shapes.push({ kind: "poly", points, fill, opacity });
+  poly(points: Point[], fill: Fill = "base", opacity = 0.85, outline: Fill = "edge") {
+    this.shapes.push({ kind: "poly", points, fill, opacity, outline });
   }
   line(from: Point, to: Point, color: Fill | "white" = "edge", width = 1.5, opacity = 1) {
     this.shapes.push({ kind: "line", from, to, color, width, opacity });
@@ -42,8 +55,8 @@ class Sketch {
   dot(at: Point, radius: number, color: Fill = "edge") {
     this.shapes.push({ kind: "dot", at, radius, color });
   }
-  flame(x: number, top: number, length: number) {
-    this.shapes.push({ kind: "flame", x, top, length });
+  flame(x: number, top: number, length: number, halfWidth = flameHalfWidth) {
+    this.shapes.push({ kind: "flame", x, top, length, halfWidth });
   }
   /** Draws a part on both sides of the centre line. */
   mirrored(draw: (side: number, mirror: (points: Point[]) => Point[]) => void) {
@@ -385,11 +398,277 @@ function warden(stage: number): HullDesign {
   return { palette, rotate: 0, shapes: s.shapes };
 }
 
+/**
+ * The Super Warden, in red and black: heavy wings under stepped armour, twin engine blocks, claws either
+ * side of the nose and the beam cannon's bay between them. One unit is one playfield pixel at its shipped
+ * width of 300. Its turrets and nose doors move, so they are drawn live (super-warden-art.ts). It breaks up
+ * as the Warden does: 1 cracks the left wing, 2 both wings, 3 the core as well.
+ */
+function superWarden(stage: number): HullDesign {
+  const s = new Sketch();
+  s.mirrored((side, m) => {
+    const broken = stage >= (side < 0 ? 1 : 2);
+    // Engine blocks behind the wings.
+    s.poly(
+      m([
+        [50, -40],
+        [84, -52],
+        [86, -80],
+        [54, -80],
+      ]),
+      "panel",
+      1,
+    );
+    s.poly(
+      m([
+        [58, -56],
+        [78, -62],
+        [79, -76],
+        [59, -76],
+      ]),
+      "dark",
+      1,
+      "accent",
+    );
+    s.flame(side * 70, -80, 24, 11);
+    s.poly(
+      m([
+        [16, -58],
+        [42, -60],
+        [42, -78],
+        [18, -78],
+      ]),
+      "panel",
+      1,
+    );
+    s.flame(side * 30, -78, 16, 8);
+    // The wing, its forward blade and the claw beside the nose.
+    s.poly(
+      m([
+        [36, -44],
+        [96, -64],
+        [150, -46],
+        [147, -8],
+        [130, 24],
+        [104, 36],
+        [70, 40],
+        [40, 30],
+      ]),
+      "base",
+      1,
+    );
+    s.poly(
+      m([
+        [131, 22],
+        [147, -8],
+        [150, 26],
+        [144, 62],
+        [134, 72],
+        [124, 44],
+      ]),
+      "accent",
+      1,
+    );
+    s.line([side * 137, 6], [side * 138, 58], "edge", 1.4, 0.8);
+    s.poly(
+      m([
+        [28, 26],
+        [54, 30],
+        [62, 56],
+        [50, 81.5],
+        [38, 74],
+        [33, 50],
+      ]),
+      "base",
+      1,
+    );
+    s.poly(
+      m([
+        [36, 34],
+        [50, 36],
+        [54, 56],
+        [48, 70],
+        [42, 64],
+        [39, 48],
+      ]),
+      "accent",
+      1,
+    );
+    // Stepped armour over the wing.
+    const plate = broken ? 0.35 : 1;
+    s.poly(
+      m([
+        [50, -34],
+        [92, -52],
+        [114, -46],
+        [106, -14],
+        [76, 0],
+        [50, -6],
+      ]),
+      "accent",
+      plate,
+    );
+    s.poly(
+      m([
+        [58, -28],
+        [88, -41],
+        [98, -37],
+        [93, -20],
+        [74, -10],
+        [58, -13],
+      ]),
+      "panel",
+      plate,
+      "accent",
+    );
+    s.poly(
+      m([
+        [56, 6],
+        [104, -8],
+        [122, -4],
+        [118, 14],
+        [100, 28],
+        [62, 30],
+      ]),
+      "panel",
+      1,
+    );
+    s.poly(
+      m([
+        [112, -40],
+        [142, -36],
+        [140, -12],
+        [114, -16],
+      ]),
+      "panel",
+      1,
+      "accent",
+    );
+    for (const y of [-34, -28, -22]) s.line([side * 118, y], [side * 137, y + 2], "edge", 1.4, 0.75);
+    // Bolts, running lights and the seams between plates.
+    for (const at of [
+      [54, -30],
+      [88, -47],
+      [108, -40],
+      [102, -16],
+      [62, 24],
+      [112, 18],
+    ] as Point[])
+      s.dot([side * at[0], at[1]], 1.5);
+    s.dot([side * 145, -40], 2.6, "core");
+    s.dot([side * 140, 64], 2.2, "core");
+    s.line([side * 44, -20], [side * 50, -20], "edge", 1.4);
+    s.line([side * 42, 8], [side * 56, 6], "edge", 1.4);
+    if (broken) {
+      s.line([side * 62, -36], [side * 78, -22], "core", 2.4);
+      s.line([side * 78, -22], [side * 70, -8], "core", 2.4);
+      s.line([side * 78, -22], [side * 96, -30], "core", 1.8);
+      s.line([side * 104, 0], [side * 92, 16], "core", 2);
+      s.poly(
+        m([
+          [74, -28],
+          [86, -26],
+          [80, -16],
+        ]),
+        "dark",
+        1,
+        "core",
+      );
+    }
+  });
+  // The body, its spine and the bridge.
+  s.poly(
+    [
+      [-34, -72],
+      [34, -72],
+      [46, -42],
+      [42, 14],
+      [32, 34],
+      [-32, 34],
+      [-42, 14],
+      [-46, -42],
+    ],
+    "base",
+    1,
+  );
+  s.poly(
+    [
+      [-17, -66],
+      [17, -66],
+      [22, -38],
+      [13, -8],
+      [-13, -8],
+      [-22, -38],
+    ],
+    "accent",
+    1,
+  );
+  s.mirrored((side) => {
+    for (const y of [-58, -48, -38, -28]) s.line([side * 26, y], [side * 38, y + 3], "edge", 1.4, 0.75);
+  });
+  s.poly(
+    [
+      [0, -56],
+      [-8, -42],
+      [0, -18],
+      [8, -42],
+    ],
+    "core",
+    0.95,
+  );
+  if (stage >= 3) {
+    s.line([-14, -60], [-3, -44], "dark", 2.6);
+    s.line([-3, -44], [-9, -30], "dark", 2.6);
+    s.line([-3, -44], [12, -34], "dark", 2.2);
+    s.line([-24, -50], [-40, -30], "core", 2.2);
+    s.line([24, -46], [38, -20], "core", 2.2);
+  } else for (const y of [-46, -41, -36]) s.line([-4, y], [4, y], "white", 1.2, 0.8);
+  // The beam cannon's bay, with its coils and lens, behind the nose doors.
+  s.poly(
+    [
+      [-30, 2],
+      [30, 2],
+      [31, 40],
+      [22, 68],
+      [-22, 68],
+      [-31, 40],
+    ],
+    "dark",
+    1,
+  );
+  for (const [y, half] of [
+    [10, 22],
+    [18, 23],
+    [26, 22],
+    [34, 20],
+  ])
+    s.line([-half, y], [half, y], "accent", 3);
+  s.poly(
+    [
+      [-14, 40],
+      [14, 40],
+      [11, 64],
+      [-11, 64],
+    ],
+    "core",
+    0.9,
+  );
+  const palette = {
+    edge: superWardenEdges[stage],
+    base: 0x0b0608,
+    panel: 0x35090d,
+    accent: 0x8a1519,
+    core: 0xffb24a,
+  };
+  return { palette, lit: superWardenLit, rotate: 0, shapes: s.shapes };
+}
+
 export function hullDesign(kind: HullKind, wardenStage = 0): HullDesign {
   if (kind === "scout") return scout();
   if (kind === "raider") return raider();
   if (kind === "carrier") return carrier();
   if (kind === "frigate") return frigate();
+  if (kind === "superWarden") return superWarden(wardenStage);
   return warden(wardenStage);
 }
 
@@ -428,8 +707,8 @@ export function textureFrame(design: HullDesign) {
   const drawn = { ...hull };
   for (const shape of design.shapes) {
     if (shape.kind === "flame") {
-      growBox(drawn, turned(design, [shape.x - flameHalfWidth, shape.top]));
-      growBox(drawn, turned(design, [shape.x + flameHalfWidth, shape.top - shape.length]));
+      growBox(drawn, turned(design, [shape.x - shape.halfWidth, shape.top]));
+      growBox(drawn, turned(design, [shape.x + shape.halfWidth, shape.top - shape.length]));
     }
     if (shape.kind === "line")
       [shape.from, shape.to].forEach((p) => growBox(drawn, turned(design, p), shape.width / 2));
@@ -490,9 +769,10 @@ export function paintHull(
   const frame = textureFrame(design);
   const { palette } = design;
   const color = (fill: Fill | "white") => {
-    if (flash || fill === "white") return "#ffffff";
+    if (fill === "white" || (flash && !design.lit)) return "#ffffff";
     if (fill === "dark") return css(darkFill);
-    return css(palette[fill] ?? palette.edge);
+    const shown = (flash && design.lit) || palette;
+    return css(shown[fill] ?? shown.edge);
   };
   ctx.save();
   ctx.translate(frame.halfWidth * unit, frame.halfHeight * unit);
@@ -515,7 +795,7 @@ export function paintHull(
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.lineWidth = stroke(edgeWidth);
-      ctx.strokeStyle = color("edge");
+      ctx.strokeStyle = color(shape.outline);
       ctx.stroke();
     } else if (shape.kind === "line") {
       ctx.globalAlpha = shape.opacity;
@@ -533,8 +813,8 @@ export function paintHull(
       ctx.fill();
     } else {
       path([
-        [shape.x - flameHalfWidth, shape.top],
-        [shape.x + flameHalfWidth, shape.top],
+        [shape.x - shape.halfWidth, shape.top],
+        [shape.x + shape.halfWidth, shape.top],
         [shape.x, shape.top - shape.length],
       ]);
       ctx.globalAlpha = 0.35;

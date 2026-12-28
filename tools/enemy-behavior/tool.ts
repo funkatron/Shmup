@@ -40,11 +40,21 @@ import {
   newSuperWardenState,
   stepSuperWarden,
   superWardenMuzzleShare,
+  superWardenNose,
   superWardenParams,
   superWardenPosition,
   superWardenRulesFrom,
   superWardenStage,
+  turretShots,
+  type TurretShot,
 } from "../../src/super-warden";
+import {
+  drawSuperWardenParts,
+  superWardenDrawnWidth,
+  superWardenTurrets,
+  turnTurret,
+  turretRest,
+} from "../../src/super-warden-art";
 import {
   newPatrolState,
   patrolLaunch,
@@ -705,7 +715,15 @@ const defs: Def[] = [
     ],
     // `s` follows src/super-warden.ts, plus where the boss is (the gallery frames it there) and
     // the last step, which the drawing shows.
-    init: () => ({ ...newSuperWardenState(), x: 180, y: -90, last: null as any }),
+    init: () => ({
+      ...newSuperWardenState(),
+      x: 180,
+      y: -90,
+      last: null as any,
+      shots: [] as TurretShot[],
+      sinceFired: Infinity,
+      turrets: superWardenTurrets.map(() => turretRest),
+    }),
     pos(s, p, age) {
       const rules = superWardenRulesFrom(p);
       return [superWardenPosition(age * rules.pace, age, rules)];
@@ -714,20 +732,39 @@ const defs: Def[] = [
       const rules = superWardenRulesFrom(p);
       if (s.age === 0) s.next = rules.firstShot;
       const geometry = {
-        muzzleDrop: hullHeight("warden", p.width) * superWardenMuzzleShare,
+        muzzleDrop: p.width * superWardenMuzzleShare,
         coreRise: p.width * wardenNoseDepth,
       };
       const step = stepSuperWarden(s, dt, sim.health, sim.ship, geometry, rules);
       s.last = step;
       s.x = step.x;
       s.y = step.y;
-      if (step.fire) for (const shot of step.volley ?? []) sim.fire(shot.x, step.muzzle.y, shot.angle, rules.shotSpeed);
+      s.shots = step.volley
+        ? turretShots(s.attack, step.volley, step.muzzle, s.range, step, p.width / superWardenDrawnWidth)
+        : [];
+      s.sinceFired = step.fire ? 0 : s.sinceFired + dt;
+      s.turrets = s.turrets.map((angle: number, index: number) => {
+        const mount = superWardenTurrets[index],
+          shot = s.shots.find((one: TurretShot) => one.turret === index);
+        const target = shot?.angle ?? Math.atan2(sim.ship.y - step.y - mount.y, sim.ship.x - step.x - mount.x);
+        return turnTurret(angle, target, dt);
+      });
+      if (step.fire) for (const shot of s.shots) sim.fire(shot.x, shot.y, shot.angle, rules.shotSpeed);
     },
     draw(c, ink, s, p, sim) {
       const step = s.last;
       if (!step) return;
       const rules = superWardenRulesFrom(p);
-      hull(c, "warden", p.width, step.x, step.y, false, Math.min(3, Math.floor(4 * (1 - sim.health))));
+      hull(c, "superWarden", p.width, step.x, step.y, false, Math.min(3, Math.floor(4 * (1 - sim.health))));
+      drawSuperWardenParts(ink, step, p.width / superWardenDrawnWidth, {
+        turrets: s.turrets,
+        warning: s.shots.length && !step.fire ? Math.max(0, 1 - (s.next - s.age) / rules.warn) : 0,
+        sinceFired: s.sinceFired,
+        nose: superWardenNose(s, rules),
+        firing: step.beam?.width !== undefined,
+        time: s.age,
+        hit: false,
+      });
       ink.fillStyle(0x452b33).fillRect(12, 10, 336, 6);
       ink
         .fillStyle(superWardenStage(sim.health, rules) === 2 ? 0xff6948 : 0xd98b73)
@@ -756,12 +793,8 @@ const defs: Def[] = [
           ] as const)
             ink.fillStyle(col, al).fillPoints(beamOutline(beam.core, dx, dy, 0, 650, beam.width * k, delta), true);
       }
-      for (const shot of step.volley ?? []) {
-        const y = step.muzzle.y;
-        ink
-          .lineStyle(1, 0xff528c, 0.55)
-          .lineBetween(shot.x, y, shot.x + Math.cos(shot.angle) * 550, y + Math.sin(shot.angle) * 550);
-      }
+      for (const { x, y, angle } of s.shots as TurretShot[])
+        ink.lineStyle(1, 0xff528c, 0.55).lineBetween(x, y, x + Math.cos(angle) * 550, y + Math.sin(angle) * 550);
     },
   },
 ];
