@@ -3354,3 +3354,16 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass; the new tests failed before the change. A small fix in one module, so no review agent. Not checked on hardware.
 
 **Next.** Two reports are still wanted before speed moves to Select: the Lite 2 on the iPad, and the SN30 Pro in Chrome on the Mac. L1 and R1 are not to be given to any action on the iPad.
+
+## 2026-12-28 · M2 piece 4: a bonus for surplus chips · PR #187
+
+**Edward.** "Continue to the next task. You have my approval to make PRs and merge when green."
+
+**What.** Once five reserve drones are banked, a chip that would bank another pays a bonus instead of nothing: 500, then 500 more each time, up to 5,000. Losing a life starts it again at 500; the shield does not. The display names it for a second, such as **BONUS 1500**, in the place a new gear is named, and a lost life or a shield is named over it.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass.
+- Traces `flight-port-ahead`, `flight-valley-free`, `survival-crown` and `crossing-crown-boss` identical; the others were not run.
+- Simulated (headless Chromium, 834×1112, full loadout): eight chips banked five reserves, then paid 500, 1,000 and 1,500; after a lost life the next paid 500. No page errors; one screenshot looked at.
+- Not checked on hardware.
+
+**Next.** Piece 9.

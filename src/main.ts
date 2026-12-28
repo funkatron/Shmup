@@ -57,7 +57,15 @@ import { fallShakes, shakeIntensity } from "./camera-shake";
 import { freshPress, padHolds } from "./actions";
 import { raiseWeapon, setWeapons } from "./fighter-state";
 import { respawnRules, respawnView, stepRespawn, type Respawn } from "./respawn";
-import { applySurvivalValues, safeBlink, stepSafety, survivalRules, takeHit, type HitSource } from "./survival";
+import {
+  applySurvivalValues,
+  safeBlink,
+  stepSafety,
+  surplusBonus,
+  survivalRules,
+  takeHit,
+  type HitSource,
+} from "./survival";
 import { debriefTyped, flyAgainPressed } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
@@ -190,8 +198,8 @@ const underpassDepth = overheadDepth - 0.05;
 /** Enemy fire shows over anything the fighter flies under, so a bridge cannot hide it. */
 const enemyFireDepth = overheadDepth + 0.05;
 
-/** How long the display names a new gear. */
-const gearNoticeSeconds = 1;
+/** How long the display names a new gear or a bonus. */
+const flightNoticeSeconds = 1;
 
 /** One Reaper: its sprite and arrival, with its flight and attack state from src/reaper.ts. */
 // A falling building jolts the view: [milliseconds, share of the view].
@@ -286,10 +294,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
   }))(this);
   private formationHeld = false;
-  /** The gear flown, and how much longer the display names it after a change. */
+  /** The gear flown. */
   private gear = middleGear;
   private gearHeld = false;
-  private gearNoticeSeconds = 0;
+  /** A new gear or a bonus, named on the display for a moment. A costly hit is named over it. */
+  private flightNotice = { text: "", seconds: 0 };
   /** What the last costly hit did, named on the display for a moment. */
   private hitNotice = { text: "", seconds: 0 };
   /** Seconds the shield's ring still shows round the fighter. */
@@ -571,7 +580,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.formationHeld = false;
     this.gear = middleGear;
     this.gearHeld = false;
-    this.gearNoticeSeconds = 0;
+    this.flightNotice = { text: "", seconds: 0 };
     this.hitNotice = { text: "", seconds: 0 };
     this.shieldRingSeconds = 0;
     this.dropIndex = 0;
@@ -647,7 +656,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
     const hitNotice = this.hitNotice.seconds > 0 ? this.hitNotice.text : undefined;
-    this.drawArcadeDisplay(flyIn ?? hitNotice ?? (this.gearNoticeSeconds > 0 ? gearNotice(this.gear) : undefined));
+    const flightNotice = this.flightNotice.seconds > 0 ? this.flightNotice.text : undefined;
+    this.drawArcadeDisplay(flyIn ?? hitNotice ?? flightNotice);
     const message = this.paused
       ? "Paused"
       : flyIn
@@ -659,7 +669,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
             : "Hold to fire · Drag to steer";
     if (message !== this.status.textContent) this.status.textContent = message;
     if (this.paused) return;
-    this.gearNoticeSeconds = Math.max(0, this.gearNoticeSeconds - delta / 1000);
+    this.flightNotice.seconds = Math.max(0, this.flightNotice.seconds - delta / 1000);
     this.hitNotice.seconds = Math.max(0, this.hitNotice.seconds - delta / 1000);
     // Paused frames are not flight time, so they stay out of the meter.
     this.measureFrame();
@@ -1189,7 +1199,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private cycleGear() {
     if (!this.gearsOn()) return;
     this.gear = nextGear(this.gear);
-    this.gearNoticeSeconds = gearNoticeSeconds;
+    this.flightNotice = { text: gearNotice(this.gear), seconds: flightNoticeSeconds };
   }
 
   private steerShip(pad: Gamepad | null | undefined, seconds: number) {
@@ -1838,6 +1848,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
       case "reserve":
         this.wing.reserves++;
         break;
+      case "bonus": {
+        const points = surplusBonus(this.run);
+        this.addScore(points);
+        this.flightNotice = { text: displayNotices.bonus(points), seconds: flightNoticeSeconds };
+        break;
+      }
       case "cannon":
       case "missile":
         raiseWeapon(fighter, effect);

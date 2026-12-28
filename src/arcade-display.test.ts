@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   arcadeDisplay,
   displayKey,
+  displayNotices,
   displayTexts,
   drawDisplay,
   type DisplayState,
@@ -49,6 +50,11 @@ describe("displayTexts", () => {
     expect(notice.x).toBe(playfieldWidth / 2);
     expect(notice.y).toBeGreaterThan(arcadeDisplay.band.height);
     expect(notice.y + notice.height).toBeLessThan(playfieldHeight / 4);
+  });
+
+  it("names a surplus chip's bonus in letters the display can trace", () => {
+    expect(displayNotices.bonus(1500)).toBe("BONUS 1500");
+    expect([...displayNotices.bonus(1234567890)].filter((char) => char !== " ").every(hasGlyph)).toBe(true);
   });
 
   it("traces every character of a notice, with a dash where the font has no middle dot", () => {
