@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { actionMap, actions, freshPress, hatActions, padHolds, padLayout } from "./actions";
 
 const lite2OnIPad = "Pro Controller Extended Gamepad";
+const sn30OnIPad = "8Bitdo SN30 Pro Extended Gamepad";
 const sn30OnMac = "8Bitdo SN30 Pro (Vendor: 2dc8 Product: 6101)";
 const standardButtonCount = 17;
 
@@ -49,6 +50,10 @@ describe("padHolds", () => {
     expect(heldBy(button, lite2OnIPad).sort()).toEqual((byLetters[button] ?? []).sort());
   });
 
+  it.each(numbers)("gives button %i its actions on Edward's SN30 Pro on the iPad, numbered by letters", (button) => {
+    expect(heldBy(button, sn30OnIPad).sort()).toEqual((byLetters[button] ?? []).sort());
+  });
+
   it.each(numbers)("gives button %i its actions on Edward's SN30 Pro in Chrome on a Mac", (button) => {
     expect(heldBy(button, sn30OnMac).sort()).toEqual((onSn30Mac[button] ?? []).sort());
   });
@@ -88,6 +93,7 @@ describe("padHolds", () => {
 describe("padLayout", () => {
   it("knows the Lite 2 on the iPad by its exact name and takes every other controller by position", () => {
     expect(padLayout(lite2OnIPad)).toBe("letters");
+    expect(padLayout(sn30OnIPad)).toBe("letters");
     expect(padLayout(sn30OnMac)).toBe("sn30Mac");
     expect(padLayout("8Bitdo SN30 Pro")).toBe("position");
     expect(padLayout("Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)")).toBe("position");
