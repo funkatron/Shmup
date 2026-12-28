@@ -497,7 +497,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.valleyFlyIn = false;
     this.diveInk = this.add.graphics().setDepth(0.35);
     this.respawn = undefined;
-    this.respawnInk = this.add.graphics();
+    this.respawnInk = this.add.graphics().setVisible(false);
     this.valleyInk = this.add.graphics().setDepth(-1.25);
     this.stageTitle = this.bossPractice ? bossStageTitle : routeSection(this.startTime).sector;
     this.simRemainder = 0;
@@ -719,7 +719,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** The new fighter on its way up, drawn as the model the arrival hands over to the sprite. */
   private drawRespawn() {
-    this.respawnInk.clear();
+    this.respawnInk.clear().setVisible(Boolean(this.respawn));
     if (!this.respawn) return;
     const view = respawnView(this.respawn);
     if (view.phase !== "rising") return;
@@ -2087,7 +2087,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.enemyShots.splice(i, 1);
         continue;
       }
-      const hit = shotHitsFighter(from, sprite, this.ship, fighterRules.shotRadius);
+      // With no fighter there, a shot flies on.
+      const hit = !this.respawn && shotHitsFighter(from, sprite, this.ship, fighterRules.shotRadius);
       if (hit) {
         this.strikeFighter("shot");
         // The shield has just destroyed every shot, this one included.

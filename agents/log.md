@@ -3221,3 +3221,18 @@ Typed afterwards: "This super bomb should be very wide too. I'm thinking half th
 **Checks.** The plan's function names, hit points and limits were read from the code. The thrown chip's path (93 px up, peak at 0.95 s) is calculated, not flown. Nothing was run in the game.
 
 **Next.** Edward looks over the plan, then piece 2b is built. Whether Select reaches the page on his iPad is not known; piece 4b measures it before any button moves.
+
+## 2026-12-27 · M2 piece 2b: the ship is destroyed, and a new one flies up · PR #180
+
+**Edward** looked over the changed plan and chose "Yes, and carry on to 2c without stopping", then: "Merge each PR when green."
+
+**What.** A lost life destroys the ship: a larger blast with fragments, no fighter for 0.5 s, then a new one flies up below the wreck in 0.7 s with its engines lit. The timing is in `src/respawn.ts`. The safe time does not run until it arrives, so every hit in between costs nothing. The hidden sprite waits at y 400, where the new fighter arrives: enemies aim there and the drones gather there and keep firing. While it is away the player cannot steer, fire or collect chips, and the radar is off. Added to the plan: missiles still on the wing rails leave at once, because they would have jumped to the new position.
+
+**Review** (separate agent, smaller model). One must-fix, fixed: enemy shots that reached the hidden ship's position were destroyed in mid-air. They now fly on.
+
+**Checks.** Format, lint, typecheck, 934 unit tests, build and smoke pass.
+- Traces against `main`: `input`, `input-demo`, `flight-yard-ahead`, `flight-valley-free`, `flight-boss-free` and `crossing-crown-boss` identical; the other seven that fly without costs were not run. `survival-yard` and `survival-crown` differ from the first life lost (the larger blast), and repeat exactly on a second run. In `survival-crown` the second life now lasts 371 steps, not 160.
+- Simulated (headless Chromium, 834×1112, Switchyard link): the ship was hidden at once and visible at the same x and y 400 after 1.2 s, with 2.5 s of safe time; holding left and fire meanwhile moved and fired nothing; all four drones stayed; a pause held it still; hits at 1 s and 1.8 s after arrival cost nothing and one after the safe time took a life. A hit 0.3 s before the valley fly-in left the ship visible after it, and clearing the field brought it back. A shot aimed through the empty place flew on. No page errors. Three screenshots looked at.
+- Not checked on hardware.
+
+**Next.** Piece 2c, the chips from the wreck. Then Edward plays both.
