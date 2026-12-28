@@ -119,6 +119,8 @@ These come from Edward's playtests and do not wait on the phases above. Each is 
 - Weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)): Edward (2026-12-28) likes M.U.S.H.A.'s "substantial thud noises", in the explosions most of all. Likely cause of ours sounding light: their tone is too low for the iPad's speakers.
 - Cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)): Edward (2026-12-28) wants them to slide in slowly, nearly invisible, "sort of like in the movie Predator", then fade in fast just before they attack.
 - Music ([#201](https://github.com/funkatron/Shmup/issues/201)): Edward (2026-12-28) would start from his own songs as Dead Agent, played in loops as a tracker would, so the music can change with the action. This reopens the choice of 2026-12-25, songs rendered once into looping buffers.
+- Fewer enemies at once ([#203](https://github.com/funkatron/Shmup/issues/203)): Edward (2026-12-28) finds the later districts crowded, so that a patrol Warden can open beneath him unnoticed. He wants waves spaced out, an entrance for every heavy enemy, and ground enemies at the sides and on the city floor. The issue holds measurements by district and weapon level.
+- Cruise missiles ([#204](https://github.com/funkatron/Shmup/issues/204)): Edward (2026-12-28) wants the missile curtains to be destructible with the cannon and beams, "kind of like Life Force, where you have to shoot through walls".
 
 ## Controls and tools
 
