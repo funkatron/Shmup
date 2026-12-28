@@ -17,6 +17,10 @@ export type DisplayState = {
   drones: number;
   reserves: number;
   hits: number;
+  /** Lives left, shown in place of the hits; left out on a flight where hits cost nothing. */
+  lives?: number;
+  /** Each flying drone's hit points left, in fly order. */
+  droneHealth?: readonly number[];
   demo: boolean;
   /** The gear flown, from 1 up, unless gears are switched off or it is the demo (src/speed-control.ts). */
   speed?: number;
@@ -35,6 +39,12 @@ const strings = {
   drones: "D",
   speed: (level: number) => `SPEED ${">".repeat(level)}`,
 };
+/** Notices the flight shows under the top bar. */
+export const displayNotices = { lifeLost: "LIFE LOST", shield: "SHIELD" };
+const lifeMark = "^";
+/** One pip for each flying drone, by the hit points it has left: 3, 2 and 1. Three pips each would run under the formation strip. */
+const dronePip: Readonly<Record<number, string>> = { 3: "*", 2: ":", 1: "'" };
+
 /** The vector font has no middle dot, so a notice's separator is traced as a dash. */
 const noticeSeparators = /·/g;
 
@@ -88,17 +98,25 @@ export function displayTexts(state: DisplayState): DisplayText[] {
     { text: state.stage, x: right, ...labels, align: "right", ink: ink.stage },
     { text: padded(state.score), x: left, ...numbers, align: "left", ink: ink.number },
     { text: padded(state.high), x: centre, ...numbers, align: "center", ink: ink.number },
-    { text: hits, x: right, ...numbers, align: "right", ink: ink.number },
-    {
-      text: strings.hits,
-      x: right - textWidth(hits, numbers.height) - labels.height,
-      // The label sits on the number's baseline.
-      y: numbers.y + numbers.height - labels.height,
-      height: labels.height,
-      align: "right",
-      ink: ink.label,
-    },
   ];
+  if (state.lives !== undefined) {
+    // A mark for each life, with no label: the marks are fighters.
+    const marks = lifeMark.repeat(Math.max(0, state.lives));
+    if (marks) texts.push({ text: marks, x: right, ...numbers, align: "right", ink: ink.number });
+  } else {
+    texts.push(
+      { text: hits, x: right, ...numbers, align: "right", ink: ink.number },
+      {
+        text: strings.hits,
+        x: right - textWidth(hits, numbers.height) - labels.height,
+        // The label sits on the number's baseline.
+        y: numbers.y + numbers.height - labels.height,
+        height: labels.height,
+        align: "right",
+        ink: ink.label,
+      },
+    );
+  }
   if (state.notice) {
     texts.push({
       text: state.notice.replace(noticeSeparators, "-"),
@@ -112,8 +130,10 @@ export function displayTexts(state: DisplayState): DisplayText[] {
   const levels: [string, Ink][] = [
     [strings.cannon + state.cannon, ink.cannon],
     [strings.missiles + state.missiles, ink.missiles],
-    [strings.drones + state.drones, ink.drones],
   ];
+  // The pips count the drones, so they stand in for the number; with none flying it reads D0.
+  const health = (state.droneHealth ?? []).map((hp) => dronePip[hp] ?? dronePip[1]).join("");
+  levels.push([strings.drones + (health || state.drones), ink.drones]);
   if (state.reserves > 0) levels.push(["+" + state.reserves, ink.drones]);
   let x = left;
   const y = playfieldHeight - margin - weapons.height;

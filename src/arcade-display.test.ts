@@ -57,6 +57,31 @@ describe("displayTexts", () => {
     expect(notice.text).toBe("Brace - Steer");
   });
 
+  it("shows a mark for each life in place of the hits, and the hits when lives are left out", () => {
+    expect(texts({ lives: 3 })).toEqual(["1UP", "HI SCORE", "Switchyard", "001250", "050000", "^^^", "P4", "M2", "D3"]);
+    expect(texts({ lives: 0 })).not.toContain("HITS");
+    expect(texts()).toContain("HITS");
+    const [marks] = displayTexts({ ...flight, lives: 5 }).filter(({ text }) => text === "^^^^^");
+    expect(marks).toMatchObject({ align: "right", x: playfieldWidth - arcadeDisplay.margin });
+  });
+
+  it("shows each drone's health as one pip, then the reserves, clear of the formation strip", () => {
+    const shown = texts({ droneHealth: [3, 2, 1], reserves: 5 });
+    expect(shown.slice(-2)).toEqual(["D*:'", "+5"]);
+    expect(texts({ droneHealth: [] })).toEqual(texts());
+    const fullest = displayTexts({
+      ...flight,
+      cannon: 4,
+      missiles: 4,
+      drones: 4,
+      droneHealth: [3, 3, 3, 3],
+      reserves: 5,
+    });
+    const ends = fullest.slice(-4).flatMap((line) => strokes(line).flatMap(([x1, , x2]) => [x1, x2]));
+    const firstIcon = formationHudCentres()[0];
+    expect(Math.max(...ends)).toBeLessThan(firstIcon.x - formationHud.box / 2);
+  });
+
   it("marks the demo and adds reserve drones when there are any", () => {
     expect(texts({ demo: true })[0]).toBe("DEMO");
     expect(texts({ reserves: 2 })).toContain("+2");

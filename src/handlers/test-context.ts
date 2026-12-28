@@ -38,6 +38,10 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
     flipX: false,
     destroyed: false,
     tint: 0xffffff,
+    setTintFill(tint: number) {
+      sprite.tint = tint;
+      return sprite;
+    },
     setTint(tint: number) {
       sprite.tint = tint;
       return sprite;

@@ -58,6 +58,10 @@ export class Stand {
     this.rotation = rotation;
     return this;
   }
+  setTintFill(tint: number) {
+    return this.setTint(tint);
+  }
+
   setTint(tint: number) {
     this.tint = tint;
     return this;

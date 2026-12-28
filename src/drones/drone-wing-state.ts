@@ -10,7 +10,8 @@ type Image = Phaser.GameObjects.Image;
 type Point = { x: number; y: number };
 
 /** A drone: its sprite, its hit points, and the enemy hulls it is touching now. */
-export type DroneSprite = Image & { hp: number; contacts: Set<Image> };
+/** `hitFlash` is the seconds a drone that was just hit stays white. */
+export type DroneSprite = Image & { hp: number; contacts: Set<Image>; hitFlash: number };
 
 /** What the wing asks of the scene. */
 export type DroneContext = {
@@ -26,6 +27,8 @@ export type DroneContext = {
 const droneHp = 3;
 /** Tints by hit points left: a drone survives two hits. */
 const damagedTint: Record<number, number> = { 2: 0xffccaa, 1: 0xff8877 };
+/** A hit drone is filled white for a moment, so the hit shows in any formation (Edward, 2026-12-24). */
+const hitFlash = { seconds: 0.1, color: 0xffffff };
 /** Drones launch this far above the fighter's centre. */
 const launchAbove = 12;
 /** The fighter's path is sampled this often, in seconds, and this many samples are kept. */
@@ -71,7 +74,7 @@ export class DroneWing {
   /** Launches one drone just above the fighter. */
   deploy(context: DroneContext) {
     const sprite = context.spawnDrone(context.ship.x, context.ship.y - launchAbove);
-    this.drones.push(Object.assign(sprite, { hp: droneHp, contacts: new Set<Image>() }));
+    this.drones.push(Object.assign(sprite, { hp: droneHp, contacts: new Set<Image>(), hitFlash: 0 }));
   }
 
   /** Launches or removes drones until `count` fly. */
@@ -89,7 +92,8 @@ export class DroneWing {
     const drone = this.drones[index];
     context.burst(drone.x, drone.y);
     if (--drone.hp > 0) {
-      drone.setTint(damagedTint[drone.hp]);
+      drone.setTintFill(hitFlash.color);
+      drone.hitFlash = hitFlash.seconds;
       return;
     }
     this.drones.splice(index, 1);
@@ -128,6 +132,12 @@ export class DroneWing {
       if (this.history.length > historyLength) this.history.pop();
     }
     if (!this.drones.length) return;
+    for (const drone of this.drones) {
+      if (drone.hitFlash <= 0) continue;
+      drone.hitFlash -= seconds;
+      // Back to the tint that shows its health.
+      if (drone.hitFlash <= 0) drone.setTint(damagedTint[drone.hp]);
+    }
     this.orbit += seconds * orbitSpeed;
     const enemies = actors.filter(inPlayfield);
     const count = this.drones.length;

@@ -3124,3 +3124,21 @@ Read against the plan: 15 hits against three lives, three extra lives by 162,150
 - Not checked: any hardware; the two new sounds by ear.
 
 **Next.** Edward plays it. Then piece 3 (lives and pips on the display); until then the pause panel does not show lives either.
+
+## 2026-12-27 · M2 piece 3: lives and drone pips on the display · PR #173
+
+**Edward on build `5dc8dcc`** (question tool): losing a life "Too subtle"; the safe time "About right"; the shield "Never saw it fire"; Crown Gate's difficulty "Can't tell without lives on screen".
+
+**His second flight** (iPad Safari, debrief screenshot, hits costing): score 162,100; 8 hits taken, 0 terrain; Lower Valley 1, Crown Gate 3, Super Warden 4. He ended at cannon 1, missiles 0 and no drones.
+
+**What.**
+- Lives at the top right as one fighter mark each (`^` in the vector font), in place of HITS; HITS stays where hits cost nothing (the demo, Invulnerable). The pause panel has a Lives line.
+- Drones: after the letter D, one pip for each flying drone by its health (`*` 3, `:` 2, `'` 1), in place of the count. **Not as planned**: three pips each ended 9 px under the formation strip (the test caught it). Reserves stay `+n`.
+- A drone that is hit is filled white for 0.1 s, stepped by the wing itself, so it is the same in the traces.
+- Losing a life is stronger: a white camera flash (160 ms), a 12 px shake for 360 ms (was 6 px, 260 ms) and LIFE LOST under the top bar for 1.5 s. The shield reads SHIELD.
+
+**Why the shield never fired** (read from the code, not measured): a reserve is banked only when cannon, missiles and four drones are all full, and a lost drone takes a reserve to replace itself. After a life is lost the weapon levels are down, so chips go to weapons. It is a design question for Edward, in the handoff.
+
+**Checks.** Format, lint, typecheck, 926 unit tests, build and smoke pass. Traces `input-demo`, `flight-yard-ahead`, `flight-boss-free` and `survival-crown` identical to `main`; the other thirteen not run. Simulated (headless Chromium, 834×1112): screenshots show five and two life marks, the pips for drones at 3, 2, 1 and 3 hit points with `+5` clear of the formation strip, the flash with LIFE LOST, and the pause panel's Lives line; a hit drone was white and returned to its tint. The pips for 2 and 1 hit points are hard to tell apart at that size; full against damaged is clear. No review agent: display only, plus three constants. Not checked on hardware.
+
+**Next.** The open questions in [handoff-2026-12-27-m2.md](handoff-2026-12-27-m2.md), then piece 4.

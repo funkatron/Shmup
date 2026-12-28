@@ -99,6 +99,19 @@ const glyphs: Record<string, Glyph> = {
   "-": [[1, 5, 5, 5]],
   // A chevron, for the speed level.
   ">": [[1, 0, 5, 5, 1, 10]],
+  // A fighter, for each life left.
+  "^": [[3, 0, 6, 9, 3, 7, 0, 9, 3, 0]],
+  // One drone's health: a pip crossed at full health, barred after one hit, and hollow after two.
+  "*": [
+    [3, 2, 6, 5, 3, 8, 0, 5, 3, 2],
+    [1, 5, 5, 5],
+    [3, 3, 3, 7],
+  ],
+  ":": [
+    [3, 2, 6, 5, 3, 8, 0, 5, 3, 2],
+    [1, 5, 5, 5],
+  ],
+  "'": [[3, 2, 6, 5, 3, 8, 0, 5, 3, 2]],
 };
 
 /** A straight stroke in playfield pixels. */
