@@ -3571,7 +3571,7 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, 834×1112, cannon held at full loadout, 25 s each): 47 thuds on the Super Warden and 15 in the Switchyard, never closer than 0.16 s. No page errors. Traces were not run: nothing in the simulation changed. **Nobody has heard it**, on any device.
 
-**Review** REVIEWTEXT
+**Review** (separate agent, smaller model). Nothing that must be fixed in the game. Left as they are: a hit during the Super Warden's drop-in thuds though it does no damage, as it already flashes; and an enemy that survives the super bomb or a ramming thuds too. No unit test covers `flashHull` playing the thud, because the scene has none; the count in the running game above is its check.
 
 **On the Super Warden's look** (PR #196), from a picture: "it looks amazing." He has not said he has flown it.
 
