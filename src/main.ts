@@ -56,6 +56,7 @@ import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } fro
 import { fallShakes, shakeIntensity } from "./camera-shake";
 import { freshPress, padHolds } from "./actions";
 import { raiseWeapon, setWeapons } from "./fighter-state";
+import { respawnRules, respawnView, stepRespawn, type Respawn } from "./respawn";
 import { applySurvivalValues, safeBlink, stepSafety, survivalRules, takeHit, type HitSource } from "./survival";
 import { debriefTyped, flyAgainPressed } from "./fly-again";
 import { formationNames } from "./formation-hud";
@@ -104,6 +105,7 @@ import {
   droneHitRadius,
   fighterLimits,
   fighterPickupReach,
+  fighterScale,
   fighterTerrainRadius,
 } from "./fighter-shape";
 import { playfieldHeight, playfieldWidth, renderScale } from "./resolution";
@@ -136,6 +138,8 @@ if (tuneMode) applyEnemyValues(tuning.enemies);
  */
 const lifeLostShake = { ms: 360, reach: 0.034 };
 const lifeLostFlashMs = 160;
+/** Past ignition by this much, a missile no longer rides its rail. */
+const railClearSeconds = 0.001;
 /** The last pass before the Super Warden starts here, in route seconds. */
 const lastPassStart = routeSeconds - passSeconds;
 /**
@@ -209,6 +213,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private introTime = 0;
   private arrival?: Phaser.GameObjects.Graphics;
   private pods: Phaser.GameObjects.Image[] = [];
+  /**
+   * Set while the ship is destroyed and the new fighter has not arrived (src/respawn.ts). The hidden
+   * `ship` waits where it will arrive, so enemies aim there and the drones gather there.
+   */
+  private respawn?: Respawn;
+  private respawnInk!: Phaser.GameObjects.Graphics;
   private missileCooldown = 0;
   private missiles = new Map<
     Phaser.GameObjects.Image,
@@ -486,6 +496,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.valleyShift = 0;
     this.valleyFlyIn = false;
     this.diveInk = this.add.graphics().setDepth(0.35);
+    this.respawn = undefined;
+    this.respawnInk = this.add.graphics();
     this.valleyInk = this.add.graphics().setDepth(-1.25);
     this.stageTitle = this.bossPractice ? bossStageTitle : routeSection(this.startTime).sector;
     this.simRemainder = 0;
@@ -702,6 +714,53 @@ class FlightScene extends Phaser.Scene implements BossContext {
         time: elapsed,
       });
     }
+    this.drawRespawn();
+  }
+
+  /** The new fighter on its way up, drawn as the model the arrival hands over to the sprite. */
+  private drawRespawn() {
+    this.respawnInk.clear();
+    if (!this.respawn) return;
+    const view = respawnView(this.respawn);
+    if (view.phase !== "rising") return;
+    drawFighterModel(this.respawnInk, {
+      x: this.ship.x,
+      y: view.y,
+      yaw: 0,
+      pitch: Math.PI / 2,
+      roll: 0,
+      scale: fighterScale,
+      opacity: 1,
+      thrust: 1,
+      time: this.respawn.age,
+    });
+  }
+
+  /**
+   * Destroys the ship and sends for a new one. The safe time does not run until it arrives, so nothing
+   * can strike the fighter while it is away.
+   */
+  private beginRespawn() {
+    this.respawn = { age: 0 };
+    // Missiles still on the wing rails fly from where the ship was, not from where the next will be.
+    for (const [shot, missile] of this.missiles) {
+      if (missile.age >= missileRules.ignitionSeconds + railClearSeconds) continue;
+      missile.age = missileRules.ignitionSeconds + railClearSeconds;
+      shot.setRotation(missile.heading);
+    }
+    this.missileLocks = [];
+    this.radarSeconds = 0;
+    this.ship.setVisible(false);
+    this.ship.y = respawnRules.restY;
+    this.positionPods();
+    this.wing.restartHistory();
+  }
+
+  private finishRespawn() {
+    if (!this.respawn) return;
+    this.respawn = undefined;
+    this.ship.setVisible(true);
+    this.positionPods();
   }
 
   private advance(deltaMs: number) {
@@ -711,7 +770,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const pad = Array.from(pads).find((controller) => controller?.connected);
     this.lockCuePlayed = false;
     const seconds = deltaMs / 1000;
-    stepSafety(this.run.fighter, seconds);
+    if (this.respawn) {
+      stepRespawn(this.respawn, seconds);
+      if (respawnView(this.respawn).phase === "arrived") this.finishRespawn();
+    } else stepSafety(this.run.fighter, seconds);
     for (const [actor, remaining] of this.flashes) {
       if (remaining > seconds) this.flashes.set(actor, remaining - seconds);
       else {
@@ -863,7 +925,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.chips.forEach((chip, index) => {
       if (!chip.visible) return;
       stepChip(chip, this.chipDrifts[index], seconds);
-      if (chipReached(chip, this.ship)) {
+      if (!this.respawn && chipReached(chip, this.ship)) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
         this.addScore(chipRules.score);
@@ -1000,7 +1062,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this,
     );
     this.drawExpansionAirframes();
-    this.updateMissileLock(seconds);
+    if (!this.respawn) this.updateMissileLock(seconds);
     this.drawFormationHud(seconds);
     this.wing.step(seconds, this.strip.name, this.actors, this.enemyShots, this.droneContext);
     this.updateEnemyShots(seconds, terrain.firstContact);
@@ -1020,7 +1082,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.beams.update(seconds, terrain.firstObstacle, elapsed, this.actors, this.enemyShots, this.beamContext);
     this.beams.volley(seconds, cannonHeld, this.strip.name, this.wing.drones, this.wing.locks, this.beamContext);
     const previousShip = { x: this.ship.x, y: this.ship.y };
-    this.steerShip(pad, seconds);
+    if (!this.respawn) this.steerShip(pad, seconds);
 
     for (const obstacle of terrain.obstacles) {
       if (
@@ -1033,7 +1095,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
 
     const previousShots = this.shots.length;
-    if (trigger.fires) {
+    if (trigger.fires && !this.respawn) {
       const barrels = cannonVolley(
         this.run.fighter.cannonLevel,
         this.ship,
@@ -1061,7 +1123,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       padHolds(pad, "missiles");
     // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
     const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
-    if ((missileHeld || lockHeld) && this.run.fighter.missileLevel && this.missileCooldown <= 0) {
+    if (!this.respawn && (missileHeld || lockHeld) && this.run.fighter.missileLevel && this.missileCooldown <= 0) {
       this.launchMissiles(this.run.fighter.missileLevel);
       this.combatAudio.projectile("missiles");
       this.missileCooldown = missileRules.cooldownSeconds;
@@ -1071,6 +1133,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   private beginValleyFlyIn(crossedBoundary: boolean) {
+    this.finishRespawn();
     this.valleyFlyIn = true;
     if (crossedBoundary) this.mirrored = !this.mirrored;
     for (const actor of this.actors) actor.setVisible(false);
@@ -1642,7 +1705,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private drawLocks() {
     this.lockOverlay.clear();
-    if (this.run.fighter.missileLevel)
+    if (this.run.fighter.missileLevel && !this.respawn)
       drawRadar(
         this.lockOverlay,
         radarNose(this.ship),
@@ -1681,7 +1744,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private positionPods() {
     this.pods.forEach((pod, index) => {
       const place = cannonPod(this.ship, index === 0 ? 1 : -1);
-      pod.setVisible(this.run.fighter.cannonLevel >= index + 2);
+      pod.setVisible(!this.respawn && this.run.fighter.cannonLevel >= index + 2);
       pod.setPosition(place.x, place.y);
     });
   }
@@ -1787,6 +1850,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   clearField() {
+    this.finishRespawn();
     this.clearEnemyFire();
     // Nothing steps once the field is cleared, so a carrier still crossing would hang there.
     if (this.lastCarriersOut) this.recallLastCarriers();
@@ -1817,7 +1881,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /**
    * Every hit on the fighter comes through here. src/survival.ts decides what it costs: nothing while
    * the fighter is safe; a banked reserve drone, whose shield clears the enemy's fire; or a life, with
-   * a level of each weapon. The counts, the burst and the cue follow from that.
+   * a level of each weapon and the ship itself. The counts, the burst and the cue follow from that.
    */
   private strikeFighter(source: HitSource) {
     const result = takeHit(this.run, this.wing, {
@@ -1843,12 +1907,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     this.burst(this.ship.x, this.ship.y);
     if (result.kind === "life") {
-      phosphorBlast(this, this.ship.x, this.ship.y, "carrier");
+      phosphorBlast(this, this.ship.x, this.ship.y, "patrol");
+      this.scatter(this.ship.x, this.ship.y, "carrier");
       this.cameras.main.shake(lifeLostShake.ms, shakeIntensity(lifeLostShake.reach, this.cameras.main.zoom));
       this.cameras.main.flash(lifeLostFlashMs, 255, 255, 255);
       this.hitNotice = { text: displayNotices.lifeLost, seconds: hitNoticeSeconds };
       this.combatAudio.cue("playerDown");
-      this.positionPods();
+      this.beginRespawn();
       // Until a run can end (M2 piece 6), the last life is given back so the flight goes on.
       if (result.last) this.run.lives = 1;
       return;
@@ -1949,6 +2014,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.recordKill(kind);
     this.combatAudio.explosion(hull);
     this.burst(x, y);
+    this.scatter(x, y, hull);
+  }
+
+  /** The pieces a destroyed ship throws off, by `hull`'s size, with no sound and no kill counted. */
+  private scatter(x: number, y: number, hull: Hull) {
     const count = fragments(hull);
     for (const side of [-1, 1]) {
       const fringe = beam(this, x, y, side < 0 ? "fringe-red" : "fringe-blue").setDepth(-0.6);
