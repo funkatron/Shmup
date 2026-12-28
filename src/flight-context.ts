@@ -46,7 +46,9 @@ export type FlightContext = {
   holdsFire(point: Point): boolean;
   /** The sound of an enemy firing. */
   playIncoming(): void;
-  /** Briefly shows `hull`'s hit flash on `actor`, or `hull` itself if it has no flash texture. */
+  /** The thud of a shot landing on an enemy that survives it. `flashHull` plays it too. */
+  playEnemyHit(): void;
+  /** Shows and sounds a hit `actor` survived: `hull`'s brief flash, or `hull` itself if it has no flash texture. */
   flashHull(actor: Image, hull: string): void;
   addScore(points: number): void;
   /** Counts a downed Warden, patrol or Super Warden, for the debrief. */

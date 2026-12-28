@@ -619,7 +619,9 @@ So the cannon alone does not account for what he heard. The two sounds he missed
 | Weapons and explosions | Drop to 35% (−9 dB) under `playerHit`, `playerDown` and `shield`: 10 ms down, 150 ms held (350 ms for `playerDown`), 150 ms back. They now share a bus, `battle`, which feeds `mix` |
 | Tune panel | A folded **Sound** section: **Enemy fire** and **Hits on your fighter**, 0 to 200%. The second covers all three hit sounds |
 
-**Saved keys.** A `sound` object inside the `shmup.tuning` JSON: `{ enemyFire, fighterHit }`, both 100 by default. Tuning saved before this loads with the defaults.
+**Saved keys.** A `sound` object inside the `shmup.tuning` JSON: `{ enemyFire, fighterHit, enemyHit }`, each 100 by default. Tuning saved before this loads with the defaults.
+
+**Added the same day, at his request:** a thud when a shot lands on an enemy that survives it (`enemyHitSound`), with a third slider, **Your hits on enemies**. See the log.
 
 **Edward's check,** on the iPad's speakers, with the [Switchyard, full loadout](https://funkatron.github.io/Shmup/?loadout=max&encounter=yard&tune). Can he hear enemy fire; is a hit plain over his own guns; does the drop in his guns sound right or like a fault.
 

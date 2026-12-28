@@ -1,12 +1,14 @@
 // How loud the sounds that warn of danger are, and how far the fighter's own noise drops under a hit.
 // Edward, on the iPad's speakers (2026-12-24): the cannon covers the hit on his fighter, and enemy
 // fire is too quiet. The measurements behind these numbers are in agents/m2-plan.md, piece 10.
+import { hitFlashRules } from "./hit-flash";
 import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const soundLevels = {
   /** Shares of the shipped loudness, set by the sliders. */
   enemyFireShare: 1,
   fighterHitShare: 1,
+  enemyHitShare: 1,
 };
 
 /** How many times louder than its recorded level each of these is played. */
@@ -31,10 +33,33 @@ export const fighterHitDucks: Record<FighterHitCue, Duck> = {
 
 export const isFighterHit = (cue: string): cue is FighterHitCue => Object.hasOwn(fighterHitGains, cue);
 
+/**
+ * The thud of a shot landing on an enemy that survives it: "like a kick drum", at "700 hertz, 800 hertz",
+ * and "quick because it'll happen a lot" (Edward, 2026-12-28).
+ */
+export const enemyHitSound = {
+  seconds: 0.07,
+  /** The note falls quickly from `start` to `settle`, which is what makes it a thud and not a beep. */
+  start: 1100,
+  settle: 740,
+  fallPerSecond: 180,
+  fadePerSecond: 42,
+  gain: 0.26,
+  /** The same fall an octave below, for weight: he likes the "substantial thud noises" of M.U.S.H.A. */
+  weight: 0.4,
+  /** A touch of noise at the very start, for the knock. */
+  knock: { gain: 0.05, fadePerSecond: 400 },
+  /** Each thud is played up to this share higher or lower, so a run of them does not sound mechanical. */
+  pitchSpread: 0.05,
+  /** Seconds from one thud to the next, however many shots land: the pace of the hit flash. */
+  everySeconds: hitFlashRules.everySeconds,
+};
+
 export const soundGroup = "Sound";
 export const soundParams: SliderParam[] = [
   sliderParam("enemyFire", "Enemy fire", soundGroup, soundLevels.enemyFireShare * 100, 0, 200, 10, "%"),
   sliderParam("fighterHit", "Hits on your fighter", soundGroup, soundLevels.fighterHitShare * 100, 0, 200, 10, "%"),
+  sliderParam("enemyHit", "Your hits on enemies", soundGroup, soundLevels.enemyHitShare * 100, 0, 200, 10, "%"),
 ];
 
 /** Every sound level as the game ships it. */
@@ -44,6 +69,7 @@ export const defaultSoundValues = (): SliderValues => sliderDefaults(soundParams
 export function applySoundValues(values: SliderValues) {
   soundLevels.enemyFireShare = values.enemyFire / 100;
   soundLevels.fighterHitShare = values.fighterHit / 100;
+  soundLevels.enemyHitShare = values.enemyHit / 100;
 }
 
 /** The sound levels that differ from the game's own. */

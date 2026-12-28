@@ -1732,6 +1732,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const flash = hull + "-flash";
     const lit = this.flashes.hit(actor) && this.textures.exists(flash);
     actor.setTexture(lit ? flash : hull);
+    this.playEnemyHit();
+  }
+
+  playEnemyHit() {
+    this.combatAudio.enemyHit();
   }
 
   /** Sets the fighter's weapons for playtesting: cannon and missile levels, and the drones flying. */

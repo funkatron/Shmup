@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CombatAudio } from "./impact";
-import { applySoundValues, defaultSoundValues } from "./sound-levels";
+import { CombatAudio, enemyHitSamples } from "./impact";
+import { applySoundValues, defaultSoundValues, enemyHitSound } from "./sound-levels";
 
 // A stand-in for the browser's audio graph that can say how loud each sound comes out, and when.
 type ParamPoint = { at: number; value: number; ramp: boolean };
@@ -178,8 +178,51 @@ describe("the sounds that warn of danger", () => {
 
   it("follows the sliders, down to silence", () => {
     const audio = startAudio();
-    applySoundValues({ enemyFire: 150, fighterHit: 0 });
+    applySoundValues({ enemyFire: 150, fighterHit: 0, enemyHit: 50 });
     expect(sounded(() => audio.projectile("incoming")).levelAt(0)).toBeCloseTo(3);
     expect(sounded(() => audio.cue("playerHit")).levelAt(0)).toBe(0);
+    expect(sounded(() => audio.enemyHit()).levelAt(0)).toBeCloseTo(0.5);
+  });
+});
+
+describe("the thud of a shot landing", () => {
+  const rate = 48000;
+  const samples = enemyHitSamples(rate, () => 0.5);
+  /** How strongly `frequency` sounds in the thud. */
+  const strength = (frequency: number) => {
+    let sine = 0;
+    let cosine = 0;
+    samples.forEach((value, i) => {
+      sine += value * Math.sin((2 * Math.PI * frequency * i) / rate);
+      cosine += value * Math.cos((2 * Math.PI * frequency * i) / rate);
+    });
+    return Math.hypot(sine, cosine);
+  };
+
+  it("is strongest between 700 and 800 Hz, and over in under a tenth of a second", () => {
+    const frequencies = Array.from({ length: 78 }, (_, i) => 150 + i * 50);
+    const strongest = frequencies.reduce((a, b) => (strength(b) > strength(a) ? b : a));
+    expect(strongest).toBeGreaterThanOrEqual(700);
+    expect(strongest).toBeLessThanOrEqual(800);
+    expect(samples.length / rate).toBeLessThan(0.1);
+  });
+
+  it("keeps to its pace however many shots land", () => {
+    const audio = startAudio();
+    const before = played.length;
+    for (let i = 0; i < 100; i++) {
+      now = i / 100;
+      audio.enemyHit();
+    }
+    const thuds = played.length - before;
+    expect(thuds).toBeGreaterThanOrEqual(5);
+    expect(thuds).toBeLessThanOrEqual(Math.ceil(1 / enemyHitSound.everySeconds));
+  });
+
+  it("drops with the weapons under a hit on the fighter", () => {
+    const audio = startAudio();
+    const thud = sounded(() => audio.enemyHit());
+    audio.cue("playerHit");
+    expect(thud.levelAt(0.1)).toBeCloseTo(0.35);
   });
 });

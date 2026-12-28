@@ -3555,3 +3555,26 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Review** (separate agent, smaller model). Nothing that must be fixed. Three gaps in the tests, all closed: a second drop starting during the first, explosions under the super bomb, and the mute button. One thing to listen for: a possible faint tick on the iPad when hits land very close together.
 
 **Next.** Edward listens on the iPad's speakers. The iPad must not be muted, and headphones would not answer the question. Then piece 11, the tuning pass with him.
+
+## 2026-12-28 · A thud when a shot lands · PR #202
+
+**Edward**, by voice. Told that hits on enemies made no sound: "I think I do want them, and I would look for something like a short thud ... at like 700 hertz, 800 hertz. Like a kick drum ... but of course it has to be quick because it'll happen a lot. I think it would also be a good idea to mostly only do it on enemies that uh, can take several hits. Like the scouts might not make sense." And: "if you can hear hits on the fighter, you should be able to hear hits going the other way as well." He named M.U.S.H.A. for its "really good, substantial thud noises".
+
+**What.** A 0.07 s thud (`enemyHitSound` in `src/sound-levels.ts`) when a shot lands on an enemy that survives it. Its pitch falls fast from 1,100 Hz to 740 Hz like a kick drum's, with the same fall an octave below for weight. A third slider in the Tune panel's **Sound** section, **Your hits on enemies**, sets its level.
+
+**Choices the agent made.**
+- **Which enemies:** any that is still flying after the hit, so a scout never thuds and neither does the shot that kills; that one has its explosion. A striker, at two hit points, can thud once. The rooftop guns thud too, though they do not flash.
+- **How often:** at most one every 0.16 s, the pace of the hit flash, for all enemies together. About 44 hits a second land on the Super Warden at full loadout.
+- It drops with the weapons when the fighter is hit, and each one varies in pitch by up to 5%.
+
+**Measured** as in piece 10: +5 dB against the held cannon through the small-speaker filter, about half the level of enemy fire as it is now played.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, 834×1112, cannon held at full loadout, 25 s each): 47 thuds on the Super Warden and 15 in the Switchyard, never closer than 0.16 s. No page errors. Traces were not run: nothing in the simulation changed. **Nobody has heard it**, on any device.
+
+**Review** (separate agent, smaller model). Nothing that must be fixed in the game. Left as they are: a hit during the Super Warden's drop-in thuds though it does no damage, as it already flashes; and an enemy that survives the super bomb or a ramming thuds too. No unit test covers `flashHull` playing the thud, because the scene has none; the count in the running game above is its check.
+
+**On the Super Warden's look** (PR #196), from a picture: "it looks amazing." He has not said he has flown it.
+
+**New tasks from the same talk, none started:** weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)), cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) and music ([#201](https://github.com/funkatron/Shmup/issues/201)). His words are in the issues.
+
+**Next.** Edward listens to this and PR #198 together on the iPad's speakers.
