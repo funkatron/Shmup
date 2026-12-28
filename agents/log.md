@@ -3523,3 +3523,18 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Review** (separate agent, smaller model; it read this with pieces 7 and 8). One must-fix, fixed: the turrets and doors were drawn over the fighter when it flew across the hull. One optional, taken: a fighter close under the nose could sit between the aimed shots. Two left: the points for downing the Super Warden can win a life, which the clear bonus then pays for, as intended; and with the rest after the beam tuned under 1.6 s, the doors shut abruptly.
 
 **Next.** Edward flies it. Then pieces 10 and 11, which need him.
+
+## 2026-12-28 · Calmer hit feedback · PR #197
+
+**Edward**, by voice. "when enemies are getting hit and they flash white, um, the Super Warden shows it off in particular, where it's basically white all the time because you're constantly bombarding it with cannon fire ... Maybe make the flash shorter, or make it not flash white. um, it should be possible to see that they're individual hits, but I don't think we want to do what it's doing now." He did not say which build he had flown; PR #196 had already changed the Super Warden's flash from white to bright red.
+
+**What**, for every enemy that flashes (`src/hit-flash.ts`):
+- **Not white.** A hit lights the enemy's own colours 40% of the way to white, and the Super Warden's 16%, because it fills so much of the screen.
+- **Shorter, with a rest.** Lit for 0.05 s (it was 0.085 s), and then no new flash until 0.16 s after the last began. Before, each hit started the time again, so steady fire never let it end.
+- The sparks where shots land are as they were.
+
+**Measured**, simulated at full loadout on the Super Warden: 44 hits a second landed, it was lit 20% of the time, and it pulsed about 4 times a second. At that rate each hit cannot have a flash of its own; slower fire still shows every one.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Pictures of the Super Warden and a patrol Warden, lit and unlit, looked at (headless Chromium). Drawing only, so no review agent; traces not run, because every texture change on a hit differs by design. Not checked on hardware. The turrets and nose doors light one frame after the hull.
+
+**Next.** Edward flies it. The lit share and the rest are `hitFlashRules` and `hitLift`, if he wants it stronger or weaker.

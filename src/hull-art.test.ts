@@ -71,33 +71,26 @@ describe("hull textures", () => {
     expect(painted.bottom - painted.top).toBeCloseTo((hull.bottom - hull.top) * unit);
   });
 
-  it("paints a hit flash entirely in white", () => {
-    const fills: string[] = [];
-    const ctx = new Proxy({} as Record<string, unknown>, {
-      get: (target, key) => (key in target ? target[key as string] : () => {}),
-      set: (target, key, value) => {
-        if (key === "fillStyle" || key === "strokeStyle") fills.push(value);
-        target[key as string] = value;
-        return true;
-      },
-    }) as unknown as CanvasRenderingContext2D;
-    paintHull(ctx, hullDesign("frigate"), 1, true);
-    expect(new Set(fills)).toEqual(new Set(["#ffffff"]));
-  });
-
-  it("lights the Super Warden up on a hit without turning it white", () => {
-    const fills: string[] = [];
-    const ctx = new Proxy({} as Record<string, unknown>, {
-      get: (target, key) => (key in target ? target[key as string] : () => {}),
-      set: (target, key, value) => {
-        if (key === "fillStyle") fills.push(value);
-        target[key as string] = value;
-        return true;
-      },
-    }) as unknown as CanvasRenderingContext2D;
-    paintHull(ctx, hullDesign("superWarden"), 1, true);
-    expect(fills).not.toContain("#ffffff");
-    expect(fills).not.toContain("#0b0608");
+  it("lights a hit hull in its own colours, the Super Warden least, and never turns a panel white", () => {
+    const brightness = (kind: HullKind, flash: boolean) => {
+      const fills: string[] = [];
+      const ctx = new Proxy({} as Record<string, unknown>, {
+        get: (target, key) => (key in target ? target[key as string] : () => {}),
+        set: (target, key, value) => {
+          if (key === "fillStyle") fills.push(value);
+          target[key as string] = value;
+          return true;
+        },
+      }) as unknown as CanvasRenderingContext2D;
+      paintHull(ctx, hullDesign(kind), 1, flash);
+      expect(fills).not.toContain("#ffffff");
+      const channels = fills.flatMap((fill) => [1, 3, 5].map((at) => parseInt(fill.slice(at, at + 2), 16)));
+      return channels.reduce((sum, value) => sum + value, 0) / channels.length;
+    };
+    const rise = (kind: HullKind) => brightness(kind, true) - brightness(kind, false);
+    expect(rise("frigate")).toBeGreaterThan(50);
+    expect(rise("superWarden")).toBeGreaterThan(15);
+    expect(rise("superWarden")).toBeLessThan(rise("frigate") / 2);
   });
 
   it.each(["warden", "superWarden"] as const)("keeps the %s frame the same through every damage stage", (kind) => {

@@ -2,7 +2,7 @@
 // turn to what they fire at, and the nose doors that open on its beam cannon (Edward, 2026-12-28).
 // Measured in playfield pixels from the hull's centre, at its shipped width.
 
-import { superWardenLit } from "./hull-art";
+import { hitLift, lift } from "./hit-flash";
 
 type Point = { x: number; y: number };
 
@@ -80,15 +80,7 @@ const ink = {
   hot: 0xffb24a,
   white: 0xffffff,
 };
-/** The same parts as a hit lights them up, in step with the hull. */
-const litInk = {
-  black: superWardenLit.base,
-  plate: superWardenLit.accent,
-  deep: superWardenLit.panel,
-  edge: superWardenLit.edge,
-  steel: ink.white,
-};
-type Tone = keyof typeof litInk;
+type Tone = keyof typeof ink;
 const turretSize = { ring: 12, dome: 7.5, barrelGap: 3.2, barrelWidth: 3 };
 
 /** The right door of the nose, closed; the left mirrors it. It swings out about its hinge. */
@@ -126,7 +118,7 @@ export function doorPoint(point: Point, open: number): Point {
 /** Draws the turrets and the nose of a Super Warden centred on `at`, at `scale` of its shipped size. */
 export function drawSuperWardenParts(g: WardenInk, at: Point, scale: number, pose: SuperWardenPose) {
   const place = ({ x, y }: Point): Point => ({ x: at.x + x * scale, y: at.y + y * scale });
-  const tone = (part: Tone) => (pose.hit ? litInk : ink)[part];
+  const tone = (part: Tone) => (pose.hit ? lift(ink[part], hitLift.superWarden) : ink[part]);
   const shape = (points: Point[], fill: Tone, edge: Tone, width: number) => {
     g.fillStyle(tone(fill), 1);
     g.fillPoints(points.map(place), true);
