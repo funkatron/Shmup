@@ -3188,3 +3188,13 @@ Read against the plan: 15 hits against three lives, three extra lives by 162,150
 **What.** The rule is at the top of this file, and the M2 handoff points to it. The agent's memory for Surrender held about 25 dated notes; a keyword search found their subjects already recorded in `agents/`, so it now holds only where to look. One wrong pointer in the handoff is fixed. Documentation only.
 
 **Next.** Unchanged: the requests at the top of [handoff-2026-12-27-m2.md](handoff-2026-12-27-m2.md).
+
+## 2026-12-27 · Project rules in their own file · PR #178
+
+**Edward.** He wants a project-specific agents file that agents can update, separate from his general practices in AGENTS.md. He also stated two rules newer than the copied text: merge when CI is green, after an independent review for significant changes; and he now also plays with an SN30 Pro in Chrome on his Mac.
+
+**What.** [project.md](project.md) holds "Project specifics" and "Shmup project rules", copied from AGENTS.md word for word apart from three relative links. It wins over AGENTS.md where the two differ. Seven differences between the copied text and the log or the repository are listed at its top and not corrected in the text. The M2 handoff's reading order points to it. AGENTS.md is not edited here: Edward added its "Read agents/project.md next" line himself (`8a11e09`) and will delete the two moved sections by hand. Documentation only, so no review agent.
+
+**Checks.** A script compared the copied sections with AGENTS.md, with only the three links changed, and every relative link in the file resolves. `npm run format:check` passes; it does not cover `agents/`.
+
+**Next.** Edward deletes the two sections from AGENTS.md and says whether to correct the outdated lines. Then the requests at the top of [handoff-2026-12-27-m2.md](handoff-2026-12-27-m2.md).
