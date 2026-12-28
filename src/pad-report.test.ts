@@ -91,6 +91,14 @@ describe("the guided pass", () => {
     expect(state.named).toEqual({ bottom: null, right: 3 });
   });
 
+  it("asks for Select last, after Start, and records its number", () => {
+    const answers = [1, 0, 3, 2, 4, 5, 9, 8];
+    expect(passButtons).toHaveLength(answers.length);
+    const state = play(answers.flatMap((number) => [[], [number]]));
+    expect(state.named).toMatchObject({ Start: 9, Select: 8 });
+    expect(passFinished(state)).toBe(true);
+  });
+
   it("finishes after the last button and then ignores the controller", () => {
     const readings = passButtons.flatMap((_, index) => [[], [index]]);
     const done = play(readings);
@@ -104,7 +112,7 @@ describe("padReportText", () => {
   const pad = { id: "8BitDo Lite 2", mapping: "standard", buttons: 17, axes: 4 };
 
   it("gives the id, the mapping, the counts and each named button with its number", () => {
-    const text = padReportText(pad, { bottom: 1, right: 0, left: 3, top: 2, L: 4, R: 5, Start: 9 });
+    const text = padReportText(pad, { bottom: 1, right: 0, left: 3, top: 2, L: 4, R: 5, Start: 9, Select: 8 });
     const lines = text.split("\n");
     expect(lines).toContain("id: 8BitDo Lite 2");
     expect(lines).toContain("mapping: standard");
@@ -112,6 +120,7 @@ describe("padReportText", () => {
     expect(lines).toContain("bottom: 1");
     expect(lines).toContain("top: 2");
     expect(lines).toContain("Start: 9");
+    expect(lines).toContain("Select: 8");
   });
 
   it("says which buttons were skipped and which were not asked yet", () => {
