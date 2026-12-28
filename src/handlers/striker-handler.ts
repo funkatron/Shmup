@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import {
   strikerFireFloor,
@@ -108,6 +108,10 @@ export class StrikerHandler implements EnemyHandler {
 
   hitArea() {
     return { halfWidth: hitHalfWidth("striker", this.width), halfHeight: hitHalfHeight("striker", this.width) };
+  }
+
+  contactArea() {
+    return coreArea(this.hitArea());
   }
 
   owns(actor: Phaser.GameObjects.Image) {

@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth } from "../beam-delta";
 import { arcadeDisplay } from "../arcade-display";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { debriefTyped, flyAgainHref } from "../fly-again";
 import { hullHit, hullScale } from "../hull-art";
@@ -271,6 +271,10 @@ export class BossHandler implements EnemyHandler<BossContext> {
 
   hitArea() {
     return hullHit("warden", superWardenWidth);
+  }
+
+  contactArea() {
+    return coreArea(this.hitArea());
   }
 
   /** Brackets the whole hull, wider than its hit area. */

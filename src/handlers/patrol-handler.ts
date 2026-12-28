@@ -1,10 +1,11 @@
 import type Phaser from "phaser";
-import { type EnemyHandler, standardLockBrackets } from "../enemy-handler";
+import { coreArea, type EnemyHandler, standardLockBrackets } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { hullHit, hullScale } from "../hull-art";
 import {
   newPatrolState,
   patrolCondition,
+  patrolEntrySeconds,
   lightTint,
   patrolLaunch,
   patrolLight,
@@ -96,6 +97,11 @@ export class PatrolHandler implements EnemyHandler {
 
   hitArea() {
     return hullHit("warden", patrolWidth * this.rise);
+  }
+
+  /** Its core, once it has climbed out of its hangar. */
+  contactArea() {
+    return this.state.age < patrolEntrySeconds ? undefined : coreArea(this.hitArea());
   }
 
   /** Brackets the whole hull's width, wider than its hit area. */

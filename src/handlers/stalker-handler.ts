@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { valleyStart } from "../meridian";
 import {
@@ -137,6 +137,11 @@ export class StalkerHandler implements EnemyHandler {
 
   hitArea() {
     return { halfWidth: hitHalfWidth("stalker", this.width), halfHeight: hitHalfHeight("stalker", this.width) };
+  }
+
+  /** Its core, once it has finished climbing. */
+  contactArea(actor: Phaser.GameObjects.Image) {
+    return this.stalkers.find((s) => s.sprite === actor)?.ready ? coreArea(this.hitArea()) : undefined;
   }
 
   owns(actor: Phaser.GameObjects.Image) {

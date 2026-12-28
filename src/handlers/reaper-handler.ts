@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { beamDelta, beamOutline, beamWidthAt, reaperCoreShare } from "../beam-delta";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { ReaperArrival, ReaperLane } from "../encounters";
 import type { FlightContext } from "../flight-context";
 import {
@@ -164,6 +164,10 @@ export class ReaperHandler implements EnemyHandler {
 
   hitArea() {
     return reaperHit;
+  }
+
+  contactArea() {
+    return coreArea(this.hitArea());
   }
 
   owns(actor: Phaser.GameObjects.Image) {

@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext, TerrainContact } from "../flight-context";
 import { raiderEntrySeconds, raiderPosition, raiderRules, raiderShotAngles } from "../raider";
 
@@ -85,6 +85,10 @@ export class RaiderHandler implements EnemyHandler {
 
   hitArea() {
     return { halfWidth: hitHalfWidth("raider", this.width), halfHeight: hitHalfHeight("raider", this.width) };
+  }
+
+  contactArea() {
+    return coreArea(this.hitArea());
   }
 
   owns(actor: Phaser.GameObjects.Image) {

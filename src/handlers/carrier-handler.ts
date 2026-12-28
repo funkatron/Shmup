@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { carrierRules, carrierX } from "../carrier";
 import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
-import type { EnemyHandler } from "../enemy-handler";
+import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext, TerrainContact } from "../flight-context";
 import { playfieldWidth } from "../resolution";
 
@@ -66,6 +66,10 @@ export class CarrierHandler implements EnemyHandler {
 
   hitArea() {
     return { halfWidth: hitHalfWidth("carrier", this.width), halfHeight: hitHalfHeight("carrier", this.width) };
+  }
+
+  contactArea() {
+    return coreArea(this.hitArea());
   }
 
   owns(actor: Phaser.GameObjects.Image) {
