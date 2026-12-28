@@ -34,7 +34,7 @@ const strings = {
   intro:
     "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
   fighter: "Your fighter",
-  fighterTrialNote: "Applied at once. Tap A (right face button) or E to change gear.",
+  fighterTrialNote: "Applied at once. Tap Select (−) or E to change gear.",
   survivalNote:
     "Safe time, shot speed and bomb damage apply at once. Lives and bombs apply when you restart the flight. The Super Warden takes double the bomb damage. With Invulnerable on, hits cost nothing.",
   weapons: "Weapons",

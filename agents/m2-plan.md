@@ -87,7 +87,7 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 4b | Built; **waiting for Edward's reports.** Measure Select on both controllers | No | S |
 | 4 | Built. The surplus-chip bonus | Yes | S |
 | 9 | Built. Remove the hold-to-slow trial | No | S |
-| 4c | Built, except the controller's buttons: A stays on speed until Edward's two reports are in. The super bomb | Yes | L |
+| 4c | Built. The super bomb | Yes | L |
 | 5 | Built. Hull contact | Yes | M |
 | 6 | Game over, restart, and the end-of-run clock (defect 3) | Yes | M |
 | 7 | Extra lives and the clear bonus | Yes | S |
@@ -390,7 +390,7 @@ The bomb goes on A and speed moves to Select (−), by his choice. Select has ne
 
 ### Piece 4c. The super bomb
 
-**Built 2026-12-28 in two parts.** The first PR has the bomb on the B key and the touch deck. Still to do, once the Lite 2 (iPad) and SN30 Pro (Chrome on the Mac) reports are in: in `src/actions.ts`, `bomb.pad` becomes `[1]`, `gear.pad` becomes `[8]`, and `layoutNumbers` gains 8 where a report differs; then the button tests, the tune panel's note on gears, and the README's controls table.
+**Built 2026-12-28 in two parts:** PR #189, the bomb on the B key and the touch deck, and PR #191, the bomb on A and speed on Select.
 
 Edward, 2026-12-27: "I'm thinking about some kind of super bomb." His choices: a button, beside the automatic shield; on A, with speed moved to Select; collected as chips; heavy damage ahead of the fighter; and "very wide too. I'm thinking half the width of the screen." Then: "The bomb blast should be very intense visually and have equal audio intensity."
 
