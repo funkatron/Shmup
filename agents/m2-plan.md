@@ -390,7 +390,7 @@ The bomb goes on A and speed moves to Select (−), by his choice. Select has ne
 
 ### Piece 4c. The super bomb
 
-**Built 2026-12-28 in two parts:** PR #189, the bomb on the B key and the touch deck, and PR #191, the bomb on A and speed on Select.
+**Built 2026-12-28 in three parts:** PR #189, the bomb on the B key and the touch deck; PR #191, the bomb on A and speed on Select; and PR #192, the rounded foot and the streams that feed it, by Edward's request after flying it. The picture described below is the first one.
 
 Edward, 2026-12-27: "I'm thinking about some kind of super bomb." His choices: a button, beside the automatic shield; on A, with speed moved to Select; collected as chips; heavy damage ahead of the fighter; and "very wide too. I'm thinking half the width of the screen." Then: "The bomb blast should be very intense visually and have equal audio intensity."
 

@@ -5,6 +5,8 @@ import {
   blastTouches,
   bombDamage,
   bombRules,
+  columnShare,
+  drawBombBlast,
   dropsBomb,
   fireBomb,
   lightningOffset,
@@ -12,6 +14,7 @@ import {
   stepBlast,
   type BombBlast,
 } from "./bomb";
+import { recordingInk } from "./handlers/test-context";
 import { playfieldWidth } from "./resolution";
 import { newRun } from "./run-state";
 import { stepSafety, survivalRules, takeHit } from "./survival";
@@ -119,6 +122,49 @@ describe("shelterFighter", () => {
     const run = newRun();
     takeHit(run, { reserves: 0 }, costly);
     expect(run.bombs).toBe(bombRules.start);
+  });
+});
+
+describe("the picture", () => {
+  /** Every point the blast's filled shapes are drawn through. */
+  const drawn = (age: number, mounts: { x: number; y: number }[] = []) => {
+    const calls: unknown[][] = [];
+    drawBombBlast(recordingInk(calls), at(age), mounts);
+    return calls.filter(([name]) => name === "ink.fillPoints").flatMap(([, points]) => points as typeof mounts);
+  };
+
+  it("grows from a point at the nose to its full width, widening all the way", () => {
+    const heights = Array.from({ length: 20 }, (_, index) => nose.y - index * 5);
+    const shares = heights.map((y) => columnShare(at(0.5), y));
+    expect(shares[0]).toBe(0);
+    expect(shares.at(-1)).toBe(1);
+    shares.slice(1).forEach((width, index) => expect(width).toBeGreaterThanOrEqual(shares[index]));
+    const base = drawn(0.5).filter(({ y }) => y > nose.y - 1);
+    for (const { x } of base) expect(Math.abs(x - nose.x)).toBeLessThan(15);
+  });
+
+  it("stays inside what the blast strikes, once its front has reached the top", () => {
+    const box = blastBox(at(0.5));
+    for (const { x, y } of drawn(0.5)) {
+      expect(x).toBeGreaterThanOrEqual(box.left - 1e-9);
+      expect(x).toBeLessThanOrEqual(box.right + 1e-9);
+      expect(y).toBeLessThanOrEqual(box.bottom);
+    }
+  });
+
+  it("streams from each mount, wherever it is, until just after the burning stops", () => {
+    const mounts = [
+      { x: 150, y: 380 },
+      { x: 300, y: 200 },
+      { x: 20, y: 470 },
+    ];
+    const near = (age: number, mount: { x: number; y: number }) =>
+      drawn(age, mounts).some(({ x, y }) => Math.hypot(x - mount.x, y - mount.y) < 4);
+    for (const mount of mounts) {
+      expect(near(0, mount)).toBe(true);
+      expect(near(0.5, mount)).toBe(true);
+      expect(near(1.2, mount)).toBe(false);
+    }
   });
 });
 
