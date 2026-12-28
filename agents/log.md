@@ -3461,7 +3461,7 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 - Nothing is counted against the fighter once the Super Warden has fallen.
 - The continue is handed over through the scene's own restart data, not a module variable as planned.
 
-**Found on the way.** The traced textures were made again on every scene start, which would have logged an error for each on a continue. They are now kept.
+**Found on the way.** The traced textures were made again on every scene start, which would have logged an error for each on a continue. They are now kept. The smoke test's long flight has no pilot and now lost its run, so it flies invulnerable in tune mode; the short one is a plain flight.
 
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass.
 - Traces `input`, `input-demo`, `flight-port-ahead` and `survival-yard` identical. `flight-boss-free` differs only in the hits counted after the Super Warden falls. `survival-crown` differs from its last life on, as intended. The others were not run.

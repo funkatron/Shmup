@@ -5,11 +5,12 @@
 //   npm run build && npm run smoke
 //
 // It serves dist/ with Vite's preview server and opens two flights at the iPad's 834 × 1112
-// viewport. The first flies `longFlightFrames` frames of the Switchyard at render scale 1. Each
+// viewport. The first flies `longFlightFrames` frames of the Switchyard in tune mode at render scale 1,
+// invulnerable, because nobody steers it and a lost run stops at its debrief. Each
 // frame is at least 1/60 s of game time, so that is the arrival and several seconds of combat,
 // patrol Warden included; scale 1 keeps software rendering near 30 frames a second, where the
-// default scale manages about 7. The second opens tune mode at the default scale and waits for
-// its frame meter, which only reports once the frame loop has flown a full second.
+// default scale manages about 7. It also waits for tune mode's frame meter, which only reports once
+// the frame loop has flown a full second. The second is a plain flight at the default scale.
 //
 // A flight passes when the playfield canvas exists, the build line is written (the scene's
 // create() ran), the page drew its frames, the playfield was still changing at the end (the game's
@@ -36,10 +37,16 @@ const closeDeadlineMs = 10_000;
 const playfield = "#flight canvas";
 const builtPage = "dist/index.html";
 
-/** The flights to open: `frameMeter` waits for the tune panel's frame readout as well. */
+/** The flights to open: `frameMeter` waits for the tune panel's frame readout; `invulnerable` saves that switch on. */
 const flights = [
-  { name: "flight", query: "loadout=max&encounter=yard&res=1", frames: longFlightFrames, frameMeter: false },
-  { name: "tune flight", query: "tune&loadout=max&encounter=yard", frames: shortFlightFrames, frameMeter: true },
+  {
+    name: "tune flight",
+    query: "tune&loadout=max&encounter=yard&res=1",
+    frames: longFlightFrames,
+    frameMeter: true,
+    invulnerable: true,
+  },
+  { name: "flight", query: "loadout=max&encounter=yard", frames: shortFlightFrames, frameMeter: false },
 ];
 
 /** Rejects when `work` has not settled after `ms`, as when the page is stuck and cannot answer. */
@@ -70,6 +77,8 @@ const drawFrames = (page, frames) =>
 
 /** Flies one flight on `page`; throws at the first step that does not happen. */
 async function flyOn(page, baseUrl, flight) {
+  if (flight.invulnerable)
+    await page.addInitScript(() => localStorage.setItem("shmup.tuning", JSON.stringify({ invulnerable: true })));
   await page.goto(`${baseUrl}?${flight.query}`);
   await page.waitForSelector(playfield, { timeout: startTimeoutMs });
   await page.waitForFunction(() => document.getElementById("build")?.textContent?.trim(), null, {
