@@ -11,6 +11,7 @@ import {
   reaperParams,
   reaperRules,
   reaperRulesFrom,
+  reaperStriking,
   stepReaper,
   type ReaperState,
 } from "./reaper";
@@ -82,6 +83,8 @@ function oldStep(reaper: OldReaper, seconds: number, ship: { x: number; y: numbe
 // The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
 const previousRules = {
   ...reaperRules,
+  pace: 0.9,
+  closing: 100,
   sweep: 100,
   top: 120,
   interval: 1,
@@ -147,7 +150,42 @@ describe("Reaper", () => {
   it("staggers the right twin's first attack", () => {
     expect(reaperFirstCooldown(0)).toBe(1.3);
     expect(reaperFirstCooldown(-1)).toBe(1.3);
-    expect(reaperFirstCooldown(1)).toBeCloseTo(1.8, 9);
+    expect(reaperFirstCooldown(1)).toBeCloseTo(3.5, 9);
+  });
+
+  it("closes on its target in proportion to its closing rate, sideways and downwards", () => {
+    const moved = (closing: number) => {
+      const body = { x: 0, y: 0 };
+      stepReaper({ ...fresh(0), age: 5 }, body, 1 / 60, 0, 1, { x: 180, y: 400 }, { ...reaperRules, closing });
+      return body;
+    };
+    const full = moved(100);
+    const slowed = moved(85);
+    expect(full.x).toBeGreaterThan(0);
+    expect(full.y).toBeGreaterThan(0);
+    expect(slowed.x / full.x).toBeCloseTo(0.85, 9);
+    expect(slowed.y / full.y).toBeCloseTo(0.85, 9);
+  });
+
+  it("starts no attack while it waits, then attacks at once", () => {
+    const state = fresh(0);
+    const body = { x: 180, y: -100 };
+    const ship = { x: 180, y: 480 };
+    for (let frame = 0; frame < 60 * 5; frame++) stepReaper(state, body, 1 / 60, 0, 1, ship, reaperRules, true);
+    expect(reaperStriking(state)).toBe(false);
+    expect(stepReaper(state, body, 1 / 60, 0, 1, ship, reaperRules, false).bladeStarted).toBe(true);
+  });
+
+  it("finishes a strike it has begun while it waits", () => {
+    const state = { ...fresh(0), age: 5, attack: 1 };
+    const body = { x: 180, y: 100 };
+    let swept = false;
+    for (let frame = 0; frame < 60 * 3; frame++) {
+      const step = stepReaper(state, body, 1 / 60, 0, 1, { x: 180, y: 400 }, reaperRules, true);
+      if (step.sweeping !== undefined) swept = true;
+    }
+    expect(swept).toBe(true);
+    expect(reaperStriking(state)).toBe(false);
   });
 
   it("never draws its blade when tuned to 0, firing only fans", () => {

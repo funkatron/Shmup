@@ -10,6 +10,7 @@ import {
   reaperFirstCooldown,
   reaperMuzzleDrop,
   reaperRules,
+  reaperStriking,
   stepReaper,
   type ReaperState,
 } from "../reaper";
@@ -63,7 +64,7 @@ export class ReaperHandler implements EnemyHandler {
       sprite: makeSprite(),
       arrives: time,
       lane,
-      // The second twin opens half a second after the first, so their volleys alternate.
+      // The second twin opens half a cycle after the first, so they take turns.
       firstCooldown: reaperFirstCooldown(lane),
       spawned: false,
       hp: reaperRules.hp,
@@ -104,7 +105,10 @@ export class ReaperHandler implements EnemyHandler {
       if (reaper.lane !== 1) context.cue("wardenGrowl");
     }
     if (!r.visible) return;
-    const step = stepReaper(reaper, r, seconds, reaper.lane, reaper.hp / reaperRules.hp, context.ship);
+    // One Reaper strikes at a time (Edward, 2026-12-28); a downed one holds nobody back.
+    const waits = this.reapers.some((other) => other !== reaper && other.sprite.visible && reaperStriking(other));
+    const hpShare = reaper.hp / reaperRules.hp;
+    const step = stepReaper(reaper, r, seconds, reaper.lane, hpShare, context.ship, reaperRules, waits);
     // It closes on its target from where it was drawn, so a pushed Reaper eases back once clear.
     const kept = context.fearPush(r);
     r.setPosition(kept.x, kept.y);
