@@ -21,13 +21,13 @@ describe("bastion handler", () => {
     expect(handler.owns(fakeSprite())).toBe(false);
   });
 
-  it("takes damage silently while a gun holds: no flash, no score", () => {
+  it("sounds a hit while a gun holds, with no flash and no score", () => {
     const { handler, sprites } = roofWithGuns(3, 3);
     const { context, calls } = recordingContext();
     handler.hit(sprites[0], 2, context);
     expect(handler.bastions.get(7)!.guns[0].hp).toBe(1);
     expect(sprites[0].visible).toBe(true);
-    expect(calls).toEqual([]);
+    expect(calls).toEqual([["playEnemyHit"]]);
   });
 
   it("drops a gun at zero with a blast, but scores nothing while another gun stands", () => {

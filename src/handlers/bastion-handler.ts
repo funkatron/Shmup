@@ -152,7 +152,10 @@ export class BastionHandler implements EnemyHandler {
       const gun = installation.guns.find((g) => g.sprite === actor);
       if (!gun) continue;
       gun.hp = Math.max(0, gun.hp - damage);
-      if (gun.hp > 0) return;
+      if (gun.hp > 0) {
+        context.playEnemyHit();
+        return;
+      }
       gun.sprite.setVisible(false);
       context.invalidateTarget(gun.sprite);
       context.blast(actor.x, actor.y, "bastion");
