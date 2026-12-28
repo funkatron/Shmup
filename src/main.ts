@@ -1704,7 +1704,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     document.getElementById("formation-name")!.textContent = formationNames[0];
     bindDeckTap(document.getElementById("formation")!, () => !this.paused && this.cycleFormation(), signal);
     bindDeckTap(document.getElementById("speed")!, () => !this.paused && this.cycleGear(), signal);
-    bindDeckTap(document.getElementById("bomb")!, () => !this.paused && this.askForBomb(), signal);
+    const bombButton = document.getElementById("bomb")!;
+    bindDeckTap(bombButton, () => !this.paused && this.askForBomb(), signal);
+    // A click must not leave the button focused, or Space, meant for the cannon, would spend the next bomb.
+    bombButton.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
     document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
     bindThreeFingerTap(
       window,

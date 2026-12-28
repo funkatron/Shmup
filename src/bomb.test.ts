@@ -54,6 +54,14 @@ describe("the blast", () => {
     expect(blastTouches(at(0.5), { x: 180, y: nose.y + area.halfHeight + 1 }, area)).toBe(false);
   });
 
+  it("strikes nothing past the playfield's sides, where a carrier flies on unseen", () => {
+    const area = { halfWidth: 20, halfHeight: 8 };
+    const beside = (x: number) => ({ x, y: 300, age: 0.5 });
+    expect(blastTouches(beside(26), { x: -21, y: 100 }, area)).toBe(false);
+    expect(blastTouches(beside(26), { x: -19, y: 100 }, area)).toBe(true);
+    expect(blastTouches(beside(334), { x: playfieldWidth + 21, y: 100 }, area)).toBe(false);
+  });
+
   it("touches nothing it has not yet reached, and nothing once it has stopped burning", () => {
     const high = { x: 180, y: 20 };
     expect(blastTouches(at(0.1), high)).toBe(false);

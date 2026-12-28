@@ -4,6 +4,7 @@
 // and src/impact.ts makes its sound.
 import type { HitArea } from "./enemy-handler";
 import type { FighterState } from "./fighter-state";
+import { playfieldWidth } from "./resolution";
 
 type Point = { x: number; y: number };
 
@@ -71,13 +72,16 @@ export function blastBox(blast: BombBlast, rules: BombRules = bombRules) {
 }
 
 const noArea: HitArea = { halfWidth: 0, halfHeight: 0 };
-/** Whether a burning blast overlaps a target's hit area, its edges included. A target with no area is a point. */
+/**
+ * Whether a burning blast overlaps a target's hit area on the playfield, its edges included. A target with
+ * no area is a point. Fired near a side, the box runs off the playfield, where nothing is struck unseen.
+ */
 export function blastTouches(blast: BombBlast, at: Point, area = noArea, rules: BombRules = bombRules): boolean {
   if (!blastBurning(blast, rules)) return false;
   const box = blastBox(blast, rules);
   return (
-    at.x + area.halfWidth >= box.left &&
-    at.x - area.halfWidth <= box.right &&
+    at.x + area.halfWidth >= Math.max(0, box.left) &&
+    at.x - area.halfWidth <= Math.min(playfieldWidth, box.right) &&
     at.y + area.halfHeight >= box.top &&
     at.y - area.halfHeight <= box.bottom
   );

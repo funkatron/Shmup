@@ -3397,4 +3397,6 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 - The sound was measured, not heard: at its loudest it has at least twice the level of a lost ship.
 - Not checked on hardware.
 
+**Review** (separate agent, smaller model). No must-fix. Two optional, both taken: a blast fired near a side could destroy a carrier already off the screen, and clicking **Bomb** left it focused, so Space, meant for the cannon, would have spent the next bomb.
+
 **Next.** Edward's two controller reports, then A and Select change hands. Meanwhile, piece 5 (hull contact).
