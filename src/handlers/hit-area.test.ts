@@ -3,6 +3,7 @@ import { coreArea, type HitArea, standardLockBrackets } from "../enemy-handler";
 import { type EnemyKind, bastionGunHit, enemyWidths, hitHalfHeight, hitHalfWidth } from "../encounters";
 import { hullHit } from "../hull-art";
 import { patrolEntrySeconds } from "../patrol-warden";
+import { superWardenEntrySeconds } from "../super-warden";
 import { BastionHandler } from "./bastion-handler";
 import { BossHandler, superWardenWidth } from "./boss-handler";
 import { CarrierHandler } from "./carrier-handler";
@@ -66,7 +67,6 @@ describe("contact areas", () => {
       new CarrierHandler(1, 40),
       new StrikerHandler(1, 40),
       new ReaperHandler(),
-      new BossHandler(),
     ];
     for (const handler of flying) expect(handler.contactArea()).toEqual(core(handler.hitArea()));
   });
@@ -86,6 +86,14 @@ describe("contact areas", () => {
     expect(patrol.contactArea()).toBeUndefined();
     patrol.state.age = patrolEntrySeconds;
     expect(patrol.contactArea()).toEqual(core(patrol.hitArea()));
+  });
+
+  it("wait until the Super Warden has dropped in", () => {
+    const boss = new BossHandler();
+    boss.state.age = superWardenEntrySeconds - 0.01;
+    expect(boss.contactArea()).toBeUndefined();
+    boss.state.age = superWardenEntrySeconds;
+    expect(boss.contactArea()).toEqual(core(boss.hitArea()));
   });
 
   it("are left out for ground guns", () => {

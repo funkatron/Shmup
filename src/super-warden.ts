@@ -60,7 +60,7 @@ export type SuperWardenState = {
 };
 
 /** Seconds it takes to drop in from above, and from how far. */
-const entrySeconds = 1.8;
+export const superWardenEntrySeconds = 1.8;
 const entryDrop = 200;
 /** Attacks never come closer together than this, however hurt it is. */
 const shortestInterval = 1;
@@ -100,7 +100,7 @@ export function superWardenAttack(stage: number, salvo: number): SuperWardenAtta
 export function superWardenPosition(phase: number, age: number, rules: SuperWardenRules = superWardenRules) {
   return {
     x: 180 + rules.sway * Math.sin(phase / 100),
-    y: rules.height - entryDrop * (1 - Math.min(1, age / entrySeconds)),
+    y: rules.height - entryDrop * (1 - Math.min(1, age / superWardenEntrySeconds)),
   };
 }
 
