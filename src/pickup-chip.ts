@@ -1,5 +1,5 @@
 // The weapon pickup as drawn: a pulsing hexagon in the weapon's colour, a faint ring, and a white
-// letter (P for the cannon and its pods, M for missiles, D for drones). The game places and collects it (src/main.ts).
+// letter (P for the cannon and its pods, M for missiles, D for drones), or an eight-ray star for a bomb, because the B button is the cannon. The game places and collects it (src/main.ts).
 
 /** The drawing calls the chip needs; a Phaser Graphics object has them. */
 export type ChipInk = {
@@ -9,7 +9,7 @@ export type ChipInk = {
   strokePoints(points: { x: number; y: number }[], close: boolean): unknown;
   strokeCircle(x: number, y: number, radius: number): unknown;
 };
-export type ChipKind = "chip-cannon" | "chip-missile" | "chip-double";
+export type ChipKind = "chip-bomb" | "chip-cannon" | "chip-missile" | "chip-double";
 type Stroke = readonly (readonly [number, number])[];
 
 /** Each weapon's colour, on its chip and on the arcade display's weapon levels. */
@@ -17,7 +17,16 @@ export const chipColors: Record<ChipKind, number> = {
   "chip-missile": 0xffae57,
   "chip-double": 0x67d8ff,
   "chip-cannon": 0xa5ee78,
+  "chip-bomb": 0xf4f7ff,
 };
+/** The bomb's star: out along each ray and back to the centre, so it is one stroke like a letter. */
+const starRays = 8;
+const starReach = { long: 8, short: 5 };
+const star: Stroke = Array.from({ length: starRays }, (_, ray) => {
+  const angle = (ray * 2 * Math.PI) / starRays;
+  const reach = ray % 2 ? starReach.short : starReach.long;
+  return [[0, 0] as const, [reach * Math.sin(angle), -reach * Math.cos(angle)] as const, [0, 0] as const];
+}).flat();
 /** Each letter as one stroke, in pixels from the chip's centre. */
 const chipLetters: Record<ChipKind, Stroke> = {
   "chip-missile": [
@@ -43,6 +52,7 @@ const chipLetters: Record<ChipKind, Stroke> = {
     [5, 0],
     [-5, 0],
   ],
+  "chip-bomb": star,
 };
 /** The hexagon's radius in pixels, how far it pulses, and how fast, in radians per millisecond. */
 const chipRadius = 15;

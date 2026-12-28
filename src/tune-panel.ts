@@ -36,7 +36,7 @@ const strings = {
   fighter: "Your fighter",
   fighterTrialNote: "Applied at once. Tap A (right face button) or E to change gear.",
   survivalNote:
-    "Safe time and shot speed apply at once. Lives apply when you restart the flight. With Invulnerable on, hits cost nothing.",
+    "Safe time, shot speed and bomb damage apply at once. Lives and bombs apply when you restart the flight. The Super Warden takes double the bomb damage. With Invulnerable on, hits cost nothing.",
   weapons: "Weapons",
   weaponsNote: "The same sliders as the weapons tool. Changes apply at once.",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",

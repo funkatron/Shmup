@@ -1,5 +1,6 @@
 // One run: the score, whether it still counts, the flight's counters and the fighter's weapons. Plain
 // records with no Phaser, page, storage or audio, so a run can outlive the scene that flies it.
+import { bombRules } from "./bomb";
 import { newFighter, type FighterState } from "./fighter-state";
 import { stillCounts } from "./high-score";
 import { survivalRules } from "./survival";
@@ -34,6 +35,10 @@ export type RunState = {
   nextExtend: number;
   /** Chips collected past the reserve cap since the last life was lost; each raises the next one's bonus. */
   surplusChips: number;
+  /** Super bombs held. Losing a ship keeps them. */
+  bombs: number;
+  /** Chips the carriers have dropped; every fourth is a bomb (src/bomb.ts). */
+  carrierDrops: number;
 };
 
 export const newRun = (): RunState => ({
@@ -44,6 +49,8 @@ export const newRun = (): RunState => ({
   lives: survivalRules.lives,
   nextExtend: survivalRules.extendAt,
   surplusChips: 0,
+  bombs: bombRules.start,
+  carrierDrops: 0,
 });
 
 /** Adds points and, once any are scored in the demo or while invulnerable, stops the run counting for good. */

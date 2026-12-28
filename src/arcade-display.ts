@@ -1,6 +1,7 @@
 // The arcade display traced into the playfield (Edward, 2026-12-19): a top bar with the player's
 // score, the high score, the stage and the hits taken, over a dark band, and the weapon levels along
-// the bottom-left edge in the pickup chips' colours. The gear flown is at the bottom right. Lettering is src/vector-font.ts; the game keeps
+// the bottom-left edge in the pickup chips' colours. The gear flown is at the bottom right, with
+// a star above it for each super bomb held. Lettering is src/vector-font.ts; the game keeps
 // the numbers and redraws the display when they change (src/main.ts).
 import type Phaser from "phaser";
 import { chipColors } from "./pickup-chip";
@@ -16,6 +17,8 @@ export type DisplayState = {
   missiles: number;
   drones: number;
   reserves: number;
+  /** Super bombs held; left out in the demo, which fires none. */
+  bombs?: number;
   hits: number;
   /** Lives left, shown in place of the hits; left out on a flight where hits cost nothing. */
   lives?: number;
@@ -46,6 +49,7 @@ export const displayNotices = {
   bonus: (points: number) => `BONUS ${points}`,
 };
 const lifeMark = "^";
+const bombMark = "@";
 /** One pip for each flying drone, by the hit points it has left: 3, 2 and 1. Three pips each would run under the formation strip. */
 const dronePip: Readonly<Record<number, string>> = { 3: "*", 2: ":", 1: "'" };
 
@@ -60,6 +64,7 @@ const ink = {
   cannon: { color: chipColors["chip-cannon"], glow: chipColors["chip-cannon"] },
   missiles: { color: chipColors["chip-missile"], glow: chipColors["chip-missile"] },
   drones: { color: chipColors["chip-double"], glow: chipColors["chip-double"] },
+  bombs: { color: chipColors["chip-bomb"], glow: chipColors["chip-bomb"] },
 };
 type Ink = (typeof ink)[keyof typeof ink];
 
@@ -73,6 +78,8 @@ export const arcadeDisplay = {
   numbers: { y: 15, height: 10 },
   /** The weapon row along the bottom edge, and the gap between its entries. */
   weapons: { height: 8, gap: 8 },
+  /** The bombs held: their height, and how far their row sits above the speed line. */
+  bombs: { height: 13, rise: 6 },
   /** A notice: how far its top sits under the band, and its letter height. */
   notice: { drop: 14, height: 8 },
   /** The fastest speed level, which the speed line leaves room for. */
@@ -150,6 +157,16 @@ export function displayTexts(state: DisplayState): DisplayText[] {
     // Set from where the longest line would start, so only the chevrons change and nothing slides.
     const start = right - textWidth(strings.speed(arcadeDisplay.topSpeed), weapons.height);
     texts.push({ text, x: start, y, height: weapons.height, align: "left", ink: ink.number });
+  }
+  if (state.bombs) {
+    texts.push({
+      text: bombMark.repeat(state.bombs),
+      x: right,
+      y: y - arcadeDisplay.bombs.rise - arcadeDisplay.bombs.height,
+      height: arcadeDisplay.bombs.height,
+      align: "right",
+      ink: ink.bombs,
+    });
   }
   return texts;
 }

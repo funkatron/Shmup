@@ -117,6 +117,12 @@ export function prepareTraces(scene: Phaser.Scene) {
     [3, 10, 8, 4, 13, 10, 8, 16, 3, 10],
     [10, 10, 14, 5, 18, 10, 14, 15, 10, 10],
   ]);
+  traceTexture(scene, "chip-bomb", 20, 20, "#f4f7ff", 1, [
+    [10, 2, 10, 18],
+    [2, 10, 18, 10],
+    [6, 6, 14, 14],
+    [14, 6, 6, 14],
+  ]);
   traceTexture(scene, "double", droneBox.w, droneBox.h, "#c499ff", 0.85, droneTraces);
   traceTexture(scene, "wing-pod", 10, 16, "#62fff4", 0.9, [[5, 2, 8, 7, 7, 13, 3, 13, 2, 7, 5, 2]]);
   traceTexture(scene, "missile", 10, 16, "#ffffff", 1, [[5, 2, 7, 11, 5, 9, 3, 11, 5, 2]]);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newRun } from "./run-state";
+import { bombDamage, bombRules } from "./bomb";
 import {
   applySurvivalValues,
   changedSurvivalParams,
@@ -177,13 +178,17 @@ describe("the survival sliders", () => {
     expect(changedSurvivalParams(defaultSurvivalValues())).toEqual([]);
   });
 
-  it("set the lives, the safe time and the enemy shot speed", () => {
+  it("set the lives, the safe time, the enemy shot speed and the bombs", () => {
     const shipped = structuredClone(survivalRules);
+    const shippedBombs = structuredClone(bombRules);
     try {
-      applySurvivalValues({ lives: 5, safe: 1.5, shotSpeed: 70 });
+      applySurvivalValues({ lives: 5, safe: 1.5, shotSpeed: 70, bombs: 3, bombDamage: 100 });
       expect(survivalRules).toMatchObject({ lives: 5, safeSeconds: 1.5, shotSpeedShare: 0.7 });
-      expect(newRun().lives).toBe(5);
+      expect(newRun()).toMatchObject({ lives: 5, bombs: 3 });
+      expect(bombDamage(false)).toBe(100);
+      expect(bombDamage(true)).toBe(200);
     } finally {
+      Object.assign(bombRules, shippedBombs);
       Object.assign(survivalRules, shipped);
     }
   });

@@ -97,6 +97,7 @@ describe("nextChip", () => {
 
   it("names a chip's texture and reads the kind back from it", () => {
     for (const kind of chipOrder) expect(chipKindOf(chipTexture(kind))).toBe(kind);
+    expect(chipKindOf(chipTexture("bomb"))).toBe("bomb");
     expect(chipKindOf("bolt")).toBeUndefined();
   });
 });
@@ -173,6 +174,21 @@ describe("drone chips for the reserves", () => {
     expect(chipEffect("cannon", levels)).toBe("cannon");
     expect(chipEffect("cannon", { cannon: 4, missiles: 4, drones: 4, reserves: 5 })).toBe("bonus");
     expect(chipEffect("missile", { cannon: 4, missiles: 4, drones: 4, reserves: 4 })).toBe("reserve");
+  });
+});
+
+describe("a bomb chip", () => {
+  it("is a bomb at any levels, even a full loadout with every reserve banked", () => {
+    expect(chipEffect("bomb", { cannon: 1, missiles: 0, drones: 0 })).toBe("bomb");
+    expect(chipEffect("bomb", { cannon: 4, missiles: 4, drones: 4, reserves: 5 })).toBe("bomb");
+  });
+
+  it("leaves the three-track cycle as it was while it falls", () => {
+    expect(nextChip(1, fresh(), ["bomb"])).toEqual(nextChip(1, fresh()));
+  });
+
+  it("is not lost when a new drop has to take its place", () => {
+    expect(nextChip(1, fresh(), [], "bomb")).toEqual({ kind: "bomb", nextIndex: 1 });
   });
 });
 

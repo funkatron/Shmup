@@ -1,6 +1,7 @@
 // What a hit on the fighter costs: lives, the safe time after one is lost, the weapon levels that go
 // with it, the automatic shield a banked reserve drone gives, and the bonuses around them. Plain
 // functions over the run's records, with no Phaser, page, storage or audio.
+import { bombRules } from "./bomb";
 import type { FighterState } from "./fighter-state";
 import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 import type { RunState } from "./run-state";
@@ -129,16 +130,20 @@ export const survivalParams: SliderParam[] = [
   sliderParam("lives", "Lives at the start", survivalGroup, d.lives, 1, 9, 1),
   sliderParam("safe", "Safe time after losing a life", survivalGroup, d.safeSeconds, 0.5, 5, 0.5, "s"),
   sliderParam("shotSpeed", "Enemy shot speed", survivalGroup, d.shotSpeedShare * 100, 50, 100, 5, "%"),
+  sliderParam("bombs", "Bombs at the start", survivalGroup, bombRules.start, 0, bombRules.most, 1),
+  sliderParam("bombDamage", "Super bomb damage", survivalGroup, bombRules.damage, 25, 200, 25),
 ];
 
 /** Every survival value as the game ships it. */
 export const defaultSurvivalValues = (): SliderValues => sliderDefaults(survivalParams);
 
-/** Makes the running game use these values. Only tune mode calls this. Lives apply from the next flight. */
+/** Makes the running game use these values. Only tune mode calls this. Lives and bombs apply from the next flight. */
 export function applySurvivalValues(values: SliderValues) {
   survivalRules.lives = values.lives;
   survivalRules.safeSeconds = values.safe;
   survivalRules.shotSpeedShare = values.shotSpeed / 100;
+  bombRules.start = values.bombs;
+  bombRules.damage = values.bombDamage;
 }
 
 /** The survival values that differ from the game's own. */

@@ -38,6 +38,7 @@ describe("keyboard play", () => {
     ["missiles", ["KeyX", "KeyK"]],
     ["formation", ["KeyC", "KeyL"]],
     ["gear", ["KeyE"]],
+    ["bomb", ["KeyB"]],
     ["pause", ["KeyP", "Escape"]],
     ["controls", ["KeyH"]],
   ])("gives %s each of its keys", (action, codes) => {

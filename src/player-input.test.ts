@@ -23,7 +23,7 @@ function deckButton(id: string, rect = { left: 0, top: 0, width: 100, height: 10
 }
 
 function setup(overrides: Partial<InputHooks> = {}) {
-  const calls = { pause: 0, formation: 0, gear: 0, controls: 0 };
+  const calls = { pause: 0, formation: 0, gear: 0, bomb: 0, controls: 0 };
   const state = { paused: false, demo: false, cleared: false };
   const input = new PlayerInput({
     paused: () => state.paused,
@@ -33,6 +33,7 @@ function setup(overrides: Partial<InputHooks> = {}) {
     togglePause: () => calls.pause++,
     cycleFormation: () => calls.formation++,
     cycleGear: () => calls.gear++,
+    fireBomb: () => calls.bomb++,
     toggleControls: () => calls.controls++,
     ...overrides,
   });
@@ -194,7 +195,21 @@ describe("keyboard", () => {
     state.paused = false;
     state.cleared = true;
     send(window, "keydown", { code: "KeyC" });
-    expect(calls).toEqual({ pause: 1, formation: 1, gear: 0, controls: 0 });
+    expect(calls).toEqual({ pause: 1, formation: 1, gear: 0, bomb: 0, controls: 0 });
+  });
+
+  it("fires a bomb once per press, and not while paused or cleared", () => {
+    let paused = false,
+      cleared = false;
+    const { window, calls } = setup({ paused: () => paused, cleared: () => cleared });
+    send(window, "keydown", { code: "KeyB" });
+    send(window, "keydown", { code: "KeyB", repeat: true });
+    paused = true;
+    send(window, "keydown", { code: "KeyB" });
+    paused = false;
+    cleared = true;
+    send(window, "keydown", { code: "KeyB" });
+    expect(calls.bomb).toBe(1);
   });
 
   it("changes gear once per press, and not while paused or cleared", () => {
