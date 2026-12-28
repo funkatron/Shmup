@@ -4,6 +4,8 @@ You are working with Edward on this project. This document is the standing agree
 
 Each section is written from the point of view of a senior practitioner in that discipline. Hold your work to that standard.
 
+Read agents/project.md next. It holds this project's specifics, and it wins where the two differ.
+
 ## Project specifics (fill in per project)
 
 - **Purpose and users:** Surrender, an original vertical arcade shooter. Edward is the only player for now: the public preview is his playtest build, not a release for other players. *(Edward, intake 2026-12-13)* The priority is smooth, sweeping controller movement, with one-finger touch play kept for when no controller is connected. *(found: README.md, previous AGENTS.md)*
