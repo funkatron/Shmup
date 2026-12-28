@@ -4,6 +4,8 @@
 // more per frame than the traced outlines it replaces. Designs were approved by Edward on the
 // enemy redesign art board (2026-12-13).
 
+import { hitLift, lift } from "./hit-flash";
+
 type Point = [number, number];
 type Fill = "base" | "panel" | "accent" | "edge" | "dark" | "core";
 type Shape =
@@ -16,8 +18,8 @@ export type HullKind = "scout" | "raider" | "carrier" | "frigate" | "warden" | "
 export type Palette = { edge: number; base: number; panel: number; core?: number; accent?: number };
 export type HullDesign = {
   palette: Palette;
-  /** What a hit flash paints instead of white, for a hull so large that white would strobe the screen. */
-  lit?: Palette;
+  /** How far a hit lights its colours toward white, where that is not the usual. */
+  hitLift?: number;
   /** Degrees to turn the nose-down drawing so the nose leads along the enemy's heading. */
   rotate: 0 | 90 | -90;
   shapes: Shape[];
@@ -40,8 +42,6 @@ export const superWardenStages = [
 ] as const;
 /** Its red edge runs hotter as it breaks up. */
 const superWardenEdges = [0xff4a3d, 0xff5c38, 0xff7434, 0xff9030];
-/** The Super Warden as a hit lights it up. */
-export const superWardenLit = { edge: 0xffd9c9, base: 0x4a171a, panel: 0x7d2226, accent: 0xd8403e, core: 0xfff1c9 };
 const wardenEdges = [0xc79bff, 0xd29aff, 0xf08dc7, 0xff887a];
 
 class Sketch {
@@ -660,7 +660,7 @@ function superWarden(stage: number): HullDesign {
     accent: 0x8a1519,
     core: 0xffb24a,
   };
-  return { palette, lit: superWardenLit, rotate: 0, shapes: s.shapes };
+  return { palette, hitLift: hitLift.superWarden, rotate: 0, shapes: s.shapes };
 }
 
 export function hullDesign(kind: HullKind, wardenStage = 0): HullDesign {
@@ -756,7 +756,7 @@ const css = (color: number) => "#" + color.toString(16).padStart(6, "0");
 
 /**
  * Paints a hull centred in a 2D canvas context, `unit` pixels per drawing unit. A flash paints
- * every part white, as the newer airframes do when hit. `minimumLine` keeps edges visible when
+ * every part lighter, as the newer airframes do when hit. `minimumLine` keeps edges visible when
  * the hull is drawn small.
  */
 export function paintHull(
@@ -769,10 +769,9 @@ export function paintHull(
   const frame = textureFrame(design);
   const { palette } = design;
   const color = (fill: Fill | "white") => {
-    if (fill === "white" || (flash && !design.lit)) return "#ffffff";
-    if (fill === "dark") return css(darkFill);
-    const shown = (flash && design.lit) || palette;
-    return css(shown[fill] ?? shown.edge);
+    if (fill === "white") return "#ffffff";
+    const shown = fill === "dark" ? darkFill : (palette[fill] ?? palette.edge);
+    return css(flash ? lift(shown, design.hitLift ?? hitLift.usual) : shown);
   };
   ctx.save();
   ctx.translate(frame.halfWidth * unit, frame.halfHeight * unit);

@@ -50,6 +50,7 @@ import { cityStyle, overheadFade } from "./scenery";
 import Phaser from "phaser";
 
 import { prepareTraces, beam } from "./beam";
+import { HitFlashes } from "./hit-flash";
 import { hullScale, superWardenStages } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
@@ -404,7 +405,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private frigateHandler = new FrigateHandler(enemySpeeds.frigate, enemyWidths.frigate);
   private raiderHandler = new RaiderHandler(enemySpeeds.raider, enemyWidths.raider);
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
-  private flashes = new Map<Phaser.GameObjects.Image, number>();
+  private flashes = new HitFlashes<Phaser.GameObjects.Image>();
   private bossHandler = new BossHandler();
   private untilBoss = routeSeconds;
   private startTime = 0;
@@ -876,13 +877,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       stepRespawn(this.respawn, seconds);
       if (respawnView(this.respawn).phase === "arrived") this.finishRespawn();
     } else if (!this.arrival) stepSafety(this.run.fighter, seconds);
-    for (const [actor, remaining] of this.flashes) {
-      if (remaining > seconds) this.flashes.set(actor, remaining - seconds);
-      else {
-        actor.setTexture(actor.texture.key.replace(/-flash$/, ""));
-        this.flashes.delete(actor);
-      }
-    }
+    this.flashes.step(seconds, (actor) => actor.setTexture(actor.texture.key.replace(/-flash$/, "")));
     this.farScroll = (this.farScroll + 18 * seconds) % 192;
     this.farBanks.forEach((bank, i) => {
       bank.y = i * 192 - 96 + this.farScroll;
@@ -1733,8 +1728,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   flashHull(actor: Phaser.GameObjects.Image, hull: string) {
     const flash = hull + "-flash";
-    actor.setTexture(this.textures.exists(flash) ? flash : hull);
-    this.flashes.set(actor, 0.085);
+    const lit = this.flashes.hit(actor) && this.textures.exists(flash);
+    actor.setTexture(lit ? flash : hull);
   }
 
   /** Sets the fighter's weapons for playtesting: cannon and missile levels, and the drones flying. */
@@ -1763,7 +1758,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
           1,
           s.hp / strikerRules.hp,
           time,
-          this.flashes.has(s.sprite),
+          this.flashes.lit(s.sprite),
         );
     }
     for (const s of this.stalkerHandler.stalkers) {
@@ -1786,7 +1781,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
           unfold,
           s.hp / stalkerRules.hp,
           time,
-          this.flashes.has(s.sprite),
+          this.flashes.lit(s.sprite),
           alpha,
         );
     }
@@ -1811,7 +1806,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         deploy,
         reaper.hp / reaperRules.hp,
         time,
-        this.flashes.has(r),
+        this.flashes.lit(r),
         1,
         angle,
       );
@@ -2252,7 +2247,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   clearFlash(actor: Phaser.GameObjects.Image) {
-    this.flashes.delete(actor);
+    this.flashes.clear(actor);
   }
 
   enemyShot(x: number, y: number, vx: number, vy: number) {

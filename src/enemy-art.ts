@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { hitLift, lift } from "./hit-flash";
 
 type Point = [number, number];
 export type Airframe = "striker" | "stalker" | "reaper";
@@ -35,10 +36,11 @@ export function drawAirframe(
     c = Math.cos(rotation),
     s = Math.sin(rotation);
   const point = ([a, b]: Point) => ({ x: x + (a * c - b * s) * scale, y: y + (a * s + b * c) * scale });
+  const tone = (color: number) => (flash ? lift(color, hitLift.usual) : color);
   const poly = (pts: Point[], fill: number = base, opacity: number = hullOpacity[kind]) => {
     const p = pts.map(point);
-    ink.fillStyle(flash ? 0xffffff : fill, opacity * alpha).fillPoints(p, true);
-    ink.lineStyle(Math.max(0.65, scale * 1.4), flash ? 0xffffff : edge, alpha).strokePoints(p, true);
+    ink.fillStyle(tone(fill), opacity * alpha).fillPoints(p, true);
+    ink.lineStyle(Math.max(0.65, scale * 1.4), tone(edge), alpha).strokePoints(p, true);
   };
   const line = (a: Point, b: Point, color: number = edge, w = 1.5, opacity = 1) => {
     const p = point(a),
@@ -120,17 +122,15 @@ export function drawAirframe(
       line(elbow, tip, panel, 6);
       const p = point(elbow);
       ink.fillStyle(glow, alpha).fillCircle(p.x, p.y, Math.max(1, scale * 3));
-      if (!flash) {
-        // The gloss: a hard white streak along each wing and a softer sheen beside it.
-        const [streakIn, streakOut, sheenIn, sheenOut] = wing([
-          [15, 3],
-          [42, -21],
-          [18, -12],
-          [30, -22],
-        ]);
-        line(streakIn, streakOut, reaperGloss, 1.7, 0.9);
-        line(sheenIn, sheenOut, reaperGloss, 3, 0.2);
-      }
+      // The gloss: a hard white streak along each wing and a softer sheen beside it.
+      const [streakIn, streakOut, sheenIn, sheenOut] = wing([
+        [15, 3],
+        [42, -21],
+        [18, -12],
+        [30, -22],
+      ]);
+      line(streakIn, streakOut, reaperGloss, 1.7, 0.9);
+      line(sheenIn, sheenOut, reaperGloss, 3, 0.2);
     }
   }
   poly([
@@ -153,7 +153,7 @@ export function drawAirframe(
     glow,
     0.65,
   );
-  if (kind === "reaper" && !flash) {
+  if (kind === "reaper") {
     line([-7, -30], [-7, 10], reaperGloss, 2.2, 0.85);
     line([-4, 18], [-1, 32], reaperGloss, 1.8, 0.7);
   }
