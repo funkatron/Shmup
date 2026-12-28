@@ -55,6 +55,20 @@ import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
 import { freshPress, padHolds } from "./actions";
+import {
+  blastBurning,
+  blastTouches,
+  bombDamage,
+  bombFlashMs,
+  bombRules,
+  bombShake,
+  drawBombBlast,
+  dropsBomb,
+  fireBomb,
+  shelterFighter,
+  stepBlast,
+  type BombBlast,
+} from "./bomb";
 import { raiseWeapon, setWeapons } from "./fighter-state";
 import { respawnRules, respawnView, stepRespawn, type Respawn } from "./respawn";
 import {
@@ -116,6 +130,7 @@ import {
   droneGuardRadius,
   droneHitRadius,
   fighterLimits,
+  fighterNose,
   fighterPickupReach,
   fighterScale,
   fighterTerrainRadius,
@@ -197,6 +212,8 @@ const hitAreaInk = {
 const underpassDepth = overheadDepth - 0.05;
 /** Enemy fire shows over anything the fighter flies under, so a bridge cannot hide it. */
 const enemyFireDepth = overheadDepth + 0.05;
+/** The super bomb burns over the scenery and the ships, but under enemy fire, which stays legible beside it. */
+const bombDepth = overheadDepth + 0.04;
 
 /** How long the display names a new gear or a bonus. */
 const flightNoticeSeconds = 1;
@@ -275,6 +292,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     togglePause: () => this.togglePause(),
     cycleFormation: () => this.cycleFormation(),
     cycleGear: () => this.cycleGear(),
+    fireBomb: () => this.askForBomb(),
     toggleControls: () => this.toggleControls(),
   });
   private controlsOverride?: boolean;
@@ -303,6 +321,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private hitNotice = { text: "", seconds: 0 };
   /** Seconds the shield's ring still shows round the fighter. */
   private shieldRingSeconds = 0;
+  /** A bomb was asked for and goes off in the next simulated step. */
+  private bombDue = false;
+  private bombHeld = false;
+  private bombBlast?: BombBlast;
+  /** The enemies this blast has struck, each only once. */
+  private bombStruck = new Set<Phaser.GameObjects.Image>();
+  private bombInk!: Phaser.GameObjects.Graphics;
   private beams = new DroneBeams();
   // What the drone beams ask of the scene; `stats` follows the run's, which init() replaces.
   private beamContext: BeamContext = ((scene: FlightScene) => ({
@@ -509,6 +534,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.valleyShift = 0;
     this.valleyFlyIn = false;
     this.diveInk = this.add.graphics().setDepth(0.35);
+    this.endBomb();
+    this.bombHeld = false;
+    this.bombInk = this.add.graphics().setDepth(bombDepth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.respawn = undefined;
     this.respawnInk = this.add.graphics().setVisible(false);
     this.valleyInk = this.add.graphics().setDepth(-1.25);
@@ -650,6 +678,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const gearHeld = padHolds(pad, "gear");
     if (freshPress(gearHeld, this.gearHeld) && !this.paused) this.cycleGear();
     this.gearHeld = gearHeld;
+    const bombHeld = padHolds(pad, "bomb");
+    if (freshPress(bombHeld, this.bombHeld) && !this.paused) this.askForBomb();
+    this.bombHeld = bombHeld;
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
@@ -688,6 +719,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       simulatedMs += simStepMs;
     }
     this.drawShotEnds(simulatedMs / 1000);
+    this.drawBomb();
     this.drawHitAreas();
     const elapsed = routeSeconds - this.untilBoss;
     this.hangarInk.clear();
@@ -1052,6 +1084,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.shots.splice(i, 1);
       }
     }
+    this.stepBomb(seconds);
     // Enemies, stage 3, after the pickup and the fighter's shots: strikers, stalkers, Reapers, the patrol, Bastions.
     if (this.untilBoss > 3) {
       this.strikerHandler.step(seconds, { untilBoss: this.untilBoss, squadron: () => this.roster().strikers }, this);
@@ -1146,6 +1179,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private beginValleyFlyIn(crossedBoundary: boolean) {
     this.finishRespawn();
+    this.endBomb();
     this.valleyFlyIn = true;
     if (crossedBoundary) this.mirrored = !this.mirrored;
     for (const actor of this.actors) actor.setVisible(false);
@@ -1187,6 +1221,65 @@ class FlightScene extends Phaser.Scene implements BossContext {
       document.getElementById("lesson")!.hidden = true;
       this.lesson = -1;
     }
+  }
+
+  /** Asks for a super bomb, wherever the pilot is flying and none is burning. */
+  private askForBomb() {
+    const flying = !this.arrival && !this.valleyFlyIn && !this.respawn && !this.demo && !this.cleared;
+    if (flying && !blastBurning(this.bombBlast)) this.bombDue = true;
+  }
+
+  private endBomb() {
+    this.bombDue = false;
+    this.bombBlast = undefined;
+    this.bombStruck.clear();
+  }
+
+  /** Sets off a bomb that is due, then strikes what the blast reaches and moves it on. */
+  private stepBomb(seconds: number) {
+    if (this.bombDue) {
+      this.bombDue = false;
+      // The ship can be lost between the press and this step.
+      if (!this.respawn) this.setOffBomb();
+    }
+    const blast = this.bombBlast;
+    if (!blast) return;
+    // A hit can change the list of actors, so the blast goes through the list as it was.
+    for (const actor of [...this.actors]) {
+      if (!actor.visible || this.bombStruck.has(actor)) continue;
+      const owner = this.ownerOf(actor);
+      if (!blastTouches(blast, actor, owner.hitArea(actor))) continue;
+      this.bombStruck.add(actor);
+      // Not damageEnemy: that counts a shot's hit, and would raise the accuracy.
+      owner.hit(actor, bombDamage(owner === this.bossHandler), this);
+      // Downing the Super Warden clears the field, the blast with it.
+      if (this.cleared) return;
+    }
+    this.enemyShots = this.enemyShots.filter((shot) => {
+      if (!blastTouches(blast, shot.sprite)) return true;
+      this.endEnemyShot(shot);
+      shot.sprite.destroy();
+      return false;
+    });
+    this.bombBlast = stepBlast(blast, seconds);
+  }
+
+  private drawBomb() {
+    this.bombInk.clear().setVisible(Boolean(this.bombBlast));
+    if (this.bombBlast) drawBombBlast(this.bombInk, this.bombBlast);
+  }
+
+  private setOffBomb() {
+    const blast = fireBomb(this.run, { x: this.ship.x, y: this.ship.y - fighterNose });
+    if (!blast) return;
+    this.bombBlast = blast;
+    this.bombStruck.clear();
+    shelterFighter(this.run.fighter);
+    this.combatAudio.bomb();
+    const camera = this.cameras.main;
+    // Forced, so a smaller flash or shake already under way does not swallow the bomb's.
+    camera.flash(bombFlashMs, 255, 255, 255, true);
+    camera.shake(bombShake.ms, shakeIntensity(bombShake.reach, camera.zoom), true);
   }
 
   /** Whether the pilot can change gear. The demo flies itself at the fighter's own speed. */
@@ -1256,6 +1349,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       missiles: this.run.fighter.missileLevel,
       drones: this.wing.drones.length,
       reserves: this.wing.reserves,
+      bombs: this.demo ? undefined : this.run.bombs,
       hits: this.stats.hitsTaken,
       // Where hits cost nothing there are no lives to show, and the hits are counted as before.
       lives: this.invulnerable || this.demo ? undefined : this.run.lives,
@@ -1610,6 +1704,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     document.getElementById("formation-name")!.textContent = formationNames[0];
     bindDeckTap(document.getElementById("formation")!, () => !this.paused && this.cycleFormation(), signal);
     bindDeckTap(document.getElementById("speed")!, () => !this.paused && this.cycleGear(), signal);
+    const bombButton = document.getElementById("bomb")!;
+    bindDeckTap(bombButton, () => !this.paused && this.askForBomb(), signal);
+    // A click must not leave the button focused, or Space, meant for the cannon, would spend the next bomb.
+    bombButton.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
     document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
     bindThreeFingerTap(
       window,
@@ -1654,6 +1752,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       `Chips        ${chips}`,
       `Cannon ${this.run.fighter.cannonLevel}/4  Missiles ${this.run.fighter.missileLevel}/4  Drones ${this.wing.drones.length}/4`,
       `Reserve drones  ${this.wing.reserves}`,
+      `Bombs        ${this.run.bombs}/${bombRules.most}`,
       `Lives        ${this.run.lives}`,
       `Hits taken   ${hitsTaken}`,
       `Terrain hits ${terrainHits}`,
@@ -1803,6 +1902,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const spare = this.chips.find((chip) => !chip.visible);
     const chip = spare ?? this.lowestChip()!;
     const kindOf = (falling: Phaser.GameObjects.Image) => chipKindOf(falling.texture.key)!;
+    this.run.carrierDrops++;
+    const bombFalling = this.fallingChips().some((other) => kindOf(other) === "bomb");
+    if (dropsBomb(this.run.carrierDrops, this.run.bombs, bombFalling)) {
+      this.placeChip(chip, "bomb", chipDrop(x, y));
+      return;
+    }
     const drop = nextChip(
       this.dropIndex,
       {
@@ -1843,6 +1948,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     };
     const effect = chipEffect(kind, levels);
     switch (effect) {
+      case "bomb":
+        this.run.bombs = Math.min(bombRules.most, this.run.bombs + 1);
+        break;
       case "reserve":
         this.wing.reserves++;
         break;
@@ -1878,6 +1986,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   clearField() {
     this.finishRespawn();
+    this.endBomb();
+    this.drawBomb();
     this.clearEnemyFire();
     // Nothing steps once the field is cleared, so a carrier still crossing would hang there.
     if (this.lastCarriersOut) this.recallLastCarriers();

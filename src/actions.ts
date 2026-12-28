@@ -18,6 +18,8 @@ export const actionMap = {
   missiles: { pad: [2], keys: ["KeyX", "KeyK"] },
   formation: { pad: [3], keys: ["KeyC", "KeyL"] },
   gear: { pad: [1], keys: ["KeyE"] },
+  /** Takes the right face button once Select is measured on both controllers (agents/m2-plan.md, piece 4c). */
+  bomb: { pad: [], keys: ["KeyB"] },
   pause: { pad: [9], keys: ["KeyP", "Escape"] },
   /** Shows or hides the touch deck, so a desktop without touch can bring it back (Edward, 2026-12-19). */
   controls: { pad: [], keys: ["KeyH"] },

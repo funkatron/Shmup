@@ -101,6 +101,13 @@ const glyphs: Record<string, Glyph> = {
   ">": [[1, 0, 5, 5, 1, 10]],
   // A fighter, for each life left.
   "^": [[3, 0, 6, 9, 3, 7, 0, 9, 3, 0]],
+  // A super bomb held: an eight-ray star, as on its chip.
+  "@": [
+    [3, 0.5, 3, 9.5],
+    [-0.5, 5, 6.5, 5],
+    [1.4, 3.4, 4.6, 6.6],
+    [4.6, 3.4, 1.4, 6.6],
+  ],
   // One drone's health: a pip crossed at full health, barred after one hit, and hollow after two.
   "*": [
     [3, 2, 6, 5, 3, 8, 0, 5, 3, 2],

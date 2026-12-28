@@ -32,6 +32,8 @@ export type InputHooks = {
   cycleFormation(): void;
   /** Steps to the next gear, unless gears are switched off. */
   cycleGear(): void;
+  /** Fires a super bomb, if one is held and can be fired now. */
+  fireBomb(): void;
   /** Shows the touch deck if hidden, or hides it. */
   toggleControls(): void;
 };
@@ -164,6 +166,7 @@ export class PlayerInput {
         else if (role === "controls") this.hooks.toggleControls();
         else if (role === "formation" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.cycleFormation();
         else if (role === "gear" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.cycleGear();
+        else if (role === "bomb" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.fireBomb();
         else this.keysHeld.add(key.code);
       },
       options,

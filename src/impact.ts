@@ -238,10 +238,19 @@ function growl(context: AudioContext, deep: boolean) {
 
 function synthCue(context: AudioContext, kind: Cue) {
   if (kind === "wardenGrowl" || kind === "superGrowl") return growl(context, kind === "superGrowl");
+  return bufferOf(context, cueSamples(context.sampleRate, kind));
+}
+
+function bufferOf(context: AudioContext, samples: Float32Array<ArrayBuffer>) {
+  const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+  buffer.copyToChannel(samples, 0);
+  return buffer;
+}
+
+/** One cue's sound at `rate` samples a second. `random` gives its grit. */
+export function cueSamples(rate: number, kind: Exclude<Cue, Growl>, random: () => number = Math.random) {
   const { start, end, seconds, gain, steps, grit } = cueProfiles[kind];
-  const rate = context.sampleRate;
-  const buffer = context.createBuffer(1, Math.ceil(seconds * rate), rate);
-  const samples = buffer.getChannelData(0);
+  const samples = new Float32Array(Math.ceil(seconds * rate));
   let phase = 0,
     noise = 0,
     nextLatch = 0;
@@ -251,7 +260,7 @@ function synthCue(context: AudioContext, kind: Cue) {
     const bend = steps ? Math.min(steps - 1, Math.floor(u * steps)) / (steps - 1) : u;
     phase += (2 * Math.PI * start * (end / start) ** bend) / rate;
     if (i >= nextLatch) {
-      noise = Math.random() * 2 - 1;
+      noise = random() * 2 - 1;
       nextLatch += rate / 5500;
     }
     const tone = Math.sin(phase) + 0.2 * Math.sin(phase * 3);
@@ -259,7 +268,49 @@ function synthCue(context: AudioContext, kind: Cue) {
     const edge = Math.min(1, t / 0.005, (seconds - t) / 0.022);
     samples[i] = gain * edge * body * ((Math.round(22 * tone) / 22) * (1 - grit) + grit * noise);
   }
-  return buffer;
+  return samples;
+}
+
+/**
+ * The super bomb's sound, as intense as its light (Edward, 2026-12-27): a crack, a blast whose driven
+ * overtones carry on speakers that play no bass, as the iPad's, and a roar that outlasts the light.
+ */
+const bombSound = {
+  seconds: 2.2,
+  peak: 0.95,
+  crack: { seconds: 0.06, gain: 0.9 },
+  blast: { seconds: 0.9, start: 120, end: 34, drive: 3.2, overtone: 0.6, gain: 0.85 },
+  roar: { start: 2400, end: 180, gain: 1.5, fade: 2 },
+  /** Everything else drops to this level under it, holds there, and comes back. */
+  duck: { level: 0.2, attack: 0.02, hold: 0.9, release: 0.8 },
+};
+const edgeSeconds = { attack: 0.002, release: 0.05 };
+
+/** The super bomb at `rate` samples a second, scaled to its peak. `random` gives its noise. */
+export function bombSamples(rate: number, random: () => number = Math.random) {
+  const { seconds, peak, crack, blast, roar } = bombSound;
+  const samples = new Float32Array(Math.ceil(seconds * rate));
+  let phase = 0,
+    rumble = 0,
+    loudest = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const u = i / (samples.length - 1);
+    const noise = random() * 2 - 1;
+    const snap = t < crack.seconds ? crack.gain * noise * (1 - t / crack.seconds) : 0;
+    const fall = Math.min(1, t / blast.seconds);
+    phase += (2 * Math.PI * blast.start * (blast.end / blast.start) ** fall) / rate;
+    // The fourth and fifth harmonics stay above 180 Hz while the note itself falls out of a small speaker's reach.
+    const driven = Math.tanh(blast.drive * (Math.sin(phase) + blast.overtone * Math.sin(4 * phase + Math.sin(phase))));
+    const boom = blast.gain * driven * (1 - fall) ** 0.6;
+    const cutoff = roar.start * (roar.end / roar.start) ** u;
+    rumble += (1 - Math.exp((-2 * Math.PI * cutoff) / rate)) * (noise - rumble);
+    const edge = Math.min(1, t / edgeSeconds.attack, ((1 - u) * seconds) / edgeSeconds.release);
+    samples[i] = edge * (snap + boom + roar.gain * rumble * (1 - u) ** roar.fade);
+    loudest = Math.max(loudest, Math.abs(samples[i]));
+  }
+  if (loudest > 0) for (let i = 0; i < samples.length; i++) samples[i] *= peak / loudest;
+  return samples;
 }
 
 export class CombatAudio {
@@ -270,6 +321,9 @@ export class CombatAudio {
   private buffers = new Map<Hull, AudioBuffer>();
   private enabled = true;
   private output?: GainNode;
+  /** Every sound but the super bomb passes through here, so they all drop under it. */
+  private mix?: GainNode;
+  private bombBuffer?: AudioBuffer;
   private voices?: VoicePlayer;
 
   attach(button: HTMLButtonElement) {
@@ -294,9 +348,11 @@ export class CombatAudio {
           this.context = new AudioContext();
           this.output = this.context.createGain();
           this.output.connect(this.context.destination);
+          this.mix = this.context.createGain();
+          this.mix.connect(this.output);
         }
         const context = this.context;
-        this.voices ??= new VoicePlayer(context, this.output!);
+        this.voices ??= new VoicePlayer(context, this.mix!);
         void this.voices.preload();
         context.onstatechange = stateChanged;
         if (context.state !== "running") void context.resume().then(sync, sync);
@@ -380,11 +436,29 @@ export class CombatAudio {
     this.playBuffer(context, buffer, speed * (hull === "scout" ? 0.94 + Math.random() * 0.12 : 1));
   }
 
-  private playBuffer(context: AudioContext, buffer: AudioBuffer, speed: number) {
+  /** The super bomb. It goes straight to the output while everything else ducks under it. */
+  bomb() {
+    const context = this.context;
+    if (!this.enabled || context?.state !== "running") return;
+    this.bombBuffer ??= bufferOf(context, bombSamples(context.sampleRate));
+    const { level, attack, hold, release } = bombSound.duck;
+    const gain = this.mix!.gain;
+    const now = context.currentTime;
+    // A second bomb can go off while the mix is still coming back, so the fall starts from where it is.
+    const from = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(from, now);
+    gain.linearRampToValueAtTime(level, now + attack);
+    gain.setValueAtTime(level, now + attack + hold);
+    gain.linearRampToValueAtTime(1, now + attack + hold + release);
+    this.playBuffer(context, this.bombBuffer, 1, this.output);
+  }
+
+  private playBuffer(context: AudioContext, buffer: AudioBuffer, speed: number, into = this.mix) {
     const hit = context.createBufferSource();
     hit.buffer = buffer;
     hit.playbackRate.value = speed;
-    hit.connect(this.output!);
+    hit.connect(into!);
     hit.onended = () => hit.disconnect();
     hit.start();
   }

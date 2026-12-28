@@ -107,6 +107,22 @@ describe("displayTexts", () => {
     expect(speed.y).toBeGreaterThan(playfieldHeight / 2);
   });
 
+  it("shows a star for each bomb held, clear of the speed line and the formation strip, and none without", () => {
+    const starsOf = (bombs?: number) =>
+      displayTexts({ ...flight, speed: 3, bombs }).filter(({ text }) => /^@+$/.test(text));
+    expect(starsOf()).toEqual([]);
+    expect(starsOf(0)).toEqual([]);
+    const [stars] = starsOf(3);
+    expect(stars.text).toBe("@@@");
+    expect(stars.ink.color).toBe(chipColors["chip-bomb"]);
+    const speed = displayTexts({ ...flight, speed: 3 }).find(({ text }) => text.startsWith("SPEED"))!;
+    expect(Math.max(...strokes(stars).flatMap(([, y1, , y2]) => [y1, y2]))).toBeLessThan(speed.y);
+    const xs = strokes(stars).flatMap(([x1, , x2]) => [x1, x2]);
+    const lastIcon = formationHudCentres().at(-1)!;
+    expect(Math.min(...xs)).toBeGreaterThan(lastIcon.x + formationHud.box / 2);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(playfieldWidth);
+  });
+
   it("keeps every line inside the playfield, even the longest stage title and a long score", () => {
     const state = { ...flight, stage: "MERIDIAN CLEAR", score: 12345678, high: 12345678, hits: 120, reserves: 9 };
     const xs = displayTexts(state)

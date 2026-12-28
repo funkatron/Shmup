@@ -41,12 +41,15 @@ export const throwRules = {
 export type ChipMotion = { drift: number; rise: number; spread: number };
 
 export const chipOrder = ["cannon", "missile", "double"] as const;
-export type ChipKind = (typeof chipOrder)[number];
+type TrackKind = (typeof chipOrder)[number];
+/** The three weapon tracks take turns; a bomb comes outside their cycle (src/bomb.ts). */
+export type ChipKind = TrackKind | "bomb";
+const chipKinds: readonly ChipKind[] = [...chipOrder, "bomb"];
 const chipTexturePrefix = "chip-";
 /** The texture a chip of `kind` wears. */
 export const chipTexture = (kind: ChipKind) => chipTexturePrefix + kind;
 /** The kind of chip wearing `texture`, if it is a chip's. */
-export const chipKindOf = (texture: string) => chipOrder.find((kind) => chipTexture(kind) === texture);
+export const chipKindOf = (texture: string) => chipKinds.find((kind) => chipTexture(kind) === texture);
 
 export type ChipLoadout = {
   cannonLevel: number;
@@ -62,7 +65,7 @@ const reservesFull = (reserves: number | undefined) => (reserves ?? Infinity) >=
  * Whether no chip of `kind` is wanted. The drone track has room until four drones fly and every
  * reserve is banked, so drone chips keep coming for the shield (Edward, 2026-12-27).
  */
-export function trackFull(kind: ChipKind, loadout: ChipLoadout): boolean {
+export function trackFull(kind: TrackKind, loadout: ChipLoadout): boolean {
   if (kind === "cannon") return loadout.cannonLevel >= maxWeaponLevel;
   if (kind === "missile") return loadout.missileLevel >= maxWeaponLevel;
   return loadout.drones >= maxWeaponLevel && reservesFull(loadout.reserves);
@@ -96,6 +99,8 @@ export function nextChip(
         ? undefined
         : current.reserves + Math.max(0, Math.min(current.drones, maxWeaponLevel) + count("double") - maxWeaponLevel),
   };
+  // A bomb belongs to no track, so the drop that takes its place is a bomb still.
+  if (replaced === "bomb") return { kind: replaced, nextIndex: index };
   if (replaced && (!trackFull(replaced, loadout) || loadoutComplete(loadout)))
     return { kind: replaced, nextIndex: index };
   if (loadoutComplete(loadout)) {
@@ -166,17 +171,18 @@ export const chipReached = (chip: Point, fighter: Point) =>
 /** Whether the chip has fallen off the bottom of the screen. */
 export const chipLeft = (chip: Point) => chip.y > chipRules.exitY;
 
-export type ChipEffect = "reserve" | "bonus" | "cannon" | "missile" | "drone" | "none";
+export type ChipEffect = "bomb" | "reserve" | "bonus" | "cannon" | "missile" | "drone" | "none";
 
 /**
  * What collecting a chip of `kind` does at these levels. A drone chip launches a drone, or with four
  * flying banks a reserve. Any chip banks one when every level is at the top. Past the cap, a chip that
- * would have banked one pays a bonus. `reserves` left out counts as 0 banked.
+ * would have banked one pays a bonus. A bomb chip is a bomb at any level. `reserves` left out counts as 0 banked.
  */
 export function chipEffect(
   kind: ChipKind,
   levels: { cannon: number; missiles: number; drones: number; reserves?: number },
 ): ChipEffect {
+  if (kind === "bomb") return "bomb";
   const banks = reservesFull(levels.reserves ?? 0) ? "bonus" : "reserve";
   if (chipBanksReserve(levels)) return banks;
   if (kind === "cannon") return levels.cannon < maxWeaponLevel ? "cannon" : "none";

@@ -35,9 +35,9 @@ describe("pickup chip", () => {
       drawPickupChip(ink, 0, 0, kind, 0);
       return { color: calls[0].color, letter: calls[3].points };
     };
-    const kinds = ["chip-cannon", "chip-missile", "chip-double"].map(draw);
-    expect(new Set(kinds.map((kind) => kind.color)).size).toBe(3);
-    expect(new Set(kinds.map((kind) => JSON.stringify(kind.letter))).size).toBe(3);
+    const kinds = ["chip-cannon", "chip-missile", "chip-double", "chip-bomb"].map(draw);
+    expect(new Set(kinds.map((kind) => kind.color)).size).toBe(4);
+    expect(new Set(kinds.map((kind) => JSON.stringify(kind.letter))).size).toBe(4);
     expect(draw("chip-unknown")).toEqual(kinds[0]);
     for (const inherited of ["toString", "__proto__", "constructor"]) expect(draw(inherited)).toEqual(kinds[0]);
   });

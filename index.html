@@ -20,8 +20,9 @@
     #deck.controls-hidden { display:none; }
     /* The service row between the D-pad and the face buttons: small arcade-style buttons, then the status hint and build line. */
     #deck .service { display:flex; flex-direction:column; align-items:center; gap:4px; font:10px/1.3 monospace; color:#8fb3bb; text-align:center; }
-    #deck .service-buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
-    #deck .service-buttons button { min-width:44px; min-height:44px; box-sizing:border-box; padding:0 8px; display:inline-flex; align-items:center; justify-content:center; font:11px monospace; color:#c4e8ec; background:#0b171d; border:1px solid #3c5960; border-radius:6px; }
+    /* Sized so all six fit on one row of an 834 px iPad: a second row would shrink the playfield. */
+    #deck .service-buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 3px; }
+    #deck .service-buttons button { min-width:44px; min-height:44px; box-sizing:border-box; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; font:10px monospace; color:#c4e8ec; background:#0b171d; border:1px solid #3c5960; border-radius:6px; }
     #deck .service-buttons #tune-open { color:#e1bfff; }
     #deck .service a { color:#c4afff; }
     #deck .service a:focus-visible { outline:2px solid #ffe27a; outline-offset:2px; }
@@ -67,11 +68,11 @@
   <section id="deck" aria-label="Flight controls">
     <button id="steer" type="button" aria-label="Eight-way directional pad"><span>▲</span><span>◀</span><span>·</span><span>▶</span><span>▼</span></button>
     <div class="service">
-      <div class="service-buttons" role="group" aria-label="Game"><button id="pause" type="button">Pause</button><button id="sound" type="button" aria-pressed="false">Enable sound</button><button id="controls-toggle" type="button" aria-pressed="true">Hide controls</button></div>
+      <div class="service-buttons" role="group" aria-label="Game"><button id="pause" type="button">Pause</button><button id="speed" type="button" aria-label="Change speed">Speed</button><button id="sound" type="button" aria-pressed="false">Enable sound</button><button id="controls-toggle" type="button" aria-pressed="true">Hide controls</button></div>
       <div id="controller">Hold to fire · Drag to steer</div>
       <div><span id="build"></span>  <a id="mode" href="?mode=demo" target="_blank" rel="noopener">Watch demo ↗</a></div>
     </div>
-    <div class="actions"><button id="missile-trigger" type="button"><strong>Y</strong>Missiles</button><button id="cannon-trigger" type="button"><strong>B</strong>Cannon</button><button id="formation" type="button" aria-label="Cycle drone formation"><strong>X</strong><span id="formation-name">Ahead</span></button><button id="speed" type="button" aria-label="Change speed"><strong>A</strong>Speed</button></div>
+    <div class="actions"><button id="missile-trigger" type="button"><strong>Y</strong>Missiles</button><button id="cannon-trigger" type="button"><strong>B</strong>Cannon</button><button id="formation" type="button" aria-label="Cycle drone formation"><strong>X</strong><span id="formation-name">Ahead</span></button><button id="bomb" type="button" aria-label="Fire a super bomb"><strong>A</strong>Bomb</button></div>
   </section>
   <aside id="result" hidden><strong>GLASS MERIDIAN CLEAR</strong><p>Final score <output></output></p><pre aria-label="Mission debrief"></pre><a href="./">Fly again</a></aside>
   <pre id="stats" aria-label="Flight statistics" hidden></pre>

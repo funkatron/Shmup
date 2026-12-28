@@ -3377,3 +3377,26 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Traces `input`, `input-demo`, `flight-port-ahead` and `survival-crown` identical; the others were not run. Not checked on hardware.
 
 **Next.** The super bomb (piece 4c). It waits for two controller reports: the Lite 2 on the iPad, and the SN30 Pro in Chrome on the Mac.
+
+## 2026-12-28 · M2 piece 4c: the super bomb, on the keyboard and the touch deck · PR #189
+
+**Edward.** "Build the super bomb (piece 4c)", and "Continue work after this and merge PRs when green." His message said his controller reports were below, but none came through.
+
+**What.** The bomb as planned in [m2-plan.md](m2-plan.md): the wall of light, its sound, the bomb chip, the stars on the display, the pause line, and two sliders in the Survival section. It fires from the **B** key and from **Bomb** on the touch deck; **Speed** moved to the deck's service row. **On a controller A still changes speed and nothing fires the bomb**, because the plan moves no button until Select is measured on both controllers. That move is a separate small PR.
+
+**Choices the agent made.**
+- The bomb's flash and shake replace a smaller one already under way. Phaser otherwise ignores the second.
+- A second bomb can be fired once the first stops burning (0.8 s), and replaces its glow.
+- The blast starts at the nose, so a shot already beside or below the fighter is not destroyed. The fighter is safe from it for the 0.8 s.
+- If a chip has to take the place of a falling bomb chip, it stays a bomb.
+- The service row's buttons use 10 px type, not 11, so six fit on one row at 834 px. A second row would have shrunk the playfield by 5%.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass.
+- Traces `input`, `input-demo`, `flight-port-ahead`, `flight-valley-free` and `flight-boss-free` identical. `flight-reactor-ahead` first differs at frame 1950, where the fourth carrier chip is now a bomb, as intended. The others were not run: the full set ran out of memory in this workspace.
+- Simulated (headless Chromium, 834×1112): one bomb destroyed a scout and a frigate in its column and left a scout beside it, took 75 from a patrol Warden and 150 from the Super Warden, and removed only the shots inside. It did not change the accuracy count. It did nothing while paused or while the ship was away. The fourth and eighth chips were bombs. Downing the Super Warden with one cleared the flight. Six moments of a blast were looked at; no page errors.
+- The sound was measured, not heard: at its loudest it has at least twice the level of a lost ship.
+- Not checked on hardware.
+
+**Review** (separate agent, smaller model). No must-fix. Two optional, both taken: a blast fired near a side could destroy a carrier already off the screen, and clicking **Bomb** left it focused, so Space, meant for the cannon, would have spent the next bomb.
+
+**Next.** Edward's two controller reports, then A and Select change hands. Meanwhile, piece 5 (hull contact).
