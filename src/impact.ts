@@ -208,6 +208,8 @@ const cueProfiles = {
   wingBreach: { start: 460, end: 145, seconds: 0.32, gain: 0.29, steps: 3, grit: 0.54 },
   coreRupture: { start: 330, end: 85, seconds: 0.49, gain: 0.3, steps: 0, grit: 0.38 },
   playerHit: { start: 240, end: 95, seconds: 0.17, gain: 0.24, steps: 0, grit: 0.58 },
+  /** An extra life: a bright climb of five notes. */
+  extend: { start: 660, end: 1320, seconds: 0.5, gain: 0.16, steps: 5, grit: 0 },
   /** The automatic shield spending a reserve drone: a clean rise, unlike any hit. */
   shield: { start: 320, end: 1280, seconds: 0.42, gain: 0.22, steps: 0, grit: 0.1 },
   /** A life lost: longer, lower and louder than a hit that costs nothing. */

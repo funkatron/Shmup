@@ -3471,3 +3471,18 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Review** (separate agent, smaller model). One must-fix, fixed: a direction still held when the debrief opened moved the choice to Start over. Two optional, taken: drone beams in flight end with the run, and Space held for the cannon cannot press Continue by repeating.
 
 **Next.** Piece 7.
+
+## 2026-12-28 · M2 piece 7: extra lives and the clear bonus · PR #194
+
+**What.** An extra life at 30,000 points and then every 50,000 (Edward's numbers), up to five lives, with a rising cue and **EXTRA LIFE** on the display. Clearing the flight pays 5,000 for each life left, and the debrief lists it.
+
+**Choices the agent made.**
+- A continued run wins extra lives too, from its new score of 0, although it sets no high score. The plan said both that it should and that it should not.
+- The display says EXTRA LIFE, not the plan's EXTEND, which is arcade jargon.
+- No life is won once the run is over, so the clear bonus cannot win one.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium): a kill past 30,000 gave a fourth life once; none came while invulnerable; clearing with two lives paid 10,000 and the debrief said so; a run already lost was paid nothing. Traces `flight-port-ahead` and `survival-yard` identical. Not checked on hardware.
+
+**To watch.** Edward's last full runs scored 136,300 and 167,650, which is two or three extra lives. Whether that is right is for piece 11.
+
+**Next.** Piece 8.

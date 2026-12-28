@@ -157,7 +157,7 @@ import { arcadeDisplay, displayKey, displayNotices, drawDisplay, type DisplaySta
 import { addShotEnd, drawShotEnd, stepShotEnds, type ShotEnd } from "./shot-end";
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
 import { browserStorage } from "./save";
-import { addPoints, newRun, type RunState } from "./run-state";
+import { addPoints, newRun, winLives, type RunState } from "./run-state";
 import { fighterSpeed, gearLevel, gearNotice, middleGear, nextGear } from "./speed-control";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
@@ -188,6 +188,7 @@ const lastCarriers = { delay: 5, seconds: 12, lift: -60 };
 const shieldFlash = { ms: 180, red: 104, green: 231, blue: 227 };
 const shieldRing = { radius: 30, color: 0x68e7e3, width: 3 };
 const hitNoticeSeconds = 1.5;
+const extendNoticeSeconds = 1.5;
 const frameMeter = tuneMode ? new FrameMeter() : undefined;
 const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
 // The fighter's playtest settings. `?loadout=max` works without ?tune; the tune panel changes
@@ -388,6 +389,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** Set once the run is over, with the seconds left until its debrief. */
   private ending?: { kind: RunEnd; seconds: number };
   private debriefUp = false;
+  /** What the lives left were worth when the run was cleared. */
+  lifeBonus = 0;
   /** Set on a flight that goes on with a lost run, and where that run was lost. */
   private continueFrom?: ContinuePoint;
   private lostAt?: ContinuePoint;
@@ -655,6 +658,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.lost = false;
     this.ending = undefined;
     this.debriefUp = false;
+    this.lifeBonus = 0;
     this.lostAt = undefined;
     // The press that continued the run must not pause it.
     this.startWasHeld = true;
@@ -1408,7 +1412,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   addScore(points: number) {
-    addPoints(this.run, points, { demo: this.demo, invulnerable: this.invulnerable });
+    const flight = { demo: this.demo, invulnerable: this.invulnerable };
+    addPoints(this.run, points, flight);
+    // Once the run is over there is nothing left to live for: the clear bonus wins no lives.
+    if (!this.ending && winLives(this.run, flight)) {
+      this.combatAudio.cue("extend");
+      this.flightNotice = { text: displayNotices.extend, seconds: extendNoticeSeconds };
+    }
     const high = nextHighScore(this.highScore, this.run.score, this.run.scoreCounted);
     if (high === this.highScore) return;
     this.highScore = high;
@@ -1424,7 +1434,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     // Missiles still in flight can down the Super Warden after the last life is lost. The run stays lost.
     if (this.ending) return;
     this.ending = { kind, seconds: survivalRules.endSeconds[kind] };
-    if (kind !== "lost") return;
+    if (kind === "cleared") {
+      if (!this.demo && !this.invulnerable) this.lifeBonus = this.run.lives * survivalRules.lifeBonus;
+      if (this.lifeBonus) this.addScore(this.lifeBonus);
+      return;
+    }
     const elapsed = routeSeconds - this.untilBoss;
     const { id } = routeSection(elapsed);
     const boss = this.untilBoss <= 0;
