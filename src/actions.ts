@@ -37,10 +37,7 @@ export type PadLayout = "position" | "letters" | "sn30Mac";
  * Safari: Edward's 8BitDo Lite 2, 2026-12-25, and his SN30 Pro, 2026-12-28, in that order. Matched
  * exactly, because a longer name holding one of these has not been measured.
  */
-const letterNumberedPadIds: readonly string[] = [
-  "Pro Controller Extended Gamepad",
-  "8Bitdo SN30 Pro Extended Gamepad",
-];
+const letterNumberedPadIds: readonly string[] = ["Pro Controller Extended Gamepad", "8Bitdo SN30 Pro Extended Gamepad"];
 
 /**
  * Edward's 8BitDo SN30 Pro over Bluetooth in Chrome on a Mac, which reports no mapping. Measured with
