@@ -2,6 +2,8 @@
 
 Record meaningful changes, the reason for each decision, what was verified, and what still needs a playtest. Dates below use the project owner's local date. Each build displays its own UTC timestamp.
 
+**Edward's decisions, playtest answers and flight results go here**, in his own words where they are short, not in an agent's private memory. An agent's memory holds only where to look. Read this paragraph and the last three entries before starting work. *(Edward, 2026-12-27)*
+
 ## 2026-11-19 · Flight and vector display · PR #1
 
 | Build | Decision and evidence |
@@ -3178,3 +3180,11 @@ Read against the plan: 15 hits against three lives, three extra lives by 162,150
 **What.** Documentation only: the handoff now starts with these requests, what they change in the M2 plan, and the questions to ask him first. Nothing is built.
 
 **Next.** A new chat reads the handoff, asks him those questions, updates the plan, then builds the death and respawn.
+
+## 2026-12-27 · Project notes live here, not in agent memory · PR #177
+
+**Edward.** "I notice you're adding a lot to memory. Maybe we should store that in a log on the repo." Then, on where the rule goes: "Maybe you should put that in that log file and just make sure to read it."
+
+**What.** The rule is at the top of this file, and the M2 handoff points to it. The agent's memory for Surrender held about 25 dated notes; a keyword search found their subjects already recorded in `agents/`, so it now holds only where to look. One wrong pointer in the handoff is fixed. Documentation only.
+
+**Next.** Unchanged: the requests at the top of [handoff-2026-12-27-m2.md](handoff-2026-12-27-m2.md).
