@@ -166,7 +166,7 @@ export const superWardenOpen = (state: SuperWardenState, rules: SuperWardenRules
 /** One shot as a turret fires it: which turret, where it leaves the barrels, and its heading. */
 export type TurretShot = { turret: number; x: number; y: number; angle: number };
 /** A fighter nearer than this is aimed at as if it were this far off, so the turrets do not cross their fire on it. */
-const nearestRange = 150;
+const nearestRange = 60;
 
 /**
  * Hands a fan or curtain to the turrets of a hull centred on `hull`, at `scale` of its shipped width. A

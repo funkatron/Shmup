@@ -3520,4 +3520,6 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 
 **Checks.** Format, lint, typecheck, unit tests, build, tools build and smoke pass. Traces `flight-port-ahead`, `survival-yard` and `survival-crown` identical; the boss flights differ, as intended. Simulated (headless Chromium): eight pictures of each state looked at, before and after the change to the flash. No page errors. Not checked on hardware.
 
+**Review** (separate agent, smaller model; it read this with pieces 7 and 8). One must-fix, fixed: the turrets and doors were drawn over the fighter when it flew across the hull. One optional, taken: a fighter close under the nose could sit between the aimed shots. Two left: the points for downing the Super Warden can win a life, which the clear bonus then pays for, as intended; and with the rest after the beam tuned under 1.6 s, the doors shut abruptly.
+
 **Next.** Edward flies it. Then pieces 10 and 11, which need him.

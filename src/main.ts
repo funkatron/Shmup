@@ -226,8 +226,6 @@ const underpassDepth = overheadDepth - 0.05;
 const enemyFireDepth = overheadDepth + 0.05;
 /** The super bomb burns over the scenery and the ships, but under enemy fire, which stays legible beside it. */
 const bombDepth = overheadDepth + 0.04;
-/** The Super Warden's turrets and nose doors lie on its hull, under everything that flies over it. */
-const bossPartsDepth = 0.05;
 const litDroneDepth = bombDepth + 0.005;
 
 /** How long the display names a new gear or a bonus. */
@@ -560,7 +558,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.raiderHandler.reset();
     this.retreatOrigins.clear();
     this.bossHandler.sprite = beam(this, 180, -30, superWardenStages[0]).setVisible(false);
-    this.bossHandler.parts = this.add.graphics().setDepth(bossPartsDepth).setVisible(false);
+    // Made between its hull and the fighter at the same depth, so it lies over the one and under the other.
+    this.bossHandler.parts = this.add.graphics().setVisible(false);
     this.bossHandler.meter = this.add.graphics().setDepth(1);
     // Just below the Warden, so its beam comes out from under the hull.
     this.bossHandler.beam = this.add.graphics().setDepth(-0.05);
