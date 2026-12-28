@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReaperArrival } from "../encounters";
-import { reaperCrackedShare, reaperRules } from "../reaper";
+import { reaperCrackedShare, reaperRules, reaperStriking } from "../reaper";
 import { ReaperHandler, reaperKillScore } from "./reaper-handler";
 import { fakeSprite, recordingContext } from "./test-context";
 import type { WardenFear } from "../warden-fear";
@@ -118,6 +118,48 @@ describe("Reaper flight", () => {
     const { context, calls } = recordingContext();
     handler.step(frame, { elapsed: 10, untilBoss: 100 }, context);
     expect(calls.filter(([name]) => name === "cue")).toEqual([["cue", "wardenGrowl"]]);
+  });
+
+  // Damage speeds a Reaper's recovery, so a hurt twin gains on the other over the fight.
+  it.each([
+    [1, 1],
+    [0.1, 1],
+    [1, 0.1],
+    [0.1, 0.1],
+  ])("lets only one twin strike at a time, with %d and %d of their hit points left", (left, right) => {
+    const handler = route([
+      { time: 10, lane: -1 },
+      { time: 10, lane: 1 },
+    ]);
+    const { context } = recordingContext({ x: 180, y: 400 });
+    const strikes = [0, 0];
+    const before = [false, false];
+    for (let t = 0; t < 60; t += frame) {
+      handler.step(frame, { elapsed: 10 + t, untilBoss: 100 }, context);
+      [left, right].forEach((share, i) => (handler.reapers[i].hp = reaperRules.hp * share));
+      const now = handler.reapers.map(reaperStriking);
+      expect(now).not.toEqual([true, true]);
+      now.forEach((striking, i) => (strikes[i] += striking && !before[i] ? 1 : 0));
+      before.splice(0, 2, ...now);
+    }
+    // They take turns: neither is kept waiting for long.
+    expect(Math.min(...strikes)).toBeGreaterThan(8);
+    expect(Math.abs(strikes[0] - strikes[1])).toBeLessThanOrEqual(2);
+  });
+
+  it("lets a twin strike once the other is downed in mid-strike", () => {
+    const handler = route([
+      { time: 10, lane: -1 },
+      { time: 10, lane: 1 },
+    ]);
+    const { context } = recordingContext({ x: 180, y: 400 });
+    const [left, right] = handler.reapers;
+    for (let t = 0; t < 10 && !reaperStriking(left); t += frame)
+      handler.step(frame, { elapsed: 10 + t, untilBoss: 100 }, context);
+    handler.hit(left.sprite, reaperRules.hp, context);
+    for (let t = 0; t < 4 && !reaperStriking(right); t += frame)
+      handler.step(frame, { elapsed: 14 + t, untilBoss: 100 }, context);
+    expect(reaperStriking(right)).toBe(true);
   });
 
   it("does not arrive in the last three seconds before the Super Warden", () => {

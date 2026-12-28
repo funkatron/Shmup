@@ -3290,3 +3290,28 @@ Not answered: whether the new ship is back too soon or too late, and whether the
 **Checks.** Format, lint, typecheck, 944 unit tests, build and smoke pass. Simulated (headless Chromium, 834×1112, a stand-in controller): the page asked for all eight buttons in order and the report ended with `Select: 8`. No page errors. Not checked on hardware. A small change to one page, so no review agent.
 
 **Next.** Edward runs the page on the iPad with the Lite 2 and in Chrome on the Mac with the SN30 Pro, and pastes both reports. If Select does not reach the page on the iPad, ask him where speed goes.
+
+## 2026-12-28 · Reapers: slower, one strike at a time, gloss black · PR #184
+
+**Edward.** "The reapers are v hard. I think it may be unfair to have two attacking at once. We might stagger them in the double encounter. I would love to see the reapers re-colored to be shiny black like Darth Vader. I think I would also reduce their speed by about 15%."
+
+**What.**
+
+| Part | Before | Now |
+|---|---|---|
+| Drift pace | 0.9 | 0.77. Its slider steps by 0.01, not 0.1 |
+| Closing in, sideways and vertically | fixed rates | 85% of them, on a new slider, "How quickly it closes on its target" (`closing`) |
+| Right twin's first attack | 0.5 s after the left's | 2.2 s after, half a cycle |
+| Striking together | allowed | Never: a Reaper starts no attack while another aims or sweeps |
+| Hull | dark red, orange edges | gloss black, silver rim, white highlights; red engines, canopy and blade joints |
+
+"Speed" is taken to mean all of its flight. The blade's warning, sweep and rest are unchanged, as he did not ask for those. The stagger alone was not enough: damage shortens a Reaper's recovery, so the twins could have drifted back together. The rule covers every Reaper on screen, so if the valley's Reaper is still alive when the twins arrive, all three share the turns. The first crack was dark ink, which black would have hidden, so on the Reaper it is red.
+
+**Review** (separate agent, smaller model). No must-fix. One optional, taken: nothing tested the closing rate; a test now does. Noted: a browser with values saved in the Tune panel keeps its old pace of 0.9 in `?tune` flights until they are reset. Normal play is not affected.
+
+**Checks.** Format, lint, typecheck, unit tests, build, tools build and smoke pass. The twins were stepped for 60 s at each mix of full and 10% health: never both striking, at least 9 strikes each, and turns within 2 of even.
+- Traces: `input`, `flight-boss-free` and `flight-port-ahead` identical. `flight-valley-free`, `survival-crown` and `crossing-crown-boss` differ, all from the first Reaper's first step, as intended: a Crown Gate practice flight starts with the valley's Reaper. The other traces were not run.
+- Simulated (headless Chromium, 834×1112, Crown Gate link moved on to the twins): screenshots of the hull whole, cracked and flashing, and of the blade out. No page errors.
+- Not checked on hardware.
+
+**Next.** Edward flies the twins: do they feel fair, and is the black easy to see on the iPad. Then the Super Warden redesign or the rest of M2, whichever he chooses.

@@ -5,8 +5,16 @@ export type Airframe = "striker" | "stalker" | "reaper";
 const palettes = {
   striker: [0x68e7e3, 0x12343e, 0x1b5661],
   stalker: [0xb7ed78, 0x263b25, 0x496d36],
-  reaper: [0xff795a, 0x3c252b, 0x6d353a],
+  // Gloss black, rimmed in cold silver so it still reads over the dark city (Edward, 2026-12-28).
+  reaper: [0x8593b0, 0x040508, 0x0c0e14],
 } as const;
+/** How solid each hull is. Black that let the city through would look grey. */
+const hullOpacity = { striker: 0.85, stalker: 0.85, reaper: 1 } as const;
+/** The Reaper's red, for its engines, blade arms and canopy, and the light its gloss throws back. */
+const reaperRed = 0xff2e24;
+const reaperGloss = 0xf4f8ff;
+/** Cracks are dark on a coloured hull and glow on the black one, where dark would not show. */
+const crackInk = { striker: 0x080e17, stalker: 0x080e17, reaper: reaperRed } as const;
 
 export function drawAirframe(
   ink: Phaser.GameObjects.Graphics,
@@ -27,7 +35,7 @@ export function drawAirframe(
     c = Math.cos(rotation),
     s = Math.sin(rotation);
   const point = ([a, b]: Point) => ({ x: x + (a * c - b * s) * scale, y: y + (a * s + b * c) * scale });
-  const poly = (pts: Point[], fill: number = base, opacity = 0.85) => {
+  const poly = (pts: Point[], fill: number = base, opacity: number = hullOpacity[kind]) => {
     const p = pts.map(point);
     ink.fillStyle(flash ? 0xffffff : fill, opacity * alpha).fillPoints(p, true);
     ink.lineStyle(Math.max(0.65, scale * 1.4), flash ? 0xffffff : edge, alpha).strokePoints(p, true);
@@ -37,6 +45,8 @@ export function drawAirframe(
       q = point(b);
     ink.lineStyle(Math.max(0.65, w * scale), color, opacity * alpha).lineBetween(p.x, p.y, q.x, q.y);
   };
+  // Engines, canopy and blade joints: the airframe's own edge colour, but red on the Reaper.
+  const glow = kind === "reaper" ? reaperRed : edge;
   for (const side of [-1, 1]) {
     const mirror = (pts: Point[]): Point[] => pts.map(([a, b]) => [a * side, b]);
     const fold = kind === "stalker" ? 1 - deploy : kind === "reaper" ? 1 - deploy : Math.abs(Math.sin(rotation)) * 0.5;
@@ -84,7 +94,7 @@ export function drawAirframe(
         [18, -34],
         [13, -34 - flame],
       ]),
-      edge,
+      glow,
       0.35,
     );
     line([side * 13, -35], [side * 13, -35 - flame * 0.65], 0xffffff, 2);
@@ -109,7 +119,18 @@ export function drawAirframe(
       line(elbow, tip, edge, 9);
       line(elbow, tip, panel, 6);
       const p = point(elbow);
-      ink.fillStyle(edge, alpha).fillCircle(p.x, p.y, Math.max(1, scale * 3));
+      ink.fillStyle(glow, alpha).fillCircle(p.x, p.y, Math.max(1, scale * 3));
+      if (!flash) {
+        // The gloss: a hard white streak along each wing and a softer sheen beside it.
+        const [streakIn, streakOut, sheenIn, sheenOut] = wing([
+          [15, 3],
+          [42, -21],
+          [18, -12],
+          [30, -22],
+        ]);
+        line(streakIn, streakOut, reaperGloss, 1.7, 0.9);
+        line(sheenIn, sheenOut, reaperGloss, 3, 0.2);
+      }
     }
   }
   poly([
@@ -129,13 +150,17 @@ export function drawAirframe(
       [5, 0],
       [5, 12],
     ],
-    edge,
+    glow,
     0.65,
   );
+  if (kind === "reaper" && !flash) {
+    line([-7, -30], [-7, 10], reaperGloss, 2.2, 0.85);
+    line([-4, 18], [-1, 32], reaperGloss, 1.8, 0.7);
+  }
   line([-5, -20], [5, -20], edge, 2);
   if (health < 0.67) {
-    line([-24, -14], [-16, -4], 0x080e17, 3);
-    line([-16, -4], [-22, 6], 0x080e17, 3);
+    line([-24, -14], [-16, -4], crackInk[kind], 3);
+    line([-16, -4], [-22, 6], crackInk[kind], 3);
   }
   if (health < 0.34) {
     line([10, -17], [19, -7], 0xffb36c, 2);

@@ -17,7 +17,9 @@ export const reaperRules = {
   /** How far down the screen its drift reaches below the top. */
   dive: 110,
   /** How fast it drifts. */
-  pace: 0.9,
+  pace: 0.77,
+  /** How quickly it closes on its target, drifting or striking, as a percentage of its first design. */
+  closing: 85,
   /** Percent faster it drifts and attacks when nearly destroyed. */
   rage: 25,
   /** Seconds after arrival before its first attack; the right twin waits `reaperTwinStagger` longer. */
@@ -60,8 +62,11 @@ export type ReaperState = {
 export const reaperEntrySeconds = 1.5;
 /** How far above its drift a Reaper starts its drop. */
 const entryDrop = 190;
-/** Extra seconds the right twin waits before its first attack, so the twins do not fire together. */
-export const reaperTwinStagger = 0.5;
+/**
+ * Extra seconds the right twin waits before its first attack: half of one blade's cycle, so the
+ * twins take turns (Edward, 2026-12-28). `waits` in `stepReaper` keeps them apart after that.
+ */
+export const reaperTwinStagger = 2.2;
 /** Seconds after folding its blade before its next fan. */
 const bladeRecovery = 0.5;
 /** Fan shots leave from below the hull. */
@@ -70,7 +75,7 @@ export const reaperMuzzleDrop = 24;
 const strikeHeightShare = 0.78;
 const strikeTop = 40;
 const strikeBottom = 340;
-/** How quickly it closes on its target each second: drifting, aiming, and vertically. */
+/** How quickly it closes on its target each second at 100% `closing`: drifting, aiming, and vertically. */
 const driftCatchUp = 5;
 const aimCatchUp = 3;
 const verticalCatchUp = 4;
@@ -138,6 +143,9 @@ export function reaperBladeDeploy(state: ReaperState, rules: ReaperRules = reape
   return 0;
 }
 
+/** Whether a Reaper is aiming or sweeping its blade. Its twin starts no attack meanwhile. */
+export const reaperStriking = (state: ReaperState) => state.attack === 1 || state.attack === 2;
+
 /** What a Reaper did in one step, for the caller to draw, sound and test against the fighter. */
 export type ReaperStep = {
   /** Headings of a fan fired from below the hull this step. */
@@ -153,6 +161,7 @@ export type ReaperStep = {
 /**
  * Advances a Reaper by `seconds`: drifts or closes in on the fighter, then fires, aims, sweeps
  * or folds. `body` is its position, moved in place. Fans and blades are returned, not fired.
+ * While it `waits` it starts no attack, but finishes one already begun.
  */
 export function stepReaper(
   state: ReaperState,
@@ -162,22 +171,24 @@ export function stepReaper(
   hpShare: number,
   ship: { x: number; y: number },
   rules: ReaperRules = reaperRules,
+  waits = false,
 ): ReaperStep {
   const boost = reaperBoost(hpShare, rules);
   state.age += seconds;
   state.phase += seconds * rules.pace * boost;
   const entry = reaperEntryOffset(state.age);
   let { x: tx, y: ty } = reaperDrift(lane, state.phase, rules);
-  if (state.attack === 1 || state.attack === 2) {
+  if (reaperStriking(state)) {
     tx = reaperAttackX(lane, ship.x);
     ty = Math.min(strikeBottom, Math.max(strikeTop, ship.y - rules.bladeLength * strikeHeightShare));
   }
-  body.x += (tx - body.x) * Math.min(1, seconds * (state.attack === 1 ? aimCatchUp : driftCatchUp));
-  body.y += (ty - entry - body.y) * Math.min(1, seconds * verticalCatchUp);
+  const closing = seconds * (rules.closing / 100);
+  body.x += (tx - body.x) * Math.min(1, closing * (state.attack === 1 ? aimCatchUp : driftCatchUp));
+  body.y += (ty - entry - body.y) * Math.min(1, closing * verticalCatchUp);
   const step: ReaperStep = {};
   if (state.attack === 0) {
     state.cooldown -= seconds * boost;
-    if (state.cooldown <= 0 && state.age >= reaperEntrySeconds) {
+    if (state.cooldown <= 0 && state.age >= reaperEntrySeconds && !waits) {
       const aim = Math.atan2(ship.y - body.y, ship.x - body.x);
       if (rules.bladeEvery > 0 && state.volley++ % rules.bladeEvery === rules.bladeEvery - 1) {
         state.attack = 1;
@@ -236,7 +247,8 @@ export const reaperParams: SliderParam[] = [
     "px",
   ),
   sliderParam("dive", "Dive depth, below its highest point", "Flight", reaperRules.dive, 0, 240, 5, "px"),
-  sliderParam("pace", "Drift pace", "Flight", reaperRules.pace, 0.2, 3, 0.1),
+  sliderParam("pace", "Drift pace", "Flight", reaperRules.pace, 0.2, 3, 0.01),
+  sliderParam("closing", "How quickly it closes on its target", "Flight", reaperRules.closing, 20, 200, 5, "%"),
   sliderParam("rage", "Extra speed when nearly destroyed", "Flight", reaperRules.rage, 0, 200, 5, "%"),
   sliderParam("firstShot", "First attack after", "Attack", reaperRules.firstShot, 0.3, 5, 0.1, "s"),
   sliderParam("interval", "Time between fans", "Attack", reaperRules.interval, 0.3, 5, 0.1, "s"),

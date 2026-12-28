@@ -76,7 +76,9 @@ import {
   reaperMuzzleDrop,
   reaperParams,
   reaperRulesFrom,
+  reaperStriking,
   stepReaper,
+  type ReaperState,
 } from "../../src/reaper";
 import {
   scoutFanAngles,
@@ -652,7 +654,7 @@ const defs: Def[] = [
       ...(reaperParams as Param[]),
     ],
     // Each Reaper keeps its own state, as src/handlers/reaper-handler.ts does: `s.attack` and
-    // friends follow src/reaper.ts, and the right twin opens half a second after the left.
+    // friends follow src/reaper.ts, and the twins take turns to strike.
     init: () => ({ age: 0, ships: null }),
     pos(s, p, age) {
       const rules = reaperRulesFrom(p);
@@ -680,7 +682,8 @@ const defs: Def[] = [
       });
       s.age += dt;
       for (const ship of s.ships) {
-        const step = stepReaper(ship, ship, dt, ship.lane, sim.health, sim.ship, rules);
+        const waits = s.ships.some((other: ReaperState) => other !== ship && reaperStriking(other));
+        const step = stepReaper(ship, ship, dt, ship.lane, sim.health, sim.ship, rules, waits);
         for (const a of step.fan ?? []) sim.fire(ship.x, ship.y + reaperMuzzleDrop, a, rules.shotSpeed);
       }
     },
