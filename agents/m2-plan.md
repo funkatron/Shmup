@@ -85,7 +85,7 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 2b | The ship is destroyed and a new fighter flies up | Yes | M |
 | 2c | Chips thrown from the wreck | Yes | M |
 | 4b | Built; **waiting for Edward's reports.** Measure Select on both controllers | No | S |
-| 4 | The surplus-chip bonus (the cap is built) | Yes | S |
+| 4 | Built. The surplus-chip bonus | Yes | S |
 | 9 | Remove the hold-to-slow trial | No | S |
 | 4c | The super bomb | Yes | L |
 | 5 | Hull contact | Yes | M |

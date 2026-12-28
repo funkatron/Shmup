@@ -165,13 +165,13 @@ describe("drone chips for the reserves", () => {
     expect(nextChip(0, nearly, ["double"])).toEqual({ kind: "cannon", nextIndex: 1 });
   });
 
-  it("bank a reserve with four drones flying whatever the weapon levels, and nothing past five", () => {
+  it("bank a reserve with four drones flying whatever the weapon levels, and pay a bonus past five", () => {
     const levels = { cannon: 1, missiles: 0, drones: 4, reserves: 0 };
     expect(chipEffect("double", levels)).toBe("reserve");
-    expect(chipEffect("double", { ...levels, reserves: 5 })).toBe("none");
+    expect(chipEffect("double", { ...levels, reserves: 5 })).toBe("bonus");
     expect(chipEffect("double", { ...levels, drones: 3 })).toBe("drone");
     expect(chipEffect("cannon", levels)).toBe("cannon");
-    expect(chipEffect("cannon", { cannon: 4, missiles: 4, drones: 4, reserves: 5 })).toBe("none");
+    expect(chipEffect("cannon", { cannon: 4, missiles: 4, drones: 4, reserves: 5 })).toBe("bonus");
     expect(chipEffect("missile", { cannon: 4, missiles: 4, drones: 4, reserves: 4 })).toBe("reserve");
   });
 });

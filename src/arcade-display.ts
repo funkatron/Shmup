@@ -40,7 +40,11 @@ const strings = {
   speed: (level: number) => `SPEED ${">".repeat(level)}`,
 };
 /** Notices the flight shows under the top bar. */
-export const displayNotices = { lifeLost: "LIFE LOST", shield: "SHIELD" };
+export const displayNotices = {
+  lifeLost: "LIFE LOST",
+  shield: "SHIELD",
+  bonus: (points: number) => `BONUS ${points}`,
+};
 const lifeMark = "^";
 /** One pip for each flying drone, by the hit points it has left: 3, 2 and 1. Three pips each would run under the formation strip. */
 const dronePip: Readonly<Record<number, string>> = { 3: "*", 2: ":", 1: "'" };

@@ -72,7 +72,7 @@ export function loadoutComplete(loadout: ChipLoadout): boolean {
   return trackFull("cannon", loadout) && trackFull("missile", loadout) && trackFull("double", loadout);
 }
 
-// Skip a track that is already full. Once every track is full, follow the cycle and bank a reserve.
+// Skip a track that is already full. Once every track is full, follow the cycle: any chip pays a bonus.
 // The kinds already `falling` count as collected, so two chips do not offer the same last level
 // while another track still has room.
 // When no more chips can fall, the drop takes the place of one: it keeps the `replaced` chip's kind and
@@ -166,18 +166,18 @@ export const chipReached = (chip: Point, fighter: Point) =>
 /** Whether the chip has fallen off the bottom of the screen. */
 export const chipLeft = (chip: Point) => chip.y > chipRules.exitY;
 
-export type ChipEffect = "reserve" | "cannon" | "missile" | "drone" | "none";
+export type ChipEffect = "reserve" | "bonus" | "cannon" | "missile" | "drone" | "none";
 
 /**
  * What collecting a chip of `kind` does at these levels. A drone chip launches a drone, or with four
- * flying banks a reserve. Any chip banks one when every level is at the top. Nothing is banked past
- * the cap. `reserves` left out counts as 0 banked.
+ * flying banks a reserve. Any chip banks one when every level is at the top. Past the cap, a chip that
+ * would have banked one pays a bonus. `reserves` left out counts as 0 banked.
  */
 export function chipEffect(
   kind: ChipKind,
   levels: { cannon: number; missiles: number; drones: number; reserves?: number },
 ): ChipEffect {
-  const banks = reservesFull(levels.reserves ?? 0) ? "none" : "reserve";
+  const banks = reservesFull(levels.reserves ?? 0) ? "bonus" : "reserve";
   if (chipBanksReserve(levels)) return banks;
   if (kind === "cannon") return levels.cannon < maxWeaponLevel ? "cannon" : "none";
   if (kind === "missile") return levels.missiles < maxWeaponLevel ? "missile" : "none";
