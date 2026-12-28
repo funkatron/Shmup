@@ -87,6 +87,7 @@ const debriefText = {
   hitsTaken: "Hits taken  ",
   terrainHits: "Terrain hits ",
   continues: "Continues   ",
+  lifeBonus: "Life bonus  ",
   hitsBy: "HITS BY DISTRICT",
 };
 /** The Super Warden's stage title, which its hits are counted under. */
@@ -132,6 +133,8 @@ export type DebriefContext = {
   readonly score: number;
   readonly stats: FlightTally;
   readonly continuesUsed: number;
+  /** Points paid for the lives left, on a clear. */
+  readonly lifeBonus: number;
   /** Runs `then` after `ms` milliseconds of scene time. */
   after(ms: number, then: () => void): void;
 };
@@ -145,7 +148,7 @@ export function districtHitLines(hitsByDistrict: Record<string, number>) {
   return lines.length ? ["", debriefText.hitsBy, ...lines] : [];
 }
 
-export function debriefReport(stats: FlightTally, continuesUsed = 0) {
+export function debriefReport(stats: FlightTally, continuesUsed = 0, lifeBonus = 0) {
   return [
     debriefText.kills,
     ...debriefClasses.map((kind) => kind.padEnd(12) + (stats.killsByClass[kind] ?? 0)),
@@ -165,6 +168,7 @@ export function debriefReport(stats: FlightTally, continuesUsed = 0) {
     debriefText.chips + stats.chips,
     debriefText.hitsTaken + stats.hitsTaken,
     debriefText.terrainHits + stats.terrainHits,
+    ...(lifeBonus ? [debriefText.lifeBonus + lifeBonus] : []),
     ...(continuesUsed ? [debriefText.continues + continuesUsed] : []),
     ...districtHitLines(stats.hitsByDistrict),
   ].join("\n");
@@ -343,7 +347,7 @@ export function showDebrief(context: DebriefContext, kind: RunEnd, mayContinue: 
   // The first choice takes focus, so Enter follows it.
   (offered ? resume : again).focus();
   const report = result.querySelector("pre")!;
-  const text = debriefReport(context.stats, context.continuesUsed);
+  const text = debriefReport(context.stats, context.continuesUsed, context.lifeBonus);
   let shown = 0;
   const type = () => {
     report.textContent = text.slice(0, (shown += debriefTypeChars));

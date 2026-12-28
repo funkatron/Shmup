@@ -46,6 +46,7 @@ const strings = {
 export const displayNotices = {
   lifeLost: "LIFE LOST",
   gameOver: "GAME OVER",
+  extend: "EXTRA LIFE",
   shield: "SHIELD",
   bonus: (points: number) => `BONUS ${points}`,
 };

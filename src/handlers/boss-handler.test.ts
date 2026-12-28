@@ -169,6 +169,7 @@ describe("the debrief", () => {
       score: 0,
       stats: emptyTally(),
       continuesUsed: 0,
+      lifeBonus: 0,
       after: (ms, then) => pending.push({ ms, then }),
       ...over,
     };
@@ -239,6 +240,11 @@ describe("debrief report", () => {
     expect(lines).toContain("missiles    0/0");
     expect(lines).toContain("Power-ups   3");
     expect(lines.at(-1)).toBe("Terrain hits 0");
+  });
+
+  it("lists the life bonus, when there is one", () => {
+    expect(debriefReport(emptyTally())).not.toContain("Life bonus");
+    expect(debriefReport(emptyTally(), 0, 15000).split("\n")).toContain("Life bonus  15000");
   });
 
   it("lists the continues used, once there are any", () => {

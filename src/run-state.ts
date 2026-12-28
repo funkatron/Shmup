@@ -2,8 +2,8 @@
 // records with no Phaser, page, storage or audio, so a run can outlive the scene that flies it.
 import { bombRules } from "./bomb";
 import { newFighter, type FighterState } from "./fighter-state";
-import { stillCounts } from "./high-score";
-import { survivalRules } from "./survival";
+import { scoreCounts, stillCounts } from "./high-score";
+import { extendsWon, survivalRules } from "./survival";
 
 /** The counters behind the debrief. The scene and its handlers add to them in place. */
 export const newFlightStats = () => ({
@@ -63,4 +63,15 @@ export const newRun = (): RunState => ({
 export function addPoints(run: RunState, points: number, flight: { demo: boolean; invulnerable: boolean }) {
   run.score += points;
   run.scoreCounted = stillCounts(run.scoreCounted, flight);
+}
+
+/**
+ * Gives the run the extra lives its score has won, and returns how many. A continued run wins them as any
+ * other does; the demo and an invulnerable flight, with no lives at stake, win none.
+ */
+export function winLives(run: RunState, flight: { demo: boolean; invulnerable: boolean }) {
+  if (!scoreCounts(flight)) return 0;
+  const won = extendsWon(run);
+  run.lives += won;
+  return won;
 }

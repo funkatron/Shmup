@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPoints, newRun } from "./run-state";
+import { addPoints, newRun, winLives } from "./run-state";
 
 const played = { demo: false, invulnerable: false };
 
@@ -39,5 +39,29 @@ describe("a run", () => {
     expect(run).toMatchObject({ score: 100, scoreCounted: false });
     addPoints(run, 100, played);
     expect(run).toMatchObject({ score: 200, scoreCounted: false });
+  });
+
+  it("wins a life on reaching 30,000, once", () => {
+    const run = newRun();
+    addPoints(run, 29950, played);
+    expect(winLives(run, played)).toBe(0);
+    addPoints(run, 100, played);
+    expect(winLives(run, played)).toBe(1);
+    expect(winLives(run, played)).toBe(0);
+    expect(run.lives).toBe(4);
+  });
+
+  it("holds five lives at most", () => {
+    const run = newRun();
+    addPoints(run, 500000, played);
+    winLives(run, played);
+    expect(run.lives).toBe(5);
+  });
+
+  it("wins lives on a continued run, but none in the demo or while invulnerable", () => {
+    const run = { ...newRun(), scoreCounted: false, score: 30000 };
+    expect(winLives(run, { demo: true, invulnerable: false })).toBe(0);
+    expect(winLives(run, { demo: false, invulnerable: true })).toBe(0);
+    expect(winLives(run, played)).toBe(1);
   });
 });
