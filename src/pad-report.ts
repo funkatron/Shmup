@@ -35,7 +35,7 @@ export const gameActionNames = (id: string, button: number): string[] =>
   actions.filter((action) => padButtons(id, action).includes(button)).map((action) => actionNames[action]);
 
 /** The buttons the guided pass asks for, in order, named by where they sit on the controller. */
-export const passButtons = ["bottom", "right", "left", "top", "L", "R", "Start"] as const;
+export const passButtons = ["bottom", "right", "left", "top", "L", "R", "Start", "Select"] as const;
 export type PassButton = (typeof passButtons)[number];
 
 /** The number each asked-for button arrived as; `null` for one that was skipped. */

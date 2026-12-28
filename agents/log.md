@@ -3271,3 +3271,22 @@ Typed afterwards: "This super bomb should be very wide too. I'm thinking half th
 **To watch.** The safe time makes the bomb a second panic move beside the shield. Whether that takes away from the shield is for Edward's play.
 
 **Next.** Piece 4b: measure Select on both controllers. Edward still has pieces 2b and 2c to fly.
+
+## 2026-12-28 · Edward's flight with the destroyed ship, and M2 piece 4b · PR #183
+
+**Edward's flight.** "I just did a run with the fighter destruction. It looked good." On the ship and the chips together: "They look good." From his iPad Safari screenshot, which shows neither the build nor the controller:
+
+| Measure | Value |
+|---|---|
+| Result | Glass Meridian clear, 3 Reapers and the Super Warden destroyed |
+| Score | 136,300 (high score 162,100) |
+| Hits | 3: Lower Valley 1, Crown Gate 2. Terrain 0 |
+| Power-ups | 32; ended at P4 M4 |
+
+Not answered: whether the new ship is back too soon or too late, and whether the chips are too easy to catch. He also asked for easier Reapers and a redesigned Super Warden; the Reapers are next.
+
+**What.** The controller test page's guided pass asks for an eighth button, Select (−), after Start, and its report names the number Select arrives as. Nothing in the game changes.
+
+**Checks.** Format, lint, typecheck, 944 unit tests, build and smoke pass. Simulated (headless Chromium, 834×1112, a stand-in controller): the page asked for all eight buttons in order and the report ended with `Select: 8`. No page errors. Not checked on hardware. A small change to one page, so no review agent.
+
+**Next.** Edward runs the page on the iPad with the Lite 2 and in Chrome on the Mac with the SN30 Pro, and pastes both reports. If Select does not reach the page on the iPad, ask him where speed goes.
