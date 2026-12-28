@@ -141,6 +141,36 @@ describe("a falling chip", () => {
   });
 });
 
+describe("drone chips for the reserves", () => {
+  const worn = { cannonLevel: 3, missileLevel: 3, drones: 4, reserves: 0 };
+
+  it("keep coming in the cycle with four drones flying, until five reserves are banked", () => {
+    expect(nextChip(2, worn)).toEqual({ kind: "double", nextIndex: 0 });
+    expect(nextChip(2, { ...worn, reserves: 5 }).kind).toBe("cannon");
+    // With every weapon full, each chip is a drone chip until the reserves are full too.
+    const full = { cannonLevel: 4, missileLevel: 4, drones: 4, reserves: 2 };
+    expect([0, 1, 2].map((index) => nextChip(index, full).kind)).toEqual(["double", "double", "double"]);
+    expect(loadoutComplete({ ...full, reserves: 5 })).toBe(true);
+  });
+
+  it("count a drone chip already falling towards the cap", () => {
+    const nearly = { cannonLevel: 4, missileLevel: 4, drones: 4, reserves: 4 };
+    expect(loadoutComplete(nearly)).toBe(false);
+    // One falling drone chip will bank the fifth, so the cycle carries on as when all is full.
+    expect(nextChip(0, nearly, ["double"])).toEqual({ kind: "cannon", nextIndex: 1 });
+  });
+
+  it("bank a reserve with four drones flying whatever the weapon levels, and nothing past five", () => {
+    const levels = { cannon: 1, missiles: 0, drones: 4, reserves: 0 };
+    expect(chipEffect("double", levels)).toBe("reserve");
+    expect(chipEffect("double", { ...levels, reserves: 5 })).toBe("none");
+    expect(chipEffect("double", { ...levels, drones: 3 })).toBe("drone");
+    expect(chipEffect("cannon", levels)).toBe("cannon");
+    expect(chipEffect("cannon", { cannon: 4, missiles: 4, drones: 4, reserves: 5 })).toBe("none");
+    expect(chipEffect("missile", { cannon: 4, missiles: 4, drones: 4, reserves: 4 })).toBe("reserve");
+  });
+});
+
 describe("chipEffect", () => {
   it.each([
     ["cannon", { cannon: 3, missiles: 4, drones: 4 }, "cannon"],
@@ -148,7 +178,7 @@ describe("chipEffect", () => {
     ["missile", { cannon: 4, missiles: 3, drones: 4 }, "missile"],
     ["missile", { cannon: 3, missiles: 4, drones: 4 }, "none"],
     ["double", { cannon: 4, missiles: 4, drones: 3 }, "drone"],
-    ["double", { cannon: 4, missiles: 3, drones: 4 }, "none"],
+    ["double", { cannon: 4, missiles: 3, drones: 4 }, "reserve"], // since 2026-12-27: four drones flying, so it banks a reserve
   ] as const)("of a %s chip at %o is %s", (kind, levels, effect) => {
     expect(chipEffect(kind, levels)).toBe(effect);
   });

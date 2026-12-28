@@ -4,6 +4,7 @@
 import { fighterPickupReach } from "./fighter-shape";
 import { playfieldWidth } from "./resolution";
 import { maxWeaponLevel } from "./rules";
+import { survivalRules } from "./survival";
 
 type Point = { x: number; y: number };
 
@@ -37,12 +38,20 @@ export type ChipLoadout = {
   cannonLevel: number;
   missileLevel: number;
   drones: number;
+  /** Reserve drones banked. Left out, the reserves count as full. */
+  reserves?: number;
 };
 
+const reservesFull = (reserves: number | undefined) => (reserves ?? Infinity) >= survivalRules.reserveCap;
+
+/**
+ * Whether no chip of `kind` is wanted. The drone track has room until four drones fly and every
+ * reserve is banked, so drone chips keep coming for the shield (Edward, 2026-12-27).
+ */
 export function trackFull(kind: ChipKind, loadout: ChipLoadout): boolean {
   if (kind === "cannon") return loadout.cannonLevel >= maxWeaponLevel;
   if (kind === "missile") return loadout.missileLevel >= maxWeaponLevel;
-  return loadout.drones >= maxWeaponLevel;
+  return loadout.drones >= maxWeaponLevel && reservesFull(loadout.reserves);
 }
 
 export function loadoutComplete(loadout: ChipLoadout): boolean {
@@ -67,6 +76,11 @@ export function nextChip(
     cannonLevel: current.cannonLevel + count("cannon"),
     missileLevel: current.missileLevel + count("missile"),
     drones: current.drones + count("double"),
+    // A drone chip falling with four drones already flying will bank a reserve.
+    reserves:
+      current.reserves === undefined
+        ? undefined
+        : current.reserves + Math.max(0, Math.min(current.drones, maxWeaponLevel) + count("double") - maxWeaponLevel),
   };
   if (replaced && (!trackFull(replaced, loadout) || loadoutComplete(loadout)))
     return { kind: replaced, nextIndex: index };
@@ -85,7 +99,7 @@ export function nextChip(
   return { kind: chipOrder[at], nextIndex: (at + 1) % chipOrder.length };
 }
 
-/** Whether a chip banks a reserve drone: only when cannon, missiles and drones are all at the top level. */
+/** Whether cannon, missiles and drones are all at the top level, when any chip banks a reserve drone. */
 export const chipBanksReserve = (levels: { cannon: number; missiles: number; drones: number }) =>
   levels.cannon === maxWeaponLevel && levels.missiles === maxWeaponLevel && levels.drones === maxWeaponLevel;
 
@@ -110,10 +124,18 @@ export const chipLeft = (chip: Point) => chip.y > chipRules.exitY;
 
 export type ChipEffect = "reserve" | "cannon" | "missile" | "drone" | "none";
 
-/** What collecting a chip of `kind` does at these levels. */
-export function chipEffect(kind: ChipKind, levels: { cannon: number; missiles: number; drones: number }): ChipEffect {
-  if (chipBanksReserve(levels)) return "reserve";
+/**
+ * What collecting a chip of `kind` does at these levels. A drone chip launches a drone, or with four
+ * flying banks a reserve. Any chip banks one when every level is at the top. Nothing is banked past
+ * the cap. `reserves` left out counts as 0 banked.
+ */
+export function chipEffect(
+  kind: ChipKind,
+  levels: { cannon: number; missiles: number; drones: number; reserves?: number },
+): ChipEffect {
+  const banks = reservesFull(levels.reserves ?? 0) ? "none" : "reserve";
+  if (chipBanksReserve(levels)) return banks;
   if (kind === "cannon") return levels.cannon < maxWeaponLevel ? "cannon" : "none";
   if (kind === "missile") return levels.missiles < maxWeaponLevel ? "missile" : "none";
-  return levels.drones < maxWeaponLevel ? "drone" : "none";
+  return levels.drones < maxWeaponLevel ? "drone" : banks;
 }

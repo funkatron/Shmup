@@ -136,8 +136,14 @@ if (tuneMode) applyEnemyValues(tuning.enemies);
  */
 const lifeLostShake = { ms: 360, reach: 0.034 };
 const lifeLostFlashMs = 160;
-/** How far above the pass's own carrier the last pass's second one crosses. */
-const secondCarrierLift = 70;
+/** The last pass before the Super Warden starts here, in route seconds. */
+const lastPassStart = routeSeconds - passSeconds;
+/**
+ * The two carriers before the Super Warden: seconds into the last pass they set out (5 s before it
+ * arrives), how long they are given to cross, and how far the second flies from the first's line.
+ * It flies lower, clear of where the Super Warden comes to rest.
+ */
+const lastCarriers = { delay: 5, seconds: 12, lift: -60 };
 /** The shield's flash, in the phosphor's teal, and the ring it leaves round the fighter while it is safe. */
 const shieldFlash = { ms: 180, red: 104, green: 231, blue: 227 };
 const shieldRing = { radius: 30, color: 0x68e7e3, width: 3 };
@@ -342,10 +348,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private carrierTime = 0;
   private carrierHandler = new CarrierHandler(enemySpeeds.carrier, enemyWidths.carrier);
   /**
-   * A second carrier, on the last pass before the Super Warden only, crossing from the other side
-   * above the first: two chips to take into the fight (Edward, 2026-12-27).
+   * The second of the two carriers that set out right before the Super Warden (stepLastCarriers),
+   * crossing from the other side below the first: two chips to take into the fight (Edward, 2026-12-27).
    */
-  private lastCarrierHandler = new CarrierHandler(enemySpeeds.carrier, enemyWidths.carrier, secondCarrierLift);
+  private lastCarrierHandler = new CarrierHandler(enemySpeeds.carrier, enemyWidths.carrier, lastCarriers.lift);
+  /** True while the two last carriers are flying. */
+  private lastCarriersOut = false;
   /** Asked in this order which one owns a struck enemy; the order is behaviour (agents/enemy-handlers-plan.md). */
   private readonly hitOrder: readonly EnemyHandler<BossContext>[] = [
     this.reaperHandler,
@@ -494,6 +502,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.carrierHandler.sprite = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
     this.carrierHandler.sprite.setScale(hullScale(this.carrierHandler.sprite.width, "carrier", enemyWidths.carrier));
     this.carrierHandler.sprite.setVisible(this.roster().carrier);
+    this.lastCarriersOut = false;
     this.lastCarrierHandler.reset();
     this.lastCarrierHandler.sprite = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
     this.lastCarrierHandler.sprite
@@ -799,24 +808,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
         { roster: roster.raider, mirrored: this.mirrored, contact: terrain.firstContact },
         this,
       );
-      this.carrierHandler.step(
-        {
-          newWave,
-          waveTime: this.carrierTime,
-          roster: roster.carrier,
-          mirrored: this.mirrored,
-          contact: terrain.firstContact,
-        },
-        this,
-      );
-      // The last pass ends as the Super Warden arrives.
-      if (elapsed >= routeSeconds - passSeconds) {
-        this.lastCarrierHandler.step(
+      // Once the two last carriers are out, their own clock flies this one (stepLastCarriers).
+      if (!this.lastCarriersOut) {
+        this.carrierHandler.step(
           {
             newWave,
             waveTime: this.carrierTime,
-            roster: roster.carrier,
-            mirrored: !this.mirrored,
+            // The last pass has no carrier of its own: two set out later in it (stepLastCarriers).
+            roster: roster.carrier && elapsed < lastPassStart,
+            mirrored: this.mirrored,
             contact: terrain.firstContact,
           },
           this,
@@ -845,10 +845,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this,
       );
     }
-    // Enemies, stage 2: in the last seconds before the Super Warden, everything on screen retreats upward.
+    this.stepLastCarriers(previousElapsed, elapsed, terrain.firstContact);
+    // Enemies, stage 2: in the last seconds before the Super Warden, everything on screen retreats upward,
+    // except the two last carriers, which fly on across.
     if (this.untilBoss > 0 && this.untilBoss < 3) {
       for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
-        if (!actor.visible) continue;
+        if (!actor.visible || this.isLastCarrier(actor)) continue;
         if (!this.retreatOrigins.has(actor)) this.retreatOrigins.set(actor, actor.y);
         actor.y = retreatY(this.retreatOrigins.get(actor)!, this.untilBoss, actor.displayHeight / 2);
         if (actor.y + actor.displayHeight / 2 < 0) {
@@ -1732,6 +1734,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         cannonLevel: this.run.fighter.cannonLevel,
         missileLevel: this.run.fighter.missileLevel,
         drones: this.wing.drones.length,
+        reserves: this.wing.reserves,
       },
       this.fallingChips()
         .filter((other) => other !== chip)
@@ -1748,7 +1751,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** Gives the fighter what a collected chip of `kind` is worth. */
   private applyChip(kind: ChipKind) {
     const { fighter } = this.run;
-    const levels = { cannon: fighter.cannonLevel, missiles: fighter.missileLevel, drones: this.wing.drones.length };
+    const levels = {
+      cannon: fighter.cannonLevel,
+      missiles: fighter.missileLevel,
+      drones: this.wing.drones.length,
+      reserves: this.wing.reserves,
+    };
     const effect = chipEffect(kind, levels);
     switch (effect) {
       case "reserve":
@@ -1780,6 +1788,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   clearField() {
     this.clearEnemyFire();
+    // Nothing steps once the field is cleared, so a carrier still crossing would hang there.
+    if (this.lastCarriersOut) this.recallLastCarriers();
     this.cleared = true;
     this.enemyArtInk.clear();
   }
@@ -1864,9 +1874,45 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.enemyShots.push({ sprite, vx: vx * share, vy: vy * share, missileAge: 0 });
   }
 
+  private isLastCarrier(actor: Phaser.GameObjects.Image) {
+    return this.lastCarriersOut && (actor === this.carrierHandler.sprite || actor === this.lastCarrierHandler.sprite);
+  }
+
+  /**
+   * The two carriers that set out right before the Super Warden, one from each side (Edward,
+   * 2026-12-27). They keep their own clock, so they fly on across while everything else retreats
+   * and through the Super Warden's arrival, and are gone once they have crossed.
+   */
+  private stepLastCarriers(previousElapsed: number, elapsed: number, contact: TerrainContact) {
+    const setOut = lastPassStart + lastCarriers.delay;
+    // A flight that starts at the Super Warden never saw them set out.
+    if (elapsed < setOut || this.startTime > setOut || !this.roster().carrier) return;
+    const newWave = previousElapsed < setOut;
+    if (newWave) this.lastCarriersOut = true;
+    if (!this.lastCarriersOut) return;
+    const waveTime = elapsed - setOut;
+    if (waveTime > lastCarriers.seconds) {
+      this.recallLastCarriers();
+      return;
+    }
+    [this.carrierHandler, this.lastCarrierHandler].forEach((handler, index) =>
+      handler.step({ newWave, waveTime, roster: true, mirrored: index === 1, contact }, this),
+    );
+  }
+
+  /** Takes the two last carriers off the field. */
+  private recallLastCarriers() {
+    this.lastCarriersOut = false;
+    for (const { sprite } of [this.carrierHandler, this.lastCarrierHandler]) {
+      sprite.setVisible(false);
+      this.invalidateTarget(sprite);
+    }
+  }
+
   clearSky() {
     for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
-      if (actor === this.bossHandler.sprite) continue;
+      // The two last carriers are still crossing with their chips as the Super Warden arrives.
+      if (actor === this.bossHandler.sprite || (actor.visible && this.isLastCarrier(actor))) continue;
       actor.setVisible(false);
       this.invalidateTarget(actor);
     }
