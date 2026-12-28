@@ -78,7 +78,7 @@ const drawFrames = (page, frames) =>
 /** Flies one flight on `page`; throws at the first step that does not happen. */
 async function flyOn(page, baseUrl, flight) {
   if (flight.invulnerable)
-    await page.addInitScript(() => localStorage.setItem("shmup.tuning", JSON.stringify({ invulnerable: true })));
+    await page.addInitScript(() => window.localStorage.setItem("shmup.tuning", JSON.stringify({ invulnerable: true })));
   await page.goto(`${baseUrl}?${flight.query}`);
   await page.waitForSelector(playfield, { timeout: startTimeoutMs });
   await page.waitForFunction(() => document.getElementById("build")?.textContent?.trim(), null, {
