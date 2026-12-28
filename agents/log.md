@@ -3486,3 +3486,11 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **To watch.** Edward's last full runs scored 136,300 and 167,650, which is two or three extra lives. Whether that is right is for piece 11.
 
 **Next.** Piece 8.
+
+## 2026-12-28 · M2 piece 8: the Super Warden's fan and entry · PR #195
+
+**What** (defect 5). The shipped fan has six shots, so its middle gap sat exactly on a fighter that stayed still. Each fan is now turned by half a gap, to one side and then the other, so one shot is always aimed at the fighter. The Super Warden takes no damage for the 1.8 s it drops in; a hit still flashes. A super bomb fired during the drop-in is therefore wasted on it.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Traces `flight-boss-ahead` and `flight-boss-free` differ, as intended; `survival-crown` was not run. Not checked on hardware. A small rule change in two modules, so no review agent of its own; the redesign's review covers these files.
+
+**Next.** The Super Warden redesign.

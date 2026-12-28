@@ -57,6 +57,8 @@ export type SuperWardenState = {
   beamStarted: number;
   aim: number;
   salvo: number;
+  /** Fans fired so far, which sets the side the next one is turned to. */
+  fans: number;
 };
 
 /** Seconds it takes to drop in from above, and from how far. */
@@ -80,6 +82,7 @@ export const newSuperWardenState = (rules: SuperWardenRules = superWardenRules):
   beamStarted: -1,
   aim: 0,
   salvo: 0,
+  fans: 0,
 });
 
 /** The share of its hit points left, from 0. */
@@ -107,13 +110,31 @@ export function superWardenPosition(phase: number, age: number, rules: SuperWard
 /** One shot of a fan or curtain: where it starts across the screen and its heading. */
 export type SuperWardenShot = { x: number; angle: number };
 
-/** The shots of `attack` from a muzzle at `x`, a fan aimed along `aim` radians or a curtain straight down. */
-export function superWardenVolley(attack: SuperWardenAttack, x: number, aim: number, rules = superWardenRules) {
+/**
+ * How far fan number `fans` is turned, in radians. An even fan leaves its middle gap on the fighter, so a
+ * pilot who stayed still was never hit; turned by half a gap, one of its shots flies straight at the
+ * fighter. The side changes with each fan.
+ */
+export function superWardenFanTurn(fans: number, rules = superWardenRules) {
+  if (rules.shots % 2) return 0;
+  const gap = (rules.fanSpread * Math.PI) / 180 / (rules.shots - 1);
+  return ((fans % 2 ? -1 : 1) * gap) / 2;
+}
+
+/** The shots of `attack` from a muzzle at `x`: fan number `fans` about `aim` radians, or a curtain straight down. */
+export function superWardenVolley(
+  attack: SuperWardenAttack,
+  x: number,
+  aim: number,
+  rules = superWardenRules,
+  fans = 0,
+) {
+  const turn = superWardenFanTurn(fans, rules);
   return Array.from({ length: rules.shots }, (_, i): SuperWardenShot => {
     const k = rules.shots > 1 ? i / (rules.shots - 1) - 0.5 : 0;
     return attack === "barrage"
       ? { x: x + k * rules.curtainWidth, angle: Math.PI / 2 }
-      : { x, angle: aim + (k * rules.fanSpread * Math.PI) / 180 };
+      : { x, angle: aim + turn + (k * rules.fanSpread * Math.PI) / 180 };
   });
 }
 
@@ -196,9 +217,10 @@ export function stepSuperWarden(
       return step;
     }
   }
-  step.volley = superWardenVolley(state.attack, muzzle.x, state.aim, rules);
+  step.volley = superWardenVolley(state.attack, muzzle.x, state.aim, rules, state.fans);
   if (state.age >= state.next) {
     step.fire = true;
+    if (state.attack === "fan") state.fans++;
     state.salvo++;
     state.next = state.age + Math.max(shortestInterval, 1 / ((1 / rules.interval) * boost));
     state.warned = false;
