@@ -136,6 +136,11 @@ if (tuneMode) applyEnemyValues(tuning.enemies);
  */
 const lifeLostShake = { ms: 360, reach: 0.034 };
 const lifeLostFlashMs = 160;
+/** How far above the pass's own carrier the last pass's second one crosses. */
+const secondCarrierLift = 70;
+/** The shield's flash, in the phosphor's teal, and the ring it leaves round the fighter while it is safe. */
+const shieldFlash = { ms: 180, red: 104, green: 231, blue: 227 };
+const shieldRing = { radius: 30, color: 0x68e7e3, width: 3 };
 const hitNoticeSeconds = 1.5;
 const frameMeter = tuneMode ? new FrameMeter() : undefined;
 const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
@@ -267,6 +272,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private gearNoticeSeconds = 0;
   /** What the last costly hit did, named on the display for a moment. */
   private hitNotice = { text: "", seconds: 0 };
+  /** Seconds the shield's ring still shows round the fighter. */
+  private shieldRingSeconds = 0;
   private beams = new DroneBeams();
   // What the drone beams ask of the scene; `stats` follows the run's, which init() replaces.
   private beamContext: BeamContext = ((scene: FlightScene) => ({
@@ -334,6 +341,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
   stageInk!: Phaser.GameObjects.Graphics;
   private carrierTime = 0;
   private carrierHandler = new CarrierHandler(enemySpeeds.carrier, enemyWidths.carrier);
+  /**
+   * A second carrier, on the last pass before the Super Warden only, crossing from the other side
+   * above the first: two chips to take into the fight (Edward, 2026-12-27).
+   */
+  private lastCarrierHandler = new CarrierHandler(enemySpeeds.carrier, enemyWidths.carrier, secondCarrierLift);
   /** Asked in this order which one owns a struck enemy; the order is behaviour (agents/enemy-handlers-plan.md). */
   private readonly hitOrder: readonly EnemyHandler<BossContext>[] = [
     this.reaperHandler,
@@ -343,6 +355,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.scoutHandler,
     this.bossHandler,
     this.carrierHandler,
+    this.lastCarrierHandler,
     this.patrolHandler,
     this.frigateHandler,
     this.raiderHandler,
@@ -481,6 +494,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.carrierHandler.sprite = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
     this.carrierHandler.sprite.setScale(hullScale(this.carrierHandler.sprite.width, "carrier", enemyWidths.carrier));
     this.carrierHandler.sprite.setVisible(this.roster().carrier);
+    this.lastCarrierHandler.reset();
+    this.lastCarrierHandler.sprite = beam(this, carrierEntryX(enemyWidths.carrier), carrierRules.height, "carrier");
+    this.lastCarrierHandler.sprite
+      .setScale(hullScale(this.lastCarrierHandler.sprite.width, "carrier", enemyWidths.carrier))
+      .setVisible(false);
     this.chips = Array.from({ length: maxFallingChips }, () =>
       beam(this, 0, 0, "chip-cannon").setVisible(false).setAlpha(0),
     );
@@ -495,6 +513,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       ...this.strikerHandler.strikers.map((s) => s.sprite),
       this.bossHandler.sprite,
       this.carrierHandler.sprite,
+      this.lastCarrierHandler.sprite,
       this.frigateHandler.sprite,
       this.patrolHandler.sprite,
       this.raiderHandler.sprite,
@@ -529,6 +548,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.gearHeld = false;
     this.gearNoticeSeconds = 0;
     this.hitNotice = { text: "", seconds: 0 };
+    this.shieldRingSeconds = 0;
     this.dropIndex = 0;
     this.beams.reset();
     this.missileLocks = [];
@@ -789,6 +809,19 @@ class FlightScene extends Phaser.Scene implements BossContext {
         },
         this,
       );
+      // The last pass ends as the Super Warden arrives.
+      if (elapsed >= routeSeconds - passSeconds) {
+        this.lastCarrierHandler.step(
+          {
+            newWave,
+            waveTime: this.carrierTime,
+            roster: roster.carrier,
+            mirrored: !this.mirrored,
+            contact: terrain.firstContact,
+          },
+          this,
+        );
+      }
       stepCurtainGates(
         {
           gate: section.gate,
@@ -1306,6 +1339,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.shotEnds = stepShotEnds(this.shotEnds, seconds);
     this.shotEndInk.clear();
     for (const end of this.shotEnds) drawShotEnd(this.shotEndInk, end);
+    // While the shield's safety lasts, a ring holds round the fighter and fades with the time left.
+    this.shieldRingSeconds = Math.max(0, this.shieldRingSeconds - seconds);
+    if (this.shieldRingSeconds > 0 && survivalRules.shieldSeconds > 0 && this.ship.visible) {
+      const left = this.shieldRingSeconds / survivalRules.shieldSeconds;
+      this.shotEndInk.lineStyle(shieldRing.width * 2.5, shieldRing.color, 0.25 * left);
+      this.shotEndInk.strokeCircle(this.ship.x, this.ship.y, shieldRing.radius);
+      this.shotEndInk.lineStyle(shieldRing.width, shieldRing.color, 0.9 * left);
+      this.shotEndInk.strokeCircle(this.ship.x, this.ship.y, shieldRing.radius);
+    }
   }
 
   private terrainImpact(from: Point, to: Point, fraction: number) {
@@ -1784,6 +1826,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.clearEnemyFire();
       addShotEnd(this.shotEnds, "shield", this.ship);
       this.combatAudio.cue("shield");
+      this.cameras.main.flash(shieldFlash.ms, shieldFlash.red, shieldFlash.green, shieldFlash.blue);
+      this.shieldRingSeconds = survivalRules.shieldSeconds;
       this.hitNotice = { text: displayNotices.shield, seconds: hitNoticeSeconds };
       return;
     }

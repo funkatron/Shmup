@@ -31,10 +31,14 @@ export class CarrierHandler implements EnemyHandler {
   sprite!: Phaser.GameObjects.Image;
   hp = carrierRules.hp;
 
-  /** `speed` and `width` are the flight's tuned carrier speed and displayed width. */
+  /**
+   * `speed` and `width` are the flight's tuned carrier speed and displayed width. `lift` raises its
+   * crossing line by that many pixels, so a second carrier crosses clear of the first.
+   */
   constructor(
     private readonly speed = defaultSpeeds.carrier,
     private readonly width: number = enemyWidths.carrier,
+    private readonly lift = 0,
   ) {}
 
   /** Starts a flight with the carrier at full strength. */
@@ -54,7 +58,7 @@ export class CarrierHandler implements EnemyHandler {
     context.moveEnemy(
       this.sprite,
       // Its crossing line, not its drawn height, which a feared Warden may have pushed away.
-      context.fearPush({ x: frame.mirrored ? playfieldWidth - x : x, y: carrierRules.height }),
+      context.fearPush({ x: frame.mirrored ? playfieldWidth - x : x, y: carrierRules.height - this.lift }),
       frame.newWave,
       frame.contact,
     );

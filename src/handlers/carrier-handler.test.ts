@@ -71,6 +71,14 @@ describe("carrier frame step", () => {
     return { handler, sprite: handler.sprite };
   }
 
+  it("crosses higher by its lift, so a second carrier clears the first", () => {
+    const handler = new CarrierHandler(speed, width, 70);
+    handler.sprite = fakeSprite(240, carrierRules.height);
+    const { context, calls } = recordingContext();
+    handler.step(frame(2, { mirrored: true }), context);
+    expect(calls[0][2]).toEqual({ x: 360 - carrierX(2 * speed, width), y: carrierRules.height - 70 });
+  });
+
   it("crosses on the wave clock along its crossing line", () => {
     const { handler, sprite } = flying();
     const { context, calls } = recordingContext();
