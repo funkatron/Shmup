@@ -1,8 +1,8 @@
 # M2: survival and the core loop
 
-Written 2026-12-26, for `main` at `e4ae1c9`. Pieces 0 to 3 are built, and the reserve cap from piece 4.
+Written 2026-12-26, for `main` at `e4ae1c9`. Pieces 0 to 3, 2b and 2c are built, and the reserve cap from piece 4.
 
-**Changed 2026-12-27** for Edward's newest requests: pieces 2b (the ship is destroyed), 2c (chips from the wreck), 4b (measure Select) and 4c (the super bomb) are new, piece 9 moves up, and piece 6 follows from 2b. No code for these is written until Edward has seen this change.
+**Changed 2026-12-27** for Edward's newest requests: pieces 2b (the ship is destroyed), 2c (chips from the wreck), 4b (measure Select) and 4c (the super bomb) are new, piece 9 moves up, and piece 6 follows from 2b. Edward approved 2b and 2c the same evening.
 
 M2 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md). M1 ([m1-groundwork-plan.md](m1-groundwork-plan.md)) built its footings: one entry point for a hit on the fighter, a run that outlives the scene's fields, pickups in their own module, an action map, one save module, and a fixed 1/60 s step.
 
@@ -81,9 +81,9 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 1 | `src/survival.ts`: the rules, as pure functions | No | M |
 | 2 | Hits cost: lives, safe time, power loss, the shield | Yes | L |
 | 3 | The display: lives, drone pips, reserves | No | M |
-| 2b | **Next.** The ship is destroyed and a new fighter flies up | Yes | M |
+| 2b | The ship is destroyed and a new fighter flies up | Yes | M |
 | 2c | Chips thrown from the wreck | Yes | M |
-| 4b | Measure Select on both controllers | No | S |
+| 4b | **Next.** Measure Select on both controllers | No | S |
 | 4 | The surplus-chip bonus (the cap is built) | Yes | S |
 | 9 | Remove the hold-to-slow trial | No | S |
 | 4c | The super bomb | Yes | L |
@@ -332,7 +332,7 @@ Edward, 2026-12-27: "it should drop 3 chips corresponding to the levels lost. Th
 **Change.**
 - `src/survival.ts`: the `life` result gains `lost: ("cannon" | "missile")[]`, the tracks whose level fell.
 - `src/pickups.ts`:
-  - `maxFallingChips` goes from 4 to 7, so three thrown chips do not push out four falling ones. When all seven are in use, a thrown chip takes the lowest one's place, as a dropped chip does now.
+  - `maxFallingChips` goes from 4 to 7, so three thrown chips do not push out four falling ones. When there are too few spare, `throwSlots` picks the lowest falling ones, all three together.
   - `export const wreckChips = (lost: readonly ("cannon" | "missile")[]): ChipKind[] => [...lost, "double"]`.
   - `export type ChipMotion = { drift: number; rise: number; spread: number }`. `chipDrop` also returns `rise: 0, spread: 0`.
   - `throwRules = { rise: 330, spread: 70, settleSeconds: 0.6, topY: 44 }`.

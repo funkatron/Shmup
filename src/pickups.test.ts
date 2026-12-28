@@ -4,6 +4,7 @@ import {
   chipRules,
   throwChip,
   throwRules,
+  throwSlots,
   wreckChips,
   chipDrop,
   chipEffect,
@@ -226,6 +227,14 @@ describe("the chips thrown from a wreck", () => {
     const [left, middle, right] = [0, 1, 2].map((index) => fly(index, 180, 300, 1).at(-1)!.x);
     expect(middle - left).toBeGreaterThan(25);
     expect(right - middle).toBeCloseTo(middle - left, 6);
+  });
+
+  it("take spare chips first, then the lowest falling ones, and never one twice", () => {
+    const falling = (y: number) => ({ visible: true, y });
+    const spare = { visible: false, y: 480 };
+    expect(throwSlots([falling(50), spare, falling(90), spare, spare], 3)).toEqual([1, 3, 4]);
+    expect(throwSlots([falling(50), falling(300), spare, falling(90)], 3)).toEqual([2, 1, 3]);
+    expect(throwSlots([falling(50), falling(300), falling(90)], 2)).toEqual([1, 2]);
   });
 
   it("stay on screen from a wreck in a corner", () => {

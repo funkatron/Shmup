@@ -82,6 +82,7 @@ import {
   pickupRadius,
   stepChip,
   throwChip,
+  throwSlots,
   wreckChips,
   type ChipKind,
 } from "./pickups";
@@ -1818,10 +1819,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Throws a chip of each of `kinds` up from a wreck at (`x`, `y`). The carriers' cycle is left where it was. */
   private throwChips(x: number, y: number, kinds: readonly ChipKind[]) {
-    kinds.forEach((kind, index) => {
-      const chip = this.chips.find((spare) => !spare.visible) ?? this.lowestChip()!;
-      this.placeChip(chip, kind, throwChip(index, kinds.length, x, y));
-    });
+    throwSlots(this.chips, kinds.length).forEach((slot, index) =>
+      this.placeChip(this.chips[slot], kinds[index], throwChip(index, kinds.length, x, y)),
+    );
   }
 
   /** Gives the fighter what a collected chip of `kind` is worth. */

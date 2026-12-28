@@ -130,6 +130,17 @@ export function chipDrop(x: number, y: number): Point & ChipMotion {
  */
 export const wreckChips = (lost: readonly WeaponTrack[]): ChipKind[] => [...lost, "double"];
 
+/**
+ * Which `count` chips to throw, by their place in `chips`: those not falling first, then the lowest,
+ * the next to be lost. Chosen together, so no thrown chip takes the place of another.
+ */
+export function throwSlots(chips: readonly { visible: boolean; y: number }[], count: number): number[] {
+  const order = chips.map((_, index) => index);
+  const height = (index: number) => (chips[index].visible ? chips[index].y : Infinity);
+  // Infinity less Infinity is not a number, so two spare chips keep their order.
+  return order.sort((a, b) => height(b) - height(a) || a - b).slice(0, count);
+}
+
 /** Where chip `index` of `count` thrown from a wreck at (`x`, `y`) starts, and how it flies: fanned out, up the screen. */
 export function throwChip(index: number, count: number, x: number, y: number): Point & ChipMotion {
   const lane = index - (count - 1) / 2;
