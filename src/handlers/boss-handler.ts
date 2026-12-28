@@ -4,22 +4,35 @@ import { arcadeDisplay } from "../arcade-display";
 import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
 import { debriefTyped, flyAgainHref } from "../fly-again";
-import { hullHit, hullScale } from "../hull-art";
+import { hullHit, hullScale, superWardenStages } from "../hull-art";
 import { districtStarts } from "../meridian";
+import {
+  drawSuperWardenParts,
+  superWardenDrawnWidth,
+  superWardenMouth,
+  superWardenTurrets,
+  turnTurret,
+  turretRest,
+} from "../super-warden-art";
 import {
   newSuperWardenState,
   stepSuperWarden,
   superWardenEntrySeconds,
   superWardenHealth,
   superWardenMuzzleShare,
+  superWardenNose,
+  superWardenOpen,
   superWardenRules,
+  turretShots,
+  type SuperWardenStep,
+  type TurretShot,
 } from "../super-warden";
 import type { RunEnd } from "../survival";
 
 /** Points for downing the Super Warden. */
 export const bossKillScore = 10000;
 /** The Super Warden's drawn hull width, in playfield pixels. */
-export const superWardenWidth = 300;
+export const superWardenWidth = superWardenDrawnWidth;
 /** Where the Super Warden appears: centred, above the top of the screen. */
 const entryPoint = { x: 180, y: -100 };
 // Its beam starts at its core, under the hull, and flares out until 120 pixels past its nose.
@@ -34,7 +47,7 @@ const beamLength = 650;
 const volleyGuideLength = 550;
 /**
  * The health meter across the top of the screen, just under the arcade display's band, which would cover it;
- * it turns hotter in the last stage.
+ * it turns hotter in the last stage, and white-hot while the open nose leaves the Super Warden weak.
  */
 export const bossMeter = {
   x: 12,
@@ -45,8 +58,9 @@ export const bossMeter = {
   back: 0x452b33,
   fill: 0xd98b73,
   lastStage: 0xff6948,
+  weak: 0xfff1c9,
 };
-/** While the beam charges: a faint band where it will fire, and a ring growing at its core. */
+/** While the beam charges: a faint band where it will fire, and a ring growing at the cannon's mouth. */
 const chargeBand = { fill: 0xff5145, fillAlpha: 0.18, edge: 0xff9b75, edgeAlpha: 0.8 };
 const chargeRing = { width: 3, colour: 0xffcf85, radius: 10, growth: 12 };
 /** The firing beam's glow layers, outermost first: width share, colour and opacity. */
@@ -69,10 +83,10 @@ const debriefTypeMs = 20;
 
 /** The Super Warden's hull at each quarter of its hit points lost, and the cue it sounds on reaching it. */
 const wardenStages = [
-  { texture: "warden", cue: null },
-  { texture: "warden-cracked", cue: "wingCrack" },
-  { texture: "warden-breached", cue: "wingBreach" },
-  { texture: "warden-critical", cue: "coreRupture" },
+  { texture: superWardenStages[0], cue: null },
+  { texture: superWardenStages[1], cue: "wingCrack" },
+  { texture: superWardenStages[2], cue: "wingBreach" },
+  { texture: superWardenStages[3], cue: "coreRupture" },
 ] as const;
 
 /** The debrief's text, kept together for later localization. */
@@ -183,12 +197,16 @@ export class BossHandler implements EnemyHandler<BossContext> {
   sprite!: Phaser.GameObjects.Image;
   meter!: Phaser.GameObjects.Graphics;
   beam!: Phaser.GameObjects.Graphics;
+  /** The turrets and nose doors, over the hull. */
+  parts!: Phaser.GameObjects.Graphics;
   /** Filled when the Super Warden appears. */
   hp = 0;
   /** Its flight and attack state, from src/super-warden.ts. */
   state = newSuperWardenState();
   /** Whether the current beam has already struck the fighter; each beam strikes at most once. */
   private beamHit = false;
+  private turrets = superWardenTurrets.map(() => turretRest);
+  private sinceFired = Infinity;
 
   /** Starts a flight with a fresh fight ahead. */
   reset() {
@@ -201,22 +219,20 @@ export class BossHandler implements EnemyHandler<BossContext> {
    */
   step(seconds: number, context: BossContext) {
     if (!this.sprite.visible) this.arrive(context);
-    this.sprite.setScale(hullScale(this.sprite.width, "warden", superWardenWidth));
+    this.sprite.setScale(hullScale(this.sprite.width, "superWarden", superWardenWidth));
     const health = superWardenHealth(this.hp);
     const step = stepSuperWarden(this.state, seconds, health, context.ship, {
-      muzzleDrop: this.sprite.displayHeight * superWardenMuzzleShare,
+      muzzleDrop: superWardenWidth * superWardenMuzzleShare,
       coreRise: wardenCoreBehindNose,
     });
     this.sprite.setPosition(step.x, step.y);
     const g = this.meter.clear();
     const beamInk = this.beam.clear();
     g.fillStyle(bossMeter.back, 1).fillRect(bossMeter.x, bossMeter.y, bossMeter.width, bossMeter.height);
-    g.fillStyle(step.stage === 2 ? bossMeter.lastStage : bossMeter.fill, 1).fillRect(
-      bossMeter.x,
-      bossMeter.y,
-      bossMeter.width * health,
-      bossMeter.height,
-    );
+    g.fillStyle(
+      superWardenOpen(this.state) ? bossMeter.weak : step.stage === 2 ? bossMeter.lastStage : bossMeter.fill,
+      1,
+    ).fillRect(bossMeter.x, bossMeter.y, bossMeter.width * health, bossMeter.height);
     g.lineStyle(1, bossMeter.edge, 0.9).strokeRect(bossMeter.x, bossMeter.y, bossMeter.width, bossMeter.height);
     if (step.charge) context.cue("charge");
     if (step.beamStarted) this.beamHit = false;
@@ -232,8 +248,8 @@ export class BossHandler implements EnemyHandler<BossContext> {
         .strokePoints(band.slice(0, band.length / 2))
         .strokePoints(band.slice(band.length / 2));
       g.lineStyle(chargeRing.width, chargeRing.colour, 1).strokeCircle(
-        core.x,
-        core.y,
+        step.x + superWardenMouth.x,
+        step.y + superWardenMouth.y,
         chargeRing.radius + wardenBeam.age * chargeRing.growth,
       );
     } else if (wardenBeam?.width !== undefined) {
@@ -257,32 +273,62 @@ export class BossHandler implements EnemyHandler<BossContext> {
         context.fighterStruck("beam");
       }
     }
-    for (const shot of step.volley ?? []) {
-      const dx = Math.cos(shot.angle),
-        dy = Math.sin(shot.angle);
-      const y = step.muzzle.y;
+    const shots = step.volley ? turretShots(this.state.attack, step.volley, step.muzzle, this.state.range, step) : [];
+    for (const { x, y, angle } of shots) {
+      const dx = Math.cos(angle),
+        dy = Math.sin(angle);
       g.lineStyle(1, volleyGuide.colour, volleyGuide.alpha).lineBetween(
-        shot.x,
+        x,
         y,
-        shot.x + dx * volleyGuideLength,
+        x + dx * volleyGuideLength,
         y + dy * volleyGuideLength,
       );
-      if (step.fire) context.enemyShot(shot.x, y, superWardenRules.shotSpeed * dx, superWardenRules.shotSpeed * dy);
+      if (step.fire) context.enemyShot(x, y, superWardenRules.shotSpeed * dx, superWardenRules.shotSpeed * dy);
     }
     if (step.fire) context.playIncoming();
+    this.sinceFired = step.fire ? 0 : this.sinceFired + seconds;
+    this.drawParts(step, shots, seconds, context.ship);
+  }
+
+  /** Turns each turret to its shot, or to the fighter between attacks, and draws them and the nose doors. */
+  private drawParts(
+    step: SuperWardenStep,
+    shots: readonly TurretShot[],
+    seconds: number,
+    ship: { x: number; y: number },
+  ) {
+    this.turrets = this.turrets.map((angle, index) => {
+      const mount = superWardenTurrets[index];
+      const shot = shots.find(({ turret }) => turret === index);
+      const target = shot?.angle ?? Math.atan2(ship.y - step.y - mount.y, ship.x - step.x - mount.x);
+      return turnTurret(angle, target, seconds);
+    });
+    const left = this.state.next - this.state.age;
+    drawSuperWardenParts(this.parts.clear(), step, 1, {
+      turrets: this.turrets,
+      warning: shots.length && !step.fire ? Math.max(0, 1 - left / superWardenRules.warn) : 0,
+      sinceFired: this.sinceFired,
+      nose: superWardenNose(this.state),
+      firing: step.beam?.width !== undefined,
+      time: this.state.age,
+      hit: this.sprite.texture.key.endsWith("-flash"),
+    });
   }
 
   private arrive(context: BossContext) {
     context.cue("superGrowl");
-    this.sprite.setTexture("warden").setPosition(entryPoint.x, entryPoint.y).setVisible(true);
+    this.sprite.setTexture(superWardenStages[0]).setPosition(entryPoint.x, entryPoint.y).setVisible(true);
     this.hp = superWardenRules.hp;
     this.state = newSuperWardenState();
     this.beamHit = false;
+    this.turrets = superWardenTurrets.map(() => turretRest);
+    this.sinceFired = Infinity;
     context.clearSky();
+    this.parts.setVisible(true);
   }
 
   hitArea() {
-    return hullHit("warden", superWardenWidth);
+    return hullHit("superWarden", superWardenWidth);
   }
 
   /** Whether its scripted fly-in is over. */
@@ -304,8 +350,18 @@ export class BossHandler implements EnemyHandler<BossContext> {
     return actor === this.sprite;
   }
 
+  /** Damage from the fighter's weapons, which counts for more while the nose is open. */
   hit(actor: Phaser.GameObjects.Image, damage: number, context: BossContext) {
     if (!this.owns(actor)) return;
+    this.takeDamage(damage * (superWardenOpen(this.state) ? superWardenRules.openDamage : 1), context);
+  }
+
+  /** Damage from a super bomb: its set share of the Super Warden, whether or not the nose is open. */
+  bombed(damage: number, context: BossContext) {
+    this.takeDamage(damage, context);
+  }
+
+  private takeDamage(damage: number, context: BossContext) {
     // Nothing hurts it while it drops in, though a hit still shows.
     if (!this.droppedIn()) damage = 0;
     this.hp -= damage;
@@ -329,6 +385,7 @@ export class BossHandler implements EnemyHandler<BossContext> {
     this.sprite.setVisible(false);
     this.meter.clear();
     this.beam.clear();
+    this.parts.clear().setVisible(false);
     context.explode(x, y, "carrier", "boss");
     context.burst(x - defeatBurstOffset, y);
     context.burst(x + defeatBurstOffset, y);

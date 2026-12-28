@@ -50,7 +50,7 @@ import { cityStyle, overheadFade } from "./scenery";
 import Phaser from "phaser";
 
 import { prepareTraces, beam } from "./beam";
-import { hullScale } from "./hull-art";
+import { hullScale, superWardenStages } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
@@ -557,7 +557,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.raiderHandler.sprite.setScale(hullScale(this.raiderHandler.sprite.width, "raider", enemyWidths.raider));
     this.raiderHandler.reset();
     this.retreatOrigins.clear();
-    this.bossHandler.sprite = beam(this, 180, -30, "warden").setVisible(false);
+    this.bossHandler.sprite = beam(this, 180, -30, superWardenStages[0]).setVisible(false);
+    // Made between its hull and the fighter at the same depth, so it lies over the one and under the other.
+    this.bossHandler.parts = this.add.graphics().setVisible(false);
     this.bossHandler.meter = this.add.graphics().setDepth(1);
     // Just below the Warden, so its beam comes out from under the hull.
     this.bossHandler.beam = this.add.graphics().setDepth(-0.05);
@@ -1309,7 +1311,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       if (!blastTouches(blast, actor, owner.hitArea(actor))) continue;
       this.bombStruck.add(actor);
       // Not damageEnemy: that counts a shot's hit, and would raise the accuracy.
-      owner.hit(actor, bombDamage(owner === this.bossHandler), this);
+      if (owner === this.bossHandler) this.bossHandler.bombed(bombDamage(true), this);
+      else owner.hit(actor, bombDamage(false), this);
       // Downing the Super Warden clears the field, the blast with it.
       if (this.cleared) return;
     }

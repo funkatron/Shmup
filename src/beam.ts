@@ -1,6 +1,14 @@
 import Phaser from "phaser";
 import { droneBox, droneTraces, fighterBox, fighterTraces } from "./fighter-shape";
-import { hullBox, hullDesign, paintHull, textureFrame, wardenStages, type HullKind } from "./hull-art";
+import {
+  hullBox,
+  hullDesign,
+  paintHull,
+  textureFrame,
+  superWardenStages,
+  wardenStages,
+  type HullKind,
+} from "./hull-art";
 
 type Trace = number[];
 
@@ -55,6 +63,8 @@ const hullTextures: { kind: HullKind; pixels: number; drawnWidth: number; flash:
   { kind: "carrier", pixels: 256, drawnWidth: 48, flash: true },
   { kind: "frigate", pixels: 320, drawnWidth: 72, flash: true },
   { kind: "warden", pixels: 768, drawnWidth: 120, flash: true },
+  // Three times its width, not four: it is the largest by far, and eight of these are kept.
+  { kind: "superWarden", pixels: 900, drawnWidth: 300, flash: true },
 ];
 /** Thinnest edge, in playfield pixels, matching the newer airframes. */
 const minimumEdge = 0.65;
@@ -89,7 +99,7 @@ function hullTexture(
 
 function prepareHulls(scene: Phaser.Scene) {
   for (const size of hullTextures) {
-    const keys = size.kind === "warden" ? wardenStages : [size.kind];
+    const keys = size.kind === "warden" ? wardenStages : size.kind === "superWarden" ? superWardenStages : [size.kind];
     keys.forEach((key, stage) => {
       hullTexture(scene, key, size.kind, stage, false, size);
       if (size.flash) hullTexture(scene, key + "-flash", size.kind, stage, true, size);

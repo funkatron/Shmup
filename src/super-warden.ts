@@ -3,6 +3,7 @@
 // game (src/main.ts) and the enemy behavior tool (tools/enemy-behavior). Values are the game's as
 // of build 7d3dafa, with Edward's Tune runs on builds 3054a3a and 7d3dafa as the new defaults
 // (agents/log.md, 2026-12-17 and 2026-12-18).
+import { superWardenTurrets, turretRules } from "./super-warden-art";
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const superWardenRules = {
@@ -42,6 +43,8 @@ export const superWardenRules = {
   beamWidth: 60,
   /** Seconds it rests after the beam before warning of its next attack. */
   beamRest: 3,
+  /** Its damage is multiplied by this while its nose is open: "Open means weak" (Edward, 2026-12-28). */
+  openDamage: 1.5,
 };
 export type SuperWardenRules = typeof superWardenRules;
 
@@ -56,6 +59,8 @@ export type SuperWardenState = {
   /** The age its beam started, or -1 when there is none. */
   beamStarted: number;
   aim: number;
+  /** How far off the fighter was when it last aimed a fan or curtain. */
+  range: number;
   salvo: number;
   /** Fans fired so far, which sets the side the next one is turned to. */
   fans: number;
@@ -69,8 +74,8 @@ const shortestInterval = 1;
 /** The beam widens from a sliver and narrows again over 1/25 of its sweep at each end. */
 const beamFadeRate = 25;
 const beamSliver = 0.08;
-/** Its fans and curtains leave the hull this share of the drawn hull's height below its middle. */
-export const superWardenMuzzleShare = 0.38;
+/** Its fans and curtains are aimed from this share of the drawn hull's width below its middle: the nose. */
+export const superWardenMuzzleShare = 0.266;
 
 /** A Super Warden that has just appeared. */
 export const newSuperWardenState = (rules: SuperWardenRules = superWardenRules): SuperWardenState => ({
@@ -81,6 +86,7 @@ export const newSuperWardenState = (rules: SuperWardenRules = superWardenRules):
   warned: false,
   beamStarted: -1,
   aim: 0,
+  range: 0,
   salvo: 0,
   fans: 0,
 });
@@ -138,7 +144,61 @@ export function superWardenVolley(
   });
 }
 
-/** Where its fans leave the hull, and how far above that its core (the beam's source) sits. */
+/** The nose doors take this long to open and to close, and stay open this long after the beam. */
+const noseRules = { swingSeconds: 0.7, lingerSeconds: 0.9 };
+
+/**
+ * How far the nose is open, from 0 to 1. It opens as the beam starts to aim, which is the beam's warning,
+ * stays open while it fires, and closes a moment after.
+ */
+export function superWardenNose(state: SuperWardenState, rules: SuperWardenRules = superWardenRules) {
+  if (state.beamStarted < 0) return 0;
+  const age = state.age - state.beamStarted;
+  const closing = age - rules.beamAim - rules.beamSweep - noseRules.lingerSeconds;
+  const open = Math.min(age / noseRules.swingSeconds, 1 - closing / noseRules.swingSeconds);
+  return Math.max(0, Math.min(1, open));
+}
+
+/** Whether the nose is open far enough to be weak. */
+export const superWardenOpen = (state: SuperWardenState, rules: SuperWardenRules = superWardenRules) =>
+  superWardenNose(state, rules) >= 0.5;
+
+/** One shot as a turret fires it: which turret, where it leaves the barrels, and its heading. */
+export type TurretShot = { turret: number; x: number; y: number; angle: number };
+/** A fighter nearer than this is aimed at as if it were this far off, so the turrets do not cross their fire on it. */
+const nearestRange = 60;
+
+/**
+ * Hands a fan or curtain to the turrets of a hull centred on `hull`, at `scale` of its shipped width. A
+ * curtain falls straight down from them in its own lanes. A fan's shots are aimed so that, at the range the
+ * fighter was at, they arrive where the fan's own would have: the same gaps to fly through, and the same shot
+ * straight at the fighter.
+ */
+export function turretShots(
+  attack: SuperWardenAttack,
+  volley: readonly SuperWardenShot[],
+  muzzle: { x: number; y: number },
+  range: number,
+  hull: { x: number; y: number },
+  scale = 1,
+): TurretShot[] {
+  const last = superWardenTurrets.length - 1;
+  const reach = Math.max(nearestRange, range);
+  return volley.map((shot, index) => {
+    const across = volley.length > 1 ? index / (volley.length - 1) : 0.5;
+    // A fan is listed from the right of the screen to the left, and a curtain from the left.
+    const turret = Math.round((attack === "barrage" ? across : 1 - across) * last);
+    const mount = superWardenTurrets[turret];
+    const at = { x: hull.x + mount.x * scale, y: hull.y + mount.y * scale };
+    const barrel = turretRules.barrel * scale;
+    if (attack === "barrage") return { turret, x: shot.x, y: at.y + barrel, angle: shot.angle };
+    const target = { x: muzzle.x + reach * Math.cos(shot.angle), y: muzzle.y + reach * Math.sin(shot.angle) };
+    const angle = Math.atan2(target.y - at.y, target.x - at.x);
+    return { turret, x: at.x + barrel * Math.cos(angle), y: at.y + barrel * Math.sin(angle), angle };
+  });
+}
+
+/** Where its fans are aimed from, and how far above that its core (the beam's source) sits. */
 export type SuperWardenGeometry = { muzzleDrop: number; coreRise: number };
 
 /** Its beam this step: still aiming (the warning band), or sweeping with its current width. */
@@ -207,6 +267,7 @@ export function stepSuperWarden(
   if (!state.warned) {
     state.attack = superWardenAttack(stage, state.salvo);
     state.aim = Math.atan2(ship.y - muzzle.y, ship.x - muzzle.x);
+    state.range = Math.hypot(ship.x - muzzle.x, ship.y - muzzle.y);
     state.warned = true;
     step.charge = true;
     if (state.attack === "beam") {
@@ -284,6 +345,7 @@ export const superWardenParams: SliderParam[] = [
   ),
   sliderParam("beamWidth", "Beam width", "Attack", superWardenRules.beamWidth, 20, 160, 5, "px"),
   sliderParam("beamRest", "Rest after the beam", "Attack", superWardenRules.beamRest, 0, 8, 0.5, "s"),
+  sliderParam("openDamage", "Damage taken while the nose is open", "Body", superWardenRules.openDamage, 1, 3, 0.1, "×"),
 ];
 
 /** Super Warden rules from slider values; the slider keys are the rule names. */

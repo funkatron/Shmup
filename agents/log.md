@@ -3494,3 +3494,32 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Traces `flight-boss-ahead` and `flight-boss-free` differ, as intended; `survival-crown` was not run. Not checked on hardware. A small rule change in two modules, so no review agent of its own; the redesign's review covers these files.
 
 **Next.** The Super Warden redesign.
+
+## 2026-12-28 · The Super Warden redesign · PR #196
+
+**Edward's request and answers** are under PR #185 above. On 2026-12-28 he moved it ahead of the rest of M2.
+
+**What.**
+
+| He asked for | Built |
+|---|---|
+| "a lot more detail", not "a huge version of the patrol warden" | Its own hull: stepped armour, engine blocks, wing blades, claws beside the nose, bolts, vents and running lights. It cracks in the same four stages |
+| "red and black" | Black hull, two reds, bright red edges that run toward orange as it breaks up |
+| "visible gun turrets" that fire its present shots and cannot be destroyed | Six. Each turns to the shot it is about to fire, or to the fighter, and its barrels glow and flash |
+| "Have the nose open up to reveal the huge Beam weapon" | Two doors swing aside as the beam starts to aim, show the cannon charging, and shut 0.9 s after the beam |
+| "Open means weak" | 1.5 times the damage while the nose is open, and the health bar burns white |
+
+**Choices the agent made.**
+- **1.5 times.** He had not said how much. It is a slider in the Tune panel ("Damage taken while the nose is open", 1 to 3).
+- **The super bomb is left out of it.** He set its share at "about 15%", so it stays 150 whether or not the nose is open.
+- **The attack pattern is the same where it matters.** The turrets stand in the curtain's own lanes. A fan's shots are aimed so that, at the fighter's range, they arrive where they always did, one of them straight at the fighter. They set out from the turrets, so their paths near the hull are new.
+- **A hit lights the hull up in brighter reds** where it used to turn white. Under steady fire, white hid all the detail and flickered over a third of the screen.
+- The hull is as wide as before and its hit area is the same to within a pixel.
+
+**Measured** with the trace tool's scripted fighters, before and after: at weapon level 1 the fight went from 99 s to 87 s, at level 2 from 48 s to 42 s, and at full loadout from 19.7 s to 17.4 s, about 12% shorter. It was already short at full loadout; its length is M4's to settle.
+
+**Checks.** Format, lint, typecheck, unit tests, build, tools build and smoke pass. Traces `flight-port-ahead`, `survival-yard` and `survival-crown` identical; the boss flights differ, as intended. Simulated (headless Chromium): eight pictures of each state looked at, before and after the change to the flash. No page errors. Not checked on hardware.
+
+**Review** (separate agent, smaller model; it read this with pieces 7 and 8). One must-fix, fixed: the turrets and doors were drawn over the fighter when it flew across the hull. One optional, taken: a fighter close under the nose could sit between the aimed shots. Two left: the points for downing the Super Warden can win a life, which the clear bonus then pays for, as intended; and with the rest after the beam tuned under 1.6 s, the doors shut abruptly.
+
+**Next.** Edward flies it. Then pieces 10 and 11, which need him.

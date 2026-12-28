@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hitFit, hullBox, hullDesign, hullFit, hullHit, paintHull, textureFrame, type HullKind } from "./hull-art";
 
-const kinds: HullKind[] = ["scout", "raider", "carrier", "frigate", "warden"];
+const kinds: HullKind[] = ["scout", "raider", "carrier", "frigate", "warden", "superWarden"];
 
 describe("hull textures", () => {
   it.each(kinds)("centres the %s texture on its hull, with room for flames and edges", (kind) => {
@@ -85,13 +85,28 @@ describe("hull textures", () => {
     expect(new Set(fills)).toEqual(new Set(["#ffffff"]));
   });
 
-  it("keeps the Warden's frame the same through every damage stage, so it never jumps in size", () => {
-    const frames = [0, 1, 2, 3].map((stage) => textureFrame(hullDesign("warden", stage)));
+  it("lights the Super Warden up on a hit without turning it white", () => {
+    const fills: string[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (target, key) => (key in target ? target[key as string] : () => {}),
+      set: (target, key, value) => {
+        if (key === "fillStyle") fills.push(value);
+        target[key as string] = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    paintHull(ctx, hullDesign("superWarden"), 1, true);
+    expect(fills).not.toContain("#ffffff");
+    expect(fills).not.toContain("#0b0608");
+  });
+
+  it.each(["warden", "superWarden"] as const)("keeps the %s frame the same through every damage stage", (kind) => {
+    const frames = [0, 1, 2, 3].map((stage) => textureFrame(hullDesign(kind, stage)));
     for (const frame of frames) expect(frame).toEqual(frames[0]);
   });
 
-  it("shifts the Warden's edge colour as it cracks", () => {
-    const edges = [0, 1, 2, 3].map((stage) => hullDesign("warden", stage).palette.edge);
+  it.each(["warden", "superWarden"] as const)("shifts the %s edge colour as it cracks", (kind) => {
+    const edges = [0, 1, 2, 3].map((stage) => hullDesign(kind, stage).palette.edge);
     expect(new Set(edges).size).toBe(4);
   });
 });

@@ -15,7 +15,7 @@ import {
 import { arcadeDisplay } from "../arcade-display";
 import { fakeSprite, recordingContext } from "./test-context";
 
-type FakeInk = { cleared: number; clear(): FakeInk };
+type FakeInk = { cleared: number; clear(): FakeInk; setVisible(): FakeInk };
 function fakeInk(): Phaser.GameObjects.Graphics & FakeInk {
   const ink: FakeInk = {
     cleared: 0,
@@ -23,12 +23,13 @@ function fakeInk(): Phaser.GameObjects.Graphics & FakeInk {
       ink.cleared++;
       return ink;
     },
+    setVisible: () => ink,
   };
   return ink as unknown as Phaser.GameObjects.Graphics & FakeInk;
 }
 
 type FakeBoss = { x: number; y: number; visible: boolean; texture: { key: string } };
-function fakeBoss(texture = "warden"): Phaser.GameObjects.Image & FakeBoss {
+function fakeBoss(texture = "super-warden"): Phaser.GameObjects.Image & FakeBoss {
   const boss = {
     x: 180,
     y: 120,
@@ -83,11 +84,12 @@ function fakeDebriefPage() {
   return { output, report, result, title, again, resume };
 }
 
-function bossWith(hp: number, texture = "warden") {
+function bossWith(hp: number, texture = "super-warden") {
   const handler = new BossHandler();
   handler.sprite = fakeBoss(texture);
   handler.meter = fakeInk();
   handler.beam = fakeInk();
+  handler.parts = fakeInk();
   handler.hp = hp;
   handler.state.age = superWardenEntrySeconds;
   const { context: shared, calls } = recordingContext();
@@ -114,24 +116,24 @@ describe("boss handler", () => {
     const { handler, sprite, context, calls } = bossWith(fullHp);
     handler.hit(sprite, 1, context);
     expect(handler.hp).toBe(fullHp - 1);
-    expect(calls).toEqual([["flashHull", sprite, "warden"]]);
+    expect(calls).toEqual([["flashHull", sprite, "super-warden"]]);
   });
 
   it("cracks the hull with its cue and a growl on losing a quarter", () => {
     const { handler, sprite, context, calls } = bossWith(fullHp);
     handler.hit(sprite, Math.ceil(fullHp / 4), context);
-    expect(sprite.texture.key).toBe("warden-cracked");
+    expect(sprite.texture.key).toBe("super-warden-cracked");
     expect(calls).toEqual([
       ["cue", "wingCrack"],
       ["cue", "superGrowl"],
-      ["flashHull", sprite, "warden-cracked"],
+      ["flashHull", sprite, "super-warden-cracked"],
     ]);
   });
 
   it("does not repeat the cue when its flash texture is showing the same stage", () => {
-    const { handler, sprite, context, calls } = bossWith(Math.floor(fullHp / 2), "warden-breached-flash");
+    const { handler, sprite, context, calls } = bossWith(Math.floor(fullHp / 2), "super-warden-breached-flash");
     handler.hit(sprite, 1, context);
-    expect(calls).toEqual([["flashHull", sprite, "warden-breached"]]);
+    expect(calls).toEqual([["flashHull", sprite, "super-warden-breached"]]);
   });
 
   it("is downed at zero: scores, counts a Warden, and ends the run in a clear", () => {
@@ -155,7 +157,7 @@ describe("boss handler", () => {
     handler.state.age = 1;
     handler.hit(sprite, 400, context);
     expect(handler.hp).toBe(fullHp);
-    expect(calls).toEqual([["flashHull", sprite, "warden"]]);
+    expect(calls).toEqual([["flashHull", sprite, "super-warden"]]);
     handler.state.age = 1.9;
     handler.hit(sprite, 400, context);
     expect(handler.hp).toBe(fullHp - 400);
@@ -291,8 +293,11 @@ describe("boss frame step", () => {
     const { context: shared, calls } = recordingContext(ship);
     handler.sprite = fakeSprite();
     handler.sprite.setVisible(false);
+    // Phaser keeps the texture's name on the texture.
+    handler.sprite.setTexture = (key: string) => Object.assign(handler.sprite, { texture: { key } });
     handler.meter = recordingInk("meter", calls);
     handler.beam = recordingInk("beam", calls);
+    handler.parts = recordingInk("parts", calls);
     handler.reset();
     const context: BossContext = {
       ...shared,
@@ -310,7 +315,7 @@ describe("boss frame step", () => {
     handler.hp = 0;
     handler.step(0.016, context);
     expect(sprite.visible).toBe(true);
-    expect(sprite.texture).toBe("warden");
+    expect(sprite.texture).toEqual({ key: "super-warden" });
     expect(handler.hp).toBe(fullHp);
     expect(calls.slice(0, 2)).toEqual([["cue", "superGrowl"], ["clearSky"]]);
   });
@@ -364,6 +369,36 @@ describe("boss frame step", () => {
     fixture.calls.length = 0;
     return fixture;
   }
+
+  it("fires a fan from its turrets, one shot of it straight through the fighter", () => {
+    const ship = { x: 230, y: 420 };
+    const { handler, context, calls } = arena(ship);
+    handler.step(0.016, context);
+    handler.step(superWardenRules.firstShot, context);
+    const shots = named(calls, "enemyShot") as [string, number, number, number, number][];
+    expect(new Set(shots.map(([, x]) => Math.round(x))).size).toBe(superWardenRules.shots);
+    const misses = shots.map(([, x, y, vx, vy]) =>
+      Math.abs(((ship.x - x) * vy - (ship.y - y) * vx) / Math.hypot(vx, vy)),
+    );
+    expect(Math.min(...misses)).toBeLessThan(1);
+  });
+
+  it("takes half as much again while its nose is open, except from a super bomb", () => {
+    const { handler, sprite, context } = bossWith(fullHp);
+    handler.hit(sprite, 10, context);
+    expect(handler.hp).toBe(fullHp - 10);
+    Object.assign(handler.state, { age: 12, beamStarted: 10 });
+    handler.hit(sprite, 10, context);
+    expect(handler.hp).toBe(fullHp - 25);
+    handler.bombed(150, context);
+    expect(handler.hp).toBe(fullHp - 175);
+  });
+
+  it("burns its meter white-hot while the nose is open", () => {
+    const { handler, context, calls } = sweeping({ x: 0, y: 130 });
+    handler.step(0.005, context);
+    expect(named(calls, "meter.fillStyle")[1]).toEqual(["meter.fillStyle", bossMeter.weak, 1]);
+  });
 
   it("strikes a fighter under its sweeping beam once per beam", () => {
     const { handler, context, calls } = sweeping({ x: 180, y: 400 });
