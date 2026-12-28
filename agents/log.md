@@ -3198,3 +3198,26 @@ Read against the plan: 15 hits against three lives, three extra lives by 162,150
 **Checks.** A script compared the copied sections with AGENTS.md, with only the three links changed, and every relative link in the file resolves. `npm run format:check` passes; it does not cover `agents/`.
 
 **Next.** Edward deletes the two sections from AGENTS.md and says whether to correct the outdated lines. Then the requests at the top of [handoff-2026-12-27-m2.md](handoff-2026-12-27-m2.md).
+
+## 2026-12-27 · The M2 plan: a destroyed ship, chips from the wreck, a super bomb · PR #179
+
+**Edward's answers** (question tool):
+
+| Question | Answer |
+|---|---|
+| What a life costs, and the chips | "Lose 2, throw 3": cannon and missiles lose a level, drones stay, the third chip is a bonus drone chip |
+| How the new fighter arrives | "Quick, then you steer": gone 0.5 s, flies up 0.7 s, safe time from when he has control |
+| Where | "Below the wreck" |
+| Super bomb | "A button, beside the shield". This was not the recommended option, which was to decide after the respawn |
+| Bomb button | "A; speed moves to Select" |
+| Bomb supply | "Collect bomb chips", not the recommended set per fighter |
+| Bomb effect | "Heavy damage ahead", not the recommended clearing of the whole screen |
+| The newest build | "Not flown it yet" |
+
+Typed afterwards: "This super bomb should be very wide too. I'm thinking half the width of the screen."; "The bomb blast should be very intense visually and have equal audio intensity."; and "When features are green, merge them."
+
+**What.** Documentation only. [m2-plan.md](m2-plan.md) gains pieces 2b, 2c, 4b and 4c, and its order table changes: piece 9 moves ahead of the bomb, because the hold-to-slow trial shares the A button. The handoff points to them. Three sets of details are the agent's proposals: P13 (which chips a weak ship throws), P14 (the bomb's supply and damage) and P15 (how it looks and sounds).
+
+**Checks.** The plan's function names, hit points and limits were read from the code. The thrown chip's path (93 px up, peak at 0.95 s) is calculated, not flown. Nothing was run in the game.
+
+**Next.** Edward looks over the plan, then piece 2b is built. Whether Select reaches the page on his iPad is not known; piece 4b measures it before any button moves.
