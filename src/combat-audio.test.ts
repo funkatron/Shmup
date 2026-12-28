@@ -3,8 +3,9 @@ import { CombatAudio } from "./impact";
 import { applySoundValues, defaultSoundValues } from "./sound-levels";
 
 // A stand-in for the browser's audio graph that can say how loud each sound comes out, and when.
+type ParamPoint = { at: number; value: number; ramp: boolean };
 class FakeParam {
-  private points: { at: number; value: number; ramp: boolean }[] = [];
+  private points: ParamPoint[] = [];
   private base = 1;
   constructor(private clock: () => number) {}
   get value() {
@@ -13,14 +14,18 @@ class FakeParam {
   set value(value: number) {
     this.base = value;
   }
+  /** Kept in time order whatever order they are asked for in, as the browser does. */
+  private schedule(point: ParamPoint) {
+    this.points = [...this.points, point].sort((a, b) => a.at - b.at);
+  }
   cancelScheduledValues(from: number) {
     this.points = this.points.filter((point) => point.at < from);
   }
   setValueAtTime(value: number, at: number) {
-    this.points.push({ at, value, ramp: false });
+    this.schedule({ at, value, ramp: false });
   }
   linearRampToValueAtTime(value: number, at: number) {
-    this.points.push({ at, value, ramp: true });
+    this.schedule({ at, value, ramp: true });
   }
   at(time: number) {
     let last = { at: 0, value: this.base };
@@ -143,15 +148,32 @@ describe("the sounds that warn of danger", () => {
     audio.cue("playerHit");
     expect(rising).toBeGreaterThan(0.4);
     expect(cannon.levelAt(now)).toBeCloseTo(rising);
+    // The first drop's return must not cut the second one short.
+    expect(cannon.levelAt(0.37)).toBeCloseTo(0.35);
   });
 
   it("drops everything else under the super bomb, these included", () => {
     const audio = startAudio();
-    const hit = sounded(() => audio.cue("playerHit"));
-    const before = hit.levelAt(0);
+    const explosion = sounded(() => audio.explosion("raider"));
+    const enemyFire = sounded(() => audio.projectile("incoming"));
+    const before = enemyFire.levelAt(0);
     const bomb = sounded(() => audio.bomb());
-    expect(hit.levelAt(0.5)).toBeCloseTo(before * 0.2);
+    expect(enemyFire.levelAt(0.5)).toBeCloseTo(before * 0.2);
+    expect(explosion.levelAt(0.5)).toBeCloseTo(0.2);
     expect(bomb.levelAt(0.5)).toBeCloseTo(1);
+  });
+
+  it("goes silent when the sound button is pressed", () => {
+    const button = { setAttribute: () => {} } as unknown as HTMLButtonElement;
+    const audio = new CombatAudio();
+    audio.attach(button);
+    const playing = [
+      sounded(() => audio.projectile("bolt")),
+      sounded(() => audio.cue("playerHit")),
+      sounded(() => audio.bomb()),
+    ];
+    button.onclick!({} as PointerEvent);
+    expect(playing.map((sound) => sound.levelAt(0.5))).toEqual([0, 0, 0]);
   });
 
   it("follows the sliders, down to silence", () => {

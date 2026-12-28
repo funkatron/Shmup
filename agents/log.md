@@ -3539,7 +3539,7 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 
 **Next.** Edward flies it. The lit share and the rest are `hitFlashRules` and `hitLift`, if he wants it stronger or weaker.
 
-## 2026-12-28 · M2 piece 10: sound levels · PR #PRNUM
+## 2026-12-28 · M2 piece 10: sound levels · PR #198
 
 **Edward**, on the iPad's speakers (2026-12-24): the cannon covers the hit on his fighter, and enemy fire is too quiet.
 
@@ -3552,6 +3552,6 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, 834×1112): a hit in the Switchyard at full loadout took the weapons to 0.35 and back to 1; the slider saved, reloaded and reset. No page errors. Traces were not run: nothing in the simulation changed. **Nobody has heard it**, on any device.
 
-**Review** REVIEWTEXT
+**Review** (separate agent, smaller model). Nothing that must be fixed. Three gaps in the tests, all closed: a second drop starting during the first, explosions under the super bomb, and the mute button. One thing to listen for: a possible faint tick on the iPad when hits land very close together.
 
 **Next.** Edward listens on the iPad's speakers. The iPad must not be muted, and headphones would not answer the question. Then piece 11, the tuning pass with him.
