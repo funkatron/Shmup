@@ -53,10 +53,10 @@ describe("where a projectile is destroyed", () => {
     }
   });
 
-  it("keeps the shield's pulse about the fighter for half a second, as rings with no fill", () => {
+  it("keeps the shield's pulse about the fighter for 0.8 s, as rings with no fill", () => {
     expect(shotEndCentre(end("shield", 0.3))).toEqual({ x: 100, y: 200 });
-    expect(stepShotEnds([end("shield")], 0.45)).toHaveLength(1);
-    expect(stepShotEnds([end("shield")], 0.5)).toEqual([]);
+    expect(stepShotEnds([end("shield")], 0.75)).toHaveLength(1);
+    expect(stepShotEnds([end("shield")], 0.8)).toEqual([]);
     const calls = drawn(end("shield", 0.2)).map(([name]) => name);
     expect(calls).toContain("ink.strokeCircle");
     expect(calls).not.toContain("ink.fillCircle");

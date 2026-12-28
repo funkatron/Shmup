@@ -29,8 +29,9 @@ export const shotEndRules: Record<
   enemyMissile: { seconds: 0.8, radius: 12, carrySeconds: 0.8, mostDrift: 160 },
   // Three times as fast as an enemy's, so held back to stay by what it hit.
   fighterMissile: { seconds: 0.55, radius: 12, carrySeconds: 0.2, mostDrift: 36 },
-  // The automatic shield's pulse, about the fighter: wide enough to read as what cleared the sky.
-  shield: { seconds: 0.5, radius: 150, carrySeconds: 0, mostDrift: 0 },
+  // The automatic shield's pulse, about the fighter. It sweeps past every edge of the playfield, so it
+  // reads as what cleared the sky; 150 px in half a second was too subtle (Edward, 2026-12-27).
+  shield: { seconds: 0.8, radius: 520, carrySeconds: 0, mostDrift: 0 },
 };
 /** At most this many endings show at once; the oldest goes first. */
 export const mostShotEnds = 32;
@@ -75,12 +76,15 @@ export function drawShotEnd(ink: EndInk, end: ShotEnd) {
   const radius = startRadius + (shotEndRules[end.kind].radius - startRadius) * (1 - (1 - progress) ** 3);
   if (end.kind === "shield") {
     // Rings only: a filled disc this wide would hide the fighter it protects.
-    ink.lineStyle(6, phosphor, 0.35 * fade);
+    ink.lineStyle(18, phosphor, 0.3 * fade);
     ink.strokeCircle(x, y, radius);
-    ink.lineStyle(2, whiteHot, 0.9 * fade);
+    ink.lineStyle(5, whiteHot, fade);
     ink.strokeCircle(x, y, radius);
-    ink.lineStyle(1, phosphor, 0.5 * fade);
-    ink.strokeCircle(x, y, radius * 0.72);
+    // Two fainter rings follow the first out.
+    for (const share of [0.8, 0.6]) {
+      ink.lineStyle(3, phosphor, 0.6 * fade);
+      ink.strokeCircle(x, y, radius * share);
+    }
     return;
   }
   if (end.kind === "energy") {

@@ -3142,3 +3142,17 @@ Read against the plan: 15 hits against three lives, three extra lives by 162,150
 **Checks.** Format, lint, typecheck, 926 unit tests, build and smoke pass. Traces `input-demo`, `flight-yard-ahead`, `flight-boss-free` and `survival-crown` identical to `main`; the other thirteen not run. Simulated (headless Chromium, 834×1112): screenshots show five and two life marks, the pips for drones at 3, 2, 1 and 3 hit points with `+5` clear of the formation strip, the flash with LIFE LOST, and the pause panel's Lives line; a hit drone was white and returned to its tint. The pips for 2 and 1 hit points are hard to tell apart at that size; full against damaged is clear. No review agent: display only, plus three constants. Not checked on hardware.
 
 **Next.** The open questions in [handoff-2026-12-27-m2.md](handoff-2026-12-27-m2.md), then piece 4.
+
+## 2026-12-27 · Two carriers before the Super Warden; a plainer shield · PR #174
+
+**Edward's notes.** "I think we should have two Carriers appear before the Super Warden." and "I think the automatic shield should be more distinct visually. like when we take a hit, I think it might be too subtle."
+
+**What.**
+- A second carrier (`lastCarrierHandler`, a `CarrierHandler` with a 70 px `lift`) flies on the last 10 s pass before the Super Warden only, from the other side, at y 140 above the first at 210. Each drops a chip. His wording could also mean two more than the pass already has; this reading gives two in all, and it is asked back.
+- The shield: the pulse now sweeps to 520 px in 0.8 s (was 150 px in 0.5 s) with heavier rings and two following rings, the screen flashes teal for 180 ms, and a ring holds round the fighter for the second it is safe. SHIELD under the top bar came with PR #173. The stronger life-lost signal also came with PR #173, after his "Too subtle".
+
+**Review** (separate agent, smaller model): no findings on the carrier's handling or timing. One optional note taken: the ring is not drawn while the fighter is hidden.
+
+**Checks.** Format, lint, typecheck, 927 unit tests, build and smoke pass. Traces `input-demo`, `flight-yard-ahead`, `flight-reactor-free` and `flight-boss-free` identical to `main`. `crossing-crown-boss` differs from the frame the second carrier enters (line 5577070, an extra `carrier` at y 140), as intended. The other traces were not run; `survival-crown` will differ the same way. Simulated (headless Chromium, 834×1112, Crown Gate link): the second carrier was never visible before the last pass; 3.5 s into it the two were at (191, 210) and (182, 138); destroying both dropped two chips and counted two carrier kills. Screenshots show the teal flash, the rings and the ring round the fighter. Not checked on hardware.
+
+**Next.** Edward's playtest, then the open questions in the handoff.
