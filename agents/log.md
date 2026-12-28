@@ -3556,7 +3556,7 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 
 **Next.** Edward listens on the iPad's speakers. The iPad must not be muted, and headphones would not answer the question. Then piece 11, the tuning pass with him.
 
-## 2026-12-28 · A thud when a shot lands · PR #199
+## 2026-12-28 · A thud when a shot lands · PR #202
 
 **Edward**, by voice. Told that hits on enemies made no sound: "I think I do want them, and I would look for something like a short thud ... at like 700 hertz, 800 hertz. Like a kick drum ... but of course it has to be quick because it'll happen a lot. I think it would also be a good idea to mostly only do it on enemies that uh, can take several hits. Like the scouts might not make sense." And: "if you can hear hits on the fighter, you should be able to hear hits going the other way as well." He named M.U.S.H.A. for its "really good, substantial thud noises".
 
@@ -3573,6 +3573,8 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 
 **Review** REVIEWTEXT
 
-**New task, not started:** weightier explosions, in [roadmap.md](roadmap.md).
+**On the Super Warden's look** (PR #196), from a picture: "it looks amazing." He has not said he has flown it.
+
+**New tasks from the same talk, none started:** weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)), cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) and music ([#201](https://github.com/funkatron/Shmup/issues/201)). His words are in the issues.
 
 **Next.** Edward listens to this and PR #198 together on the iPad's speakers.

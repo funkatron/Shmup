@@ -116,15 +116,9 @@ These come from Edward's playtests and do not wait on the phases above. Each is 
 - Destructible buildings ([#26](https://github.com/funkatron/Shmup/issues/26)): valley towers, hangars and pylons take 50 HP and collapse with an animation. Decide which kinds break, what they leave behind, and whether their Bastion guns fall with them.
 - Pacing ([#57](https://github.com/funkatron/Shmup/issues/57)): sometimes too many waves arrive at once, and Surrender should not become a bullet-hell shooter. Space them out. Edward's ideas: other enemies avoid a Warden on screen out of fear, and a somewhat longer route is fine. The fear is designed ([#57 comment](https://github.com/funkatron/Shmup/issues/57#issuecomment-7829752748); Edward, 2026-12-18): while the patrol Warden is on screen, other enemies bend their paths away from it and hold fire when near it, the fixed roof guns hold fire too, and the curtain gates pause ([answers](https://github.com/funkatron/Shmup/issues/57#issuecomment-7843564706)). It is built after the drones and the fighter's weapons are split out of `main.ts`. Also weigh a limit on what can be on screen at once, and keeping heavy types out of the same pass. Measure the busiest moments first.
 - Section transitions ([#58](https://github.com/funkatron/Shmup/issues/58)): the changes between route sections are very abrupt. Building colours already blend over about 11 s at a district border, but landmarks, valley terrain and the enemy roster switch at once. Options to weigh: a mixed crossing zone of both districts' landmarks, a gateway to fly through, a combat breather around each border (with #57), a district title card, a softer light or haze blend, and easing the valley's drop and climb. Edward (2026-12-16): the scenery at district borders is what feels abrupt; design the mixed crossing, combat breather, gateway, and title card or haze.
-
-### Weightier explosions
-
-Edward (2026-12-28), by voice: M.U.S.H.A. "had really good, substantial thud noises. Especially in the explosions, and I really liked that", and "add a separate task to sort of see if we can get that kind of thing into our explosions." Not started.
-
-- **What exists:** `synth()` in `src/impact.ts` makes three explosions, `scout`, `raider` and `carrier`, from a falling low tone (91 to 52 Hz), noise fractures and a reverb. They play at half or quarter speed, which puts the tone under 50 Hz, where the iPad's speakers give almost nothing. That is a likely reason they lack weight there; check it first.
-- **Also open from 2026-12-24:** on the iPad he heard big and small explosions as "about the same".
-- **First step:** a short set of candidate thuds for him to compare by ear, in the game, before any is chosen. Make them from our own synthesis, not from the game's recordings.
-- **Done when:** he says on the iPad's speakers that the explosions have weight, and that a big one is plainly bigger than a small one.
+- Weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)): Edward (2026-12-28) likes M.U.S.H.A.'s "substantial thud noises", in the explosions most of all. Likely cause of ours sounding light: their tone is too low for the iPad's speakers.
+- Cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)): Edward (2026-12-28) wants them to slide in slowly, nearly invisible, "sort of like in the movie Predator", then fade in fast just before they attack.
+- Music ([#201](https://github.com/funkatron/Shmup/issues/201)): Edward (2026-12-28) would start from his own songs as Dead Agent, played in loops as a tracker would, so the music can change with the action. This reopens the choice of 2026-12-25, songs rendered once into looping buffers.
 
 ## Controls and tools
 
