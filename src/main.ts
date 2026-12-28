@@ -27,7 +27,7 @@ import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
 import { drawAirframe } from "./enemy-art";
-import { districtStarts, encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
+import { districtStarts, encounterStart, passSeconds, routeSeconds, routeSection } from "./meridian";
 import {
   activeObstacles,
   obstacleY,
@@ -42,7 +42,7 @@ import {
   valleyDescent,
   type Point,
 } from "./valley";
-import { flyInPrompt, isValleyFlyIn, valleyCamera, valleyFlightPose, valleySteeringReturn } from "./valley-camera";
+import { valleyCamera } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
 import { drawArrival, drawFighterModel } from "./arrival";
 import { City, overheadDepth } from "./city";
@@ -412,8 +412,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private untilBoss = routeSeconds;
   private startTime = 0;
   private valleyShift = 0;
-  private valleyFlyIn = false;
-  private diveInk!: Phaser.GameObjects.Graphics;
   private valleyInk!: Phaser.GameObjects.Graphics;
   private struckObstacles = new Set<number>();
   private buildings = new ValleyBuildings();
@@ -574,8 +572,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.struckObstacles.clear();
     this.buildings.reset();
     this.valleyShift = 0;
-    this.valleyFlyIn = false;
-    this.diveInk = this.add.graphics().setDepth(0.35);
     this.endBomb();
     this.bombHeld = false;
     this.bombInk = this.add.graphics().setDepth(bombDepth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
@@ -737,21 +733,16 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const bombHeld = padHolds(pad, "bomb");
     if (freshPress(bombHeld, this.bombHeld) && !this.paused) this.askForBomb();
     this.bombHeld = bombHeld;
-    const elapsedBeforeFrame = routeSeconds - this.untilBoss;
-    const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
-    // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
     const hitNotice = this.hitNotice.seconds > 0 ? this.hitNotice.text : undefined;
     const flightNotice = this.flightNotice.seconds > 0 ? this.flightNotice.text : undefined;
-    this.drawArcadeDisplay(flyIn ?? hitNotice ?? flightNotice);
+    this.drawArcadeDisplay(hitNotice ?? flightNotice);
     const message = this.paused
       ? "Paused"
-      : flyIn
-        ? flyIn
-        : pad
-          ? "Controller detected"
-          : this.playerInput.keyboardUsed
-            ? keyboardHint
-            : "Hold to fire · Drag to steer";
+      : pad
+        ? "Controller detected"
+        : this.playerInput.keyboardUsed
+          ? keyboardHint
+          : "Hold to fire · Drag to steer";
     if (message !== this.status.textContent) this.status.textContent = message;
     if (this.paused) return;
     this.flightNotice.seconds = Math.max(0, this.flightNotice.seconds - delta / 1000);
@@ -793,27 +784,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.overheadHidden = overheadFade(this.overheadHidden, this.bossHandler.sprite.visible, simulatedMs / 1000);
     const overhead = 1 - this.overheadHidden;
     this.city?.draw(simulatedMs / 1000, this.ship.x, routeTime, descent, camera, overhead);
-    const flatTerrain = 1 - camera.dive * 0.86;
-    this.marks.forEach((mark) => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75) * flatTerrain));
-    this.ledges.forEach((ledge) => ledge.setAlpha(0.55 * (1 - descent) * flatTerrain));
-    this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent) * flatTerrain * overhead);
+    this.marks.forEach((mark) => mark.setAlpha((this.city ? 0.28 : 1) * (1 - descent * 0.75)));
+    this.ledges.forEach((ledge) => ledge.setAlpha(0.55 * (1 - descent)));
+    this.bridge.setAlpha((this.city ? 0.6 : 1) * (1 - descent) * overhead);
     drawValleyObstacles(this.valleyInk, elapsed, this.valleyShift, camera, this.buildings);
-    this.diveInk.clear();
-    const modelBlend = Math.min(1, camera.dive * 2);
     // Once the flight is cleared nothing steps the safe time, so the blink would freeze as it was.
     const blink = this.cleared ? 1 : safeBlink(this.run.fighter.safeSeconds);
-    this.ship.setAlpha((1 - modelBlend) * blink);
+    this.ship.setAlpha(blink);
     for (const pod of this.pods) pod.setAlpha(blink);
-    if (modelBlend && this.ship.visible) {
-      const pose = valleyFlightPose(elapsed);
-      drawFighterModel(this.diveInk, {
-        ...pose,
-        x: this.ship.x + (pose.x - this.ship.x) * camera.dive,
-        y: this.ship.y + (pose.y - this.ship.y) * camera.dive,
-        opacity: modelBlend,
-        time: elapsed,
-      });
-    }
     this.drawRespawn();
   }
 
@@ -869,7 +847,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   private advance(deltaMs: number) {
-    // Set again once this step has its terrain; a step that ends early (the fly-in) shows no hit areas.
+    // Set again once this step has its terrain; a step that ends early (the arrival) shows no hit areas.
     this.hitAreaTerrain = undefined;
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
@@ -916,19 +894,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.valleyShift = shift;
     this.stageTitle = this.untilBoss <= 0 ? bossStageTitle : section.sector;
     this.stageInk.clear();
-    if (isValleyFlyIn(elapsed)) {
-      if (!this.valleyFlyIn) this.beginValleyFlyIn(previousElapsed < valleyStart);
-      this.carrierTime = elapsed % passSeconds;
-      if (elapsed >= valleySteeringReturn && !this.lost) this.steerShip(pad, seconds);
-      return;
-    }
-    if (this.valleyFlyIn) {
-      this.valleyFlyIn = false;
-      this.positionPods();
-      // Trailing drones follow the path flown after the handoff, not the pre-cutscene one.
-      this.wing.restartHistory();
-      for (const drone of this.wing.drones) drone.setPosition(this.ship.x, this.ship.y).setVisible(true);
-    }
     if (this.demo) this.updateDemo(seconds);
     const patrol = this.patrolHandler;
     const wardenOnScreen = patrol.sprite.visible && patrol.hp > 0;
@@ -1234,55 +1199,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.drawLocks();
   }
 
-  private beginValleyFlyIn(crossedBoundary: boolean) {
-    this.finishRespawn();
-    this.endBomb();
-    this.valleyFlyIn = true;
-    if (crossedBoundary) this.mirrored = !this.mirrored;
-    for (const actor of this.actors) actor.setVisible(false);
-    for (const pod of this.pods) pod.setVisible(false);
-    for (const drone of this.wing.drones) drone.setVisible(false);
-    // The fly-in skips the normal update, so take the formation strip down with the drones here.
-    this.drawFormationHud(0);
-    for (const shot of this.shots) shot.destroy();
-    for (const shot of this.enemyShots) shot.sprite.destroy();
-    this.enemyMissileInk.clear();
-    this.shotEnds = [];
-    this.shotEndInk.clear();
-    for (const missile of this.missiles.values()) {
-      missile.trail.destroy();
-      missile.exhaust.destroy();
-    }
-    for (const ink of this.cannonInk.values()) ink.destroy();
-    this.beams.clear();
-    for (const stalker of this.stalkerHandler.stalkers) stalker.sprite.setVisible(false);
-    this.shots = [];
-    this.enemyShots = [];
-    this.missiles.clear();
-    this.cannonInk.clear();
-    this.missileLocks = [];
-    this.radarSeconds = 0;
-    this.enemyArtInk.clear();
-    this.wing.locks.clear();
-    this.lockColors.clear();
-    this.lockOverlay.clear();
-    // End any frigate pass so its paused timer cannot block the first valley frigate.
-    this.invalidateTarget(this.frigateHandler.sprite);
-    this.frigateHandler.encounter = false;
-    this.frigateHandler.ignition = 0;
-    for (const chip of this.chips) chip.setVisible(false);
-    this.cannonTrigger = restedCannon;
-    this.missileCooldown = 0;
-    if (this.demo) {
-      this.pickupGuide?.clear();
-      document.getElementById("lesson")!.hidden = true;
-      this.lesson = -1;
-    }
-  }
-
   /** Asks for a super bomb, wherever the pilot is flying and none is burning. */
   private askForBomb() {
-    const flying = !this.arrival && !this.valleyFlyIn && !this.shipAway && !this.demo && !this.cleared;
+    const flying = !this.arrival && !this.shipAway && !this.demo && !this.cleared;
     if (flying && !blastBurning(this.bombBlast)) this.bombDue = true;
   }
 
@@ -1344,7 +1263,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
    * fighter takes a hit. One contact a step is enough, because the hit starts the safe time.
    */
   private touchHulls() {
-    if (this.arrival || this.valleyFlyIn || this.demo || this.shipAway || this.invulnerable) return;
+    if (this.arrival || this.demo || this.shipAway || this.invulnerable) return;
     if (this.cleared || isSafe(this.run.fighter)) return;
     for (const actor of this.actors) {
       if (!actor.visible) continue;
@@ -1406,8 +1325,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (next) {
       this.ship.x = next.x;
       this.ship.y = next.y;
-      // Keep the wing pods out of the cinematic composition until combat resumes.
-      if (!this.valleyFlyIn) this.positionPods();
+      this.positionPods();
     }
   }
 
@@ -1621,7 +1539,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     ink.lineStyle(width, shot, 1);
     for (const { sprite } of this.enemyShots) ink.strokeCircle(sprite.x, sprite.y, hitAreaInk.shotMark);
-    if (this.valleyFlyIn || !this.ship.visible) return;
+    if (!this.ship.visible) return;
     // Terrain first, so the shot circle shows on top while the two are the same size.
     ink.lineStyle(width, terrain, 1);
     ink.strokeCircle(this.ship.x, this.ship.y, fighterTerrainRadius);
@@ -1743,9 +1661,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private setLoadout({ cannon, missiles, drones }: Loadout) {
     setWeapons(this.run.fighter, { cannon, missiles });
     this.wing.setCount(drones, this.droneContext);
-    // The valley fly-in hides the pods and drones; its handoff shows them again.
-    if (this.valleyFlyIn) for (const drone of this.wing.drones) drone.setVisible(false);
-    else this.positionPods();
+    this.positionPods();
   }
 
   private drawExpansionAirframes() {
@@ -2211,7 +2127,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const result = takeHit(this.run, this.wing, {
       invulnerable: this.invulnerable,
       demo: this.demo,
-      scripted: Boolean(this.arrival) || this.valleyFlyIn,
+      scripted: Boolean(this.arrival),
       // Nothing more can happen to a fighter whose run is over, either way.
       lost: this.lost || this.cleared,
     });

@@ -59,7 +59,7 @@ export const fullRoster: Roster = {
 
 /**
  * The pass on which each type joins. Opening joins count from the start of the route; valley joins
- * count from the valley's fly-in pass, which always stays empty.
+ * count from the valley's descent pass, which always stays empty.
  */
 export type Joins = {
   raider: number;

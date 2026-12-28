@@ -50,7 +50,7 @@ const strings = {
   speeds: "Enemy speed (× designed speed)",
   opening: "Opening: pass each type joins",
   openingNote: "Passes are 10 seconds long and count from 0.",
-  valley: "Lower Valley: passes after the fly-in",
+  valley: "Lower Valley: passes after the descent begins",
   restart: "Restart with these values",
   copy: "Copy values",
   reset: "Reset to defaults",
@@ -87,7 +87,7 @@ const strings = {
 
 const passTime = new Intl.NumberFormat("en", { minimumIntegerDigits: 2 });
 const speedFormat = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-// Valley passes count from the fly-in, but the label shows route time so it matches the timeline.
+// Valley passes count from the descent, but the label shows route time so it matches the timeline.
 const passLabel = (pass: number, valley: boolean) => {
   const seconds = (valley ? valleyStart : 0) + pass * passSeconds;
   return `pass ${pass} (${Math.floor(seconds / 60)}:${passTime.format(seconds % 60)})`;

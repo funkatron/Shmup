@@ -56,7 +56,7 @@ export type HitFlags = {
   invulnerable: boolean;
   /** The attract demo. */
   demo: boolean;
-  /** A scripted flight the pilot does not steer: the arrival, the valley fly-in. */
+  /** A scripted flight the pilot does not steer: the arrival. */
   scripted: boolean;
   /** The run is already lost. */
   lost: boolean;

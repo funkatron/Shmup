@@ -28,10 +28,10 @@ describe("route timeline", () => {
     expect(rows[0].enemies).toContain("raider");
   });
 
-  it("marks the empty valley fly-in, the roof guns and the Reaper", () => {
+  it("marks the empty valley descent, the roof guns and the Reaper", () => {
     const rows = timelineRows(defaultTuning);
     expect(rows[valleyPass].enemies).toEqual([]);
-    expect(rows[valleyPass].notes).toContain("fly-in, no combat");
+    expect(rows[valleyPass].notes).toContain("descent, no new enemies");
     expect(rows[valleyPass + 1].notes).toContain("Reaper arrives");
     const stalkerPass = valleyPass + defaultTuning.joins.valleyStalkers;
     expect(rows[stalkerPass - 1].enemies).not.toContain("stalkers");

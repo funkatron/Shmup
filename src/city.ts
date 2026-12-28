@@ -74,16 +74,15 @@ export class City {
   ) {
     this.originTime ??= routeTime;
     this.distance += seconds * 62;
-    const cameraDistance = this.distance + camera.travel;
-    const block = Math.floor(cameraDistance / 96);
-    const scroll = cameraDistance % 96;
+    const block = Math.floor(this.distance / 96);
+    const scroll = this.distance % 96;
     this.spans.clear().setAlpha((1 - descent) * overhead);
     const g = this.ink.clear();
     const project = (x: number, y: number, height: number) => {
       const [highX, highY] = streetView(x, y, height, shipX);
-      if (!descent && !camera.dive) return [highX, highY];
+      if (!descent) return [highX, highY];
       const low = camera.project(x, y, height);
-      const blend = Math.min(1, descent * 2 + camera.dive);
+      const blend = Math.min(1, descent * 2);
       return [highX + (low.x - highX) * blend, highY + (low.y - highY) * blend];
     };
     const path = (points: number[][], pen = g) => {
@@ -94,12 +93,11 @@ export class City {
     };
     const solid = this.solid.clear();
     this.deep.clear();
-    // The tall pieces would fill the screen as the camera dives into the valley, so they fade out for it.
-    this.towers.clear().setAlpha(1 - camera.dive);
+    this.towers.clear();
     let blockY = 0;
     const volumes = this.style === "volumes";
     const sketch = volumes ? this.sketch(solid, (x, v, h) => project(x, blockY + v, h)) : undefined;
-    const firstRow = camera.dive > 0 ? -10 : -5;
+    const firstRow = -5;
     // A layer above or below the street, projected at its own height and moving at its own pace. A block
     // there keeps the district it would have on the street when it first comes into view.
     const flightSeconds = this.distance / 62;
@@ -118,7 +116,7 @@ export class City {
       fromRow = firstRow,
     ) => {
       const layerSketch = this.sketch(pen, (x, v, h) => project(x, blockY + v, h + lift));
-      const layerDistance = cameraDistance * speed;
+      const layerDistance = this.distance * speed;
       for (let row = fromRow; row <= 3; row++) {
         blockY = row * 96 + (layerDistance % 96);
         draw(layerSketch, layerBlock(layerDistance, row, speed));
@@ -133,7 +131,7 @@ export class City {
       fromRow = firstRow,
     ) => {
       const layerSketch = this.sketch(pen, (x, v, h) => project(x, blockY + v, h + lift));
-      const layerDistance = cameraDistance * speed;
+      const layerDistance = this.distance * speed;
       const scrolled = layerDistance % 96;
       for (const mover of movers) {
         if (mover.layer !== name) continue;
@@ -425,18 +423,6 @@ export class City {
           g.lineStyle(1, facade, lot === 1 ? 0.52 : 0.29);
           path([roof(0, 0), roof(0.8, 0), roof(1, 0.18), roof(1, 1), roof(0, 1), roof(0, 0)]);
           const nearBase = [project(x, y + 11 + d, 0), project(x + w, y + 11 + d, 0)];
-          if (camera.dive > 0) {
-            const sideBase = project(x, y + 11, 0);
-            g.fillStyle(facade, 0.14 * camera.dive).fillPoints(
-              [roof(0, 0), roof(0, 1), nearBase[0], sideBase].map(([x, y]) => ({ x, y })),
-              true,
-            );
-            g.fillStyle(facade, 0.08 * camera.dive).fillPoints(
-              [roof(0, 1), roof(1, 1), nearBase[1], nearBase[0]].map(([x, y]) => ({ x, y })),
-              true,
-            );
-            path([roof(0, 0), sideBase, nearBase[0]]);
-          }
           for (const u of [0, 1]) path([roof(u, 1), nearBase[u]]);
           path(nearBase);
           g.lineStyle(1, seed & 2 ? 0xb16c9e : 0x558f9e, 0.55);
@@ -456,11 +442,11 @@ export class City {
     }
     // Separate world distances let cars travel across block boundaries.
     for (const direction of [-1, 1]) {
-      const distance = this.distance * (1 + direction * 0.58) + direction * 69 + camera.travel;
+      const distance = this.distance * (1 + direction * 0.58) + direction * 69;
       const trafficBlock = Math.floor(distance / 240);
       for (let row = -3; row <= 2; row++) {
         const y = row * 240 + distance - trafficBlock * 240;
-        const road = (cameraDistance - y) / 96;
+        const road = (this.distance - y) / 96;
         const cell = Math.ceil(road);
         const along = cell - road;
         const start = 28 * Math.sin(cell * 0.42);

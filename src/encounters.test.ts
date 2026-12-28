@@ -50,7 +50,7 @@ describe("opening build-up", () => {
 describe("valley return", () => {
   const valleyPass = valleyStart / passSeconds;
 
-  it("keeps the fly-in pass empty, then returns with light scouts only", () => {
+  it("keeps the descent pass empty, then returns with light scouts only", () => {
     expect(passRoster(valleyPass).scouts).toBe("none");
     expect(others(passRoster(valleyPass))).toEqual([]);
     expect(passRoster(valleyPass + 1).scouts).toBe("light");
@@ -128,7 +128,7 @@ describe("tuned join passes", () => {
     expect(others(passRoster(0, joins))).toEqual([]);
   });
 
-  it("keeps the valley fly-in empty and follows tuned valley joins", () => {
+  it("keeps the valley descent empty and follows tuned valley joins", () => {
     const joins = { ...defaultJoins, valleyStalkers: 1, valleyFull: 2 };
     expect(others(passRoster(valleyPass, joins))).toEqual([]);
     expect(others(passRoster(valleyPass + 1, joins))).toEqual(["stalkers", "bastions"]);

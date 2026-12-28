@@ -3586,3 +3586,23 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Measured** (scripted weaving fighter, simulated): four or more kinds of enemy are on screen 82% of the time in Crown Gate at weapon level 1, 36% at level 2 and 7% at level 4. The Switchyard's Warden opens with 11 other ships on screen at level 1. The table is in the issue. The script was not kept.
 
 **Next.** Edward says whether a first pass at pacing comes before piece 11. The tuning pass would otherwise settle lives and shot speed against a crowd that is about to thin out.
+
+## 2026-12-28 · The valley cinematic is taken out · PR #PRNUM
+
+**Edward**, by voice: "for now take out the little cinematic that happens for the transition into the valley. Right now, it just doesn't work ... the 3D object can at times overlap or be on the screen at the same time as the 2D sprite. And it just doesn't look right."
+
+**What.** The pilot flies and fires all the way into the Lower Valley. The 3D fighter, the orbiting camera, its surge and the two lines of text are gone. The camera still eases down into the valley over ten seconds, and no new enemies arrive in that time, as before.
+
+**What else changes with it.**
+- Shots, chips, drones and enemies on screen at the border now carry on. The cinematic cleared them all.
+- A hit in those ten seconds costs what any hit costs.
+- "For now": the old code is in the history at `6d1890e`, in `src/valley-camera.ts` and `beginValleyFlyIn` in `src/main.ts`.
+- The fighter's 3D model stays for the opening arrival and for a new fighter flying up.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Traces `flight-port-ahead` and `survival-yard` are identical apart from the removed drawing layer; `flight-valley-ahead` differs from its start, as intended; the others were not run. Simulated (headless Chromium): the crossing from the Switchyard and the valley's own start were flown and their pictures looked at. No page errors. Not checked on hardware.
+
+**Review** REVIEWTEXT
+
+**Also said, and noted in the issues:** a spiral of cruise missiles ([#204](https://github.com/funkatron/Shmup/issues/204)), and Zanac's way of adjusting to the player ([#203](https://github.com/funkatron/Shmup/issues/203)). For M3, a screen that shows the controls of the controller in use, in [roadmap.md](roadmap.md).
+
+**Next.** Edward flies into the valley. Then his answer on pacing.
