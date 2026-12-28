@@ -12,6 +12,8 @@ import {
   bossStageTitle,
   clearedStageTitle,
   districtHitLines,
+  hideDebrief,
+  showDebrief,
   type BossContext,
 } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
@@ -25,7 +27,7 @@ import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
 import { drawAirframe } from "./enemy-art";
-import { encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
+import { districtStarts, encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import {
   activeObstacles,
   obstacleY,
@@ -75,6 +77,8 @@ import { raiseWeapon, setWeapons } from "./fighter-state";
 import { respawnRules, respawnView, stepRespawn, type Respawn } from "./respawn";
 import {
   applySurvivalValues,
+  canContinue,
+  continueRun,
   isSafe,
   safeBlink,
   stepSafety,
@@ -82,8 +86,9 @@ import {
   survivalRules,
   takeHit,
   type HitSource,
+  type RunEnd,
 } from "./survival";
-import { debriefTyped, flyAgainPressed } from "./fly-again";
+import { debriefTyped, flyAgainPressed, moveChoice } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
 import { DroneWing, type DroneContext } from "./drones/drone-wing-state";
@@ -237,6 +242,9 @@ const lessons = [
 // 2026-12-15; the old distances were 30, 32 and 27).
 const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 
+/** Where a continued run takes up again: the start of a district, or the Super Warden. */
+type ContinuePoint = { time: number; boss: boolean };
+
 class FlightScene extends Phaser.Scene implements BossContext {
   ship!: Phaser.GameObjects.Image;
   /** What outlives the scene: the score, the counters and the fighter's weapons. */
@@ -290,7 +298,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private playerInput = new PlayerInput({
     paused: () => this.paused,
     demo: () => this.demo,
-    cleared: () => this.cleared,
+    cleared: () => this.cleared || this.lost,
     pageOwnsKey: (event) => {
       const focused = event.target instanceof HTMLElement ? event.target : undefined;
       const dialogOpen = Boolean(document.querySelector("dialog[open]"));
@@ -375,8 +383,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private overheadHidden = 0;
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
   private invulnerable = false;
-  /** The last life is gone and the run is over. Never set until a run can end (M2 piece 6). */
+  /** The last life is gone. The ship does not come back, and the world flies on until the debrief. */
   private lost = false;
+  /** Set once the run is over, with the seconds left until its debrief. */
+  private ending?: { kind: RunEnd; seconds: number };
+  private debriefUp = false;
+  /** Set on a flight that goes on with a lost run, and where that run was lost. */
+  private continueFrom?: ContinuePoint;
+  private lostAt?: ContinuePoint;
   private patrolHandler = new PatrolHandler();
   private hangarInk!: Phaser.GameObjects.Graphics;
   private hangarDoorInk!: Phaser.GameObjects.Graphics;
@@ -445,6 +459,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private cannonTrigger = restedCannon;
   /** Whether a fly-again button was down on the last cleared frame. */
   private flyAgainHeld = true;
+  /** The way steered on the last debrief frame; undefined until the stick is first seen centred. */
+  private debriefSteer?: number;
   private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
 
   /** The score and the flight's counters, read from the run. */
@@ -455,9 +471,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
     return this.run.stats;
   }
 
-  /** Phaser calls this before create(). A restart can hand over the run to go on with; otherwise a new one starts. */
-  init(data: { run?: RunState }) {
+  get continuesUsed() {
+    return this.run.continuesUsed;
+  }
+  /** Whether there is no ship to fly, hit or fire from: a new one is on its way, or the run is lost. */
+  private get shipAway() {
+    return Boolean(this.respawn) || this.lost;
+  }
+
+  /** Phaser calls this before create(). A continue hands over the run to go on with; otherwise a new one starts. */
+  init(data: { run?: RunState; from?: ContinuePoint }) {
     this.run = data.run ?? newRun();
+    this.continueFrom = data.from;
   }
 
   create() {
@@ -534,8 +559,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     // Just below the Warden, so its beam comes out from under the hull.
     this.bossHandler.beam = this.add.graphics().setDepth(-0.05);
     const encounter = new URLSearchParams(location.search).get("encounter");
-    this.bossPractice = encounter === "boss";
-    this.startTime = encounterStart(encounter);
+    this.bossPractice = this.continueFrom?.boss ?? encounter === "boss";
+    this.startTime = this.continueFrom?.time ?? encounterStart(encounter);
     this.untilBoss = routeSeconds - this.startTime;
     this.raiderHandler.sprite.setVisible(this.roster().raider);
     this.struckObstacles.clear();
@@ -628,6 +653,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.overheadHidden = 0;
     this.invulnerable = playtest.invulnerable;
     this.lost = false;
+    this.ending = undefined;
+    this.debriefUp = false;
+    this.lostAt = undefined;
+    // The press that continued the run must not pause it.
+    this.startWasHeld = true;
     this.hitAreaTerrain = undefined;
     redrawHitAreas = () => this.drawHitAreas();
     applyPlaytest = () => {
@@ -667,10 +697,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
   update(_time: number, delta: number) {
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
-    if (this.cleared) {
+    if (this.debriefUp) {
       this.drawShotEnds(delta / 1000);
       this.drawArcadeDisplay();
-      this.followFlyAgain(pad);
+      this.followDebrief(pad);
       return;
     }
     const connected = Boolean(pad);
@@ -682,6 +712,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const startHeld = padHolds(pad, "pause");
     if (freshPress(startHeld, this.startWasHeld)) this.togglePause();
     this.startWasHeld = startHeld;
+    if (!this.paused) this.stepEnding(delta / 1000);
+    if (this.cleared) {
+      // Nothing flies any more, but the last explosions finish.
+      this.drawShotEnds(this.paused ? 0 : delta / 1000);
+      this.drawArcadeDisplay();
+      return;
+    }
     const formationHeld = padHolds(pad, "formation");
     if (freshPress(formationHeld, this.formationHeld) && !this.paused) this.cycleFormation();
     this.formationHeld = formationHeld;
@@ -796,6 +833,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
    */
   private beginRespawn() {
     this.respawn = { age: 0 };
+    this.takeShipAway();
+  }
+
+  /** Hides the ship, moves it to where the next one would arrive, and drops what it was aiming at. */
+  private takeShipAway() {
     // Missiles still on the wing rails fly from where the ship was, not from where the next will be.
     for (const [shot, missile] of this.missiles) {
       if (missile.age >= missileRules.ignitionSeconds + railClearSeconds) continue;
@@ -827,7 +869,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.respawn) {
       stepRespawn(this.respawn, seconds);
       if (respawnView(this.respawn).phase === "arrived") this.finishRespawn();
-    } else stepSafety(this.run.fighter, seconds);
+    } else if (!this.arrival) stepSafety(this.run.fighter, seconds);
     for (const [actor, remaining] of this.flashes) {
       if (remaining > seconds) this.flashes.set(actor, remaining - seconds);
       else {
@@ -856,7 +898,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.arrival.destroy();
         this.arrival = undefined;
         this.ship.setVisible(true);
-        if (!this.demo) this.setLoadout(playtest.loadout);
+        if (this.continueFrom) this.setLoadout(this.carriedLoadout());
+        else if (!this.demo) this.setLoadout(playtest.loadout);
       }
       return;
     }
@@ -873,7 +916,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (isValleyFlyIn(elapsed)) {
       if (!this.valleyFlyIn) this.beginValleyFlyIn(previousElapsed < valleyStart);
       this.carrierTime = elapsed % passSeconds;
-      if (elapsed >= valleySteeringReturn) this.steerShip(pad, seconds);
+      if (elapsed >= valleySteeringReturn && !this.lost) this.steerShip(pad, seconds);
       return;
     }
     if (this.valleyFlyIn) {
@@ -979,7 +1022,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.chips.forEach((chip, index) => {
       if (!chip.visible) return;
       stepChip(chip, this.chipMotions[index], seconds);
-      if (!this.respawn && chipReached(chip, this.ship)) {
+      if (!this.shipAway && chipReached(chip, this.ship)) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
         this.addScore(chipRules.score);
@@ -1117,7 +1160,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this,
     );
     this.drawExpansionAirframes();
-    if (!this.respawn) this.updateMissileLock(seconds);
+    if (!this.shipAway) this.updateMissileLock(seconds);
     this.drawFormationHud(seconds);
     this.wing.step(seconds, this.strip.name, this.actors, this.enemyShots, this.droneContext);
     this.touchHulls();
@@ -1138,7 +1181,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.beams.update(seconds, terrain.firstObstacle, elapsed, this.actors, this.enemyShots, this.beamContext);
     this.beams.volley(seconds, cannonHeld, this.strip.name, this.wing.drones, this.wing.locks, this.beamContext);
     const previousShip = { x: this.ship.x, y: this.ship.y };
-    if (!this.respawn) this.steerShip(pad, seconds);
+    if (!this.shipAway) this.steerShip(pad, seconds);
 
     for (const obstacle of terrain.obstacles) {
       if (
@@ -1151,7 +1194,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
 
     const previousShots = this.shots.length;
-    if (trigger.fires && !this.respawn) {
+    if (trigger.fires && !this.shipAway) {
       const barrels = cannonVolley(
         this.run.fighter.cannonLevel,
         this.ship,
@@ -1179,7 +1222,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       padHolds(pad, "missiles");
     // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
     const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
-    if (!this.respawn && (missileHeld || lockHeld) && this.run.fighter.missileLevel && this.missileCooldown <= 0) {
+    if (!this.shipAway && (missileHeld || lockHeld) && this.run.fighter.missileLevel && this.missileCooldown <= 0) {
       this.launchMissiles(this.run.fighter.missileLevel);
       this.combatAudio.projectile("missiles");
       this.missileCooldown = missileRules.cooldownSeconds;
@@ -1236,7 +1279,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Asks for a super bomb, wherever the pilot is flying and none is burning. */
   private askForBomb() {
-    const flying = !this.arrival && !this.valleyFlyIn && !this.respawn && !this.demo && !this.cleared;
+    const flying = !this.arrival && !this.valleyFlyIn && !this.shipAway && !this.demo && !this.cleared;
     if (flying && !blastBurning(this.bombBlast)) this.bombDue = true;
   }
 
@@ -1251,7 +1294,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.bombDue) {
       this.bombDue = false;
       // The ship can be lost between the press and this step.
-      if (!this.respawn) this.setOffBomb();
+      if (!this.shipAway) this.setOffBomb();
     }
     const blast = this.bombBlast;
     if (!blast) return;
@@ -1297,8 +1340,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
    * fighter takes a hit. One contact a step is enough, because the hit starts the safe time.
    */
   private touchHulls() {
-    if (this.arrival || this.valleyFlyIn || this.demo || this.respawn || this.invulnerable) return;
-    if (this.lost || this.cleared || isSafe(this.run.fighter)) return;
+    if (this.arrival || this.valleyFlyIn || this.demo || this.shipAway || this.invulnerable) return;
+    if (this.cleared || isSafe(this.run.fighter)) return;
     for (const actor of this.actors) {
       if (!actor.visible) continue;
       const owner = this.ownerOf(actor);
@@ -1372,14 +1415,83 @@ class FlightScene extends Phaser.Scene implements BossContext {
     saveHighScore(browserStorage(), high);
   }
 
-  /** The controller's way out of the debrief: a fresh press of the cannon button or Start follows "Fly again". */
-  private followFlyAgain(pad: Gamepad | null | undefined) {
+  /**
+   * Ends the run: the debrief follows after a moment. When the Super Warden falls everything stops; when
+   * the last life goes, the world flies on without the fighter.
+   */
+  endRun(kind: RunEnd) {
+    if (kind === "cleared") this.clearField();
+    // Missiles still in flight can down the Super Warden after the last life is lost. The run stays lost.
+    if (this.ending) return;
+    this.ending = { kind, seconds: survivalRules.endSeconds[kind] };
+    if (kind !== "lost") return;
+    const elapsed = routeSeconds - this.untilBoss;
+    const { id } = routeSection(elapsed);
+    const boss = this.untilBoss <= 0;
+    const district = districtStarts.find((start) => start.id === id);
+    this.lostAt = { time: boss ? routeSeconds : (district?.time ?? 0), boss };
+    this.lost = true;
+    this.run.drones = this.wing.drones.length;
+    for (const drone of this.wing.drones) {
+      this.burst(drone.x, drone.y);
+      drone.destroy();
+    }
+    this.wing.reset();
+    this.beams.clear();
+    this.endBomb();
+    this.clearEnemyFire();
+    this.takeShipAway();
+  }
+
+  /** Counts down to the debrief once the run is over. */
+  private stepEnding(seconds: number) {
+    if (!this.ending) return;
+    this.ending.seconds -= seconds;
+    if (this.ending.seconds > 0) return;
+    if (this.demo) {
+      location.reload();
+      return;
+    }
+    this.debriefUp = true;
+    // A button or direction still held from the fight must be let go before it chooses anything.
+    this.flyAgainHeld = true;
+    this.debriefSteer = undefined;
+    showDebrief(this, this.ending.kind, canContinue(this.run));
+  }
+
+  /** The weapons and drones a continued run takes up again. */
+  private carriedLoadout(): Loadout {
+    const { fighter, drones } = this.run;
+    return { cannon: fighter.cannonLevel, missiles: fighter.missileLevel, drones };
+  }
+
+  /** Goes on with a lost run from the start of the district it was lost in. */
+  private continueFlight() {
+    if (!this.debriefUp || !this.lostAt) return;
+    this.debriefUp = false;
+    // Left in focus, the hidden button would keep Space and Enter from the game.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    hideDebrief();
+    continueRun(this.run);
+    this.scene.restart({ run: this.run, from: this.lostAt });
+  }
+
+  /**
+   * The controller's way out of the debrief: left and right move between its choices, and a fresh press of
+   * the cannon button or Start takes the one in focus.
+   */
+  private followDebrief(pad: Gamepad | null | undefined) {
     const held = padHolds(pad, "flyAgain");
     const result = document.getElementById("result")!;
-    if (flyAgainPressed({ held, wasHeld: this.flyAgainHeld, debriefRead: debriefTyped in result.dataset })) {
-      location.assign(result.querySelector("a")!.href);
-    }
+    const choices = Array.from(result.querySelectorAll<HTMLElement>(".choices > :not([hidden])"));
+    const focused = Math.max(0, choices.indexOf(document.activeElement as HTMLElement));
+    const steer = Math.sign(padDirection(pad).x || keyboardInput(this.playerInput.keysHeld).x);
+    if (steer && this.debriefSteer !== undefined && steer !== this.debriefSteer)
+      choices[moveChoice(focused, steer, choices.length)].focus();
+    if (!steer || this.debriefSteer !== undefined) this.debriefSteer = steer;
+    const chosen = flyAgainPressed({ held, wasHeld: this.flyAgainHeld, debriefRead: debriefTyped in result.dataset });
     this.flyAgainHeld = held;
+    if (chosen) choices[focused].click();
   }
 
   /** Redraws the arcade display in the playfield when anything on it has changed. */
@@ -1387,7 +1499,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const state: DisplayState = {
       score: this.score,
       high: this.highScore,
-      stage: this.cleared ? clearedStageTitle : this.stageTitle,
+      stage: this.ending?.kind === "cleared" ? clearedStageTitle : this.stageTitle,
       cannon: this.run.fighter.cannonLevel,
       missiles: this.run.fighter.missileLevel,
       drones: this.wing.drones.length,
@@ -1759,6 +1871,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     bindDeckTap(bombButton, () => !this.paused && this.askForBomb(), signal);
     // A click must not leave the button focused, or Space, meant for the cannon, would spend the next bomb.
     bombButton.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
+    const resume = document.getElementById("continue")!;
+    resume.addEventListener("click", () => this.continueFlight(), { signal });
+    // Space held for the cannon goes on repeating into the button as it takes focus, and would press it.
+    resume.addEventListener("keydown", (event) => event.repeat && event.preventDefault(), { signal });
     document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
     bindThreeFingerTap(
       window,
@@ -1778,7 +1894,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private togglePause() {
     this.playerInput.clearTouch();
-    if (this.cleared) return;
+    if (this.debriefUp) return;
     this.paused = !this.paused;
     this.playerInput.drag = undefined;
     this.showStats();
@@ -1867,7 +1983,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private drawLocks() {
     this.lockOverlay.clear();
-    if (this.run.fighter.missileLevel && !this.respawn)
+    if (this.run.fighter.missileLevel && !this.shipAway)
       drawRadar(
         this.lockOverlay,
         radarNose(this.ship),
@@ -1906,7 +2022,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private positionPods() {
     this.pods.forEach((pod, index) => {
       const place = cannonPod(this.ship, index === 0 ? 1 : -1);
-      pod.setVisible(!this.respawn && this.run.fighter.cannonLevel >= index + 2);
+      pod.setVisible(!this.shipAway && this.run.fighter.cannonLevel >= index + 2);
       pod.setPosition(place.x, place.y);
     });
   }
@@ -2035,7 +2151,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.enemyShots = [];
   }
 
-  clearField() {
+  /** Removes every enemy shot and missile and stops the flight: nothing is left to fight. */
+  private clearField() {
     this.finishRespawn();
     this.endBomb();
     this.drawBomb();
@@ -2076,7 +2193,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       invulnerable: this.invulnerable,
       demo: this.demo,
       scripted: Boolean(this.arrival) || this.valleyFlyIn,
-      lost: this.lost,
+      // Nothing more can happen to a fighter whose run is over, either way.
+      lost: this.lost || this.cleared,
     });
     if (result.kind === "none") return;
     this.stats.hitsTaken++;
@@ -2099,13 +2217,16 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.scatter(this.ship.x, this.ship.y, "carrier");
       this.cameras.main.shake(lifeLostShake.ms, shakeIntensity(lifeLostShake.reach, this.cameras.main.zoom));
       this.cameras.main.flash(lifeLostFlashMs, 255, 255, 255);
-      this.hitNotice = { text: displayNotices.lifeLost, seconds: hitNoticeSeconds };
       this.combatAudio.cue("playerDown");
+      if (result.last) {
+        this.hitNotice = { text: displayNotices.gameOver, seconds: survivalRules.endSeconds.lost };
+        this.endRun("lost");
+        return;
+      }
+      this.hitNotice = { text: displayNotices.lifeLost, seconds: hitNoticeSeconds };
       // Before the hidden ship is moved to where the next one arrives.
       this.throwChips(this.ship.x, this.ship.y, wreckChips(result.lost));
       this.beginRespawn();
-      // Until a run can end (M2 piece 6), the last life is given back so the flight goes on.
-      if (result.last) this.run.lives = 1;
       return;
     }
     // Several shots can land in one step; updateEnemyShots plays their cue once, after the last.
@@ -2278,7 +2399,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         continue;
       }
       // With no fighter there, a shot flies on.
-      const hit = !this.respawn && shotHitsFighter(from, sprite, this.ship, fighterRules.shotRadius);
+      const hit = !this.shipAway && shotHitsFighter(from, sprite, this.ship, fighterRules.shotRadius);
       if (hit) {
         this.strikeFighter("shot");
         // The shield has just destroyed every shot, this one included.

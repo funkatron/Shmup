@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flyAgainHref, flyAgainPressed } from "./fly-again";
+import { flyAgainHref, flyAgainPressed, moveChoice } from "./fly-again";
 
 describe("flyAgainHref", () => {
   it("leads back to the game's own page", () => {
@@ -8,6 +8,16 @@ describe("flyAgainHref", () => {
 
   it("keeps the playtest settings the flight was opened with", () => {
     expect(flyAgainHref("?loadout=max&encounter=yard")).toBe("./?loadout=max&encounter=yard");
+  });
+});
+
+describe("moveChoice", () => {
+  it("moves one choice at a time and stops at the ends", () => {
+    expect(moveChoice(0, 1, 2)).toBe(1);
+    expect(moveChoice(1, 1, 2)).toBe(1);
+    expect(moveChoice(1, -1, 2)).toBe(0);
+    expect(moveChoice(0, -1, 2)).toBe(0);
+    expect(moveChoice(0, 1, 1)).toBe(0);
   });
 });
 

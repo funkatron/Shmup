@@ -14,6 +14,7 @@ import {
   superWardenMuzzleShare,
   superWardenRules,
 } from "../super-warden";
+import type { RunEnd } from "../survival";
 
 /** Points for downing the Super Warden. */
 export const bossKillScore = 10000;
@@ -62,8 +63,6 @@ const beamHitMargin = 8;
 const volleyGuide = { colour: 0xff528c, alpha: 0.55 };
 /** How far either side of the Super Warden's centre its two extra bursts go off. */
 const defeatBurstOffset = 31;
-/** Lets the final phosphor detonation finish before the debrief appears. */
-const debriefDelayMs = 5220;
 /** The debrief types out this many characters per step, one step every `debriefTypeMs`. */
 const debriefTypeChars = 6;
 const debriefTypeMs = 20;
@@ -78,12 +77,16 @@ const wardenStages = [
 
 /** The debrief's text, kept together for later localization. */
 const debriefText = {
+  title: { cleared: "GLASS MERIDIAN CLEAR", lost: "GAME OVER" } satisfies Record<RunEnd, string>,
+  flyAgain: "Fly again",
+  startOver: "Start over",
   stage: "MERIDIAN CLEAR",
   kills: "ENEMIES DESTROYED",
   weapons: "WEAPON HITS / FIRED",
   chips: "Power-ups   ",
   hitsTaken: "Hits taken  ",
   terrainHits: "Terrain hits ",
+  continues: "Continues   ",
   hitsBy: "HITS BY DISTRICT",
 };
 /** The Super Warden's stage title, which its hits are counted under. */
@@ -116,18 +119,21 @@ export type FlightTally = {
 
 /** The scene's services the Super Warden needs beyond those every enemy shares. */
 export type BossContext = FlightContext & {
-  /** True in the attract demo, which restarts instead of showing the debrief. */
-  readonly demo: boolean;
-  readonly score: number;
-  readonly stats: FlightTally;
   /** A small hit burst at (`x`, `y`). */
   burst(x: number, y: number): void;
-  /** Removes every enemy shot and missile and stops the flight: nothing is left to fight. */
-  clearField(): void;
-  /** Runs `then` after `ms` milliseconds of scene time. */
-  after(ms: number, then: () => void): void;
+  /** Ends the run. The debrief follows by itself. */
+  endRun(kind: RunEnd): void;
   /** Hides every other enemy and drops their locks, ending their retreats, as the Super Warden arrives. */
   clearSky(): void;
+};
+
+/** What the debrief needs from the scene. */
+export type DebriefContext = {
+  readonly score: number;
+  readonly stats: FlightTally;
+  readonly continuesUsed: number;
+  /** Runs `then` after `ms` milliseconds of scene time. */
+  after(ms: number, then: () => void): void;
 };
 
 /** The debrief's report: kills by class, then each weapon's hits and shots, then the other tallies. */
@@ -139,7 +145,7 @@ export function districtHitLines(hitsByDistrict: Record<string, number>) {
   return lines.length ? ["", debriefText.hitsBy, ...lines] : [];
 }
 
-export function debriefReport(stats: FlightTally) {
+export function debriefReport(stats: FlightTally, continuesUsed = 0) {
   return [
     debriefText.kills,
     ...debriefClasses.map((kind) => kind.padEnd(12) + (stats.killsByClass[kind] ?? 0)),
@@ -159,6 +165,7 @@ export function debriefReport(stats: FlightTally) {
     debriefText.chips + stats.chips,
     debriefText.hitsTaken + stats.hitsTaken,
     debriefText.terrainHits + stats.terrainHits,
+    ...(continuesUsed ? [debriefText.continues + continuesUsed] : []),
     ...districtHitLines(stats.hitsByDistrict),
   ].join("\n");
 }
@@ -314,27 +321,29 @@ export class BossHandler implements EnemyHandler<BossContext> {
     context.explode(x, y, "carrier", "boss");
     context.burst(x - defeatBurstOffset, y);
     context.burst(x + defeatBurstOffset, y);
-    context.clearField();
-    context.after(debriefDelayMs, () => {
-      if (context.demo) location.reload();
-      else showDebrief(context);
-    });
+    context.endRun("cleared");
   }
 }
 
 /** The stage title on the arcade display once the Super Warden falls. */
 export const clearedStageTitle = debriefText.stage;
 
-function showDebrief(context: BossContext) {
+/** Opens the debrief panel and types out its report. A lost run offers to continue first, while `mayContinue`. */
+export function showDebrief(context: DebriefContext, kind: RunEnd, mayContinue: boolean) {
   const result = document.getElementById("result")!;
   result.hidden = false;
   result.querySelector("output")!.textContent = String(context.score).padStart(6, "0");
-  const again = result.querySelector("a")!;
+  result.querySelector("strong")!.textContent = debriefText.title[kind];
+  const again = result.querySelector<HTMLAnchorElement>("#again")!;
   again.href = flyAgainHref(location.search);
-  // The panel has one control, so it takes focus: Enter then flies again.
-  again.focus();
+  again.textContent = kind === "lost" ? debriefText.startOver : debriefText.flyAgain;
+  const resume = result.querySelector<HTMLElement>("#continue")!;
+  const offered = kind === "lost" && mayContinue;
+  resume.hidden = !offered;
+  // The first choice takes focus, so Enter follows it.
+  (offered ? resume : again).focus();
   const report = result.querySelector("pre")!;
-  const text = debriefReport(context.stats);
+  const text = debriefReport(context.stats, context.continuesUsed);
   let shown = 0;
   const type = () => {
     report.textContent = text.slice(0, (shown += debriefTypeChars));
@@ -342,4 +351,12 @@ function showDebrief(context: BossContext) {
     else result.dataset[debriefTyped] = "true";
   };
   type();
+}
+
+/** Puts the debrief away for a run that goes on. */
+export function hideDebrief() {
+  const result = document.getElementById("result")!;
+  result.hidden = true;
+  delete result.dataset[debriefTyped];
+  result.querySelector("pre")!.textContent = "";
 }

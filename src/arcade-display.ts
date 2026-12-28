@@ -45,6 +45,7 @@ const strings = {
 /** Notices the flight shows under the top bar. */
 export const displayNotices = {
   lifeLost: "LIFE LOST",
+  gameOver: "GAME OVER",
   shield: "SHIELD",
   bonus: (points: number) => `BONUS ${points}`,
 };

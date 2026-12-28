@@ -15,6 +15,8 @@ function traceTexture(
   traces: Trace[],
   accent?: { color: string; paths: Trace[] },
 ) {
+  // A continued run restarts the scene, and the textures outlive it.
+  if (scene.textures.exists(key)) return;
   const density = 3;
   const texture = scene.textures.createCanvas(key, w * density, h * density);
   if (!texture) return;

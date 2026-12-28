@@ -3,7 +3,14 @@
 // functions over the run's records, with no Phaser, page, storage or audio.
 import { bombRules } from "./bomb";
 import type { FighterState } from "./fighter-state";
-import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type SliderValues } from "./slider-param";
+import {
+  changedSliders,
+  sliderDefaults,
+  sliderParam,
+  unlimitedAtTopUnit,
+  type SliderParam,
+  type SliderValues,
+} from "./slider-param";
 import type { RunState } from "./run-state";
 
 export const survivalRules = {
@@ -28,10 +35,17 @@ export const survivalRules = {
   lifeBonus: 5000,
   /** Points for a chip that cannot bank another reserve: the first, the rise for each one after, and the most. */
   surplusBonus: { first: 500, step: 500, most: 5000 },
+  /** How many times a lost run can be continued. Unlimited until the options screen (Edward, 2026-12-26). */
+  continues: Infinity,
+  /** Seconds from the end of a run to its debrief: the Super Warden's last explosion finishes first. */
+  endSeconds: { cleared: 5.22, lost: 2.5 },
   /** Enemy shots and missiles fly at this share of their own speed. A tuning aid until M4. */
   shotSpeedShare: 1,
 };
 export type SurvivalRules = typeof survivalRules;
+
+/** How a run ends: the Super Warden falls, or the last life is lost. */
+export type RunEnd = "cleared" | "lost";
 
 /** What struck the fighter. */
 export type HitSource = "shot" | "terrain" | "blade" | "beam" | "hull";
@@ -58,7 +72,7 @@ export type HitResult =
   | { kind: "free" }
   /** A reserve drone was spent in place of a life. */
   | { kind: "shield" }
-  /** A life was lost; `last` when none are left. `lost` names the weapons that fell a level. */
+  /** A life was lost; `last` when none are left, and then the weapons stay as they are for a continue. `lost` names the weapons that fell a level. */
   | { kind: "life"; last: boolean; lost: WeaponTrack[] };
 
 export const isSafe = (fighter: FighterState) => fighter.safeSeconds > 0;
@@ -87,6 +101,7 @@ export function takeHit(
     return { kind: "shield" };
   }
   run.lives--;
+  if (run.lives <= 0) return { kind: "life", last: true, lost: [] };
   const before = { cannon: fighter.cannonLevel, missile: fighter.missileLevel };
   fighter.cannonLevel = Math.max(1, fighter.cannonLevel - rules.powerLoss);
   fighter.missileLevel = Math.max(0, fighter.missileLevel - rules.powerLoss);
@@ -95,7 +110,25 @@ export function takeHit(
   const lost: WeaponTrack[] = [];
   if (fighter.cannonLevel < before.cannon) lost.push("cannon");
   if (fighter.missileLevel < before.missile) lost.push("missile");
-  return { kind: "life", last: run.lives <= 0, lost };
+  return { kind: "life", last: false, lost };
+}
+
+/** Whether a lost run may be continued. */
+export const canContinue = (run: RunState, rules: SurvivalRules = survivalRules) => run.continuesUsed < rules.continues;
+
+/**
+ * Takes a lost run up again: full lives and a score from 0 that sets no high score, with the weapons and
+ * drones it had when it was lost (Edward, 2026-12-28).
+ */
+export function continueRun(run: RunState, rules: SurvivalRules = survivalRules) {
+  run.lives = rules.lives;
+  run.score = 0;
+  run.scoreCounted = false;
+  run.nextExtend = rules.extendAt;
+  run.surplusChips = 0;
+  run.bombs = bombRules.start;
+  run.fighter.safeSeconds = rules.safeSeconds;
+  run.continuesUsed++;
 }
 
 /** The bonus for a chip that cannot bank another reserve. It rises with each one until a life is lost. */
@@ -124,6 +157,8 @@ export const safeBlink = (safeSeconds: number) =>
   safeSeconds > 0 && Math.floor(safeSeconds * blinksPerSecond) % 2 === 0 ? blinkDim : 1;
 
 const d = survivalRules;
+/** The Continues slider's top, which stands for no limit. */
+const unlimitedContinues = 10;
 export const survivalGroup = "Survival";
 /** The survival values Edward can set in the ?tune panel while M2 is tuned. */
 export const survivalParams: SliderParam[] = [
@@ -132,6 +167,16 @@ export const survivalParams: SliderParam[] = [
   sliderParam("shotSpeed", "Enemy shot speed", survivalGroup, d.shotSpeedShare * 100, 50, 100, 5, "%"),
   sliderParam("bombs", "Bombs at the start", survivalGroup, bombRules.start, 0, bombRules.most, 1),
   sliderParam("bombDamage", "Super bomb damage", survivalGroup, bombRules.damage, 25, 200, 25),
+  sliderParam(
+    "continues",
+    "Continues",
+    survivalGroup,
+    unlimitedContinues,
+    0,
+    unlimitedContinues,
+    1,
+    unlimitedAtTopUnit,
+  ),
 ];
 
 /** Every survival value as the game ships it. */
@@ -142,6 +187,7 @@ export function applySurvivalValues(values: SliderValues) {
   survivalRules.lives = values.lives;
   survivalRules.safeSeconds = values.safe;
   survivalRules.shotSpeedShare = values.shotSpeed / 100;
+  survivalRules.continues = values.continues >= unlimitedContinues ? Infinity : values.continues;
   bombRules.start = values.bombs;
   bombRules.damage = values.bombDamage;
 }

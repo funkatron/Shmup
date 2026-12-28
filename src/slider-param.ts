@@ -26,13 +26,17 @@ export const sliderParam = (
 
 /** The unit of a value that is a switch: 1 on, 0 off. */
 export const onOffUnit = "onoff";
+/** The unit of a count whose top value stands for no limit at all. */
+export const unlimitedAtTopUnit = "unlimited at top";
 const unspacedUnits = new Set(["°", "%", "/s", "×"]);
 const valueFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2, useGrouping: false });
 const onOffText = { on: "On", off: "Off" };
+const unlimitedText = "Unlimited";
 
 /** A value as shown beside its slider and in copied text: "8/s", "41 px", "On". */
 export function sliderValueText(q: SliderParam, value: number) {
   if (q.unit === onOffUnit) return value ? onOffText.on : onOffText.off;
+  if (q.unit === unlimitedAtTopUnit) return value >= q.max ? unlimitedText : valueFormat.format(value);
   const separator = q.unit && !unspacedUnits.has(q.unit) ? " " : "";
   return `${valueFormat.format(value)}${separator}${q.unit}`;
 }
