@@ -46,9 +46,15 @@ describe("drone wing: health and reserves", () => {
     const { wing, context, calls } = wingOf(1);
     wing.reserves = 1;
     const first = wing.drones[0];
+    const settle = () => wing.step(0.2, "Ahead", [], [], context);
     wing.damage(0, context);
+    // A hit drone is white for a moment, then shows its health.
+    expect(first.tint).toBe(0xffffff);
+    settle();
     expect(first.tint).toBe(0xffccaa);
     wing.damage(0, context);
+    expect(first.tint).toBe(0xffffff);
+    settle();
     expect(first.tint).toBe(0xff8877);
     wing.damage(0, context);
     expect(destroyed(first)).toBe(true);

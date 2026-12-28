@@ -115,7 +115,7 @@ import { mountFullScreen } from "./full-screen";
 import { bindThreeFingerTap } from "./three-finger-tap";
 import { doorsOpen, drawHangar, hangarAge, hangarBay, hangarTimes, wardenWaits } from "./patrol-hangar";
 import { lightTint, patrolLight, patrolRise } from "./patrol-warden";
-import { arcadeDisplay, displayKey, drawDisplay, type DisplayState } from "./arcade-display";
+import { arcadeDisplay, displayKey, displayNotices, drawDisplay, type DisplayState } from "./arcade-display";
 import { addShotEnd, drawShotEnd, stepShotEnds, type ShotEnd } from "./shot-end";
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
 import { browserStorage } from "./save";
@@ -130,8 +130,13 @@ if (tuneMode) applyFighterValues(tuning.fighter);
 if (tuneMode) applySurvivalValues(tuning.survival);
 if (tuneMode) applyWeaponValues(tuning.weapons);
 if (tuneMode) applyEnemyValues(tuning.enemies);
-/** The camera shake when a life is lost: its length, and its reach as a share of the playfield's width (about 6 px). */
-const lifeLostShake = { ms: 260, reach: 0.0175 };
+/**
+ * The camera shake when a life is lost: its length, and its reach as a share of the playfield's width.
+ * About 12 px, with a white flash and a notice: 6 px alone was too subtle (Edward, 2026-12-27).
+ */
+const lifeLostShake = { ms: 360, reach: 0.034 };
+const lifeLostFlashMs = 160;
+const hitNoticeSeconds = 1.5;
 const frameMeter = tuneMode ? new FrameMeter() : undefined;
 const { widths: enemyWidths, speeds: enemySpeeds } = tuning;
 // The fighter's playtest settings. `?loadout=max` works without ?tune; the tune panel changes
@@ -260,6 +265,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private gear = middleGear;
   private gearHeld = false;
   private gearNoticeSeconds = 0;
+  /** What the last costly hit did, named on the display for a moment. */
+  private hitNotice = { text: "", seconds: 0 };
   private beams = new DroneBeams();
   // What the drone beams ask of the scene; `stats` follows the run's, which init() replaces.
   private beamContext: BeamContext = ((scene: FlightScene) => ({
@@ -521,6 +528,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.gear = middleGear;
     this.gearHeld = false;
     this.gearNoticeSeconds = 0;
+    this.hitNotice = { text: "", seconds: 0 };
     this.dropIndex = 0;
     this.beams.reset();
     this.missileLocks = [];
@@ -593,7 +601,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
-    this.drawArcadeDisplay(flyIn ?? (this.gearNoticeSeconds > 0 ? gearNotice(this.gear) : undefined));
+    const hitNotice = this.hitNotice.seconds > 0 ? this.hitNotice.text : undefined;
+    this.drawArcadeDisplay(flyIn ?? hitNotice ?? (this.gearNoticeSeconds > 0 ? gearNotice(this.gear) : undefined));
     const message = this.paused
       ? "Paused"
       : flyIn
@@ -606,6 +615,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (message !== this.status.textContent) this.status.textContent = message;
     if (this.paused) return;
     this.gearNoticeSeconds = Math.max(0, this.gearNoticeSeconds - delta / 1000);
+    this.hitNotice.seconds = Math.max(0, this.hitNotice.seconds - delta / 1000);
     // Paused frames are not flight time, so they stay out of the meter.
     this.measureFrame();
 
@@ -1137,6 +1147,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
       drones: this.wing.drones.length,
       reserves: this.wing.reserves,
       hits: this.stats.hitsTaken,
+      // Where hits cost nothing there are no lives to show, and the hits are counted as before.
+      lives: this.invulnerable || this.demo ? undefined : this.run.lives,
+      droneHealth: this.wing.drones.map((drone) => drone.hp),
       demo: this.demo,
       speed: this.gearsOn() ? gearLevel(this.gear) : undefined,
       notice,
@@ -1522,6 +1535,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       `Chips        ${chips}`,
       `Cannon ${this.run.fighter.cannonLevel}/4  Missiles ${this.run.fighter.missileLevel}/4  Drones ${this.wing.drones.length}/4`,
       `Reserve drones  ${this.wing.reserves}`,
+      `Lives        ${this.run.lives}`,
       `Hits taken   ${hitsTaken}`,
       `Terrain hits ${terrainHits}`,
       ...districtHitLines(this.stats.hitsByDistrict),
@@ -1770,12 +1784,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.clearEnemyFire();
       addShotEnd(this.shotEnds, "shield", this.ship);
       this.combatAudio.cue("shield");
+      this.hitNotice = { text: displayNotices.shield, seconds: hitNoticeSeconds };
       return;
     }
     this.burst(this.ship.x, this.ship.y);
     if (result.kind === "life") {
       phosphorBlast(this, this.ship.x, this.ship.y, "carrier");
       this.cameras.main.shake(lifeLostShake.ms, shakeIntensity(lifeLostShake.reach, this.cameras.main.zoom));
+      this.cameras.main.flash(lifeLostFlashMs, 255, 255, 255);
+      this.hitNotice = { text: displayNotices.lifeLost, seconds: hitNoticeSeconds };
       this.combatAudio.cue("playerDown");
       this.positionPods();
       // Until a run can end (M2 piece 6), the last life is given back so the flight goes on.

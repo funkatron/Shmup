@@ -43,7 +43,7 @@ Each is a number or a small rule the plan needs. They are marked *proposal* wher
 | P2 | The shield gives 1 s of safety after it fires. It costs no weapon power. |
 | P3 | A hit in tune mode with **Invulnerable** on, in the demo, in the arrival and in the valley fly-in costs nothing, as today. |
 | P4 | Lives show as small fighter marks at the top right, where **HITS** is now. **HITS** stays only on flights where hits cost nothing. |
-| P5 | Each flying drone shows as three pips, one for each hit it can still take. Banked reserves show as up to five marks after them. |
+| P5 | As built (piece 3): one pip for each flying drone, drawn by its health (crossed 3, barred 2, hollow 1), after the letter D in place of the count; reserves stay as **+n**. Three pips each ran 9 px under the formation strip. |
 | P6 | Once five reserves are banked, a chip that would bank another pays a bonus: 500, then 1,000, rising by 500 to 5,000. Losing a life starts it again at 500. |
 | P7 | Hull contact deals 12 damage to the enemy. That destroys a scout, striker, raider, stalker or carrier, and dents a frigate, Reaper or Warden. Ground guns have no contact. The contact area is the middle 60% of the enemy's hit area. |
 | P8 | When the last life is lost the fighter explodes, the enemies fly on for 2.5 s, and the panel reads **GAME OVER** with the debrief. It offers **Continue** (first, and what B or Start chooses) and **Start over**. |
