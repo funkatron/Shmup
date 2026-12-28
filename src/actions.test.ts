@@ -14,7 +14,14 @@ const padWith = (down: number, id?: string, buttonCount = standardButtonCount) =
 const heldBy = (down: number, id?: string) => actions.filter((action) => padHolds(padWith(down, id), action));
 
 /** What each button does alone, by its number; a number not listed does nothing. */
-const sameInBothLayouts = { 8: ["gear"], 9: ["pause", "flyAgain"], 12: ["up"], 13: ["down"], 14: ["left"], 15: ["right"] };
+const sameInBothLayouts = {
+  8: ["gear"],
+  9: ["pause", "flyAgain"],
+  12: ["up"],
+  13: ["down"],
+  14: ["left"],
+  15: ["right"],
+};
 const byPosition: Record<number, string[]> = {
   ...sameInBothLayouts,
   0: ["cannon", "flyAgain"], // bottom
