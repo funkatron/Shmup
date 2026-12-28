@@ -7,6 +7,7 @@ import {
   superWardenRules,
   superWardenRulesFrom,
   superWardenStage,
+  superWardenFanTurn,
   superWardenVolley,
 } from "./super-warden";
 import { sliderDefaults } from "./slider-param";
@@ -121,7 +122,7 @@ const previousRules = {
 };
 
 describe("Super Warden", () => {
-  it("sways, warns, fires and sweeps its beam exactly as before through all three stages", () => {
+  it("sways, warns, fires and sweeps its beam exactly as before through all three stages, apart from the turn of its fans", () => {
     const drop = 95.4;
     const coreRise = (300 * 25) / 104;
     const now = newSuperWardenState(previousRules);
@@ -137,6 +138,7 @@ describe("Super Warden", () => {
       x: 0,
       y: 0,
     };
+    let fans = 0;
     const seen = { fires: 0, barrages: 0, beams: 0, sweeps: 0 };
     for (let frame = 0; frame < 60 * 70; frame++) {
       const hp = Math.max(0, 600 - frame / 6);
@@ -150,6 +152,8 @@ describe("Super Warden", () => {
         previousRules,
       );
       const old = oldUpdate(before, hp, 1 / 60, ship, drop, coreRise);
+      const turn = before.bossAttack === "fan" ? superWardenFanTurn(fans, previousRules) : 0;
+      if (old.fire && before.bossAttack === "fan") fans++;
       expect(now).toEqual({
         age: before.bossAge,
         phase: before.bossPhase,
@@ -159,12 +163,15 @@ describe("Super Warden", () => {
         beamStarted: before.beamStarted,
         aim: before.aim,
         salvo: before.salvo,
+        fans,
       });
       expect([step.x, step.y, step.stage]).toEqual([before.x, before.y, old.phase]);
       expect(step.muzzle).toEqual({ x: before.x, y: before.y + drop });
       expect(step.charge ?? false).toBe(old.charge);
       expect(step.beam).toEqual(old.beam);
-      expect(step.volley ?? []).toEqual(old.lines);
+      expect(step.volley ?? []).toEqual(
+        old.lines.map(({ x, angle }) => ({ x, angle: expect.closeTo(angle + turn, 9) })),
+      );
       expect(step.fire ?? false).toBe(old.fire);
       if (old.fire) seen.fires++;
       if (old.fire && before.bossAttack === "barrage") seen.barrages++;
@@ -205,6 +212,21 @@ describe("Super Warden", () => {
       if (step.beam?.width !== undefined) angles.add(step.beam.angle);
     }
     expect(angles.size).toBe(1);
+  });
+
+  it.each([4, 6])("sends one shot of a fan of %i straight along its aim, from either side by turns", (shots) => {
+    const rules = { ...superWardenRules, shots };
+    const fan = (fans: number) => superWardenVolley("fan", 180, 1.2, rules, fans).map(({ angle }) => angle);
+    for (const fans of [0, 1, 2, 3])
+      expect(Math.min(...fan(fans).map((angle) => Math.abs(angle - 1.2)))).toBeCloseTo(0);
+    expect(fan(0)).not.toEqual(fan(1));
+    expect(fan(0)).toEqual(fan(2));
+  });
+
+  it("leaves a fan of an odd number alone, as its middle shot is aimed already", () => {
+    const rules = { ...superWardenRules, shots: 5, fanSpread: 80 };
+    const degrees = superWardenVolley("fan", 180, 0, rules, 1).map(({ angle }) => (angle * 180) / Math.PI);
+    [-40, -20, 0, 20, 40].forEach((angle, index) => expect(degrees[index]).toBeCloseTo(angle));
   });
 
   it("spreads a curtain evenly across its width, straight down", () => {

@@ -285,9 +285,14 @@ export class BossHandler implements EnemyHandler<BossContext> {
     return hullHit("warden", superWardenWidth);
   }
 
+  /** Whether its scripted fly-in is over. */
+  private droppedIn() {
+    return this.state.age >= superWardenEntrySeconds;
+  }
+
   /** Its core, once it has dropped in: a scripted fly-in costs nothing (Edward, 2026-12-26). */
   contactArea() {
-    return this.state.age < superWardenEntrySeconds ? undefined : coreArea(this.hitArea());
+    return this.droppedIn() ? coreArea(this.hitArea()) : undefined;
   }
 
   /** Brackets the whole hull, wider than its hit area. */
@@ -301,6 +306,8 @@ export class BossHandler implements EnemyHandler<BossContext> {
 
   hit(actor: Phaser.GameObjects.Image, damage: number, context: BossContext) {
     if (!this.owns(actor)) return;
+    // Nothing hurts it while it drops in, though a hit still shows.
+    if (!this.droppedIn()) damage = 0;
     this.hp -= damage;
     if (this.hp > 0) {
       const stage = Math.floor(4 * (1 - this.hp / superWardenRules.hp));

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type Phaser from "phaser";
-import { superWardenRules } from "../super-warden";
+import { superWardenEntrySeconds, superWardenRules } from "../super-warden";
 import {
   BossHandler,
   bossKillScore,
@@ -89,6 +89,7 @@ function bossWith(hp: number, texture = "warden") {
   handler.meter = fakeInk();
   handler.beam = fakeInk();
   handler.hp = hp;
+  handler.state.age = superWardenEntrySeconds;
   const { context: shared, calls } = recordingContext();
   const context: BossContext = {
     ...shared,
@@ -147,6 +148,17 @@ describe("boss handler", () => {
       ["burst", 211, 120],
       ["endRun", "cleared"],
     ]);
+  });
+
+  it("shows a hit while it drops in, but takes no damage until it is in place", () => {
+    const { handler, sprite, context, calls } = bossWith(fullHp);
+    handler.state.age = 1;
+    handler.hit(sprite, 400, context);
+    expect(handler.hp).toBe(fullHp);
+    expect(calls).toEqual([["flashHull", sprite, "warden"]]);
+    handler.state.age = 1.9;
+    handler.hit(sprite, 400, context);
+    expect(handler.hp).toBe(fullHp - 400);
   });
 
   it("ignores a sprite it does not own", () => {

@@ -91,7 +91,7 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 5 | Built. Hull contact | Yes | M |
 | 6 | Built. Game over, restart, and the end-of-run clock (defect 3) | Yes | M |
 | 7 | Built. Extra lives and the clear bonus | Yes | S |
-| 8 | Super Warden: fan and entry (defect 5) | Yes | S |
+| 8 | Built. Super Warden: fan and entry (defect 5) | Yes | S |
 | 10 | Sound levels | Yes | S, outlined only |
 | 11 | Tuning pass with Edward, and the touch check | Yes | M |
 
