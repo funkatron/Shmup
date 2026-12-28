@@ -3236,3 +3236,18 @@ Typed afterwards: "This super bomb should be very wide too. I'm thinking half th
 - Not checked on hardware.
 
 **Next.** Piece 2c, the chips from the wreck. Then Edward plays both.
+
+## 2026-12-27 · M2 piece 2c: chips thrown from the wreck · PR #181
+
+**What.** The destroyed ship throws a cannon chip and a missile chip, each only if that weapon lost a level, and always a drone chip. They fan out and fly up the screen, then drift down like any chip. They cannot be collected until the new fighter arrives. Seven chips can now fall at once (was four), so a throw does not push out the carriers' chips. The rules are in `src/pickups.ts`.
+
+**Review** (separate agent, smaller model). One must-fix, fixed: with six or seven chips already falling, one thrown chip could take the place of another. The three places are now chosen together (`throwSlots`). One optional note left as it is: a ship lost in the last seconds before the valley fly-in loses its thrown chips, as carriers' chips are lost there.
+
+**Checks.** Format, lint, typecheck, 943 unit tests, build and smoke pass.
+- Traces: `input-demo`, `flight-yard-ahead`, `flight-boss-free` and `crossing-crown-boss` identical to piece 2b's; the others without costs were not run. The two survival traces differ from the first life lost, as intended; `survival-crown` repeats exactly.
+- Simulated (headless Chromium, 834×1112, Switchyard link): from full loadout the wreck threw P, M and D with four carrier chips still falling and the carriers' cycle unchanged. A scripted chase with enemy fire removed caught all three by 2.3 s after the hit: cannon 4, missiles 4, one reserve banked. At cannon 1 and missiles 0 only D was thrown. With six and with seven chips already falling, all three still appeared. No page errors; two screenshots looked at.
+- Not checked on hardware.
+
+**To watch.** At full power, catching all three makes the loss cost only the life, and banks a shield. The chase above had nothing shooting at it, so whether it is too kind is for Edward's play.
+
+**Next.** Edward plays pieces 2b and 2c. Then piece 4b (measure Select), piece 4's bonus, piece 9 and the super bomb.

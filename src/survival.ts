@@ -47,6 +47,9 @@ export type HitFlags = {
   lost: boolean;
 };
 
+/** A weapon that can lose a level. */
+export type WeaponTrack = "cannon" | "missile";
+
 export type HitResult =
   /** The fighter is safe, or the run is already lost: nothing is counted or shown. */
   | { kind: "none" }
@@ -54,8 +57,8 @@ export type HitResult =
   | { kind: "free" }
   /** A reserve drone was spent in place of a life. */
   | { kind: "shield" }
-  /** A life was lost; `last` when none are left. */
-  | { kind: "life"; last: boolean };
+  /** A life was lost; `last` when none are left. `lost` names the weapons that fell a level. */
+  | { kind: "life"; last: boolean; lost: WeaponTrack[] };
 
 export const isSafe = (fighter: FighterState) => fighter.safeSeconds > 0;
 
@@ -83,11 +86,15 @@ export function takeHit(
     return { kind: "shield" };
   }
   run.lives--;
+  const before = { cannon: fighter.cannonLevel, missile: fighter.missileLevel };
   fighter.cannonLevel = Math.max(1, fighter.cannonLevel - rules.powerLoss);
   fighter.missileLevel = Math.max(0, fighter.missileLevel - rules.powerLoss);
   run.surplusChips = 0;
   fighter.safeSeconds = rules.safeSeconds;
-  return { kind: "life", last: run.lives <= 0 };
+  const lost: WeaponTrack[] = [];
+  if (fighter.cannonLevel < before.cannon) lost.push("cannon");
+  if (fighter.missileLevel < before.missile) lost.push("missile");
+  return { kind: "life", last: run.lives <= 0, lost };
 }
 
 /** The bonus for a chip that cannot bank another reserve. It rises with each one until a life is lost. */

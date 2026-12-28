@@ -70,6 +70,7 @@ import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
 import {
   chipDrop,
+  type ChipMotion,
   chipEffect,
   chipKindOf,
   chipLeft,
@@ -80,6 +81,9 @@ import {
   nextChip,
   pickupRadius,
   stepChip,
+  throwChip,
+  throwSlots,
+  wreckChips,
   type ChipKind,
 } from "./pickups";
 import {
@@ -378,8 +382,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.frigateHandler,
     this.raiderHandler,
   ];
-  /** Each chip's sideways drift, in the order of `chips`. */
-  private chipDrifts: number[] = [];
+  /** How each chip moves besides falling, in the order of `chips`. */
+  private chipMotions: ChipMotion[] = [];
   private paused = false;
   // True until Start is seen up, so a press held across "Fly again" does not pause the new flight.
   private startWasHeld = true;
@@ -523,7 +527,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.chips = Array.from({ length: maxFallingChips }, () =>
       beam(this, 0, 0, "chip-cannon").setVisible(false).setAlpha(0),
     );
-    this.chipDrifts = this.chips.map(() => 0);
+    this.chipMotions = this.chips.map(() => ({ drift: 0, rise: 0, spread: 0 }));
     this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.reaperHandler.reset(reaperArrivals(tuning.joins), () => beam(this, 180, -100, "warden").setVisible(false));
@@ -924,7 +928,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.pickupInk.clear();
     this.chips.forEach((chip, index) => {
       if (!chip.visible) return;
-      stepChip(chip, this.chipDrifts[index], seconds);
+      stepChip(chip, this.chipMotions[index], seconds);
       if (!this.respawn && chipReached(chip, this.ship)) {
         if (this.pickupGuide) this.pickupCollectedAt = this.demoTime;
         this.stats.chips++;
@@ -1805,10 +1809,19 @@ class FlightScene extends Phaser.Scene implements BossContext {
       spare ? undefined : kindOf(chip),
     );
     this.dropIndex = drop.nextIndex;
-    chip.setTexture(chipTexture(drop.kind));
-    const start = chipDrop(x, y);
-    chip.setPosition(start.x, start.y).setVisible(true);
-    this.chipDrifts[this.chips.indexOf(chip)] = start.drift;
+    this.placeChip(chip, drop.kind, chipDrop(x, y));
+  }
+
+  private placeChip(chip: Phaser.GameObjects.Image, kind: ChipKind, { x, y, ...motion }: Point & ChipMotion) {
+    chip.setTexture(chipTexture(kind)).setPosition(x, y).setVisible(true);
+    this.chipMotions[this.chips.indexOf(chip)] = motion;
+  }
+
+  /** Throws a chip of each of `kinds` up from a wreck at (`x`, `y`). The carriers' cycle is left where it was. */
+  private throwChips(x: number, y: number, kinds: readonly ChipKind[]) {
+    throwSlots(this.chips, kinds.length).forEach((slot, index) =>
+      this.placeChip(this.chips[slot], kinds[index], throwChip(index, kinds.length, x, y)),
+    );
   }
 
   /** Gives the fighter what a collected chip of `kind` is worth. */
@@ -1913,6 +1926,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.cameras.main.flash(lifeLostFlashMs, 255, 255, 255);
       this.hitNotice = { text: displayNotices.lifeLost, seconds: hitNoticeSeconds };
       this.combatAudio.cue("playerDown");
+      // Before the hidden ship is moved to where the next one arrives.
+      this.throwChips(this.ship.x, this.ship.y, wreckChips(result.lost));
       this.beginRespawn();
       // Until a run can end (M2 piece 6), the last life is given back so the flight goes on.
       if (result.last) this.run.lives = 1;

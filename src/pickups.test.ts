@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   chipBanksReserve,
+  chipRules,
+  throwChip,
+  throwRules,
+  throwSlots,
+  wreckChips,
   chipDrop,
   chipEffect,
   chipKindOf,
@@ -107,10 +112,10 @@ describe("chip reserve rule", () => {
 
 describe("a falling chip", () => {
   it("starts where it was dropped, kept 8 px inside the playfield's sides, and drifts towards the centre", () => {
-    expect(chipDrop(100, 60)).toEqual({ x: 100, y: 60, drift: 20 });
-    expect(chipDrop(260, 60)).toEqual({ x: 260, y: 60, drift: -20 });
-    expect(chipDrop(-30, 60)).toEqual({ x: 8, y: 60, drift: 20 });
-    expect(chipDrop(400, 60)).toEqual({ x: 352, y: 60, drift: -20 });
+    expect(chipDrop(100, 60)).toEqual({ x: 100, y: 60, drift: 20, rise: 0, spread: 0 });
+    expect(chipDrop(260, 60)).toEqual({ x: 260, y: 60, drift: -20, rise: 0, spread: 0 });
+    expect(chipDrop(-30, 60)).toEqual({ x: 8, y: 60, drift: 20, rise: 0, spread: 0 });
+    expect(chipDrop(400, 60)).toEqual({ x: 352, y: 60, drift: -20, rise: 0, spread: 0 });
   });
 
   it("drifts left from the exact centre", () => {
@@ -120,7 +125,7 @@ describe("a falling chip", () => {
 
   it("falls 68 px and drifts 20 px in a second", () => {
     const chip = { x: 100, y: 60 };
-    stepChip(chip, 20, 1);
+    stepChip(chip, { drift: 20, rise: 0, spread: 0 }, 1);
     expect(chip).toEqual({ x: 120, y: 128 });
   });
 
@@ -185,5 +190,58 @@ describe("chipEffect", () => {
 
   it.each(chipOrder)("of a %s chip is a reserve drone once every track is full", (kind) => {
     expect(chipEffect(kind, { cannon: 4, missiles: 4, drones: 4 })).toBe("reserve");
+  });
+});
+
+describe("the chips thrown from a wreck", () => {
+  /** Flies chip `index` of three from (`x`, `y`) for `seconds`, and returns every place it passed. */
+  function fly(index: number, x: number, y: number, seconds: number) {
+    const { x: startX, y: startY, ...motion } = throwChip(index, 3, x, y);
+    const chip = { x: startX, y: startY };
+    const path = [{ ...chip }];
+    for (let step = 0; step < seconds * 60; step++) {
+      stepChip(chip, motion, 1 / 60);
+      path.push({ ...chip });
+    }
+    return path;
+  }
+
+  it("are one for each level lost, and a drone chip", () => {
+    expect(wreckChips(["cannon", "missile"])).toEqual(["cannon", "missile", "double"]);
+    expect(wreckChips(["cannon"])).toEqual(["cannon", "double"]);
+    expect(wreckChips([])).toEqual(["double"]);
+  });
+
+  it("go up the screen first, then come down past the wreck", () => {
+    const path = fly(1, 180, 300, 4);
+    expect(path[60].y).toBeLessThan(300 - 60);
+    expect(path.at(-1)!.y).toBeGreaterThan(300);
+  });
+
+  it("end up falling as any chip does", () => {
+    const path = fly(1, 180, 300, 6);
+    expect((path.at(-1)!.y - path.at(-2)!.y) * 60).toBeCloseTo(chipRules.fallSpeed, 0);
+  });
+
+  it("fan out, so no two take the same path", () => {
+    const [left, middle, right] = [0, 1, 2].map((index) => fly(index, 180, 300, 1).at(-1)!.x);
+    expect(middle - left).toBeGreaterThan(25);
+    expect(right - middle).toBeCloseTo(middle - left, 6);
+  });
+
+  it("take spare chips first, then the lowest falling ones, and never one twice", () => {
+    const falling = (y: number) => ({ visible: true, y });
+    const spare = { visible: false, y: 480 };
+    expect(throwSlots([falling(50), spare, falling(90), spare, spare], 3)).toEqual([1, 3, 4]);
+    expect(throwSlots([falling(50), falling(300), spare, falling(90)], 3)).toEqual([2, 1, 3]);
+    expect(throwSlots([falling(50), falling(300), falling(90)], 2)).toEqual([1, 2]);
+  });
+
+  it("stay on screen from a wreck in a corner", () => {
+    for (const index of [0, 1, 2])
+      for (const { x, y } of fly(index, 10, 60, 2)) {
+        expect(x).toBeGreaterThanOrEqual(chipRules.edgeMargin);
+        expect(y).toBeGreaterThanOrEqual(throwRules.topY);
+      }
   });
 });

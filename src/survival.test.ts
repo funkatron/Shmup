@@ -27,7 +27,7 @@ describe("a hit on the fighter", () => {
   it("takes a life and a level from each weapon, and starts the safe time", () => {
     const run = armedRun();
     const wing = { reserves: 0 };
-    expect(takeHit(run, wing, played)).toEqual({ kind: "life", last: false });
+    expect(takeHit(run, wing, played)).toEqual({ kind: "life", last: false, lost: ["cannon", "missile"] });
     expect(run.lives).toBe(2);
     expect(run.fighter).toMatchObject({ cannonLevel: 3, missileLevel: 3, safeSeconds: 2.5 });
   });
@@ -83,6 +83,14 @@ describe("a hit on the fighter", () => {
     expect(takeHit(run, { reserves: 1 }, { ...played, lost: true, invulnerable: true })).toEqual({ kind: "none" });
   });
 
+  it.each([
+    [2, 0, ["cannon"]],
+    [1, 2, ["missile"]],
+    [1, 0, []],
+  ])("at cannon %i and missiles %i names only the weapons that fell a level", (cannon, missiles, lost) => {
+    expect(takeHit(armedRun(cannon, missiles), { reserves: 0 }, played)).toMatchObject({ kind: "life", lost });
+  });
+
   it("reports the last life", () => {
     const run = armedRun();
     const wing = { reserves: 0 };
@@ -90,7 +98,7 @@ describe("a hit on the fighter", () => {
       run.fighter.safeSeconds = 0;
       return takeHit(run, wing, played);
     });
-    expect(results).toEqual([
+    expect(results).toMatchObject([
       { kind: "life", last: false },
       { kind: "life", last: false },
       { kind: "life", last: true },
