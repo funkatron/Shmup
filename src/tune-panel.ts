@@ -34,7 +34,7 @@ const strings = {
   intro:
     "Saved on this device. Your fighter changes at once; enemy changes apply when you restart the flight. Copy values also lists slow moments.",
   fighter: "Your fighter",
-  fighterTrialNote: "Applied at once. Gears: tap A (right face button) or E to change. Hold to slow: hold A or Shift.",
+  fighterTrialNote: "Applied at once. Tap A (right face button) or E to change gear.",
   survivalNote:
     "Safe time and shot speed apply at once. Lives apply when you restart the flight. With Invulnerable on, hits cost nothing.",
   weapons: "Weapons",

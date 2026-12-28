@@ -86,7 +86,7 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 2c | Chips thrown from the wreck | Yes | M |
 | 4b | Built; **waiting for Edward's reports.** Measure Select on both controllers | No | S |
 | 4 | Built. The surplus-chip bonus | Yes | S |
-| 9 | Remove the hold-to-slow trial | No | S |
+| 9 | Built. Remove the hold-to-slow trial | No | S |
 | 4c | The super bomb | Yes | L |
 | 5 | Hull contact | Yes | M |
 | 6 | Game over, restart, and the end-of-run clock (defect 3) | Yes | M |
