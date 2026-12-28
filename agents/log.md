@@ -3156,3 +3156,17 @@ Read against the plan: 15 hits against three lives, three extra lives by 162,150
 **Checks.** Format, lint, typecheck, 927 unit tests, build and smoke pass. Traces `input-demo`, `flight-yard-ahead`, `flight-reactor-free` and `flight-boss-free` identical to `main`. `crossing-crown-boss` differs from the frame the second carrier enters (line 5577070, an extra `carrier` at y 140), as intended. The other traces were not run; `survival-crown` will differ the same way. Simulated (headless Chromium, 834×1112, Crown Gate link): the second carrier was never visible before the last pass; 3.5 s into it the two were at (191, 210) and (182, 138); destroying both dropped two chips and counted two carrier kills. Screenshots show the teal flash, the rings and the ring round the fighter. Not checked on hardware.
 
 **Next.** Edward's playtest, then the open questions in the handoff.
+
+## 2026-12-27 · Reserves banked more easily; two carriers right before the Super Warden · PR #175
+
+**Edward's answers** (question tool, build `598588d`): reserves "Bank them more easily"; power loss "Keep it; see how two carriers help"; carriers, typed: "2 should appear right before the super warden shows up. they should not try to hide when the super warden is about to arrive."; life-lost signal "Not played yet".
+
+**What.**
+- Carriers. PR #174 put a second carrier on the whole last pass, and both retreated with everything else 3 s before the Super Warden. Now the last pass has no carrier of its own; 5 s before the Super Warden two set out, one from each side (y 210 and 270), on their own clock (`stepLastCarriers`). They are left out of the retreat and of `clearSky()`, so they are still crossing as the Super Warden comes in, and are recalled after 12 s or when the field is cleared. A flight that starts at the Super Warden does not have them.
+- Reserves. The drone chip's track now has room until four drones fly and five reserves are banked (`trackFull`, `chipEffect` in src/pickups.ts), so drone chips stay in the cycle and each banks a reserve. With every weapon full, every chip is a drone chip until the cap. Nothing is banked past 5: that is the cap from plan piece 4, arriving early; its surplus-chip bonus is not built.
+
+**Review** (separate agent, smaller model). One must-fix, fixed: if the Super Warden were destroyed while the pair was still out, they would hang on the cleared screen; `clearField` now recalls them. One comment reworded.
+
+**Checks.** Format, lint, typecheck, 930 unit tests, build and smoke pass. Traces: `input-demo` and `flight-boss-free` identical to `main`. `flight-yard-ahead`, `lock-port` and `crossing-crown-boss` differ from their first chip on (a drone chip's colour where the cycle gave a cannon chip), as intended at the full loadout; the rest were not run and will differ the same way. Simulated (headless Chromium, 834×1112, Crown Gate link): the pair became visible at 4.98 s before the Super Warden, at y 210 and 270 from opposite sides, and neither retreated; with the fighter firing, both were shot down before it arrived and dropped chips. On the Super Warden link no carrier showed on screen. The chip rules are covered by unit tests, not by a running-scene check. Not checked on hardware.
+
+**Next.** Edward's flight on this build; then the surplus-chip bonus (the rest of piece 4).
