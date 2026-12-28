@@ -107,7 +107,7 @@ import { radarForLevel, radarNose, radarPulseSpan, radarReaches, splitVolley } f
 import { drawLockBrackets, drawLockLine, drawRadar } from "./lock-overlay";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
 import { mountTuneLink, mountTunePanel, savedTuning } from "./tune-panel";
-import { applyFighterValues, fighterRules, speedControls } from "./fighter-tuning";
+import { applyFighterValues, fighterRules } from "./fighter-tuning";
 import { applyWeaponValues } from "./weapon-tuning";
 import { applyEnemyValues } from "./enemy-tuning";
 import { stalkerRules, stalkerStartScale } from "./stalker";
@@ -650,8 +650,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const gearHeld = padHolds(pad, "gear");
     if (freshPress(gearHeld, this.gearHeld) && !this.paused) this.cycleGear();
     this.gearHeld = gearHeld;
-    // Switching gears off in the Tune panel forgets the gear, so coming back never starts in a fast one unannounced.
-    if (!this.gearsOn()) this.gear = middleGear;
     const elapsedBeforeFrame = routeSeconds - this.untilBoss;
     const flyIn = flyInPrompt(elapsedBeforeFrame, Boolean(this.arrival));
     // The deck's status line is hidden with a controller connected, so the playfield carries the fly-in's lines too.
@@ -1191,9 +1189,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
   }
 
-  /** Whether gears are on, as they are unless tuned otherwise. The demo flies itself at the fighter's own speed. */
+  /** Whether the pilot can change gear. The demo flies itself at the fighter's own speed. */
   private gearsOn() {
-    return fighterRules.speedControl === speedControls.gears && !this.demo;
+    return !this.demo;
   }
 
   private cycleGear() {
@@ -1204,7 +1202,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private steerShip(pad: Gamepad | null | undefined, seconds: number) {
     const keys = keyboardInput(this.playerInput.keysHeld);
-    let speed = fighterSpeed(fighterRules.speedControl, this.gear, padHolds(pad, "slow") || keys.slow);
+    let speed = fighterSpeed(this.gear);
     let { x, y } = steerDirection({
       pad: padDirection(pad),
       keys,

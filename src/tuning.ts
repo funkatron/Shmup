@@ -41,7 +41,7 @@ export type Tuning = {
   invulnerable: boolean;
   /** Draws the hit areas over the flight, for checking collisions by eye (issue #48). */
   hitAreas: boolean;
-  /** The fighter's hit radius and speed control (src/fighter-tuning.ts). */
+  /** The fighter's hit radius and gear speeds (src/fighter-tuning.ts). */
   fighter: SliderValues;
   /** Lives, safe time and enemy shot speed (src/survival.ts). */
   survival: SliderValues;

@@ -188,15 +188,15 @@ describe("the fighter's loadout and invulnerability", () => {
     expect(tuning.fighter).toEqual(defaultTuning.fighter);
   });
 
-  it("flies gears whatever speed control was saved while they were a trial", () => {
-    for (const speedControl of [0, 2]) {
-      const { fighter } = readTuning(JSON.stringify({ fighter: { speedControl, shotRadius: 8 } }));
+  it("ignores the speed control and slow speed saved while they were trials", () => {
+    for (const trial of [{ speedControl: 0 }, { speedControl: 2 }, { speedMode: 0 }, { speedMode: 2, slow: 25 }]) {
+      const { fighter } = readTuning(JSON.stringify({ fighter: { ...trial, shotRadius: 8 } }));
       expect(fighter).toEqual({ ...defaultTuning.fighter, shotRadius: 8 });
     }
   });
 
   it("reads saved fighter trial values, clamping them and keeping defaults for the rest", () => {
-    const { fighter } = readTuning(JSON.stringify({ fighter: { shotRadius: 0, gearHigh: 9999, slow: "25" } }));
+    const { fighter } = readTuning(JSON.stringify({ fighter: { shotRadius: 0, gearHigh: 9999, gearLow: "90" } }));
     expect(fighter).toEqual({ ...defaultTuning.fighter, shotRadius: 2, gearHigh: 360 });
   });
 

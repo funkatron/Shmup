@@ -12,7 +12,7 @@ const roleOf = new Map<string, Action>(
 /** What a key does in the game, if anything. `code` is a KeyboardEvent.code, so layouts other than QWERTY keep the positions. */
 export const keyRole = (code: string): Action | undefined => roleOf.get(code);
 
-/** What the held keys ask for: an eight-way direction the two triggers and slow. Opposite keys cancel. */
+/** What the held keys ask for: an eight-way direction and the two triggers. Opposite keys cancel. */
 export function keyboardInput(held: ReadonlySet<string>) {
   const down = (action: Action) => Number(actionMap[action].keys.some((code) => held.has(code)));
   return {
@@ -20,7 +20,6 @@ export function keyboardInput(held: ReadonlySet<string>) {
     y: down("down") - down("up"),
     cannon: down("cannon") === 1,
     missiles: down("missiles") === 1,
-    slow: down("slow") === 1,
   };
 }
 

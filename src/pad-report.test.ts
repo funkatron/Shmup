@@ -51,9 +51,8 @@ describe("gameActionNames", () => {
     expect(gameActionNames("Some Pad", 0)).toEqual(["Cannon", "Fly again"]);
     expect(gameActionNames("Some Pad", 4)).toEqual([]);
     expect(gameActionNames("Pro Controller Extended Gamepad", 1)).toEqual(["Cannon", "Fly again"]);
-    const speedTrials = gameActionNames("Some Pad", 1);
-    expect(speedTrials).toHaveLength(2);
-    expect(gameActionNames("Pro Controller Extended Gamepad", 0)).toEqual(speedTrials);
+    expect(gameActionNames("Some Pad", 1)).toEqual(["Change speed"]);
+    expect(gameActionNames("Pro Controller Extended Gamepad", 0)).toEqual(["Change speed"]);
   });
 });
 

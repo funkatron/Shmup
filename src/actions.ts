@@ -17,8 +17,6 @@ export const actionMap = {
   cannon: { pad: [0], keys: ["KeyZ", "KeyJ", "Space"] },
   missiles: { pad: [2], keys: ["KeyX", "KeyK"] },
   formation: { pad: [3], keys: ["KeyC", "KeyL"] },
-  /** Changing gear, and the hold-to-slow trial (src/speed-control.ts), share a button, because only one is on at a time. */
-  slow: { pad: [1], keys: ["ShiftLeft", "ShiftRight"] },
   gear: { pad: [1], keys: ["KeyE"] },
   pause: { pad: [9], keys: ["KeyP", "Escape"] },
   /** Shows or hides the touch deck, so a desktop without touch can bring it back (Edward, 2026-12-19). */

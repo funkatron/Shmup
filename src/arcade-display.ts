@@ -22,7 +22,7 @@ export type DisplayState = {
   /** Each flying drone's hit points left, in fly order. */
   droneHealth?: readonly number[];
   demo: boolean;
-  /** The gear flown, from 1 up, unless gears are switched off or it is the demo (src/speed-control.ts). */
+  /** The gear flown, from 1 up, unless it is the demo (src/speed-control.ts). */
   speed?: number;
   /** A line for the pilot, centred under the top bar, such as the valley fly-in's. */
   notice?: string;

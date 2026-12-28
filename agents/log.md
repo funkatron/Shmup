@@ -3367,3 +3367,13 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 - Not checked on hardware.
 
 **Next.** Piece 9.
+
+## 2026-12-28 · M2 piece 9: the hold-to-slow trial is gone · PR #188
+
+**What.** Edward chose gears on 2026-12-26, so the other speed control he tried is removed: its action, the Shift keys, its two sliders in the Tune panel, and the switch between them. Gears fly as before, and the low and high speeds keep their sliders. Values saved for the trial are ignored. Only the speed is on A now, so the button can go to the super bomb once Select is measured.
+
+**Review** (separate agent, smaller model; it read this and piece 4 together). No must-fix. Two optional notes taken: a dead line in `src/main.ts` and two mentions of a "speed control". One left: no unit test covers the scene's wiring of the chip bonus, only its rules; the scene has no unit tests, and piece 4's simulated run covered it.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Traces `input`, `input-demo`, `flight-port-ahead` and `survival-crown` identical; the others were not run. Not checked on hardware.
+
+**Next.** The super bomb (piece 4c). It waits for two controller reports: the Lite 2 on the iPad, and the SN30 Pro in Chrome on the Mac.
