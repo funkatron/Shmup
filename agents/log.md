@@ -3170,3 +3170,11 @@ Read against the plan: 15 hits against three lives, three extra lives by 162,150
 **Checks.** Format, lint, typecheck, 930 unit tests, build and smoke pass. Traces: `input-demo` and `flight-boss-free` identical to `main`. `flight-yard-ahead`, `lock-port` and `crossing-crown-boss` differ from their first chip on (a drone chip's colour where the cycle gave a cannon chip), as intended at the full loadout; the rest were not run and will differ the same way. Simulated (headless Chromium, 834×1112, Crown Gate link): the pair became visible at 4.98 s before the Super Warden, at y 210 and 270 from opposite sides, and neither retreated; with the fighter firing, both were shot down before it arrived and dropped chips. On the Super Warden link no carrier showed on screen. The chip rules are covered by unit tests, not by a running-scene check. Not checked on hardware.
 
 **Next.** Edward's flight on this build; then the surplus-chip bonus (the rest of piece 4).
+
+## 2026-12-27 · Edward: the ship should be destroyed, drop its chips, and a bomb · PR #176
+
+**His words** are quoted in full at the top of [handoff-2026-12-27-m2.md](handoff-2026-12-27-m2.md): a hit should destroy the ship, a new fighter should fly up from below, three chips for the levels lost should be thrown forward and drift down, and he is thinking about a super bomb. He also asked whether to start a new chat; the answer given was yes.
+
+**What.** Documentation only: the handoff now starts with these requests, what they change in the M2 plan, and the questions to ask him first. Nothing is built.
+
+**Next.** A new chat reads the handoff, asks him those questions, updates the plan, then builds the death and respawn.
