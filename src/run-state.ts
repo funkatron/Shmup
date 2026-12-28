@@ -39,6 +39,10 @@ export type RunState = {
   bombs: number;
   /** Chips the carriers have dropped; every fourth is a bomb (src/bomb.ts). */
   carrierDrops: number;
+  /** How many times the run has been continued after its last life. */
+  continuesUsed: number;
+  /** Drones flying when the run was lost, for a continue to bring back. */
+  drones: number;
 };
 
 export const newRun = (): RunState => ({
@@ -51,6 +55,8 @@ export const newRun = (): RunState => ({
   surplusChips: 0,
   bombs: bombRules.start,
   carrierDrops: 0,
+  continuesUsed: 0,
+  drones: 0,
 });
 
 /** Adds points and, once any are scored in the demo or while invulnerable, stops the run counting for good. */

@@ -3446,3 +3446,26 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 - Drawing only, so no review agent. Traces were not run. Not checked on hardware.
 
 **Next.** Edward looks at it on the iPad. Then piece 6.
+
+## 2026-12-28 · M2 piece 6: game over, continue, start over · PR #193
+
+**Edward.** On the bomb's new look (PR #192), from the screenshots: "I think it looks amazing." On what to do next, given pieces 6, 7, 8 and the Super Warden redesign: "do all of these in order. When PRs are green, merge." On what a continue keeps: "Weapons and drones".
+
+**What.** The last life ends the run. The ship explodes, the display reads GAME OVER, the enemies fly on for 2.5 s, and the debrief offers **Continue** and **Start over**. The wait after the Super Warden falls is now the game's own clock, so Start pauses it (defect 3).
+
+**Choices the agent made.**
+- The last hit leaves the weapon levels alone, so a continue brings back what he was flying.
+- A lost run holds no reserves by definition (a reserve is spent before a life), so none are carried.
+- If missiles still in flight down the Super Warden after the last life is lost, the run stays lost.
+- The safe time after a continue starts when the opening descent ends.
+- Nothing is counted against the fighter once the Super Warden has fallen.
+- The continue is handed over through the scene's own restart data, not a module variable as planned.
+
+**Found on the way.** The traced textures were made again on every scene start, which would have logged an error for each on a continue. They are now kept.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass.
+- Traces `input`, `input-demo`, `flight-port-ahead` and `survival-yard` identical. `flight-boss-free` differs only in the hits counted after the Super Warden falls. `survival-crown` differs from its last life on, as intended. The others were not run.
+- Simulated (headless Chromium, 834×1112, a stand-in controller): a run lost in the Switchyard at cannon 3, missiles 1 and two drones; paused and resumed during the wait; left and right moved the choice; B continued from the Switchyard's start with three lives, score 0 and the same weapons and drones. With Continues at 0 only Start over is offered. The Super Warden's clear, a pause during it, and a loss to the Super Warden were flown too. No page errors.
+- Not checked on hardware.
+
+**Next.** Piece 7.

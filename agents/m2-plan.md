@@ -53,7 +53,7 @@ Each is a number or a small rule the plan needs. They are marked *proposal* wher
 | P6 | Once five reserves are banked, a chip that would bank another pays a bonus: 500, then 1,000, rising by 500 to 5,000. Losing a life starts it again at 500. |
 | P7 | Hull contact deals 12 damage to the enemy. That destroys a scout, striker, raider, stalker or carrier, and dents a frigate, Reaper or Warden. Ground guns have no contact. The contact area is the middle 60% of the enemy's hit area. |
 | P8 | When the last life is lost the fighter explodes, the enemies fly on for 2.5 s, and the panel reads **GAME OVER** with the debrief. It offers **Continue** (first, and what B or Start chooses) and **Start over**. |
-| P8a | A continue restarts at the start of the district where the run ended (the Super Warden counts as its own), with three lives, the weapons and drones the run had when it was lost, and the score back to 0. A continued run does not set the high score. The debrief shows how many continues were used. |
+| P8a | Confirmed by Edward, 2026-12-28 ("Weapons and drones"). A continue restarts at the start of the district where the run ended (the Super Warden counts as its own), with three lives, the weapons and drones the run had when it was lost, and the score back to 0. A continued run does not set the high score. The debrief shows how many continues were used. |
 | P8b | Until M3's options screen exists, the number of continues is a **Continues** slider in the Tune panel's Survival section: 0 to 9, or unlimited (the default). |
 | P9 | Extra lives stop at five lives. A cleared flight adds 5,000 for each life left. The scores (Edward's, above) are checked against his first full run. |
 | P10 | The Super Warden's fan always sends one shot at the fighter, and the Super Warden takes no damage for the 1.8 s it drops in (defect 5). |
@@ -89,7 +89,7 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 9 | Built. Remove the hold-to-slow trial | No | S |
 | 4c | Built. The super bomb | Yes | L |
 | 5 | Built. Hull contact | Yes | M |
-| 6 | Game over, restart, and the end-of-run clock (defect 3) | Yes | M |
+| 6 | Built. Game over, restart, and the end-of-run clock (defect 3) | Yes | M |
 | 7 | Extra lives and the clear bonus | Yes | S |
 | 8 | Super Warden: fan and entry (defect 5) | Yes | S |
 | 10 | Sound levels | Yes | S, outlined only |
@@ -631,6 +631,6 @@ Whatever he settles becomes the defaults in `survivalRules`, in one PR, with the
 
 ## Still to ask Edward
 
-1. P8a: what a continue keeps (weapons and drones kept, score to 0, no high score) is the agent's proposal. Ask him when piece 6 is ready to play.
+1. P8a is answered: weapons and drones are kept, the score goes back to 0, and there is no high score (2026-12-28).
 2. P13, and any other proposal he would change. He went through P14 and P15 on 2026-12-28.
 3. After flying build `98062f1` or later: did the shield fire, and was it plain; was a lost life plain; do lives and pips read at a glance. He had not flown it on 2026-12-27.

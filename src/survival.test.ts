@@ -3,7 +3,9 @@ import { newRun } from "./run-state";
 import { bombDamage, bombRules } from "./bomb";
 import {
   applySurvivalValues,
+  canContinue,
   changedSurvivalParams,
+  continueRun,
   defaultSurvivalValues,
   extendsWon,
   isSafe,
@@ -105,6 +107,33 @@ describe("a hit on the fighter", () => {
       { kind: "life", last: true },
     ]);
     expect(run.lives).toBe(0);
+    // The last hit leaves the weapons for a continue to bring back.
+    expect(run.fighter).toMatchObject({ cannonLevel: 2, missileLevel: 2 });
+  });
+});
+
+describe("continuing a lost run", () => {
+  it("gives full lives and a score from 0 that no longer counts, and keeps the weapons, drones and tallies", () => {
+    const run = armedRun(3, 2);
+    Object.assign(run, { lives: 0, score: 45000, nextExtend: 80000, surplusChips: 4, bombs: 0, drones: 2 });
+    run.stats.kills = 40;
+    continueRun(run);
+    expect(run).toMatchObject({ lives: 3, score: 0, scoreCounted: false, nextExtend: 30000, surplusChips: 0 });
+    expect(run).toMatchObject({ bombs: 1, drones: 2, continuesUsed: 1 });
+    expect(run.fighter).toEqual({ cannonLevel: 3, missileLevel: 2, safeSeconds: 2.5 });
+    expect(run.stats.kills).toBe(40);
+  });
+
+  it("is allowed without limit, or up to a limit", () => {
+    const run = newRun();
+    run.continuesUsed = 99;
+    expect(canContinue(run)).toBe(true);
+    const limited = { ...survivalRules, continues: 2 };
+    run.continuesUsed = 1;
+    expect(canContinue(run, limited)).toBe(true);
+    run.continuesUsed = 2;
+    expect(canContinue(run, limited)).toBe(false);
+    expect(canContinue(newRun(), { ...survivalRules, continues: 0 })).toBe(false);
   });
 });
 
@@ -182,8 +211,8 @@ describe("the survival sliders", () => {
     const shipped = structuredClone(survivalRules);
     const shippedBombs = structuredClone(bombRules);
     try {
-      applySurvivalValues({ lives: 5, safe: 1.5, shotSpeed: 70, bombs: 3, bombDamage: 100 });
-      expect(survivalRules).toMatchObject({ lives: 5, safeSeconds: 1.5, shotSpeedShare: 0.7 });
+      applySurvivalValues({ lives: 5, safe: 1.5, shotSpeed: 70, bombs: 3, bombDamage: 100, continues: 0 });
+      expect(survivalRules).toMatchObject({ lives: 5, safeSeconds: 1.5, shotSpeedShare: 0.7, continues: 0 });
       expect(newRun()).toMatchObject({ lives: 5, bombs: 3 });
       expect(bombDamage(false)).toBe(100);
       expect(bombDamage(true)).toBe(200);

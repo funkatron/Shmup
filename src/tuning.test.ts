@@ -213,12 +213,15 @@ describe("the fighter's loadout and invulnerability", () => {
       shotSpeed: 100,
       bombs: 1,
       bombDamage: 75,
+      continues: 10,
     });
     const { survival } = readTuning(
-      JSON.stringify({ survival: { lives: 99, safe: 0, shotSpeed: "70", bombs: 9, bombDamage: 0 } }),
+      JSON.stringify({ survival: { lives: 99, safe: 0, shotSpeed: "70", bombs: 9, bombDamage: 0, continues: 3 } }),
     );
-    expect(survival).toEqual({ lives: 9, safe: 0.5, shotSpeed: 100, bombs: 3, bombDamage: 25 });
+    expect(survival).toEqual({ lives: 9, safe: 0.5, shotSpeed: 100, bombs: 3, bombDamage: 25, continues: 3 });
     const summary = tuningSummary(readTuning(JSON.stringify({ survival: { lives: 5 } })), "abc1234");
     expect(summary).toContain("Survival: Lives at the start: 5 (default 3)");
+    const limited = tuningSummary(readTuning(JSON.stringify({ survival: { continues: 2 } })), "abc1234");
+    expect(limited).toContain("Survival: Continues: 2 (default Unlimited)");
   });
 });
