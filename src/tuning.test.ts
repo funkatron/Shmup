@@ -206,6 +206,14 @@ describe("the fighter's loadout and invulnerability", () => {
     expect(summary).not.toContain("Low gear");
   });
 
+  it("loads tuning saved before the sound sliders, clamps saved levels, and lists a change", () => {
+    expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).sound).toEqual({ enemyFire: 100, fighterHit: 100 });
+    const { sound } = readTuning(JSON.stringify({ sound: { enemyFire: 900, fighterHit: "loud" } }));
+    expect(sound).toEqual({ enemyFire: 200, fighterHit: 100 });
+    const summary = tuningSummary(readTuning(JSON.stringify({ sound: { enemyFire: 150 } })), "abc1234");
+    expect(summary).toContain("Sound: Enemy fire: 150% (default 100%)");
+  });
+
   it("loads tuning saved before the survival sliders, clamps saved survival values, and lists a change", () => {
     expect(readTuning(JSON.stringify({ fighter: { shotRadius: 8 } })).survival).toEqual({
       lives: 3,

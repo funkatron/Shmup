@@ -1,4 +1,5 @@
 import { browserStorage, readSaved, saveKeys, writeSaved } from "./save";
+import { enemyFireGain, fighterHitDucks, fighterHitGains, isFighterHit, soundLevels, type Duck } from "./sound-levels";
 import { VoicePlayer, type VoiceLine } from "./voice";
 
 // Generate one impact per hull and cache it for successive hits.
@@ -315,6 +316,17 @@ export function bombSamples(rate: number, random: () => number = Math.random) {
   return samples;
 }
 
+function duck(context: AudioContext, gain: AudioParam, { level, attack, hold, release }: Duck) {
+  const now = context.currentTime;
+  // Another can start while the last is still coming back, so the fall starts from where it is.
+  const from = gain.value;
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(from, now);
+  gain.linearRampToValueAtTime(level, now + attack);
+  gain.setValueAtTime(level, now + attack + hold);
+  gain.linearRampToValueAtTime(1, now + attack + hold + release);
+}
+
 export class CombatAudio {
   private options = new URLSearchParams(location.search);
   private projectileBuffers = new Map<Projectile, AudioBuffer>();
@@ -325,6 +337,8 @@ export class CombatAudio {
   private output?: GainNode;
   /** Every sound but the super bomb passes through here, so they all drop under it. */
   private mix?: GainNode;
+  /** The fighter's weapons and the explosions, which also drop under a hit on the fighter. It feeds the mix. */
+  private battle?: GainNode;
   private bombBuffer?: AudioBuffer;
   private voices?: VoicePlayer;
 
@@ -352,6 +366,8 @@ export class CombatAudio {
           this.output.connect(this.context.destination);
           this.mix = this.context.createGain();
           this.mix.connect(this.output);
+          this.battle = this.context.createGain();
+          this.battle.connect(this.mix);
         }
         const context = this.context;
         this.voices ??= new VoicePlayer(context, this.mix!);
@@ -404,7 +420,9 @@ export class CombatAudio {
       buffer = synthProjectile(context, kind);
       this.projectileBuffers.set(kind, buffer);
     }
-    this.playBuffer(context, buffer, 1);
+    if (kind === "incoming") {
+      this.playBuffer(context, buffer, 1, this.mix, enemyFireGain * soundLevels.enemyFireShare);
+    } else this.playBuffer(context, buffer, 1, this.battle);
   }
 
   cue(kind: Cue) {
@@ -415,7 +433,10 @@ export class CombatAudio {
       buffer = synthCue(context, kind);
       this.cues.set(kind, buffer);
     }
-    this.playBuffer(context, buffer, 1);
+    if (isFighterHit(kind)) {
+      duck(context, this.battle!.gain, fighterHitDucks[kind]);
+      this.playBuffer(context, buffer, 1, this.mix, fighterHitGains[kind] * soundLevels.fighterHitShare);
+    } else this.playBuffer(context, buffer, 1);
   }
 
   voice(line: VoiceLine) {
@@ -435,7 +456,7 @@ export class CombatAudio {
       if (this.options.get("echo") !== "off") buffer = addEcho(context, buffer, speed);
       this.buffers.set(hull, buffer);
     }
-    this.playBuffer(context, buffer, speed * (hull === "scout" ? 0.94 + Math.random() * 0.12 : 1));
+    this.playBuffer(context, buffer, speed * (hull === "scout" ? 0.94 + Math.random() * 0.12 : 1), this.battle);
   }
 
   /** The super bomb. It goes straight to the output while everything else ducks under it. */
@@ -443,25 +464,21 @@ export class CombatAudio {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;
     this.bombBuffer ??= bufferOf(context, bombSamples(context.sampleRate));
-    const { level, attack, hold, release } = bombSound.duck;
-    const gain = this.mix!.gain;
-    const now = context.currentTime;
-    // A second bomb can go off while the mix is still coming back, so the fall starts from where it is.
-    const from = gain.value;
-    gain.cancelScheduledValues(now);
-    gain.setValueAtTime(from, now);
-    gain.linearRampToValueAtTime(level, now + attack);
-    gain.setValueAtTime(level, now + attack + hold);
-    gain.linearRampToValueAtTime(1, now + attack + hold + release);
+    duck(context, this.mix!.gain, bombSound.duck);
     this.playBuffer(context, this.bombBuffer, 1, this.output);
   }
 
-  private playBuffer(context: AudioContext, buffer: AudioBuffer, speed: number, into = this.mix) {
+  private playBuffer(context: AudioContext, buffer: AudioBuffer, speed: number, into = this.mix, level = 1) {
     const hit = context.createBufferSource();
+    const volume = context.createGain();
+    volume.gain.value = level;
     hit.buffer = buffer;
     hit.playbackRate.value = speed;
-    hit.connect(into!);
-    hit.onended = () => hit.disconnect();
+    hit.connect(volume).connect(into!);
+    hit.onended = () => {
+      hit.disconnect();
+      volume.disconnect();
+    };
     hit.start();
   }
 }

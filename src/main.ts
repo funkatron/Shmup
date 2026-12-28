@@ -54,6 +54,7 @@ import { HitFlashes } from "./hit-flash";
 import { hullScale, superWardenStages } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
+import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
@@ -167,6 +168,7 @@ const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
 if (tuneMode) applyFighterValues(tuning.fighter);
 if (tuneMode) applySurvivalValues(tuning.survival);
+if (tuneMode) applySoundValues(tuning.sound);
 if (tuneMode) applyWeaponValues(tuning.weapons);
 if (tuneMode) applyEnemyValues(tuning.enemies);
 /**
@@ -2449,6 +2451,7 @@ const tunePanel = frameMeter
         redrawHitAreas?.();
       },
       survival: applySurvivalValues,
+      sound: applySoundValues,
       weapons: applyWeaponValues,
     })
   : undefined;

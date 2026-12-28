@@ -24,6 +24,7 @@ import {
 } from "./enemy-tuning";
 import { changedFighterParams, defaultFighterValues, fighterParams } from "./fighter-tuning";
 import { changedSurvivalParams, defaultSurvivalValues, survivalGroup, survivalParams } from "./survival";
+import { changedSoundParams, defaultSoundValues, soundGroup, soundParams } from "./sound-levels";
 import { sliderValueText, type SliderValues } from "./slider-param";
 
 /** The fighter's weapons: cannon and missile levels, and how many drones fly with it. */
@@ -45,6 +46,8 @@ export type Tuning = {
   fighter: SliderValues;
   /** Lives, safe time and enemy shot speed (src/survival.ts). */
   survival: SliderValues;
+  /** How loud enemy fire and hits on the fighter are (src/sound-levels.ts). */
+  sound: SliderValues;
   /** Every value the weapons tool can change, in that tool's units (src/weapon-tuning.ts). */
   weapons: Record<WeaponId, WeaponValues>;
   /** Enemy behavior values from the enemy behavior tool (src/enemy-tuning.ts); apply on restart. */
@@ -70,6 +73,7 @@ export const defaultTuning: Tuning = {
   hitAreas: false,
   fighter: defaultFighterValues(),
   survival: defaultSurvivalValues(),
+  sound: defaultSoundValues(),
   weapons: defaultWeaponValues(),
   enemies: defaultEnemyValues(),
 };
@@ -140,6 +144,11 @@ function readSurvival(saved: unknown): Tuning["survival"] {
   return readGroup(saved, defaultTuning.survival, (key) => limits.get(key)!);
 }
 
+function readSound(saved: unknown): Tuning["sound"] {
+  const limits = new Map(soundParams.map((q) => [q.key, q]));
+  return readGroup(saved, defaultTuning.sound, (key) => limits.get(key)!);
+}
+
 function readEnemies(saved: unknown): Tuning["enemies"] {
   const record = isRecord(saved) ? saved : {};
   return Object.fromEntries(
@@ -169,6 +178,7 @@ export function readTuning(text: string | null): Tuning {
     hitAreas: record.hitAreas === true,
     fighter: readFighter(record.fighter),
     survival: readSurvival(record.survival),
+    sound: readSound(record.sound),
     weapons: readWeapons(record.weapons),
     enemies: readEnemies(record.enemies),
   };
@@ -223,6 +233,10 @@ export function tuningSummary(tuning: Tuning, commit: string) {
     ...changedSurvivalParams(tuning.survival).map((q) => {
       const now = sliderValueText(q, tuning.survival[q.key]);
       return `${survivalGroup}: ${q.label}: ${now} (default ${sliderValueText(q, q.def)})`;
+    }),
+    ...changedSoundParams(tuning.sound).map((q) => {
+      const now = sliderValueText(q, tuning.sound[q.key]);
+      return `${soundGroup}: ${q.label}: ${now} (default ${sliderValueText(q, q.def)})`;
     }),
     ...weaponIds.flatMap((id) =>
       changedWeaponParams(id, tuning.weapons[id]).map((q) => {

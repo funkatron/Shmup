@@ -92,7 +92,7 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 6 | Built. Game over, restart, and the end-of-run clock (defect 3) | Yes | M |
 | 7 | Built. Extra lives and the clear bonus | Yes | S |
 | 8 | Built. Super Warden: fan and entry (defect 5) | Yes | S |
-| 10 | Sound levels | Yes | S, outlined only |
+| 10 | Built; **waiting for Edward's ears.** Sound levels | Yes | S |
 | 11 | Tuning pass with Edward, and the touch check | Yes | M |
 
 ---
@@ -591,11 +591,37 @@ Edward chose gears (2026-12-26). This comes before piece 4c, which gives the A b
 
 ---
 
-### Piece 10. Sound levels (outline only)
+### Piece 10. Sound levels
 
 Edward, 2026-12-24, on the iPad's speakers: the hit on his fighter is covered by the cannon, and enemy fire is too quiet. He chose to fix both with M2.
 
-This piece is **not planned to the standard of the others**. It needs `CombatAudio.projectile` and the mix in `src/impact.ts` read and measured first, and then a listening test only he can do. Before it starts, write a one-page addendum here with: the measured level of each cue against the cannon, the new gains, whether the cannon ducks for 150 ms under `playerHit` and `playerDown`, and two Tune sliders if he wants to set the balance by ear.
+**Measured, 2026-12-28.** Each sound was made by the game's own code at 48 kHz. The figure is its loudest 100 ms against the cannon held at 8 shots a second, after a filter that stands in for a small speaker (nothing much below 300 Hz). The filter is a guess at the iPad, not a measurement of it.
+
+| Sound | Against the cannon |
+|---|---|
+| Super Warden's growl, patrol Warden's growl | −2.1 dB, +2.7 dB |
+| Drone beam | +3.6 dB |
+| **Hit on the fighter that costs nothing** (`playerHit`) | **+4.8 dB** |
+| **Enemy fire** (`incoming`) | **+5.1 dB** |
+| Missiles | +6.5 dB |
+| Shield, ship lost (`playerDown`) | +10.8 dB, +10.9 dB |
+| Explosions: scout, carrier, raider | +12.2 dB, +13.8 dB, +14.0 dB |
+| Super bomb | +16.5 dB |
+
+So the cannon alone does not account for what he heard. The two sounds he missed are among the quietest in the game, 7 to 9 dB under an explosion, and in a fight they compete with cannon, beams, missiles and explosions at once.
+
+**Built** (`src/sound-levels.ts`, `src/impact.ts`):
+
+| Sound | Change |
+|---|---|
+| Enemy fire, `playerHit` | Played at twice the level (+6 dB) |
+| `playerDown`, `shield` | Level unchanged. `playerDown` stays where it is so the super bomb is still at least twice as loud |
+| Weapons and explosions | Drop to 35% (−9 dB) under `playerHit`, `playerDown` and `shield`: 10 ms down, 150 ms held (350 ms for `playerDown`), 150 ms back. They now share a bus, `battle`, which feeds `mix` |
+| Tune panel | A folded **Sound** section: **Enemy fire** and **Hits on your fighter**, 0 to 200%. The second covers all three hit sounds |
+
+**Saved keys.** A `sound` object inside the `shmup.tuning` JSON: `{ enemyFire, fighterHit }`, both 100 by default. Tuning saved before this loads with the defaults.
+
+**Edward's check,** on the iPad's speakers, with the [Switchyard, full loadout](https://funkatron.github.io/Shmup/?loadout=max&encounter=yard&tune). Can he hear enemy fire; is a hit plain over his own guns; does the drop in his guns sound right or like a fault.
 
 ---
 
