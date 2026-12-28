@@ -3578,3 +3578,11 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **New tasks from the same talk, none started:** weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)), cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) and music ([#201](https://github.com/funkatron/Shmup/issues/201)). His words are in the issues.
 
 **Next.** Edward listens to this and PR #198 together on the iPad's speakers.
+
+## 2026-12-28 · Too many enemies at once, and two more tasks · documentation only
+
+**Edward**, by voice: "sometimes there are just so many enemies on the screen at one time. Especially as you get further into the level", and of the patrol Wardens, "sometimes you kind of don't even notice when those things open up underneath you". Recorded as [#203](https://github.com/funkatron/Shmup/issues/203), with his ideas: space things out, give every heavy an entrance, use more ground enemies. The missile curtains should become cruise missiles he can shoot down: [#204](https://github.com/funkatron/Shmup/issues/204).
+
+**Measured** (scripted weaving fighter, simulated): four or more kinds of enemy are on screen 82% of the time in Crown Gate at weapon level 1, 36% at level 2 and 7% at level 4. The Switchyard's Warden opens with 11 other ships on screen at level 1. The table is in the issue. The script was not kept.
+
+**Next.** Edward says whether a first pass at pacing comes before piece 11. The tuning pass would otherwise settle lives and shot speed against a crowd that is about to thin out.
