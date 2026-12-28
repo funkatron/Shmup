@@ -3333,3 +3333,24 @@ Not answered: whether the new ship is back too soon or too late, and whether the
 **To settle when it is built.** How much extra damage the open nose takes, and whether a super bomb's double damage adds to it.
 
 **Next.** Edward's two controller reports and his flight against the new Reapers. Meanwhile, piece 4's surplus-chip bonus and piece 9 need nothing from him.
+
+## 2026-12-28 · SN30 Pro on the iPad: a flight, and its buttons put right · PR #186
+
+**Edward's flight.** iPad, SN30 Pro: "went well." From his screenshot at 11:50, which does not show the build:
+
+| Measure | Value |
+|---|---|
+| Result | Glass Meridian clear with one life left; 3 Reapers and the Super Warden destroyed |
+| Score | 167,650, a new high score (was 162,100) |
+| Hits | 9: Switchyard 1, Lower Valley 2, Arc Reactor 1, Crown Gate 2, Super Warden 3. Terrain 0 |
+| Power-ups | 54; ended at P4 M4 D2, in the high speed |
+
+He has not said whether the Reapers felt fair, or whether the black is easy to see.
+
+**His controller report.** Id `8Bitdo SN30 Pro Extended Gamepad`, mapping standard, 17 buttons, 4 axes: bottom 1, right 0, left 3, top 2, Start 9, **Select 8**. He pressed L2 and R2 for the shoulder steps (6 and 7), because L1 and R1 "seemed to interact with the browser", as the Lite 2's shoulders did. And: "the mappings for the face buttons are rotated 90 degrees. So A fires the cannons."
+
+**What.** That controller numbers its buttons by letter, as the Lite 2 does, but reports another name, so the game read it by position: A fired the cannon, B changed speed, X fired missiles and Y changed formation. Its name is now on the by-letter list in `src/actions.ts`: B fires the cannon, Y the missiles, X changes formation and A the speed, as the README says.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass; the new tests failed before the change. A small fix in one module, so no review agent. Not checked on hardware.
+
+**Next.** Two reports are still wanted before speed moves to Select: the Lite 2 on the iPad, and the SN30 Pro in Chrome on the Mac. L1 and R1 are not to be given to any action on the iPad.

@@ -16,7 +16,7 @@ Edward has decided these, so follow them now:
 | The copied text says | Now |
 |---|---|
 | Merge only on his explicit OK (Branch and merge policy), and obtain authorization to merge (Verify and release). AGENTS.md section 12 says the same. | Merge when CI is green, after an independent review for significant changes. Confirm the deployed commit after each merge. *(Edward, 2026-12-27)* Tags and releases still need his OK. |
-| The SN30 Pro is not a test controller, and the iPad with the Lite 2 is the only hardware test. | He also plays with an SN30 Pro in Chrome on his Mac. *(Edward, 2026-12-27)* Say which of the two a playtest was on. |
+| The SN30 Pro is not a test controller, and the iPad with the Lite 2 is the only hardware test. | He also plays with an SN30 Pro, in Chrome on his Mac *(Edward, 2026-12-27)* and on the iPad *(2026-12-28)*. Say which device and controller a playtest was on. |
 
 These come from the repository, and wait for his word on the wording:
 

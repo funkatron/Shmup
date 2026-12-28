@@ -33,10 +33,14 @@ export type PadLayout = "position" | "letters" | "sn30Mac";
 
 /**
  * Controllers that number the face buttons by their printed letters (A 0, B 1, X 2, Y 3) on a Super
- * Nintendo layout, although they report the "standard" mapping. Measured: Edward's 8BitDo Lite 2 in iPad
- * Safari, 2026-12-25. Matched exactly, because a longer name holding this one has not been measured.
+ * Nintendo layout, although they report the "standard" mapping. Measured with the controller test in iPad
+ * Safari: Edward's 8BitDo Lite 2, 2026-12-25, and his SN30 Pro, 2026-12-28, in that order. Matched
+ * exactly, because a longer name holding one of these has not been measured.
  */
-const letterNumberedPadIds: readonly string[] = ["Pro Controller Extended Gamepad"];
+const letterNumberedPadIds: readonly string[] = [
+  "Pro Controller Extended Gamepad",
+  "8Bitdo SN30 Pro Extended Gamepad",
+];
 
 /**
  * Edward's 8BitDo SN30 Pro over Bluetooth in Chrome on a Mac, which reports no mapping. Measured with
