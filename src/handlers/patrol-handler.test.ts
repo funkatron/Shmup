@@ -61,6 +61,30 @@ describe("Warden patrol's flight", () => {
     return handler;
   }
 
+  it("flies off up the screen when told to leave, without firing, and is then gone", () => {
+    const handler = patrol();
+    const { context, calls } = recordingContext();
+    handler.arrive(context);
+    for (let i = 0; i < 300; i++) handler.step(1 / 60, context);
+    calls.length = 0;
+    handler.leave();
+    const last = handler.sprite.y;
+    let frames = 0;
+    while (handler.sprite.visible && frames < 600) {
+      handler.step(1 / 60, context);
+      frames++;
+    }
+    expect(handler.sprite.y).toBeLessThan(last);
+    expect(frames).toBeLessThan(180);
+    expect(calls.filter(([name]) => name === "enemyShot")).toEqual([]);
+    expect(calls).toContainEqual(["invalidateTarget", handler.sprite]);
+    // The next one comes to fight.
+    handler.arrive(context);
+    for (let i = 0; i < 300; i++) handler.step(1 / 60, context);
+    expect(handler.sprite.visible).toBe(true);
+    expect(calls.some(([name]) => name === "enemyShot")).toBe(true);
+  });
+
   it("starts each flight with no patrol out", () => {
     const handler = patrol();
     handler.hp = 7;

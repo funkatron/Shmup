@@ -15,7 +15,7 @@ const strings = {
   stalkers: "stalkers",
   roofGuns: (towers: number) => `roof guns (${towers} ${towers === 1 ? "tower" : "towers"})`,
   curtain: "missile curtain",
-  flyIn: "fly-in, no combat",
+  descent: "descent, no new enemies",
   reaper: "Reaper arrives",
   twinReapers: "two Reapers arrive",
   none: "none",
@@ -52,7 +52,7 @@ export function timelineRows(tuning: Tuning): TimelineRow[] {
         obstacleY(obstacle, start) < obstacleExitY,
     ).length;
     if (roster.bastions && towers > 0) enemies.push(strings.roofGuns(towers));
-    if (pass === valleyPass) notes.push(strings.flyIn);
+    if (pass === valleyPass) notes.push(strings.descent);
     if (section.gate >= 0) notes.push(strings.curtain);
     if (reaper >= start && reaper < start + passSeconds) notes.push(strings.reaper);
     if (twins >= start && twins < start + passSeconds) notes.push(strings.twinReapers);

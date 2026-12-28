@@ -27,7 +27,7 @@ export type DisplayState = {
   demo: boolean;
   /** The gear flown, from 1 up, unless it is the demo (src/speed-control.ts). */
   speed?: number;
-  /** A line for the pilot, centred under the top bar, such as the valley fly-in's. */
+  /** A line for the pilot, centred under the top bar, such as a lost ship's. */
   notice?: string;
 };
 

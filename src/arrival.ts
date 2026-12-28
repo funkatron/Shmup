@@ -69,7 +69,6 @@ export function drawFighterModel(
     roll: number;
     scale: number;
     opacity: number;
-    noseDown?: number;
     thrust?: number;
     time?: number;
   },
@@ -81,15 +80,10 @@ export function drawFighterModel(
     sp = Math.sin(pitch);
   const cr = Math.cos(roll),
     sr = Math.sin(roll);
-  const nose = pose.noseDown ?? 0;
-  const cosNose = Math.cos(nose),
-    sinNose = Math.sin(nose);
   const project = ([wing, body, height]: number[]) => {
-    const alongBody = body * cosNose + height * sinNose;
-    const raised = height * cosNose - body * sinNose;
-    const across = wing * cy + alongBody * sy;
-    const along = alongBody * cy - wing * sy;
-    const vertical = -(along * sp + raised * cp);
+    const across = wing * cy + body * sy;
+    const along = body * cy - wing * sy;
+    const vertical = -(along * sp + height * cp);
     return [x + (across * cr - vertical * sr) * scale, y + (across * sr + vertical * cr) * scale];
   };
   const points = vertices.map(project);

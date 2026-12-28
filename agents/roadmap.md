@@ -78,7 +78,7 @@ Still in `FlightScene`, as the next candidates:
 - **Effects:** explosions, blasts, bursts, hull flashes and ground shadows.
 - **The page around the game:** pause, the stats debrief, controls, pointer binding and the demo.
 - **The frame loop:** `advance`, about 360 lines, read down to the frame order.
-- **The opening:** the valley fly-in.
+- ~~**The opening:** the valley fly-in.~~ Taken out on 2026-12-28.
 
 Each area follows the enemy handlers' method:
 
@@ -145,6 +145,7 @@ Edward (2026-12-25): build out a title screen, with a way to choose settings and
 | Title screen | A title before the flight | The page boots straight into the arrival |
 | Settings | Chosen from the title | Sound and Full screen in the touch deck, which is hidden while a controller is connected |
 | Test modes | Chosen from the title | The controller test page (`controller.html`), Tune (`?tune`), and practice flights by link (`encounter`, `loadout`) |
+| Controls screen | "Building in the controller maps so that you can see what keys to hit" *(2026-12-28)* | The README's table, and hints on the touch deck. `src/actions.ts` knows each controller's layout, so the screen can show the buttons of the one in his hands |
 | Attract mode | A demo that runs as in an arcade | `?mode=demo`, a flight with control lessons, opened by the Watch demo link |
 
 Questions for Edward when M3 is planned:

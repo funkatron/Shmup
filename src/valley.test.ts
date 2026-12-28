@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { valleyStart } from "./meridian";
-import { obstacleField, obstacleFootprint, obstacleShift, obstacleY, valleyObstacles } from "./valley";
-import {
-  isValleyFlyIn,
-  valleyCamera,
-  valleyCameraTravel,
-  valleyDive,
-  valleyFlightPose,
-  flyInPrompt,
-  flyInPrompts,
-  valleySteeringReturn,
-} from "./valley-camera";
+import { obstacleField, obstacleFootprint, obstacleShift, obstacleY, valleyDescent, valleyObstacles } from "./valley";
+import { valleyCamera } from "./valley-camera";
 
 describe("valley camera", () => {
   it("moves rooflines farther than the street as the pilot sweeps across", () => {
@@ -49,37 +40,12 @@ describe("valley camera", () => {
     expect(distance(0.5)).toBeGreaterThan(distance(1));
   });
 
-  it("peaks during entry and settles before the first solid roof", () => {
-    expect(valleyDive(valleyStart - 1)).toBe(0);
-    expect(valleyDive(valleyStart + 3.5)).toBe(1);
-    expect(valleyDive(valleyStart + 6)).toBeGreaterThan(0);
-    expect(valleyDive(valleySteeringReturn)).toBe(0);
-    expect(isValleyFlyIn(valleyStart - 0.01)).toBe(false);
-    expect(isValleyFlyIn(valleyStart)).toBe(true);
-    expect(isValleyFlyIn(valleySteeringReturn)).toBe(true);
-    expect(isValleyFlyIn(valleyObstacles[0].entry)).toBe(false);
-    expect(valleyDive(valleyObstacles[0].entry)).toBe(0);
-  });
-
-  it("orbits the fighter, pitches its nose down and increases thrust before handing back steering", () => {
-    const broadside = valleyFlightPose(valleyStart + 2.8);
-    const powered = valleyFlightPose(valleyStart + 4.1);
-    const pullback = valleyFlightPose(valleyStart + 6.0);
-    expect(powered.thrust).toBeGreaterThan(broadside.thrust);
-    expect(powered.noseDown).toBeGreaterThan(broadside.noseDown);
-    expect(pullback.yaw).toBeGreaterThan(powered.yaw);
-    const settled = valleyFlightPose(valleySteeringReturn);
-    expect(settled.thrust).toBe(0);
-    expect(settled.noseDown).toBe(0);
-    expect(settled.pitch).toBe(Math.PI / 2);
-  });
-
-  it("surges the city camera forward without reversing the flight or shifting the route", () => {
-    expect(valleyCameraTravel(valleyStart + 4.4)).toBeGreaterThan(130);
-    expect(valleyCameraTravel(valleySteeringReturn)).toBe(0);
-    for (let t = 0; t < 10; t += 0.05) {
-      const travel = (valleyCameraTravel(valleyStart + t + 0.05) - valleyCameraTravel(valleyStart + t)) / 0.05;
-      expect(62 + travel).toBeGreaterThan(0);
+  it("eases into the valley, never lurching between one frame and the next", () => {
+    const spire = (time: number) => valleyCamera(time, valleyDescent(time), 180).project(110, 130, 86);
+    for (let time = valleyStart - 1; time < valleyStart + 11; time += 1 / 60) {
+      const before = spire(time);
+      const after = spire(time + 1 / 60);
+      expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(1);
     }
   });
 });
@@ -112,18 +78,5 @@ describe("an obstacle's footprint", () => {
     expect(box.x + box.width / 2).toBeCloseTo(obstacle.x + 7);
     expect(box.y + box.height / 2).toBeCloseTo(obstacleY(obstacle, time));
     expect(box).toMatchObject({ width: obstacle.width, height: obstacle.depth });
-  });
-});
-
-describe("flyInPrompt", () => {
-  it("names the descent, then tells the pilot to brace once steering returns, and is silent otherwise", () => {
-    expect(flyInPrompt(valleyStart - 0.1, false)).toBeUndefined();
-    expect(flyInPrompt(valleyStart, false)).toBe(flyInPrompts.descent);
-    expect(flyInPrompt(valleySteeringReturn, false)).toBe(flyInPrompts.brace);
-    expect(flyInPrompt(valleyStart + 10, false)).toBeUndefined();
-  });
-
-  it("stays silent while the fighter's opening arrival is still playing", () => {
-    expect(flyInPrompt(valleyStart + 1, true)).toBeUndefined();
   });
 });
