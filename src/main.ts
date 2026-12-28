@@ -51,7 +51,7 @@ import { prepareTraces, beam } from "./beam";
 import { hullScale } from "./hull-art";
 
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
-import { cityRouteTime, fixedSteps, segmentBoxEntry, simStepMs } from "./rules";
+import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
 import { cannonPod, cannonRules, cannonTrigger, cannonVolley, restedCannon } from "./cannon-fire";
 import { fallShakes, shakeIntensity } from "./camera-shake";
@@ -64,6 +64,7 @@ import {
   bombRules,
   bombShake,
   drawBombBlast,
+  drawLitDrone,
   dropsBomb,
   fireBomb,
   shelterFighter,
@@ -219,6 +220,7 @@ const underpassDepth = overheadDepth - 0.05;
 const enemyFireDepth = overheadDepth + 0.05;
 /** The super bomb burns over the scenery and the ships, but under enemy fire, which stays legible beside it. */
 const bombDepth = overheadDepth + 0.04;
+const litDroneDepth = bombDepth + 0.005;
 
 /** How long the display names a new gear or a bonus. */
 const flightNoticeSeconds = 1;
@@ -333,6 +335,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** The enemies this blast has struck, each only once. */
   private bombStruck = new Set<Phaser.GameObjects.Image>();
   private bombInk!: Phaser.GameObjects.Graphics;
+  /** The drones drawn again over the light, which would otherwise hide them. */
+  private litDroneInk!: Phaser.GameObjects.Graphics;
   private beams = new DroneBeams();
   // What the drone beams ask of the scene; `stats` follows the run's, which init() replaces.
   private beamContext: BeamContext = ((scene: FlightScene) => ({
@@ -542,6 +546,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.endBomb();
     this.bombHeld = false;
     this.bombInk = this.add.graphics().setDepth(bombDepth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.litDroneInk = this.add.graphics().setDepth(litDroneDepth).setVisible(false);
     this.respawn = undefined;
     this.respawnInk = this.add.graphics().setVisible(false);
     this.valleyInk = this.add.graphics().setDepth(-1.25);
@@ -1270,9 +1275,21 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.bombBlast = stepBlast(blast, seconds);
   }
 
+  /** Where the blast streams from: the nose, the pods shown, every missile rail and every drone in sight. */
+  private bombMounts(): Point[] {
+    const { x, y } = this.ship;
+    const rails = missileVolley(maxWeaponLevel).map(({ rail }) => ({ x: x + rail.x, y: y + rail.y }));
+    const flying = [...this.pods, ...this.wing.drones].filter((mount) => mount.visible);
+    return [{ x, y: y - fighterNose }, ...rails, ...flying];
+  }
+
   private drawBomb() {
     this.bombInk.clear().setVisible(Boolean(this.bombBlast));
-    if (this.bombBlast) drawBombBlast(this.bombInk, this.bombBlast);
+    if (this.bombBlast) drawBombBlast(this.bombInk, this.bombBlast, this.bombMounts());
+    const burning = blastBurning(this.bombBlast);
+    this.litDroneInk.clear().setVisible(burning);
+    if (!burning) return;
+    for (const drone of this.wing.drones) if (drone.visible) drawLitDrone(this.litDroneInk, drone);
   }
 
   /**

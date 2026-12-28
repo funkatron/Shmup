@@ -3427,3 +3427,22 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, a stand-in for each of the three controllers): A fired one bomb per press and Select changed speed once per press. A small change in one module, so no review agent. Not checked on hardware.
 
 **Next.** Edward flies it: does the bomb look and sound as big as each other, and does Select suit speed. Then piece 6.
+
+## 2026-12-28 · The bomb comes out of the fighter and its drones · PR #192
+
+**Edward's flight** with the bomb on A: "Everything worked great." He did not name the device, or say whether he tried Select on each controller.
+
+**Edward.** "The super bomb beam is squared off in front of the fighter at the beginning of the stream. We need to round that off so it appears to come out of the fighter itself. Possibly look like it's coming out of all of the gun pods and weapon mounts. And any drones appear to be contributing to it. Don't modify anything about damage or such based on whether you have drones or not. This is just visual."
+
+**What.** Drawing only, in `src/bomb.ts`.
+- The column's foot is rounded over 84 px from the nose, and its lightning follows the curve.
+- A stream rises from the nose, each cannon pod shown, all six missile rails and each drone in sight, and bends into the foot. The streams follow the fighter and the drones; the column stays where it was fired.
+- Drones are drawn again over the light as dark hulls with violet edges. In Ahead they fly inside the white core, which hid them.
+
+**Choices the agent made.** The missile rails stream even with no missiles fitted, so a bare fighter still looks armed enough for the bomb. The blast's square box is unchanged, so its two lower corners still strike though they are no longer lit.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass.
+- Simulated (headless Chromium, 834×1112): the damage checks of PR #189 gave the same numbers: 75 from a patrol Warden, 150 from the Super Warden, and the same shots removed. Sixteen pictures were looked at: full and bare loadouts, Ahead, Trailing and Roll, still and sweeping. No page errors.
+- Drawing only, so no review agent. Traces were not run. Not checked on hardware.
+
+**Next.** Edward looks at it on the iPad. Then piece 6.
