@@ -20,6 +20,8 @@ import type { Point } from "../valley";
 export const patrolKillScore = 400;
 /** The patrol's drawn hull width, in playfield pixels. */
 export const patrolWidth = 120;
+/** How hard a Warden that is leaving pulls away up the screen, in playfield pixels a second, each second. */
+const leaveAcceleration = 260;
 /** The health bar above the patrol: its width, height, gap above the hull and colours. */
 const healthBar = { width: 120, height: 5, gap: 7, back: 0x452b33, fill: 0xd98b73 };
 
@@ -35,23 +37,32 @@ export class PatrolHandler implements EnemyHandler {
   state = newPatrolState();
   /** Its size now, as a share of its full size: it grows as it climbs out of its hangar. */
   private rise = 1;
+  /** Seconds since it was told to leave; undefined while it stays to fight. */
+  private leavingFor?: number;
   /** The hangar doors it lifted off from; they ride the ground, so the scene moves them while it climbs. */
   private launch: Point = patrolLaunch;
 
   /** Starts a flight with no patrol out. */
   reset() {
     this.hp = 0;
+    this.leavingFor = undefined;
   }
 
   /** Brings the patrol out of its hangar's doors at `launch`, at full strength, with a growl. */
   arrive(context: FlightContext, launch: Point = patrolLaunch) {
     this.hp = patrolRules.hp;
     this.state = newPatrolState();
+    this.leavingFor = undefined;
     this.launch = launch;
     this.emerge();
     context.clearFlash(this.sprite);
     this.sprite.setTexture("warden").setPosition(launch.x, launch.y).setVisible(true);
     context.cue("wardenGrowl");
+  }
+
+  /** Breaks off the fight: it holds its fire and flies away up the screen. It can still be shot down on the way. */
+  leave() {
+    this.leavingFor ??= 0;
   }
 
   /** Its size and light as it climbs out of the hangar's shadow. */
@@ -76,8 +87,15 @@ export class PatrolHandler implements EnemyHandler {
       launch,
     );
     this.emerge();
-    this.sprite.setPosition(step.x, step.y);
-    if (step.fan) {
+    if (this.leavingFor !== undefined) this.leavingFor += seconds;
+    const climbed = (leaveAcceleration * (this.leavingFor ?? 0) ** 2) / 2;
+    this.sprite.setPosition(step.x, step.y - climbed);
+    if (this.sprite.y + this.sprite.displayHeight / 2 < 0 && climbed > 0) {
+      this.sprite.setVisible(false);
+      context.invalidateTarget(this.sprite);
+      return;
+    }
+    if (step.fan && this.leavingFor === undefined) {
       const y = this.sprite.y + muzzleDrop();
       context.playIncoming();
       for (const a of step.fan)

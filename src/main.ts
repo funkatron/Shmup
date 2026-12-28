@@ -27,7 +27,7 @@ import { ScoutHandler } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
 import { drawAirframe } from "./enemy-art";
-import { districtStarts, encounterStart, passSeconds, routeSeconds, routeSection } from "./meridian";
+import { districtStarts, encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
 import {
   activeObstacles,
   obstacleY,
@@ -896,6 +896,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.stageInk.clear();
     if (this.demo) this.updateDemo(seconds);
     const patrol = this.patrolHandler;
+    // The Switchyard's last Warden does not follow the pilot down into the valley.
+    if (previousElapsed < valleyStart && elapsed >= valleyStart) patrol.leave();
     const wardenOnScreen = patrol.sprite.visible && patrol.hp > 0;
     // The others clear the hangar as soon as its doors part, before the Warden is out (Edward, 2026-12-26).
     // Asked of the step before, so the fear holds through the step in which the Warden lifts off.

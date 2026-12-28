@@ -78,7 +78,7 @@ Still in `FlightScene`, as the next candidates:
 - **Effects:** explosions, blasts, bursts, hull flashes and ground shadows.
 - **The page around the game:** pause, the stats debrief, controls, pointer binding and the demo.
 - **The frame loop:** `advance`, about 360 lines, read down to the frame order.
-- **The opening:** the valley fly-in.
+- ~~**The opening:** the valley fly-in.~~ Taken out on 2026-12-28.
 
 Each area follows the enemy handlers' method:
 
