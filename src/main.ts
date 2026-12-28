@@ -459,7 +459,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private cannonTrigger = restedCannon;
   /** Whether a fly-again button was down on the last cleared frame. */
   private flyAgainHeld = true;
-  private debriefSteer = 0;
+  /** The way steered on the last debrief frame; undefined until the stick is first seen centred. */
+  private debriefSteer?: number;
   private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
 
   /** The score and the flight's counters, read from the run. */
@@ -1436,6 +1437,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       drone.destroy();
     }
     this.wing.reset();
+    this.beams.clear();
     this.endBomb();
     this.clearEnemyFire();
     this.takeShipAway();
@@ -1451,8 +1453,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
       return;
     }
     this.debriefUp = true;
-    // A button still held from the fight must be let go before it chooses anything.
+    // A button or direction still held from the fight must be let go before it chooses anything.
     this.flyAgainHeld = true;
+    this.debriefSteer = undefined;
     showDebrief(this, this.ending.kind, canContinue(this.run));
   }
 
@@ -1483,8 +1486,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const choices = Array.from(result.querySelectorAll<HTMLElement>(".choices > :not([hidden])"));
     const focused = Math.max(0, choices.indexOf(document.activeElement as HTMLElement));
     const steer = Math.sign(padDirection(pad).x || keyboardInput(this.playerInput.keysHeld).x);
-    if (steer && steer !== this.debriefSteer) choices[moveChoice(focused, steer, choices.length)].focus();
-    this.debriefSteer = steer;
+    if (steer && this.debriefSteer !== undefined && steer !== this.debriefSteer)
+      choices[moveChoice(focused, steer, choices.length)].focus();
+    if (!steer || this.debriefSteer !== undefined) this.debriefSteer = steer;
     const chosen = flyAgainPressed({ held, wasHeld: this.flyAgainHeld, debriefRead: debriefTyped in result.dataset });
     this.flyAgainHeld = held;
     if (chosen) choices[focused].click();
@@ -1867,7 +1871,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     bindDeckTap(bombButton, () => !this.paused && this.askForBomb(), signal);
     // A click must not leave the button focused, or Space, meant for the cannon, would spend the next bomb.
     bombButton.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
-    document.getElementById("continue")!.addEventListener("click", () => this.continueFlight(), { signal });
+    const resume = document.getElementById("continue")!;
+    resume.addEventListener("click", () => this.continueFlight(), { signal });
+    // Space held for the cannon goes on repeating into the button as it takes focus, and would press it.
+    resume.addEventListener("keydown", (event) => event.repeat && event.preventDefault(), { signal });
     document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
     bindThreeFingerTap(
       window,

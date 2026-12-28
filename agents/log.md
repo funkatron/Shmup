@@ -3468,4 +3468,6 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 - Simulated (headless Chromium, 834×1112, a stand-in controller): a run lost in the Switchyard at cannon 3, missiles 1 and two drones; paused and resumed during the wait; left and right moved the choice; B continued from the Switchyard's start with three lives, score 0 and the same weapons and drones. With Continues at 0 only Start over is offered. The Super Warden's clear, a pause during it, and a loss to the Super Warden were flown too. No page errors.
 - Not checked on hardware.
 
+**Review** (separate agent, smaller model). One must-fix, fixed: a direction still held when the debrief opened moved the choice to Start over. Two optional, taken: drone beams in flight end with the run, and Space held for the cannon cannot press Continue by repeating.
+
 **Next.** Piece 7.
