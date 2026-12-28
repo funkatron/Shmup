@@ -26,6 +26,7 @@ A hit costs something, a run can be lost, and a lost run can be restarted from t
 | Losing a life | The ship explodes. It is gone 0.5 s, then a new fighter flies up for 0.7 s below the wreck, then he steers. The safe time starts when he has control. | 2026-12-27 |
 | Chips from the wreck | "Lose 2, throw 3": a cannon and a missile level are lost, drones stay, and the third chip is a bonus drone chip. Thrown forward, then drifting down. | 2026-12-27 |
 | Super bomb | A button, beside the automatic shield. On A, with speed moved to Select. Collected as chips, starting with one. Heavy damage ahead, half the width of the screen. Very intense to look at, and as intense to hear. | 2026-12-27 |
+| Super bomb, details | About 15% of the Super Warden. The fighter is safe while it burns. At most 3 held, every fourth carrier chip, kept when a ship is lost. The lightning drifts smoothly. | 2026-12-28 |
 | Drones | Armour in every formation, shown as pips. | 2026-12-25 |
 | Hit radius | 16 px. | 2026-12-25 |
 | Speed | Three gears: 170, 210, 280 px/s. Not hold to slow. On A until piece 4c, then on Select. | 2026-12-26, 2026-12-27 |
@@ -59,8 +60,8 @@ Each is a number or a small rule the plan needs. They are marked *proposal* wher
 | P11 | A district's second patrol Warden is still skipped if the first is flying. Left for M4's re-authoring. |
 | P12 | One-finger play gets no new control. The shield needs none, and speed stays on the touch deck. Piece 4c adds a Bomb button there, in A's place. |
 | P13 | A wreck throws a chip only for a level that was lost, plus the drone chip. At cannon 1 and missiles 0 that is the drone chip alone. |
-| P14 | The super bomb's numbers: at most 3 held, every fourth carrier chip, 75 damage, kept when a ship is lost, no safe time, no damage to buildings. See piece 4c. |
-| P15 | How the bomb looks and sounds: one white flash, a white-hot column with lightning edges, an 18 px shake, and a 2.2 s blast that everything else ducks under. See piece 4c. |
+| P14 | The super bomb's numbers. Edward settled the supply, the Super Warden's share and the safe time on 2026-12-28; see above. Still the agent's: 75 damage to other enemies, and no damage to buildings. See piece 4c. |
+| P15 | How the bomb looks and sounds: one white flash, a white-hot column with lightning edges, an 18 px shake, and a 2.2 s blast that everything else ducks under. Edward saw it on 2026-12-28 and changed only the lightning, to a smooth drift. See piece 4c. |
 
 ## Ground rules for every piece
 
@@ -393,7 +394,7 @@ Edward, 2026-12-27: "I'm thinking about some kind of super bomb." His choices: a
 
 **Needs first.** Piece 4b's measurement, and piece 9: the hold-to-slow trial shares A, so it is removed before A changes hands.
 
-**What the player sees.** A press of A sends a wall of light up the screen from the fighter's nose, 180 px wide, half the playfield. It reaches the top in 0.35 s, burns until 0.8 s and leaves an afterglow until 1.4 s. It is the brightest and the loudest thing in the game. Everything it touches takes heavy damage once. Enemy shots inside it are destroyed; shots outside it are not. The fighter is **not** made safe.
+**What the player sees.** A press of A sends a wall of light up the screen from the fighter's nose, 180 px wide, half the playfield. It reaches the top in 0.35 s, burns until 0.8 s and leaves an afterglow until 1.4 s. It is the brightest and the loudest thing in the game. Everything it touches takes heavy damage once. Enemy shots inside it are destroyed; shots outside it are not. The fighter is safe for the 0.8 s it burns (Edward, 2026-12-28).
 
 ```
 |        :##########:        |
@@ -403,16 +404,18 @@ Edward, 2026-12-27: "I'm thinking about some kind of super bomb." His choices: a
 |              ^             |   the fighter
 ```
 
-**Rules (*P14*, for Edward to change).**
+**Rules.** Edward's answers of 2026-12-28, except the rows marked *P14*.
 
 | Rule | Value |
 |---|---|
 | Held at the start of a run | 1 (his choice) |
 | Most held | 3 |
 | Bomb chips | Every fourth carrier chip is a bomb chip, unless three are held or one is already falling. |
-| Damage | 75, once to each enemy. Destroys everything up to a Reaper (50), takes half of a patrol Warden (150) and 7.5% of the Super Warden (1,000). |
+| Damage | 75, once to each enemy (*P14*). Destroys everything up to a Reaper (50) and takes half of a patrol Warden (150). |
+| Super Warden | Double damage: 150 of its 1,000, which is 15%. |
+| Safe time | 0.8 s from the press, while the blast burns. The fighter blinks as it does in any safe time. The afterglow gives none. |
 | Losing a ship | Bombs are kept. |
-| Buildings | Not damaged. Roof guns are. |
+| Buildings | Not damaged. Roof guns are. (*P14*) |
 | Aim | It stays where it was fired and does not follow the fighter. |
 | One at a time | A press while one is burning does nothing and costs nothing. |
 
@@ -420,12 +423,16 @@ Edward, 2026-12-27: "I'm thinking about some kind of super bomb." His choices: a
 
 ```ts
 export const bombRules = {
-  start: 1, most: 3, everyDrops: 4, damage: 75,
+  start: 1, most: 3, everyDrops: 4, damage: 75, superWardenFactor: 2,
   halfWidth: 90, reachSeconds: 0.35, seconds: 0.8, glowSeconds: 1.4,
 };
 export type BombBlast = Point & { age: number };
 /** Spends a bomb and starts a blast at the nose, or returns undefined with none held. */
 export function fireBomb(run: { bombs: number }, nose: Point): BombBlast | undefined;
+/** Makes the fighter safe while the blast burns, never shortening a longer safe time. */
+export function shelterFighter(fighter: FighterState, rules = bombRules): void;
+/** The damage one blast does: `damage`, times `superWardenFactor` for the Super Warden. */
+export function bombDamage(superWarden: boolean, rules = bombRules): number;
 /** The blast's box now, `top` rising from the nose to 0 over `reachSeconds`. */
 export function blastBox(blast: BombBlast, rules = bombRules): { left: number; right: number; top: number; bottom: number };
 /** Whether a target's hit area overlaps the box. */
@@ -443,7 +450,7 @@ The box is not moved inward at the sides: fired from the edge, half of it is off
 |---|---|
 | 0 to 0.12 s | One full-screen white flash (`cameras.main.flash(120, 255, 255, 255)`). One flash, never a strobe. |
 | 0 to 0.35 s | A white-hot front, 26 px deep and wider than the column by 10 px a side, races to the top, with a ring breaking from the nose. |
-| 0 to 0.8 s | The column: a solid white core over the middle 60%, a teal body at 0.85 opacity to the full 180 px, and two jagged arcs of lightning down its sides, redrawn 15 times a second from a fixed list of offsets, not random numbers. |
+| 0 to 0.8 s | The column: a solid white core over the middle 60%, a teal body at 0.85 opacity to the full 180 px, and two jagged arcs of lightning down its sides that drift smoothly. Each bend's offset is a sum of two slow sines (under 3 Hz) of `blast.age` and the bend's index, so nothing jumps or flickers and no random numbers are used. |
 | 0.8 to 1.4 s | The column narrows to its core and fades like phosphor, with embers drifting up. |
 | Throughout | Camera shake for 700 ms at reach 0.05 (about 18 px; a lost life is 0.034). Each enemy destroyed adds its own explosion. |
 
@@ -463,7 +470,7 @@ The light stays inside the column after the first 0.12 s, so enemy shots beside 
 - `src/pickup-chip.ts`: `"chip-bomb"`, colour `0xf4f7ff`, with an eight-ray star in place of a letter, because the B button is the cannon. `src/beam.ts`: its texture.
 - `src/main.ts`:
   - `update()`: a fresh press of `bomb`, as `gear` is read, sets `this.bombDue`. It is ignored while paused, in the arrival, in the valley fly-in, in the demo, during a respawn, or with a blast burning.
-  - `advance()`: when `bombDue`, `fireBomb(this.run, nose)`, `this.combatAudio.bomb()`, the flash and the shake above. Then, each step of a blast: every visible actor not yet struck (`private bombStruck = new Set<Image>()`) that it touches gets `this.ownerOf(actor).hit(actor, bombRules.damage, this)`. Copy `this.actors` before the loop, as a hit can change it. Do not use `damageEnemy`: it counts a shot hit and would raise the accuracy figure. Each enemy shot inside the box ends through `endEnemyShot`.
+  - `advance()`: when `bombDue`, `fireBomb(this.run, nose)`, `shelterFighter(this.run.fighter)`, `this.combatAudio.bomb()`, the flash and the shake above. Then, each step of a blast: every visible actor not yet struck (`private bombStruck = new Set<Image>()`) that it touches gets `owner.hit(actor, bombDamage(owner === this.bossHandler), this)`, where `owner` is `this.ownerOf(actor)`. Copy `this.actors` before the loop, as a hit can change it. Do not use `damageEnemy`: it counts a shot hit and would raise the accuracy figure. Each enemy shot inside the box ends through `endEnemyShot`.
   - `dropChip`: add one to `run.carrierDrops`; when `dropsBomb(…)`, use the bomb chip and leave `dropIndex` alone.
   - `applyChip`, case `"bomb"`: `run.bombs = Math.min(bombRules.most, run.bombs + 1)`.
   - The blast is cleared by `beginValleyFlyIn()` and `clearField()`.
@@ -472,17 +479,17 @@ The light stays inside the column after the first 0.12 s, so enemy shots beside 
 - Touch: the deck's **A** becomes **Bomb** (`#bomb`, player-input role `bomb`). **Speed** moves to the service row beside Pause, at least 44 by 44 px, and keeps its id.
 - `src/pad-report.ts`: the action's name. README: the controls table, the chips and the touch deck.
 
-**Data flow.** A press, `bombDue`, `fireBomb` spends one from `run.bombs`, `blastBox` each step, each handler's `hit`, then the usual score and kill counts.
+**Data flow.** A press, `bombDue`, `fireBomb` spends one from `run.bombs`, `shelterFighter` sets `run.fighter.safeSeconds` (which `takeHit` already reads and `stepSafety` counts down), `blastBox` each step, `bombDamage`, each handler's `hit`, then the usual score and kill counts.
 
-**Tune panel and saved keys.** The Survival section gains `bombs` ("Bombs at the start", 0 to 3, default 1) and `bombDamage` ("Super bomb damage", 25 to 200, step 25, default 75), saved in the `survival` object of `shmup.tuning`. Tuning saved before this loads with the defaults.
+**Tune panel and saved keys.** The Survival section gains `bombs` ("Bombs at the start", 0 to 3, default 1) and `bombDamage` ("Super bomb damage", 25 to 200, step 25, default 75; the Super Warden takes double whatever it is set to), saved in the `survival` object of `shmup.tuning`. Tuning saved before this loads with the defaults.
 
-**Tests.** `src/bomb.test.ts`: none held fires nothing and stays at 0; the box is 180 px wide and reaches y 0 at 0.35 s; a target is touched at the edge and not 1 px past it; drops 4 and 8 are bombs, except with three held or one falling. `src/impact.test.ts` (new): with a seeded `random`, `bombSamples` peaks between 0.9 and 0.95, starts and ends at silence, and over its loudest 0.3 s has at least twice the RMS level of the `playerDown` cue (export `cueSamples(rate, kind, random)` from `synthCue` to compare). `src/actions.test.ts`: A is `bomb` and Select is `gear` in all three layouts. `src/pickups.test.ts`: a bomb chip at full loadout is still a bomb, and the three-track cycle is unchanged. `src/arcade-display.test.ts`: three stars clear the SPEED line and the formation strip. The running scene: one press at Crown Gate destroys a scout and a frigate in the column, leaves one outside it untouched, takes exactly 75 from a patrol Warden, removes the shots inside only (a shot just beside the column is still legible in a screenshot at 0.2 s), and leaves the accuracy figure unchanged; Select changes speed; a press while the ship is away does nothing.
+**Tests.** `src/bomb.test.ts`: none held fires nothing and stays at 0; the box is 180 px wide and reaches y 0 at 0.35 s; a target is touched at the edge and not 1 px past it; drops 4 and 8 are bombs, except with three held or one falling; `bombDamage` is 75, and 150 for the Super Warden; `shelterFighter` gives 0.8 s and leaves a longer safe time alone; a hit through `takeHit` just after firing costs nothing, and one after 0.8 s counts; the lightning's offsets move by no more than 2 px between steps of 1/60 s. `src/impact.test.ts` (new): with a seeded `random`, `bombSamples` peaks between 0.9 and 0.95, starts and ends at silence, and over its loudest 0.3 s has at least twice the RMS level of the `playerDown` cue (export `cueSamples(rate, kind, random)` from `synthCue` to compare). `src/actions.test.ts`: A is `bomb` and Select is `gear` in all three layouts. `src/pickups.test.ts`: a bomb chip at full loadout is still a bomb, and the three-track cycle is unchanged. `src/arcade-display.test.ts`: three stars clear the SPEED line and the formation strip. The running scene: one press at Crown Gate destroys a scout and a frigate in the column, leaves one outside it untouched, takes exactly 75 from a patrol Warden and 150 from the Super Warden, removes the shots inside only (a shot just beside the column is still legible in a screenshot at 0.2 s), and leaves the accuracy figure unchanged; Select changes speed; a press while the ship is away does nothing.
 
 **Expected trace differences.** Any trace that reaches a fourth carrier drop, from that drop on. Show the first differing line of each.
 
 **Review.** An independent review agent, as this changes play, controls and saved values.
 
-**Edward's check.** [Crown Gate, full loadout](https://funkatron.github.io/Shmup/?loadout=max&encounter=crown): does the bomb look and sound as big as each other, on the iPad's own speakers and on headphones; is it worth saving; is it too strong against a Warden; does Select suit speed.
+**Edward's check.** [Crown Gate, full loadout](https://funkatron.github.io/Shmup/?loadout=max&encounter=crown): does the bomb look and sound as big as each other, on the iPad's own speakers and on headphones; is it worth saving; is it too strong against a Warden, or right against the Super Warden; is the safe time enough; does Select suit speed.
 
 ---
 
@@ -623,5 +630,5 @@ Whatever he settles becomes the defaults in `survivalRules`, in one PR, with the
 ## Still to ask Edward
 
 1. P8a: what a continue keeps (weapons and drones kept, score to 0, no high score) is the agent's proposal. Ask him when piece 6 is ready to play.
-2. P13, P14 and P15, and any other proposal he would change.
+2. P13, and any other proposal he would change. He went through P14 and P15 on 2026-12-28.
 3. After flying build `98062f1` or later: did the shield fire, and was it plain; was a lost life plain; do lives and pips read at a glance. He had not flown it on 2026-12-27.

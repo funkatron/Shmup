@@ -3251,3 +3251,23 @@ Typed afterwards: "This super bomb should be very wide too. I'm thinking half th
 **To watch.** At full power, catching all three makes the loss cost only the life, and banks a shield. The chase above had nothing shooting at it, so whether it is too kind is for Edward's play.
 
 **Next.** Edward plays pieces 2b and 2c. Then piece 4b (measure Select), piece 4's bonus, piece 9 and the super bomb.
+
+## 2026-12-28 · The super bomb's details · PR #182
+
+**Edward's answers** (question tool), after reading a summary of piece 4c:
+
+| Question | Answer |
+|---|---|
+| How hard one bomb hits the Super Warden | "About 15%"; the plan had 7.5% |
+| Whether firing it protects the ship | "Safe while it burns", not the recommended option, which was no protection |
+| Supply | "As planned": at most 3, every fourth carrier chip, kept when a ship is lost |
+| The lightning down its sides | "Smooth drift"; the plan's 15 redraws a second could have flickered like a strobe |
+| Whether he has flown pieces 2b and 2c | "Not yet" |
+
+**What.** Documentation only. [m2-plan.md](m2-plan.md), piece 4c: the Super Warden takes double damage (150 of 1,000), the fighter is safe for the 0.8 s the blast burns, and the lightning drifts. The agent chose how: a factor of 2, so the damage slider moves both; and the fighter's ordinary safe time, so it blinks as it does after a lost life.
+
+**Checks.** The names the plan uses (`takeHit`, `stepSafety`, `safeSeconds`, `bossHandler`) were read from the code. Nothing was run in the game.
+
+**To watch.** The safe time makes the bomb a second panic move beside the shield. Whether that takes away from the shield is for Edward's play.
+
+**Next.** Piece 4b: measure Select on both controllers. Edward still has pieces 2b and 2c to fly.
