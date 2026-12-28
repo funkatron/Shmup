@@ -3315,3 +3315,21 @@ Not answered: whether the new ship is back too soon or too late, and whether the
 - Not checked on hardware.
 
 **Next.** Edward flies the twins: do they feel fair, and is the black easy to see on the iPad. Then the Super Warden redesign or the rest of M2, whichever he chooses.
+
+## 2026-12-28 · The Super Warden redesign: Edward's answers · PR #185
+
+**Edward's request.** "I would like the super warden to be redesigned to add a lot more detail. Right now it's mostly just a huge version of the patrol warden. I think it could use more color as well. red and black. Add visible gun turrets. Have the nose open up to reveal the huge Beam weapon."
+
+**His answers** (question tool):
+
+| Question | Answer |
+|---|---|
+| When | "After all of M2", not the recommended "Next" |
+| What the turrets do | "Fire its present shots": they turn and fire, and cannot be destroyed |
+| When the nose opens | "Open means weak", not the recommended opening as the beam's warning alone: it takes extra damage while the nose is open |
+
+**What.** Documentation only; nothing was run. The request and answers are in [handoff-2026-12-27-m2.md](handoff-2026-12-27-m2.md).
+
+**To settle when it is built.** How much extra damage the open nose takes, and whether a super bomb's double damage adds to it.
+
+**Next.** Edward's two controller reports and his flight against the new Reapers. Meanwhile, piece 4's surplus-chip bonus and piece 9 need nothing from him.
