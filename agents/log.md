@@ -3415,3 +3415,15 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 **Review** (separate agent, smaller model). No must-fix. One optional, taken: the Super Warden could be touched while it dropped in, though Edward's rule exempts scripted fly-ins. The scene checks above were run by hand and are not unit tests; the scene has none.
 
 **Next.** Edward flies the Neon Port with **Show hit areas** on: is the contact area fair, too big or too small. Then piece 6 (game over and restart).
+
+## 2026-12-28 · M2 piece 4c: the bomb on A, speed on Select · PR #191
+
+**Edward.** "put the bomb on A. I gave you the info you need. add that to the handoff."
+
+**What.** The right face button (A) fires the super bomb and Select (−) changes speed, on every controller. His SN30 Pro report from the iPad (PR #186 above) gave Select as 8. The agent had held the change for two more reports; his answer settles that they are not needed.
+
+**Assumed, not measured.** The Lite 2 on the iPad also sends 8 for Select, because it numbers every other button as the SN30 Pro does there. The SN30 Pro in Chrome on the Mac sends 10, the usual number before Start, which was measured as 11. If either is wrong, Select does nothing or another button changes speed; the bomb on A was measured on all three.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, a stand-in for each of the three controllers): A fired one bomb per press and Select changed speed once per press. A small change in one module, so no review agent. Not checked on hardware.
+
+**Next.** Edward flies it: does the bomb look and sound as big as each other, and does Select suit speed. Then piece 6.

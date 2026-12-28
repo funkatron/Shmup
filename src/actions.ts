@@ -17,9 +17,9 @@ export const actionMap = {
   cannon: { pad: [0], keys: ["KeyZ", "KeyJ", "Space"] },
   missiles: { pad: [2], keys: ["KeyX", "KeyK"] },
   formation: { pad: [3], keys: ["KeyC", "KeyL"] },
-  gear: { pad: [1], keys: ["KeyE"] },
-  /** Takes the right face button once Select is measured on both controllers (agents/m2-plan.md, piece 4c). */
-  bomb: { pad: [], keys: ["KeyB"] },
+  bomb: { pad: [1], keys: ["KeyB"] },
+  /** Select (−). */
+  gear: { pad: [8], keys: ["KeyE"] },
   pause: { pad: [9], keys: ["KeyP", "Escape"] },
   /** Shows or hides the touch deck, so a desktop without touch can bring it back (Edward, 2026-12-19). */
   controls: { pad: [], keys: ["KeyH"] },
@@ -34,7 +34,8 @@ export type PadLayout = "position" | "letters" | "sn30Mac";
 /**
  * Controllers that number the face buttons by their printed letters (A 0, B 1, X 2, Y 3) on a Super
  * Nintendo layout, although they report the "standard" mapping. Measured with the controller test in iPad
- * Safari: Edward's 8BitDo Lite 2, 2026-12-25, and his SN30 Pro, 2026-12-28, in that order. Matched
+ * Safari: Edward's 8BitDo Lite 2, 2026-12-25, and his SN30 Pro, 2026-12-28, in that order. Select was
+ * measured as 8 on the SN30 Pro; the Lite 2 numbers every other button the same way. Matched
  * exactly, because a longer name holding one of these has not been measured.
  */
 const letterNumberedPadIds: readonly string[] = ["Pro Controller Extended Gamepad", "8Bitdo SN30 Pro Extended Gamepad"];
@@ -42,6 +43,7 @@ const letterNumberedPadIds: readonly string[] = ["Pro Controller Extended Gamepa
 /**
  * Edward's 8BitDo SN30 Pro over Bluetooth in Chrome on a Mac, which reports no mapping. Measured with
  * the controller test, 2026-12-26: bottom 1, right 0, left 4, top 3, Start 11. Matched exactly.
+ * Select is taken as 10, the number before Start where controllers count this way; it has not been measured.
  */
 const sn30MacPadIds: readonly string[] = ["8Bitdo SN30 Pro (Vendor: 2dc8 Product: 6101)"];
 
@@ -49,7 +51,7 @@ const sn30MacPadIds: readonly string[] = ["8Bitdo SN30 Pro (Vendor: 2dc8 Product
 const layoutNumbers: Readonly<Record<PadLayout, Readonly<Record<number, number>>>> = {
   position: {},
   letters: { 0: 1, 1: 0, 2: 3, 3: 2 },
-  sn30Mac: { 0: 1, 1: 0, 2: 4, 3: 3, 9: 11 },
+  sn30Mac: { 0: 1, 1: 0, 2: 4, 3: 3, 8: 10, 9: 11 },
 };
 
 /**

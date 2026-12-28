@@ -14,18 +14,18 @@ const padWith = (down: number, id?: string, buttonCount = standardButtonCount) =
 const heldBy = (down: number, id?: string) => actions.filter((action) => padHolds(padWith(down, id), action));
 
 /** What each button does alone, by its number; a number not listed does nothing. */
-const sameInBothLayouts = { 9: ["pause", "flyAgain"], 12: ["up"], 13: ["down"], 14: ["left"], 15: ["right"] };
+const sameInBothLayouts = { 8: ["gear"], 9: ["pause", "flyAgain"], 12: ["up"], 13: ["down"], 14: ["left"], 15: ["right"] };
 const byPosition: Record<number, string[]> = {
   ...sameInBothLayouts,
   0: ["cannon", "flyAgain"], // bottom
-  1: ["gear"], // right
+  1: ["bomb"], // right
   2: ["missiles"], // left
   3: ["formation"], // top
 };
 const byLetters: Record<number, string[]> = {
   ...sameInBothLayouts,
   1: ["cannon", "flyAgain"], // B, bottom
-  0: ["gear"], // A, right
+  0: ["bomb"], // A, right
   3: ["missiles"], // Y, left
   2: ["formation"], // X, top
 };
@@ -33,9 +33,10 @@ const byLetters: Record<number, string[]> = {
 /** Edward's SN30 Pro in Chrome on a Mac, as its controller test reported it. Its d-pad is a hat axis. */
 const onSn30Mac: Record<number, string[]> = {
   1: ["cannon", "flyAgain"], // bottom
-  0: ["gear"], // right
+  0: ["bomb"], // right
   4: ["missiles"], // left
   3: ["formation"], // top
+  10: ["gear"], // Select, not measured
   11: ["pause", "flyAgain"], // Start
 };
 
