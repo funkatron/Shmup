@@ -3608,3 +3608,13 @@ He has not said whether the Reapers felt fair, or whether the black is easy to s
 He also asked after two parts of the plan that stand: the arcade screens (M3), and splitting the route into two levels with a way to make more (M4 and M5).
 
 **Next.** Edward flies into the valley. Then his answer on pacing.
+
+## 2026-12-28 · The first thud is rejected; three louder ideas to choose from · branch `punchier-hits`
+
+**Edward**, by voice, on a clip of the thud of PR #202 and the cannon: "those sound more like a xylophone or a pretty, like very stock sound of a machine gun or typewriter. I really want something with better sound design, more cinematic-y. And more low end. It's got to be punchy." And: "Think about how a gun sounds in a movie. And think about how gun hits sound like in a movie." This replaces his earlier 700 to 800 Hz.
+
+**Why it failed** (measured): the thud held nothing under 300 Hz and rang on one note, 746 Hz.
+
+**Three candidates**, each a hit and a matching cannon: a crack, a mid-range crunch, a low thump and a short room, squashed together, and no two alike. Thwack is short and dry, Armour has dull plate under it, Shell is a small explosion with debris. `agents/sound-candidates/hits.py` makes the clips (Python with numpy and scipy, and ffmpeg). The game is unchanged: PR #202's thud is still live.
+
+**Next.** He picks one, or parts of several. Then port it to `src/impact.ts`, with several versions of each sound to take turns, and check the level on the iPad's speakers. The same recipe is the likely start for the weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)). A clean clip of M.U.S.H.A.'s effects would help; his earlier recording has the music over it.
