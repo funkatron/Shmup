@@ -3684,7 +3684,7 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 
 **His go-ahead, the same evening:** build all pieces. And for Crown Gate, where a Warden is out ten seconds before the two Reapers: "Let them overlap here." The plan is changed to match.
 
-## 2026-12-28 · Pacing piece 1: the summary measures crowding · branch `measure-crowding`
+## 2026-12-28 · Pacing piece 1: the summary measures crowding · PR #211
 
 **What.** `npm run trace -- summary` prints a second table for each scripted fighter: the share of the flight with four or more kinds of enemy ship flying, the most ships and the most heavies (patrol Wardens and Reapers) at once, and the other ships flying as each patrol Warden arrived. The scene answers through a new `crowdSample()`. It counts ships inside the playfield, without roof guns or the Super Warden. The game plays exactly as before.
 
@@ -3707,3 +3707,38 @@ It differs a little from #203's table, which also counted ships outside the play
 **Checks.** Format, lint, typecheck, unit tests (1,060), build. All 17 traces identical before and after. No review by a separate agent: the game's behaviour is unchanged.
 
 **For the next agent:** in a cloud session, `npm run trace -- record` with every trace at once can run out of memory. Record three or four traces at a time by naming them.
+
+## 2026-12-28 · Pacing piece 2: a hand-written pass script · branch `pass-table`
+
+**What.** `passScript` in `src/encounters.ts` says what each of the 44 passes sends, in place of "everything, on every pass after the opening". Run `npm run timeline` to read it. Its rules, each held by a test:
+
+- A type new to the pilot flies a pass alone first (carrier, raider, frigate, strikers in Neon Port; stalkers in the valley).
+- A pass with a patrol Warden or a Reaper sends nothing else, and the pass before each Warden is light scouts only. The valley's Reaper now arrives alone; it used to come over light scouts.
+- At most two types a pass, three in Crown Gate only.
+
+**Three enemies now launch with their pass.** The raider, the strikers and the stalkers ran on their own clocks (7 s and 12 s), so a single pass written for them could come and go without one. Each handler has a `passBegins()` the scene calls as a pass starts: the raider sets out at once and flies once a pass; the strikers' launch clock and the stalkers' wave start again, unless one is still flying.
+
+**The join sliders are gone** from Tune ("the pass each type joins"), with `Tuning.joins`. A `joins` object saved by an older build is ignored. Edward was told before the work began and did not object.
+
+**Measured** (simulated, weaving fighter; the baseline is in the entry above):
+
+```
+Weaving fighter, crowding
+row          | loadout 1                            | loadout 2                            | loadout 4
+             | 4+ kinds  ships  heavies  at arrival | 4+ kinds  ships  heavies  at arrival | 4+ kinds  ships  heavies  at arrival
+Neon Port    |       0%      8        0  -          |       0%      7        0  -          |       0%      6        0  -
+Switchyard   |       0%     10        1  0 0        |       0%      6        1  0 0        |       0%      5        1  0 0
+Lower Valley |       0%      4        1  -          |       0%      3        1  -          |       0%      3        1  -
+Arc Reactor  |       7%     12        2  1 0        |       0%     11        1  0 0        |       0%      8        1  0 0
+Crown Gate   |       8%     22        3  1 0        |       0%     14        3  0 0        |       0%     13        2  0 0
+Boss         |       0%      0        0  0          |       0%      0        0  0          |       0%      0        0  0
+```
+
+- Four or more kinds at once: from 46 to 65% down to 0 to 8% at loadout 1, and 0% at loadouts 2 and 4.
+- Other ships flying as a Warden arrives: 0 or 1, where it was up to 14.
+- What is left at loadout 1 in Arc Reactor and Crown Gate is a Warden that outlives its pass. Piece 3's rule is for that.
+- Hits taken fell steeply too (Neon Port, weaving, loadout 1: 3). **The route may now be too quiet in places.** That is for Edward's flight to say, and the script is one line per district to change.
+
+**Checks.** Format, lint, typecheck, unit tests (1,056), build, smoke. Traces: the two input traces and the two boss flights are identical; every district flight, crossing, lock and survival trace differs, as it must.
+
+**Not flown by anyone yet.**

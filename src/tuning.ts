@@ -2,7 +2,7 @@
 // invulnerable switch, that Edward can change on the iPad with ?tune, save on the device, and copy
 // as text to paste in chat. Without ?tune the game uses the defaults, so the tuned values never
 // leak into normal play.
-import { defaultJoins, defaultSpeeds, enemyWidths, type EnemyKind, type Joins } from "./encounters";
+import { defaultSpeeds, enemyWidths, type EnemyKind } from "./encounters";
 import { maxWeaponLevel } from "./rules";
 import { saveKeys } from "./save";
 import {
@@ -35,7 +35,6 @@ export type Tuning = {
   widths: Record<EnemyKind, number>;
   /** How fast each enemy flies its path, as a multiple of its designed speed. */
   speeds: Record<EnemyKind, number>;
-  joins: Joins;
   /** The loadout every flight starts with. */
   loadout: Loadout;
   /** Hits still flash and count, but cost the fighter nothing. */
@@ -55,8 +54,6 @@ export type Tuning = {
 };
 
 export const enemyKinds = Object.keys(enemyWidths) as EnemyKind[];
-export const joinKeys = Object.keys(defaultJoins) as (keyof Joins)[];
-export const valleyJoinKeys: (keyof Joins)[] = ["valleyReaper", "valleyStalkers", "valleyFull"];
 export const loadoutKeys: (keyof Loadout)[] = ["cannon", "missiles", "drones"];
 
 /** A new flight's loadout: cannon at level 1, no missiles, no drones. */
@@ -67,7 +64,6 @@ export const fullLoadout: Loadout = { cannon: maxWeaponLevel, missiles: maxWeapo
 export const defaultTuning: Tuning = {
   widths: { ...enemyWidths },
   speeds: { ...defaultSpeeds },
-  joins: { ...defaultJoins },
   loadout: { ...defaultLoadout },
   invulnerable: false,
   hitAreas: false,
@@ -84,8 +80,6 @@ export const defaultTuning: Tuning = {
 export const tuningLimits = {
   width: { min: 12, max: 96, step: 2 },
   speed: { min: 0.75, max: 2, step: 0.05 },
-  openingJoin: { min: 0, max: 10, step: 1 },
-  valleyJoin: { min: 1, max: 5, step: 1 },
   // The cannon always fires, so its lowest level is 1.
   cannon: { min: 1, max: maxWeaponLevel, step: 1 },
   missiles: { min: 0, max: maxWeaponLevel, step: 1 },
@@ -93,10 +87,6 @@ export const tuningLimits = {
 };
 
 export const tuningStorageKey = saveKeys.tuning;
-
-export function joinLimits(key: keyof Joins) {
-  return valleyJoinKeys.includes(key) ? tuningLimits.valleyJoin : tuningLimits.openingJoin;
-}
 
 export const loadoutLimits = (key: keyof Loadout) => tuningLimits[key];
 
@@ -172,7 +162,6 @@ export function readTuning(text: string | null): Tuning {
   return {
     widths: readGroup(record.widths, defaultTuning.widths, () => tuningLimits.width),
     speeds: readGroup(record.speeds, defaultTuning.speeds, () => tuningLimits.speed),
-    joins: readGroup(record.joins, defaultTuning.joins, joinLimits, Math.round),
     loadout: readGroup(record.loadout, defaultTuning.loadout, loadoutLimits, Math.round),
     invulnerable: record.invulnerable === true,
     hitAreas: record.hitAreas === true,
@@ -183,17 +172,6 @@ export function readTuning(text: string | null): Tuning {
     enemies: readEnemies(record.enemies),
   };
 }
-
-const joinNames: Record<keyof Joins, string> = {
-  raider: "raider joins pass",
-  carrier: "carrier joins pass",
-  frigate: "frigate joins pass",
-  strikers: "strikers join pass",
-  fullScouts: "full scout flights join pass",
-  valleyReaper: "valley Reaper joins pass",
-  valleyStalkers: "valley stalkers and roof guns join pass",
-  valleyFull: "valley full script joins pass",
-};
 
 const loadoutNames: Record<keyof Loadout, string> = {
   cannon: "cannon level",
@@ -218,9 +196,6 @@ export function tuningSummary(tuning: Tuning, commit: string) {
     ...enemyKinds
       .filter((kind) => tuning.speeds[kind] !== defaultTuning.speeds[kind])
       .map((kind) => `${kind} speed ×${tuning.speeds[kind]} (default ×${defaultTuning.speeds[kind]})`),
-    ...joinKeys
-      .filter((key) => tuning.joins[key] !== defaultTuning.joins[key])
-      .map((key) => `${joinNames[key]} ${tuning.joins[key]} (default ${defaultTuning.joins[key]})`),
     ...loadoutKeys
       .filter((key) => tuning.loadout[key] !== defaultTuning.loadout[key])
       .map((key) => `${loadoutNames[key]} ${tuning.loadout[key]} (default ${defaultTuning.loadout[key]})`),

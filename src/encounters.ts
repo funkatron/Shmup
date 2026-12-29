@@ -1,8 +1,8 @@
 // Who appears in each 10-second pass of the route, and how big each enemy is drawn.
-// main.ts plays the pass script; this table decides which parts of it run, so pacing
-// can be read and changed here without touching the scene code.
+// main.ts plays each pass; `passScript` here decides what it sends, so pacing can be read and
+// changed in one place without touching the scene code.
 import { hullHit, type HullKind } from "./hull-art";
-import { passSeconds, routeSeconds, valleyStart } from "./meridian";
+import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
 
 /** One scout flight: ships enter one after another from one side, then arc across. */
 export type ScoutFlight = { count: number; fromRight: boolean; start: number; spacing: number; altitude: number };
@@ -38,7 +38,8 @@ export type Roster = {
   bastions: boolean;
 };
 
-const quiet: Roster = {
+/** A pass that sends nothing new. */
+export const quiet: Roster = {
   scouts: "none",
   carrier: false,
   raider: false,
@@ -57,76 +58,88 @@ export const fullRoster: Roster = {
   bastions: true,
 };
 
-/**
- * The pass on which each type joins. Opening joins count from the start of the route; valley joins
- * count from the valley's descent pass, which always stays empty.
- */
-export type Joins = {
-  raider: number;
-  carrier: number;
-  frigate: number;
-  strikers: number;
-  fullScouts: number;
-  /** The Reaper's arrival. It changes no roster: it flies over whatever the pass sends. */
-  valleyReaper: number;
-  valleyStalkers: number;
-  valleyFull: number;
+/** The letters of the pass script below. */
+const sends: Record<string, Partial<Roster>> = {
+  S: { scouts: "light" },
+  SS: { scouts: "full" },
+  R: { raider: true },
+  C: { carrier: true },
+  F: { frigate: true },
+  K: { strikers: true },
+  T: { stalkers: true },
+  G: { bastions: true },
 };
 
-// Neon Port opens with two light scout passes, then adds the carrier, raider, frigate and strikers
-// a pass or two apart, and the full scout flights join on the tenth pass, 90 seconds in, to spread
-// the enemies out (Edward's Tune run, 2026-12-18). The Lower Valley opens with the Reaper over light
-// scouts, a scary introduction (Edward, 2026-12-14); the full script returns on its third pass and
-// the stalkers and roof guns join on its fourth.
-export const defaultJoins: Joins = {
-  raider: 3,
-  carrier: 2,
-  frigate: 5,
-  strikers: 7,
-  fullScouts: 9,
-  valleyReaper: 1,
-  valleyStalkers: 4,
-  valleyFull: 3,
-};
-
-const valleyPass = valleyStart / passSeconds;
-const openingLength = (joins: Joins) =>
-  Math.max(joins.raider, joins.carrier, joins.frigate, joins.strikers, joins.fullScouts);
-const valleyReturnLength = (joins: Joins) => Math.max(1, joins.valleyStalkers, joins.valleyFull);
-
-/** The roster for a pass, counted from 0 at the start of the route. */
-export function passRoster(pass: number, joins: Joins = defaultJoins): Roster {
-  if (pass >= 0 && pass < openingLength(joins)) {
-    return {
-      ...quiet,
-      scouts: pass >= joins.fullScouts ? "full" : "light",
-      carrier: pass >= joins.carrier,
-      raider: pass >= joins.raider,
-      frigate: pass >= joins.frigate,
-      strikers: pass >= joins.strikers,
-    };
-  }
-  const valleyIndex = pass - valleyPass;
-  if (valleyIndex === 0) return quiet;
-  if (valleyIndex > 0 && valleyIndex < valleyReturnLength(joins)) {
-    const full = valleyIndex >= joins.valleyFull;
-    const stalkers = valleyIndex >= joins.valleyStalkers;
-    return {
-      scouts: full ? "full" : "light",
-      carrier: full,
-      raider: full,
-      frigate: full,
-      strikers: full,
-      stalkers,
-      bastions: stalkers,
-    };
-  }
-  return fullRoster;
+/** The roster for a pass written as letters, such as "S R"; "" sends nothing new. */
+function send(letters: string): Roster {
+  return letters
+    .split(" ")
+    .filter(Boolean)
+    .reduce((roster, letter) => {
+      if (!(letter in sends)) throw new Error(`Unknown letter "${letter}" in the pass script`);
+      return { ...roster, ...sends[letter] };
+    }, quiet);
 }
 
-/** Route time when the Reaper arrives: the start of its valley join pass. */
-export function reaperTime(joins: Joins = defaultJoins) {
-  return valleyStart + joins.valleyReaper * passSeconds;
+type DistrictId = (typeof route)[number]["id"];
+
+/**
+ * What each pass of each district sends, written by hand so that no pass is a crowd (issue #203, Edward,
+ * 2026-12-28: "The key is going to be spacing things out more"). S is light scouts, SS full scouts, R the
+ * raider, C the carrier, F the frigate, K the strikers, T the stalkers, G the roof guns.
+ *
+ * - A type new to the pilot flies a pass alone before it is mixed with others.
+ * - A pass with a patrol Warden or a Reaper sends nothing else, and the pass before a Warden is light
+ *   scouts only, so the heavy gets its entrance. Ships already flying stay ("thin out", his choice).
+ * - Only Crown Gate sends three types in one pass.
+ *
+ * It is a first draft to be tuned from his flights; agents/pacing-plan.md has the reasoning.
+ */
+export const passScript: Record<DistrictId, readonly string[]> = {
+  // Scouts, then the carrier, raider, frigate and strikers, each alone and then with company.
+  port: ["S", "S", "C", "S C", "R", "S R", "F", "S F", "K", "K R", "SS", "S"],
+  // Wardens on the first and fifth pass.
+  yard: ["", "S R", "C K", "S", "", "S F", "SS", "R K"],
+  // The descent, the Reaper alone, then the stalkers alone before the roof guns.
+  valley: ["", "", "S", "T", "G S", "G T", "G F", "S"],
+  reactor: ["", "K T", "SS C", "S", "", "F R", "SS T", "S"],
+  // The second Warden, then the two Reapers alone. The two last carriers fly the final pass.
+  crown: ["", "SS R K", "F T C", "S", "", "", "SS K T", "R C"],
+};
+
+const districtPass = (pass: number) => route.slice(0, pass).filter((section) => section.id === route[pass].id).length;
+const rosters: readonly Roster[] = route.map((section, pass) => send(passScript[section.id][districtPass(pass)] ?? ""));
+
+/** The roster for a pass, counted from 0 at the start of the route. Outside the route it is empty. */
+export function passRoster(pass: number): Roster {
+  return rosters[pass] ?? quiet;
+}
+
+const kindsOf = (roster: Roster) =>
+  (roster.scouts === "none" ? 0 : 1) + Object.values(roster).filter((value) => value === true).length;
+/** The most types the script may send in one pass. */
+export const mostKindsInAPass = 3;
+
+/** What is wrong with the pass script, one message for each fault; empty when it is sound. */
+export function scriptProblems(): string[] {
+  const problems: string[] = [];
+  for (const [id, script] of Object.entries(passScript)) {
+    const passes = route.filter((section) => section.id === id).length;
+    if (script.length !== passes) problems.push(`${id} has ${script.length} passes written for ${passes}`);
+  }
+  route.forEach((section, pass) => {
+    const roster = passRoster(pass);
+    if (kindsOf(roster) > mostKindsInAPass) problems.push(`pass ${pass} sends more than ${mostKindsInAPass} types`);
+    if (section.patrol && kindsOf(roster) > 0) problems.push(`pass ${pass} sends ships with its patrol Warden`);
+    if (pass * passSeconds < valleyStart && (roster.stalkers || roster.bastions))
+      problems.push(`pass ${pass} sends stalkers or roof guns before the valley`);
+  });
+  return problems;
+}
+
+/** Route time when the Reaper arrives: the valley's second pass, after the empty descent. */
+export function reaperTime() {
+  return valleyStart + passSeconds;
 }
 
 /** How long before the Super Warden two more Reapers arrive together (Edward, 2026-12-14). */
@@ -141,10 +154,10 @@ export type ReaperLane = -1 | 0 | 1;
 export type ReaperArrival = { time: number; lane: ReaperLane };
 
 /** Every Reaper of the route, in arrival order: the valley's opening Reaper, then the twins. */
-export function reaperArrivals(joins: Joins = defaultJoins): ReaperArrival[] {
+export function reaperArrivals(): ReaperArrival[] {
   const twins = routeSeconds - twinReaperLead;
   return [
-    { time: reaperTime(joins), lane: 0 },
+    { time: reaperTime(), lane: 0 },
     { time: twins, lane: -1 },
     { time: twins, lane: 1 },
   ];

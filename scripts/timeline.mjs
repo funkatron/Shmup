@@ -5,8 +5,7 @@ import { createServer } from "vite";
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 try {
   const { timelineMarkdown, timelineRows } = await server.ssrLoadModule("/src/timeline.ts");
-  const { defaultTuning } = await server.ssrLoadModule("/src/tuning.ts");
-  console.log(timelineMarkdown(timelineRows(defaultTuning)));
+  console.log(timelineMarkdown(timelineRows()));
 } finally {
   await server.close();
 }

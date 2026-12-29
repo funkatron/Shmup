@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultJoins, defaultSpeeds, enemyWidths } from "./encounters";
+import { defaultSpeeds, enemyWidths } from "./encounters";
 import { maxWeaponLevel } from "./rules";
 import {
   defaultLoadout,
@@ -32,7 +32,6 @@ describe("reading saved tuning", () => {
     expect(tuning.widths.scout).toBe(enemyWidths.scout);
     expect(tuning.speeds.striker).toBe(1.5);
     expect(tuning.speeds.scout).toBe(defaultSpeeds.scout);
-    expect(tuning.joins).toEqual(defaultJoins);
   });
 
   it("clamps out-of-range values and ignores ones that are not numbers", () => {
@@ -40,30 +39,18 @@ describe("reading saved tuning", () => {
       JSON.stringify({
         widths: { scout: 1000, raider: "big" },
         speeds: { carrier: 0.1 },
-        joins: { raider: -3, valleyFull: 99 },
       }),
     );
     expect(tuning.widths.scout).toBe(tuningLimits.width.max);
     expect(tuning.widths.raider).toBe(enemyWidths.raider);
     expect(tuning.speeds.carrier).toBe(tuningLimits.speed.min);
-    expect(tuning.joins.raider).toBe(tuningLimits.openingJoin.min);
-    expect(tuning.joins.valleyFull).toBe(tuningLimits.valleyJoin.max);
   });
 
-  it("keeps the Reaper's default when saved values predate its join", () => {
-    const tuning = readTuning(JSON.stringify({ joins: { valleyStalkers: 3, valleyFull: 1 } }));
-    expect(tuning.joins.valleyReaper).toBe(defaultJoins.valleyReaper);
-    expect(tuning.joins.valleyFull).toBe(1);
-  });
-
-  it("limits the Reaper's join to the valley's build-up", () => {
-    expect(readTuning(JSON.stringify({ joins: { valleyReaper: 0 } })).joins.valleyReaper).toBe(
-      tuningLimits.valleyJoin.min,
-    );
-  });
-
-  it("rounds join passes to whole passes", () => {
-    expect(readTuning(JSON.stringify({ joins: { carrier: 2.6 } })).joins.carrier).toBe(3);
+  // The join sliders went when the pass script was written by hand (2026-12-28); old saves still hold them.
+  it("ignores join passes saved by an older build", () => {
+    const old = JSON.stringify({ joins: { raider: 9, valleyReaper: 3 }, widths: { frigate: 72 } });
+    expect(readTuning(old)).toEqual({ ...defaultTuning, widths: { ...defaultTuning.widths, frigate: 72 } });
+    expect(readTuning(old)).not.toHaveProperty("joins");
   });
 });
 
@@ -76,12 +63,10 @@ describe("the text to paste in chat", () => {
     const tuning = {
       ...defaultTuning,
       widths: { ...defaultTuning.widths, frigate: 80 },
-      joins: { ...defaultTuning.joins, raider: 0 },
     };
     const text = tuningSummary(tuning, "abc1234");
     expect(text).toContain("abc1234");
     expect(text).toContain("frigate size 80 (default 86)");
-    expect(text).toContain("raider joins pass 0 (default 3)");
     expect(text).not.toContain("scout size");
   });
 });

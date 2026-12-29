@@ -9,7 +9,7 @@ export const raiderKillScore = 200;
 
 /** What the scene tells the raider each route frame. */
 export type RaiderFrame = {
-  /** Whether this pass's roster includes the raider, which decides if a relaunched raider shows. */
+  /** Whether this pass's roster includes the raider. It sends one, the first time the raider relaunches in the pass. */
   roster: boolean;
   /** The current wave's side, which a relaunched raider keeps for its whole pass. */
   mirrored: boolean;
@@ -25,6 +25,8 @@ export class RaiderHandler implements EnemyHandler {
   /** Seconds into the current pass, and until the next fan may fire. */
   private age = 0;
   private cooldown = raiderRules.firstShot;
+  /** Whether the route's current pass still has its raider to send: one raider a pass (issue #203). */
+  private due = false;
   /** The side of the wave the current pass began with. */
   private mirror = false;
   /** Seconds one pass lasts before the raider relaunches. */
@@ -44,6 +46,13 @@ export class RaiderHandler implements EnemyHandler {
     this.age = 0;
     this.mirror = false;
     this.cooldown = raiderRules.firstShot;
+    this.due = false;
+  }
+
+  /** A pass of the route begins: its raider sets out at once, or when the one still flying has left. */
+  passBegins() {
+    this.due = true;
+    if (!this.sprite.visible) this.age = this.lifetime;
   }
 
   /** Advances the pass, relaunching fresh and unflashed when it ends, and flies the raider. */
@@ -57,7 +66,9 @@ export class RaiderHandler implements EnemyHandler {
       this.hp = raiderRules.hp;
       this.cooldown = raiderRules.firstShot;
       context.clearFlash(this.sprite);
-      this.sprite.setTexture("raider").setVisible(frame.roster);
+      const sets = frame.roster && this.due;
+      if (sets) this.due = false;
+      this.sprite.setTexture("raider").setVisible(sets);
     }
     const flown = raiderPosition(this.age * this.speed, this.mirror);
     context.moveEnemy(this.sprite, context.fearPush(flown), relaunched, frame.contact);

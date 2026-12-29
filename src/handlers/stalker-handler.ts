@@ -63,6 +63,11 @@ export class StalkerHandler implements EnemyHandler {
     }));
   }
 
+  /** A pass of the route begins: the next wave starts at once, unless one is still flying. */
+  passBegins() {
+    if (!this.stalkers.some((s) => s.sprite.visible)) this.age = 0;
+  }
+
   /** Stands the stalkers down outside the Lower Valley, starts waves on their clock, then flies and fires them. */
   step(seconds: number, frame: StalkerFrame, context: FlightContext) {
     const sprites = this.stalkers.map((s) => s.sprite);

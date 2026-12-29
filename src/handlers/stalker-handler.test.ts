@@ -108,6 +108,24 @@ describe("stalker wave's flight", () => {
     expect(calls).toContainEqual(["clearFlash", handler.stalkers[0].sprite]);
   });
 
+  it("starts a wave at once as a pass begins, unless one is still flying", () => {
+    const handler = fresh();
+    const { context } = recordingContext();
+    // A wave the roster left out: its stalkers stay hidden, so the next pass may start its own.
+    handler.step(frame, { ...inValley, wave: () => false }, context);
+    for (let i = 0; i < 120; i++) handler.step(frame, { ...inValley, wave: () => false }, context);
+    expect(handler.wave).toBe(1);
+    handler.passBegins();
+    handler.step(frame, inValley, context);
+    expect(handler.wave).toBe(2);
+    expect(handler.stalkers.every((s) => s.hp === stalkerRules.hp)).toBe(true);
+    fly(handler, 2);
+    expect(handler.stalkers.some((s) => s.sprite.visible)).toBe(true);
+    handler.passBegins();
+    handler.step(frame, inValley, context);
+    expect(handler.wave).toBe(2);
+  });
+
   it("keeps a wave the roster leaves out hidden", () => {
     const handler = fresh();
     const { context, calls } = recordingContext();

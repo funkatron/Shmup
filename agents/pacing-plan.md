@@ -1,6 +1,6 @@
 # Pacing plan: fewer enemies at once, and an entrance for every heavy
 
-Issue [#203](https://github.com/funkatron/Shmup/issues/203). Written 2026-12-28. **Status: Edward said go for all pieces (2026-12-28). Piece 1 is done.**
+Issue [#203](https://github.com/funkatron/Shmup/issues/203). Written 2026-12-28. **Status: Edward said go for all pieces (2026-12-28). Pieces 1 and 2 are done.**
 
 ## What Edward asked for
 
@@ -121,8 +121,8 @@ Follow AGENTS.md for every piece: branch from `main`, log entry in `agents/log.m
 | 31 | 5:10 | | S | breather |
 | 32 | 5:20 | | **Warden** | |
 | 33 | 5:30 | | F, R | |
-| 34 | 5:40 | | SS, K | |
-| 35 | 5:50 | | T, C | |
+| 34 | 5:40 | | SS, T | |
+| 35 | 5:50 | | S | breather before Crown Gate's Warden |
 | 36 | 6:00 | Crown Gate | **Warden** | |
 | 37 | 6:10 | | SS, R, K | three kinds: the hardest stretch |
 | 38 | 6:20 | | F, T, C | |

@@ -35,13 +35,12 @@ describe("reading a Tune panel copy", () => {
     ]);
   });
 
-  it("counts fighter, weapon and join lines as other tools' values", () => {
+  it("counts fighter and weapon lines as other tools' values", () => {
     const text = withChanges((tuning) => {
       tuning.loadout.cannon = 4;
       tuning.invulnerable = true;
-      tuning.joins.raider = 1;
     });
-    expect(parseTuneSummary(text)).toEqual({ values: [], unmatched: [], otherTools: 3 });
+    expect(parseTuneSummary(text)).toEqual({ values: [], unmatched: [], otherTools: 2 });
   });
 
   it("lists an enemy line whose slider it does not know, such as one renamed since that build", () => {

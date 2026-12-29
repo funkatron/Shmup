@@ -607,7 +607,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.chipMotions = this.chips.map(() => ({ drift: 0, rise: 0, spread: 0 }));
     this.pickupInk = this.add.graphics().setDepth(1);
     this.strikerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
-    this.reaperHandler.reset(reaperArrivals(tuning.joins), () => beam(this, 180, -100, "warden").setVisible(false));
+    this.reaperHandler.reset(reaperArrivals(), () => beam(this, 180, -100, "warden").setVisible(false));
     this.bastionHandler.reset();
     this.stalkerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.actors = [
@@ -917,7 +917,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.carrierTime = elapsed % passSeconds;
       const newWave = routeSection(previousElapsed) !== section || this.carrierTime < lastWaveTime;
       const roster = this.roster();
-      if (newWave) this.mirrored = !this.mirrored;
+      if (newWave) {
+        this.mirrored = !this.mirrored;
+        // Each pass sends its own raider, strikers and stalkers from its start, where the script has them.
+        this.raiderHandler.passBegins();
+        this.strikerHandler.passBegins();
+        this.stalkerHandler.passBegins();
+      }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       const reaches = (time: number) => section.patrol && lastWaveTime < time && this.carrierTime >= time;
       // The hangar's doors stay shut while the Warden before is still flying.
@@ -1593,7 +1599,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Which enemies the current pass may show. The demo keeps the full script for its lessons. */
   private roster(): Roster {
-    return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds), tuning.joins);
+    return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds));
   }
 
   /** The handler that owns `actor`. Every actor is an enemy some handler owns. */
