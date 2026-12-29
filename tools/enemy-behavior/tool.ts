@@ -45,7 +45,10 @@ import {
   superWardenPosition,
   superWardenRulesFrom,
   superWardenStage,
+  curtainGuideDrop,
+  podLaunches,
   turretShots,
+  type PodLaunch,
   type TurretShot,
 } from "../../src/super-warden";
 import {
@@ -722,6 +725,8 @@ const defs: Def[] = [
       last: null as any,
       shots: [] as TurretShot[],
       sinceFired: Infinity,
+      launches: [] as PodLaunch[],
+      sinceLaunched: Infinity,
       turrets: superWardenTurrets.map(() => turretRest),
     }),
     pos(s, p, age) {
@@ -739,27 +744,36 @@ const defs: Def[] = [
       s.last = step;
       s.x = step.x;
       s.y = step.y;
-      s.shots = step.volley
-        ? turretShots(s.attack, step.volley, step.muzzle, s.range, step, p.width / superWardenDrawnWidth)
-        : [];
-      s.sinceFired = step.fire ? 0 : s.sinceFired + dt;
+      const scale = p.width / superWardenDrawnWidth;
+      const barrage = s.attack === "barrage";
+      const volley = step.volley ?? [];
+      s.shots = barrage ? [] : turretShots(volley, step.muzzle, s.range, step, scale);
+      s.launches = barrage ? podLaunches(volley, step, scale) : [];
+      s.sinceFired = step.fire && !barrage ? 0 : s.sinceFired + dt;
+      s.sinceLaunched = step.fire && barrage ? 0 : s.sinceLaunched + dt;
       s.turrets = s.turrets.map((angle: number, index: number) => {
         const mount = superWardenTurrets[index],
           shot = s.shots.find((one: TurretShot) => one.turret === index);
         const target = shot?.angle ?? Math.atan2(sim.ship.y - step.y - mount.y, sim.ship.x - step.x - mount.x);
         return turnTurret(angle, target, dt);
       });
-      if (step.fire) for (const shot of s.shots) sim.fire(shot.x, shot.y, shot.angle, rules.shotSpeed);
+      if (!step.fire) return;
+      for (const shot of s.shots) sim.fire(shot.x, shot.y, shot.angle, rules.shotSpeed);
+      // The preview's missiles fly straight down their lanes; the game's spread to them from the tubes.
+      for (const { x, mouth } of s.launches) sim.fire(x, mouth.y, Math.PI / 2, rules.shotSpeed, true);
     },
     draw(c, ink, s, p, sim) {
       const step = s.last;
       if (!step) return;
       const rules = superWardenRulesFrom(p);
+      const warning = step.volley && !step.fire ? Math.max(0, 1 - (s.next - s.age) / rules.warn) : 0;
       hull(c, "superWarden", p.width, step.x, step.y, false, Math.min(3, Math.floor(4 * (1 - sim.health))));
       drawSuperWardenParts(ink, step, p.width / superWardenDrawnWidth, {
         turrets: s.turrets,
-        warning: s.shots.length && !step.fire ? Math.max(0, 1 - (s.next - s.age) / rules.warn) : 0,
+        warning: s.shots.length ? warning : 0,
         sinceFired: s.sinceFired,
+        podWarning: s.launches.length ? warning : 0,
+        sinceLaunched: s.sinceLaunched,
         nose: superWardenNose(s, rules),
         firing: step.beam?.width !== undefined,
         time: s.age,
@@ -793,7 +807,8 @@ const defs: Def[] = [
           ] as const)
             ink.fillStyle(col, al).fillPoints(beamOutline(beam.core, dx, dy, 0, 650, beam.width * k, delta), true);
       }
-      for (const { x, y, angle } of s.shots as TurretShot[])
+      const lanes = s.launches.map(({ x }: PodLaunch) => ({ x, y: step.y + curtainGuideDrop, angle: Math.PI / 2 }));
+      for (const { x, y, angle } of [...s.shots, ...lanes])
         ink.lineStyle(1, 0xff528c, 0.55).lineBetween(x, y, x + Math.cos(angle) * 550, y + Math.sin(angle) * 550);
     },
   },

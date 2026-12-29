@@ -91,6 +91,10 @@ describe("the route's curtains", () => {
     expect(new Set(passes).size).toBeLessThanOrEqual(route.length / 2);
   });
 
+  it("leave one curtain's silos behind before the next one's come up the street", () => {
+    routeCurtains.slice(1).forEach(({ time }, i) => expect(time - routeCurtains[i].time).toBeGreaterThanOrEqual(4));
+  });
+
   // "I think we need to vary their formation more. I didn't see a spiral one starting from the switchyard."
   it("never repeat a shape twice running, and show a spiral in every district that has curtains", () => {
     routeCurtains.slice(1).forEach(({ shape }, i) => expect(shape).not.toBe(routeCurtains[i].shape));

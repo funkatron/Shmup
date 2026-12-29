@@ -3911,3 +3911,21 @@ At weapon level 1 the Switchyard keeps a second one, 3.4 s, at its other Warden'
 **Checks.** Format, lint, typecheck, unit tests (1,120), build, smoke. Simulated: all 16 curtains flown, with a fighter held in the middle of each gap and every other enemy removed: no hit, no page error. Screenshots of a launch in each district. **Not flown by anyone yet.**
 
 **Known and left:** a tall tower at the street's edge can stand in front of one silo. Its missile still shows as it climbs.
+
+**Review** (separate agent, smaller model). Nothing that had to be fixed. Known and left, for his flight to judge: every dive starts 42 px down the screen, and the fighter can fly up to 28 px, so one parked at the very top over a silo that has opened is struck as the dive begins. Taken, in the next PR: a test that two curtains are never less than 4 s apart.
+
+## 2026-12-29 · The Super Warden's missile pods · PR #219
+
+**Edward**: "It would be cool if the missiles actually launched from some sort of missile pods on the boss."
+
+**What.** Two pods on its shoulders, three tubes in each, drawn live with its turrets and nose doors (`src/super-warden-art.ts`). Before a curtain their doors slide apart and the tubes glow. The missiles leave the tubes at 0.6 of full size, and spread to the lanes the curtain has always used over 0.55 s. The turrets fire only the fans now, and keep turning to the fighter during a curtain.
+
+**What it changes in play.** The curtain's lanes, speed (250 px/s) and warning lines are the same. The missiles start 10 px above the hull's middle, where they left the turrets' barrels at 6 to 36 px below it, so they arrive up to 0.2 s later. They can be shot as soon as they leave the tubes, and hurt nothing until they are in their lanes. The pods cannot be destroyed.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. Simulated: screenshots of one curtain from the doors opening to the missiles in their lanes, no page error. The enemy behavior tool's preview shows the pods too; the published page on claude.ai was not updated. **Not flown by anyone yet.**
+
+**Review** (separate agent, smaller model). Nothing that had to be fixed. Two points taken: a missile hurts nothing until it has spread to its lane, since only the lanes are warned of (it can be shot all the while); and the tool's warning lines start where the game's do. Known and left: with the shots slider above 6, missiles share tubes and start on top of each other.
+
+## 2026-12-29 · Next: ground enemies
+
+**Edward**: "Let's not forget about ground enemies too." They were already "the next job" in his pacing answers of 2026-12-28. Today the only ground enemies are the valley's roof guns. Not started; to be planned with him.

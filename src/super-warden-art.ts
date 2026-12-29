@@ -21,6 +21,29 @@ export const superWardenTurrets: readonly Point[] = [
   { x: 81, y: 16 },
   { x: 135, y: 6 },
 ];
+/**
+ * The two missile pods on its shoulders, left and right, that its curtains launch from (Edward, 2026-12-29:
+ * "It would be cool if the missiles actually launched from some sort of missile pods on the boss").
+ */
+export const superWardenPods: readonly Point[] = [
+  { x: -82, y: -21 },
+  { x: 82, y: -21 },
+];
+/** A pod's box, its tubes, and how far below its middle the tubes' mouths are. */
+export const podSize = { width: 50, height: 28, tubes: 3, tubeWidth: 11, mouth: 10 };
+/** Seconds after a launch until the pods' doors are shut. */
+const podCloseSeconds = 0.7;
+
+/** Where tube `tube` of pod `pod` opens, from the hull's centre. */
+export const podMouth = (pod: number, tube: number): Point => ({
+  x: superWardenPods[pod].x + ((tube - (podSize.tubes - 1) / 2) * podSize.width) / podSize.tubes,
+  y: superWardenPods[pod].y + podSize.mouth,
+});
+
+/** How far the pods are open, from 0 to 1, as a curtain's `warning` rises to 1 or `sinceLaunched` seconds after it left. */
+export const podsOpen = (warning: number, sinceLaunched: number) =>
+  Math.max(0, Math.min(1, Math.max(warning * 2.5, 2 * (1 - sinceLaunched / podCloseSeconds))));
+
 export const turretRules = {
   /** From a turret's centre to its barrels' ends. */
   barrel: 20,
@@ -61,6 +84,9 @@ export type SuperWardenPose = {
   warning: number;
   /** Seconds since the last shots left. */
   sinceFired: number;
+  /** How near a curtain is, from 0 to 1, and the seconds since the last one left: the pods open for it. */
+  podWarning: number;
+  sinceLaunched: number;
   /** How far the nose is open, from 0 to 1. */
   nose: number;
   /** Whether the beam is firing. */
@@ -155,6 +181,30 @@ export function drawSuperWardenParts(g: WardenInk, at: Point, scale: number, pos
     g.lineStyle(1.4 * scale, tone("deep"), 1);
     g.lineBetween(from.x, from.y, to.x, to.y);
   }
+
+  superWardenPods.forEach((pod, index) => {
+    const { width, height, tubes, tubeWidth } = podSize;
+    const box = (x: number, y: number, w: number, h: number): Point[] => [
+      { x: x - w / 2, y: y - h / 2 },
+      { x: x + w / 2, y: y - h / 2 },
+      { x: x + w / 2, y: y + h / 2 },
+      { x: x - w / 2, y: y + h / 2 },
+    ];
+    const open = podsOpen(pose.podWarning, pose.sinceLaunched);
+    shape(box(pod.x, pod.y, width, height), "black", "edge", 1.6);
+    const flash = Math.max(0, 1 - pose.sinceLaunched / turretRules.flashSeconds);
+    for (let tube = 0; tube < tubes; tube++) {
+      const { x } = podMouth(index, tube);
+      shape(box(x, pod.y, tubeWidth, height - 7), "deep", "edge", 0.8);
+      if (open > 0) disc({ x, y: pod.y }, 4.5, ink.hot, 0.35 * open + 0.6 * pose.podWarning);
+      if (flash > 0) disc(podMouth(index, tube), 9 * flash, ink.white, flash);
+    }
+    // Two doors meet across the tubes and slide apart, up and down.
+    const leaf = ((height - 4) / 2) * (1 - open);
+    if (leaf < 0.5) return;
+    for (const side of [-1, 1])
+      shape(box(pod.x, pod.y + side * ((height - 4) / 2 - leaf / 2), width - 4, leaf), "plate", "edge", 1);
+  });
 
   superWardenTurrets.forEach((mount, index) => {
     const angle = pose.turrets[index] ?? turretRest;

@@ -3,7 +3,7 @@
 // game (src/main.ts) and the enemy behavior tool (tools/enemy-behavior). Values are the game's as
 // of build 7d3dafa, with Edward's Tune runs on builds 3054a3a and 7d3dafa as the new defaults
 // (agents/log.md, 2026-12-17 and 2026-12-18).
-import { superWardenTurrets, turretRules } from "./super-warden-art";
+import { podMouth, podSize, superWardenTurrets, turretRules } from "./super-warden-art";
 import { sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const superWardenRules = {
@@ -169,13 +169,11 @@ export type TurretShot = { turret: number; x: number; y: number; angle: number }
 const nearestRange = 60;
 
 /**
- * Hands a fan or curtain to the turrets of a hull centred on `hull`, at `scale` of its shipped width. A
- * curtain falls straight down from them in its own lanes. A fan's shots are aimed so that, at the range the
- * fighter was at, they arrive where the fan's own would have: the same gaps to fly through, and the same shot
- * straight at the fighter.
+ * Hands a fan to the turrets of a hull centred on `hull`, at `scale` of its shipped width. The shots are aimed
+ * so that, at the range the fighter was at, they arrive where the fan's own would have: the same gaps to fly
+ * through, and the same shot straight at the fighter.
  */
 export function turretShots(
-  attack: SuperWardenAttack,
   volley: readonly SuperWardenShot[],
   muzzle: { x: number; y: number },
   range: number,
@@ -185,16 +183,38 @@ export function turretShots(
   const last = superWardenTurrets.length - 1;
   const reach = Math.max(nearestRange, range);
   return volley.map((shot, index) => {
+    // A fan is listed from the right of the screen to the left.
     const across = volley.length > 1 ? index / (volley.length - 1) : 0.5;
-    // A fan is listed from the right of the screen to the left, and a curtain from the left.
-    const turret = Math.round((attack === "barrage" ? across : 1 - across) * last);
+    const turret = Math.round((1 - across) * last);
     const mount = superWardenTurrets[turret];
     const at = { x: hull.x + mount.x * scale, y: hull.y + mount.y * scale };
     const barrel = turretRules.barrel * scale;
-    if (attack === "barrage") return { turret, x: shot.x, y: at.y + barrel, angle: shot.angle };
     const target = { x: muzzle.x + reach * Math.cos(shot.angle), y: muzzle.y + reach * Math.sin(shot.angle) };
     const angle = Math.atan2(target.y - at.y, target.x - at.x);
     return { turret, x: at.x + barrel * Math.cos(angle), y: at.y + barrel * Math.sin(angle), angle };
+  });
+}
+
+/** A curtain's warning lines start this far below the hull's centre, clear of its turrets. */
+export const curtainGuideDrop = 36;
+
+/** One missile of a curtain: the lane it falls down, and the mouth of the pod's tube it leaves. */
+export type PodLaunch = { x: number; mouth: { x: number; y: number } };
+
+/** Hands a curtain, listed from the left, to the pods of a hull centred on `hull`: the left half to the left one. */
+export function podLaunches(
+  volley: readonly SuperWardenShot[],
+  hull: { x: number; y: number },
+  scale = 1,
+): PodLaunch[] {
+  const half = Math.ceil(volley.length / 2);
+  return volley.map(({ x }, index) => {
+    const pod = index < half ? 0 : 1;
+    const place = pod ? index - half : index;
+    const inPod = pod ? volley.length - half : half;
+    const tube = Math.floor((place * podSize.tubes) / inPod);
+    const mouth = podMouth(pod, tube);
+    return { x, mouth: { x: hull.x + mouth.x * scale, y: hull.y + mouth.y * scale } };
   });
 }
 
