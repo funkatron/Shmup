@@ -1567,6 +1567,30 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (frameMeter.lastSecond && frameMeter.lastSecond !== before) tunePanel?.showFrames(frameMeter.lastSecond);
   }
 
+  /**
+   * For tools/trace: what is flying inside the playfield now. `kinds` counts the kinds of ship among them.
+   * Roof guns and the Super Warden are left out: neither is part of a wave. `heavies` counts the patrol
+   * Warden and the Reapers, which are also among the ships.
+   */
+  crowdSample() {
+    const flying = (sprite: Phaser.GameObjects.Image) =>
+      sprite.visible && sprite.x >= 0 && sprite.x <= playfieldWidth && sprite.y >= 0 && sprite.y <= playfieldHeight;
+    const kinds = new Set<unknown>();
+    let ships = 0;
+    for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
+      if (!flying(actor)) continue;
+      const owner = this.hitOrder.find((handler) => handler.owns(actor));
+      if (!owner || owner === this.bastionHandler || owner === this.bossHandler) continue;
+      ships++;
+      kinds.add(owner === this.lastCarrierHandler ? this.carrierHandler : owner);
+    }
+    const warden = this.patrolHandler.sprite;
+    const heavies =
+      (flying(warden) && this.patrolHandler.hp > 0 ? 1 : 0) +
+      this.reaperHandler.reapers.filter((reaper) => flying(reaper.sprite)).length;
+    return { ships, kinds: kinds.size, heavies };
+  }
+
   /** Which enemies the current pass may show. The demo keeps the full script for its lessons. */
   private roster(): Roster {
     return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds), tuning.joins);

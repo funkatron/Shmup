@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatCrowding,
   formatFights,
   formatHeader,
   formatSummary,
   formatTable,
   heavyFights,
+  summarizeCrowd,
   summarizeRun,
   summaryNames,
+  type CrowdSummary,
   type Fight,
   type FrameSample,
   type RunSummary,
@@ -22,6 +25,7 @@ const frame = (over: Partial<FrameSample> = {}): FrameSample => ({
   terrainHits: 0,
   drones: 0,
   heavy: null,
+  crowd: { ships: 0, kinds: 0, heavies: 0 },
   ...over,
 });
 const away = (hp: number, drones = 0) => frame({ drones, heavy: { onScreen: false, hp } });
@@ -34,12 +38,14 @@ const fight = (seconds: number, over: Partial<Fight> = {}): Fight => ({
   dronesAtEnd: 0,
   ...over,
 });
+const noCrowd: CrowdSummary = { peakShips: 0, crowdedShare: 0, peakHeavies: 0, othersAtArrival: [] };
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   peakShots: 0,
   hitsTaken: 0,
   terrainHits: 0,
   dronesLeft: 0,
   fights: [],
+  crowd: noCrowd,
   ...over,
 });
 const row = (over: Partial<SummaryRow> = {}): SummaryRow => ({
@@ -68,7 +74,14 @@ describe("summarizeRun", () => {
   });
 
   it("reports nothing for a run with no frames", () => {
-    expect(summarizeRun([], half)).toEqual({ peakShots: 0, hitsTaken: 0, terrainHits: 0, dronesLeft: 0, fights: [] });
+    expect(summarizeRun([], half)).toEqual({
+      peakShots: 0,
+      hitsTaken: 0,
+      terrainHits: 0,
+      dronesLeft: 0,
+      fights: [],
+      crowd: noCrowd,
+    });
   });
 });
 
@@ -304,12 +317,56 @@ describe("formatSummary", () => {
   ];
   const loadouts = [1, 4].map(summaryNames.loadout);
 
-  it("prints the header, then each fighter's table under a blank line", () => {
-    const tables = sections.map((section) => formatTable(section.title, loadouts, section.rows));
+  it("prints the header, then each fighter's table and its crowding table under blank lines", () => {
+    const tables = sections.flatMap((section) => [
+      formatTable(section.title, loadouts, section.rows),
+      formatCrowding(section.title, loadouts, section.rows),
+    ]);
     expect(formatSummary(facts, loadouts, sections)).toBe([formatHeader(facts), ...tables].join("\n\n"));
   });
 
   it("prints the same text for the same flights every time", () => {
     expect(formatSummary(facts, loadouts, sections)).toBe(formatSummary(facts, loadouts, sections));
+  });
+});
+
+describe("crowding", () => {
+  const crowd = (ships: number, kinds: number, heavies = 0) => ({ crowd: { ships, kinds, heavies } });
+
+  it("counts the frames with four or more kinds of ship, and the most ships and heavies at once", () => {
+    const samples = [frame(crowd(3, 3)), frame(crowd(9, 4)), frame(crowd(12, 5, 2)), frame(crowd(1, 1, 1))];
+    expect(summarizeCrowd(samples)).toMatchObject({ peakShips: 12, crowdedShare: 0.5, peakHeavies: 2 });
+  });
+
+  it("counts the other ships flying as each heavy target arrives", () => {
+    const out = { onScreen: true, hp: 100 };
+    const gone = { onScreen: false, hp: 0 };
+    const samples = [
+      frame({ heavy: gone, ...crowd(5, 2) }),
+      // Its sprite shows before it is inside the playfield, so it is not yet among the ships.
+      frame({ heavy: out, ...crowd(7, 2) }),
+      frame({ heavy: out, ...crowd(9, 3, 1) }),
+      frame({ heavy: gone, ...crowd(4, 1) }),
+      frame({ heavy: out, ...crowd(3, 2, 1) }),
+    ];
+    expect(summarizeCrowd(samples).othersAtArrival).toEqual([7, 2]);
+  });
+
+  it("is empty for a flight with no frames", () => {
+    expect(summarizeCrowd([])).toEqual(noCrowd);
+  });
+
+  it("prints a share, the peaks and the arrivals for each loadout", () => {
+    const rows = [
+      row({
+        runs: [
+          run({ crowd: { peakShips: 27, crowdedShare: 0.82, peakHeavies: 1, othersAtArrival: [11, 4] } }),
+          run({ crowd: { peakShips: 9, crowdedShare: 0, peakHeavies: 0, othersAtArrival: [] } }),
+        ],
+      }),
+    ];
+    const lines = formatCrowding("Weave", ["loadout 1", "loadout 4"], rows).split("\n");
+    expect(lines[0]).toBe("Weave, crowding");
+    expect(lines[3].split(/[\s|]+/)).toEqual(["Neon", "Port", "82%", "27", "1", "11", "4", "0%", "9", "0", "-"]);
   });
 });

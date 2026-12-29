@@ -514,6 +514,7 @@ async function flySummary(page, flight) {
           terrainHits: scene.stats.terrainHits - before.terrainHits,
           drones: scene.wing.drones.length,
           heavy: heavy ? { onScreen: out, hp: heavy.hp } : null,
+          crowd: scene.crowdSample(),
         });
         flown.minX = Math.min(flown.minX, scene.ship.x);
         flown.maxX = Math.max(flown.maxX, scene.ship.x);
