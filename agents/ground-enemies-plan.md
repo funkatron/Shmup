@@ -1,13 +1,12 @@
 # Ground enemies: turrets, tanks, SAM vehicles, gunboats and an armoured train
 
-Part of issue [#203](https://github.com/funkatron/Shmup/issues/203). Written 2026-12-29. **Status: designed with Edward; waiting for his go-ahead. Nothing in the game has changed.**
+Part of issue [#203](https://github.com/funkatron/Shmup/issues/203). Written 2026-12-29. **Status: go-ahead given 2026-12-29. Pieces 0 to 2 are built.** He set a density floor with it: see the log.
 
 ![The five kinds, placed in the running game](../docs/ground-enemies.png)
 
 ![The design board](../docs/ground-enemies-design.png)
 
-The models are real drawing code, `src/ground-art.ts`, with tests. Nothing in the game uses it yet.
-
+The models are real drawing code, `src/ground-art.ts`, with tests. 
 ## What Edward asked for
 
 - 2026-12-28: "Rely a little bit more on land-based enemies like turrets ... guys who are like sitting on the sides of the level, or are on the ground, in like outside of the valley." "All the enemies we designed are air based."

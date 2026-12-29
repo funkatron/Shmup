@@ -11,7 +11,7 @@ const frame = 1 / 60;
 /** Long enough for the wing to scan for targets. */
 const scan = 0.25;
 
-function wingContext(ship = { x: 180, y: 400 }, hazards: Image[] = []) {
+function wingContext(ship = { x: 180, y: 400 }, hazards: Image[] = [], ground: Image[] = []) {
   const calls: unknown[][] = [];
   const context: DroneContext = {
     ship,
@@ -20,6 +20,7 @@ function wingContext(ship = { x: 180, y: 400 }, hazards: Image[] = []) {
     signalLock: () => calls.push(["signalLock"]),
     halfWidth: () => 20,
     hazards: () => hazards,
+    isGround: (actor) => ground.includes(actor),
     struck: (actor) => calls.push(["struck", actor]),
   };
   return { context, calls };
@@ -142,6 +143,17 @@ describe("drone wing: targets", () => {
     wing.step(frame, "Ahead", [hull], [], context);
     wing.step(frame, "Ahead", [hull], [], context);
     expect(calls.filter(([name]) => name === "struck")).toEqual([["struck", hull]]);
+  });
+
+  it("flies over what is on the ground unhurt", () => {
+    const turret = enemy(180, 300);
+    const { context, calls } = wingContext(undefined, [], [turret]);
+    const wing = new DroneWing();
+    wing.setCount(1, context);
+    wing.step(1, "Ahead", [turret], [], context);
+    turret.setPosition(wing.drones[0].x, wing.drones[0].y);
+    wing.step(frame, "Ahead", [turret], [], context);
+    expect(calls.filter(([name]) => name === "struck" || name === "burst")).toEqual([]);
   });
 
   it("drops a lock whose target leaves the playfield", () => {

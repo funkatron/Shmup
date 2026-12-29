@@ -195,6 +195,8 @@ describe("the fighter's loadout and invulnerability", () => {
     expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).pacing).toEqual({
       crowdLimit: 12,
       quietSeconds: 1.2,
+      groundHp: 100,
+      groundRate: 100,
     });
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 99 } })).pacing.crowdLimit).toBe(30);
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 7.6 } })).pacing.crowdLimit).toBe(8);

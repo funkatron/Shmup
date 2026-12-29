@@ -9,6 +9,8 @@ export type CityStyle = "traced" | "volumes";
 export const cityStyle = (backgrounds: string | null): CityStyle => (backgrounds === "old" ? "traced" : "volumes");
 
 export const blockDepth = 96;
+/** How fast the street scrolls toward the viewer, in world units a second. */
+export const cityScrollSpeed = 62;
 /** The deep layer lies this far below the street and scrolls at this share of the city's speed. */
 export const depthBelow = 180;
 export const depthSpeed = 0.4;
@@ -85,6 +87,23 @@ export const overheadFadeSeconds = 0.8;
 export function overheadFade(current: number, bossOnScreen: boolean, seconds: number) {
   const step = seconds / overheadFadeSeconds;
   return bossOnScreen ? Math.min(1, current + step) : Math.max(0, current - step);
+}
+
+/** How far the street sways from side to side, in world units, and how quickly from block to block. */
+const avenueSway = { reach: 28, perBlock: 0.42 };
+const avenueEdge = (id: number) => avenueSway.reach * Math.sin(id * avenueSway.perBlock);
+
+/** The middle of the street, in world units across it, at the far (`id`) and near edges of a block. */
+export const avenueEdges = (id: number): [far: number, near: number] => [avenueEdge(id), avenueEdge(id - 1)];
+
+/**
+ * The middle of the street where the block of route time `blockTime` stands: `y` world units down the street
+ * at `elapsed` route seconds is the ground of route time `elapsed - y / cityScrollSpeed`.
+ */
+export function avenueAt(blockTime: number) {
+  const place = (blockTime * cityScrollSpeed) / blockDepth;
+  const id = Math.floor(place);
+  return avenueEdge(id) + (avenueEdge(id + 1) - avenueEdge(id)) * (place - id);
 }
 
 export type DistrictKey = "port" | "yard" | "valley" | "reactor" | "crown";

@@ -24,6 +24,8 @@ export type DroneContext = {
   halfWidth(actor: Image): number;
   /** Enemies the drones guard against as they do enemy shots: cruise missiles in flight. */
   hazards(): readonly Image[];
+  /** Whether `actor` is on the ground, where a drone flies over it. */
+  isGround(actor: Image): boolean;
   /** A drone has flown into `actor`, or `actor` into it. */
   struck(actor: Image): void;
 };
@@ -193,6 +195,7 @@ export class DroneWing {
           drone.contacts.delete(actor);
       }
       for (const actor of enemies) {
+        if (context.isGround(actor)) continue;
         if (drone.contacts.has(actor) || !droneTouches(drone, actor, context.halfWidth(actor))) continue;
         drone.contacts.add(actor);
         context.struck(actor);

@@ -1,6 +1,7 @@
 // A readable timeline of the route: who flies in each 10-second pass. The ?tune page and
 // `npm run timeline` both print it from the same encounter table the game plays.
 import { passRoster, reaperTime, scoutFlights, twinReaperLead } from "./encounters";
+import { groundEntries } from "./ground-script";
 import { passSeconds, route, routeCurtains, routeSeconds, valleyStart } from "./meridian";
 import { obstacleExitY, obstacleY, valleyObstacles } from "./valley";
 
@@ -14,6 +15,7 @@ const strings = {
   stalkers: "stalkers",
   roofGuns: (towers: number) => `roof guns (${towers} ${towers === 1 ? "tower" : "towers"})`,
   curtain: (shape: string) => `missile curtain (${shape})`,
+  ground: (kinds: string[]) => `ground: ${kinds.join(", ")}`,
   descent: "descent, no new enemies",
   reaper: "Reaper arrives",
   twinReapers: "two Reapers arrive",
@@ -51,6 +53,8 @@ export function timelineRows(): TimelineRow[] {
         obstacleY(obstacle, start) < obstacleExitY,
     ).length;
     if (roster.bastions && towers > 0) enemies.push(strings.roofGuns(towers));
+    const ground = groundEntries.filter(({ time }) => time >= start && time < start + passSeconds);
+    if (ground.length) notes.push(strings.ground(ground.map(({ kind }) => kind)));
     if (pass === valleyPass) notes.push(strings.descent);
     for (const { time, shape } of routeCurtains)
       if (time >= start && time < start + passSeconds) notes.push(strings.curtain(shape));

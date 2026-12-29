@@ -2,6 +2,8 @@ import Phaser from "phaser";
 
 import { districtStarts } from "./meridian";
 import {
+  avenueEdges,
+  cityScrollSpeed,
   convexHull,
   depthBelow,
   depthSpeed,
@@ -22,6 +24,9 @@ import {
 import { hidesSilos } from "./missile-silos";
 import { hidesLaunch } from "./patrol-hangar";
 import { valleyCamera } from "./valley-camera";
+
+/** How far into its block a distance is; it is below 0 in the arrival, before the route begins. */
+const remainder = (distance: number) => ((distance % 96) + 96) % 96;
 
 const crossings = districtStarts.slice(1);
 
@@ -48,8 +53,8 @@ export class City {
   private solid: Phaser.GameObjects.Graphics;
   private towers: Phaser.GameObjects.Graphics;
   private spans: Phaser.GameObjects.Graphics;
-  private originTime?: number;
-  private distance = 0;
+  /** How far the street has scrolled since route time 0, so every flight sees the same street at the same time. */
+  private distance?: number;
 
   constructor(
     scene: Phaser.Scene,
@@ -73,10 +78,10 @@ export class City {
     camera: ReturnType<typeof valleyCamera>,
     overhead = 1,
   ) {
-    this.originTime ??= routeTime;
-    this.distance += seconds * 62;
-    const block = Math.floor(this.distance / 96);
-    const scroll = this.distance % 96;
+    this.distance = (this.distance ?? routeTime * cityScrollSpeed) + seconds * cityScrollSpeed;
+    const travelled = this.distance;
+    const block = Math.floor(travelled / 96);
+    const scroll = remainder(travelled);
     this.spans.clear().setAlpha((1 - descent) * overhead);
     const g = this.ink.clear();
     const project = (x: number, y: number, height: number) => {
@@ -101,12 +106,11 @@ export class City {
     const firstRow = -5;
     // A layer above or below the street, projected at its own height and moving at its own pace. A block
     // there keeps the district it would have on the street when it first comes into view.
-    const flightSeconds = this.distance / 62;
+    const flightSeconds = travelled / 62;
     const layerBlock = (layerDistance: number, row: number, speed: number) => {
       const id = Math.floor(layerDistance / 96) - row;
-      const { district, facade } = districtAt(this.originTime! + (id * 96) / (62 * speed));
-      const avenue = 28 * Math.sin(id * 0.42);
-      const next = 28 * Math.sin((id - 1) * 0.42);
+      const { district, facade } = districtAt((id * 96) / (62 * speed));
+      const [avenue, next] = avenueEdges(id);
       return { id, district: district.id, accent: facade, avenue, next, phase: flightSeconds };
     };
     const layer = (
@@ -117,9 +121,9 @@ export class City {
       fromRow = firstRow,
     ) => {
       const layerSketch = this.sketch(pen, (x, v, h) => project(x, blockY + v, h + lift));
-      const layerDistance = this.distance * speed;
+      const layerDistance = travelled * speed;
       for (let row = fromRow; row <= 3; row++) {
-        blockY = row * 96 + (layerDistance % 96);
+        blockY = row * 96 + remainder(layerDistance);
         draw(layerSketch, layerBlock(layerDistance, row, speed));
       }
     };
@@ -132,8 +136,8 @@ export class City {
       fromRow = firstRow,
     ) => {
       const layerSketch = this.sketch(pen, (x, v, h) => project(x, blockY + v, h + lift));
-      const layerDistance = this.distance * speed;
-      const scrolled = layerDistance % 96;
+      const layerDistance = travelled * speed;
+      const scrolled = remainder(layerDistance);
       for (const mover of movers) {
         if (mover.layer !== name) continue;
         for (const { y, index } of moverPositions(
@@ -160,10 +164,9 @@ export class City {
       const y = row * 96 + scroll;
       const id = block - row;
       // A block keeps its architecture from first sight to the bottom edge.
-      const blockTime = this.originTime + (id * 96) / 62;
+      const blockTime = (id * 96) / cityScrollSpeed;
       const { district, facade, passage } = districtAt(blockTime);
-      const avenue = 28 * Math.sin(id * 0.42);
-      const next = 28 * Math.sin((id - 1) * 0.42);
+      const [avenue, next] = avenueEdges(id);
       if (sketch) {
         blockY = y;
         drawBlock(sketch, {
@@ -172,7 +175,7 @@ export class City {
           accent: facade,
           avenue,
           next,
-          phase: this.distance / 62,
+          phase: travelled / 62,
           openSky: hidesLaunch(blockTime) || hidesSilos(blockTime),
         });
         continue;
@@ -216,7 +219,7 @@ export class City {
         }
         intensity = 1 - passage * 0.94;
       }
-      const phase = this.distance / 62 + id * 1.7;
+      const phase = travelled / 62 + id * 1.7;
       const side = id & 2 ? -1 : 1;
       if (id % 2 === 0 && district.id === "port") {
         // Quayside gantry, suspended container and a pointed ferry hull.
@@ -443,11 +446,11 @@ export class City {
     }
     // Separate world distances let cars travel across block boundaries.
     for (const direction of [-1, 1]) {
-      const distance = this.distance * (1 + direction * 0.58) + direction * 69;
+      const distance = travelled * (1 + direction * 0.58) + direction * 69;
       const trafficBlock = Math.floor(distance / 240);
       for (let row = -3; row <= 2; row++) {
         const y = row * 240 + distance - trafficBlock * 240;
-        const road = (this.distance - y) / 96;
+        const road = (travelled - y) / 96;
         const cell = Math.ceil(road);
         const along = cell - road;
         const start = 28 * Math.sin(cell * 0.42);

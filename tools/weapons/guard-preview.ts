@@ -139,6 +139,8 @@ export class GuardPreview {
       burst: () => {},
       signalLock: () => {},
       halfWidth,
+      // Nor anything on the ground.
+      isGround: () => false,
       // The preview has no cruise missiles.
       hazards: () => [],
       struck: () => {},

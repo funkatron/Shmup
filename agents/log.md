@@ -3937,3 +3937,31 @@ At weapon level 1 the Switchyard keeps a second one, 3.4 s, at its other Warden'
 **Choices the agent made, in the plan for him to correct:** ground enemies stay out of a Warden's or Reaper's entrance, and hold their fire around a missile curtain; drones are no longer hurt by flying over ground guns; at most five SAM vehicles on the route.
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke.
+
+## 2026-12-29 · Go-ahead, and a density floor
+
+**Edward**: "I would like to shoot for 25% less density overall than we had yesterday. No less than that. Let's start building."
+
+**Read as:** the average number of enemies on screen over the whole route, ground enemies included, is to be **about 75% of yesterday's build as he flew it, and not below that**. Yesterday's is `8847bf9`, before the pacing passes; its gameplay is the one he flew that evening (`d3fdb9a`).
+
+Measured (simulated: a scripted pilot who chases the nearest target, cannon held):
+
+| Weapon level | Yesterday as flown | Floor, 75% | This afternoon (`d8c7722`) |
+|---|---|---|---|
+| 4 | 2.38 | **1.79** | 1.27 |
+| 2 | 4.05 | **3.04** | 1.63 |
+| 1 | 5.82 | **4.37** | 2.25 |
+
+## 2026-12-29 · Ground enemies, pieces 0 to 2: the street, flak turrets, tanks · PR #221
+
+**What.** The plan's pieces 0 to 2 ([ground-enemies-plan.md](ground-enemies-plan.md)).
+
+- **The street is the same on every flight** (`src/city.ts`, `avenueAt` in `src/scenery.ts`). It used to count its blocks from wherever a flight began, so a practice link showed other buildings than the full route.
+- **Flak turrets** at the sides of every district but the valley, and **tanks** in Arc Reactor and Crown Gate, from the hand-written `src/ground-script.ts`. They can be shot, locked and bombed, cannot be flown into, and ride on as wrecks.
+- They keep out of the heavies' entrances and hold their fire around a curtain.
+- **Drones fly over ground enemies unhurt,** the valley's roof guns included.
+- Tune, under Pacing, has two sliders for all ground enemies: hit points and rate of fire (`pacing.groundHp`, `pacing.groundRate`).
+
+**Density after this piece:** 1.36, 2.03 and 2.89 at weapon levels 4, 2 and 1. Still under the floor; the other ground enemies and a fuller pass script come next.
+
+**Checks.** Format, lint, typecheck, unit tests (1,166), build, smoke. Simulated: screenshots in four districts, no page error. **Not flown by anyone yet.**
