@@ -20,6 +20,13 @@ export const cruiseHit = { halfWidth: 8, halfHeight: 12 };
 /** What the fighter must touch to be struck: the body's core, as slim as the round it used to be. */
 export const cruiseContact = { halfWidth: 2, halfHeight: 8 };
 
+/** A sideways sway about the line it flies: `reach` pixels either way every `period` seconds, from `phase` radians. */
+export type Sway = { reach: number; period: number; phase: number };
+
+/** How far to the side `sway` has carried a missile `age` seconds after its launch. */
+export const swayOffset = ({ reach, period, phase }: Sway, age: number) =>
+  reach * Math.sin((2 * Math.PI * age) / period + phase);
+
 /** One is gone once its centre is this far past an edge of the playfield. */
 const offscreenMargin = 14;
 
