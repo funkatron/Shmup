@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enemyHitSizes, HitClips, hitClipUrls, hitSizeOf } from "./combat-clips";
+import { combatClipUrls, CombatClips, combatSounds, hitSizeOf } from "./combat-clips";
 import { CombatAudio } from "./impact";
 import { applySoundValues, defaultSoundValues, enemyHitSound } from "./sound-levels";
 
@@ -189,29 +189,31 @@ describe("the sounds that warn of danger", () => {
   });
 });
 
-describe("a shot landing", () => {
-  /** Audio whose hit sounds have loaded. */
-  async function startWithClips() {
-    vi.stubGlobal("fetch", (url: string) =>
-      Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve({ url: String(url) }) }),
-    );
-    const audio = startAudio();
-    await vi.waitFor(() => {
-      now += 1;
-      for (const size of enemyHitSizes) {
-        const before = played.length;
-        audio.enemyHit(size);
-        expect(played.length).toBe(before + 1);
-      }
-    });
-    now += 1;
-    return audio;
-  }
+const enemyHitSizes = ["small", "large"] as const;
 
-  it("has several versions of each size", () => {
+/** Audio whose recorded sounds have loaded. */
+async function startWithClips() {
+  vi.stubGlobal("fetch", (url: string) =>
+    Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve({ url: String(url) }) }),
+  );
+  const audio = startAudio();
+  await vi.waitFor(() => {
+    now += 1;
     for (const size of enemyHitSizes) {
-      expect(hitClipUrls[size].length).toBeGreaterThanOrEqual(3);
-      for (const url of hitClipUrls[size]) expect(url).toContain(`hit-${size}-`);
+      const before = played.length;
+      audio.enemyHit(size);
+      expect(played.length).toBe(before + 1);
+    }
+  });
+  now += 1;
+  return audio;
+}
+
+describe("a shot landing", () => {
+  it("has several versions of every recorded sound", () => {
+    for (const sound of combatSounds) {
+      expect(combatClipUrls[sound].length).toBeGreaterThanOrEqual(2);
+      for (const url of combatClipUrls[sound]) expect(url).toContain(`${sound}-`);
     }
   });
 
@@ -229,7 +231,7 @@ describe("a shot landing", () => {
       for (let i = 0; i < 30; i++) {
         now += 1;
         const url = sounded(() => audio.enemyHit(size)).buffer!.url!;
-        expect(hitClipUrls[size]).toContain(url);
+        expect(combatClipUrls[`hit-${size}`]).toContain(url);
         expect(url).not.toBe(last);
         last = url;
       }
@@ -259,7 +261,7 @@ describe("a shot landing", () => {
     expect(hits).toBeLessThanOrEqual(Math.ceil(1 / enemyHitSound.everySeconds));
     now += 1;
     audio.enemyHit("small");
-    expect(hitClipUrls.large).toContain(sounded(() => audio.enemyHit("large")).buffer!.url);
+    expect(combatClipUrls["hit-large"]).toContain(sounded(() => audio.enemyHit("large")).buffer!.url);
   });
 
   it("drops with the weapons under a hit on the fighter", async () => {
@@ -275,13 +277,49 @@ describe("a shot landing", () => {
     let online = false;
     const load = (url: string) =>
       online ? Promise.resolve({ url } as unknown as ArrayBuffer) : Promise.reject(new Error("offline"));
-    const clips = new HitClips(new FakeContext() as unknown as BaseAudioContext, load);
+    const clips = new CombatClips(new FakeContext() as unknown as BaseAudioContext, load);
     await clips.preload();
-    expect(clips.next("small")).toBeUndefined();
+    expect(clips.next("hit-small")).toBeUndefined();
     expect(warn).toHaveBeenCalled();
     online = true;
     await clips.preload();
-    expect(clips.next("small")).toBeDefined();
+    expect(clips.next("hit-small")).toBeDefined();
     warn.mockRestore();
+  });
+});
+
+describe("the recorded cannon and hits on the fighter", () => {
+  it("plays them once loaded, each from its own files", async () => {
+    const audio = await startWithClips();
+    expect(combatClipUrls.cannon).toContain(sounded(() => audio.projectile("bolt")).buffer!.url);
+    expect(combatClipUrls["hull-slam"]).toContain(sounded(() => audio.cue("playerHit")).buffer!.url);
+    expect(combatClipUrls["ship-lost"]).toContain(sounded(() => audio.cue("playerDown")).buffer!.url);
+  });
+
+  it("never fires the same version of the cannon twice running", async () => {
+    const audio = await startWithClips();
+    const shots = Array.from({ length: 40 }, () => sounded(() => audio.projectile("bolt")).buffer!.url);
+    for (let i = 1; i < shots.length; i++) expect(shots[i]).not.toBe(shots[i - 1]);
+  });
+
+  it("drops the cannon under both hits, which follow their slider", async () => {
+    const audio = await startWithClips();
+    for (const cue of ["playerHit", "playerDown"] as const) {
+      now += 5;
+      const cannon = sounded(() => audio.projectile("bolt"));
+      const before = cannon.levelAt(now);
+      const full = sounded(() => audio.cue(cue)).levelAt(now);
+      expect(cannon.levelAt(now + 0.1)).toBeCloseTo(before * 0.35);
+      applySoundValues({ ...defaultSoundValues(), fighterHit: 50 });
+      expect(sounded(() => audio.cue(cue)).levelAt(now)).toBeCloseTo(full / 2);
+      applySoundValues(defaultSoundValues());
+    }
+  });
+
+  it("still sounds the cannon and the hits before their files load", () => {
+    const audio = startAudio();
+    for (const play of [() => audio.projectile("bolt"), () => audio.cue("playerHit"), () => audio.cue("playerDown")]) {
+      expect(sounded(play).buffer!.samples!.length).toBeGreaterThan(0);
+    }
   });
 });

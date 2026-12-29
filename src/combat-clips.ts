@@ -1,18 +1,19 @@
-// The sounds of a shot landing, made by scripts/generate-combat-sounds.py. Each comes in several
-// versions that take turns, so a run of hits does not sound like a machine repeating itself.
-export const enemyHitSizes = ["small", "large"] as const;
-export type EnemyHitSize = (typeof enemyHitSizes)[number];
+// The cannon, the hits on enemies and the hits on the fighter, made by scripts/generate-combat-sounds.py.
+// Each comes in several versions that take turns, so a run of them does not sound like a machine repeating itself.
+export const combatSounds = ["hit-small", "hit-large", "cannon", "hull-slam", "ship-lost"] as const;
+export type CombatSound = (typeof combatSounds)[number];
+export type EnemyHitSize = "small" | "large";
 
 const files = import.meta.glob<string>("./combat/*.wav", { eager: true, query: "?url", import: "default" });
-/** The address of every version, by size of the enemy. */
-export const hitClipUrls = Object.fromEntries(
-  enemyHitSizes.map((size) => [
-    size,
+/** The address of every version of each sound. */
+export const combatClipUrls = Object.fromEntries(
+  combatSounds.map((sound) => [
+    sound,
     Object.keys(files)
-      .filter((path) => path.startsWith(`./combat/hit-${size}-`))
+      .filter((path) => path.startsWith(`./combat/${sound}-`))
       .map((path) => files[path]),
   ]),
-) as Record<EnemyHitSize, string[]>;
+) as Record<CombatSound, string[]>;
 
 /** Raiders, stalkers and strikers share the one small hull; every other hull that survives a hit is a big ship. */
 export const hitSizeOf = (hull: string): EnemyHitSize => (hull === "raider" ? "small" : "large");
@@ -25,10 +26,10 @@ async function fetchClip(url: string) {
   return response.arrayBuffer();
 }
 
-export class HitClips {
+export class CombatClips {
   private clips = new Map<string, AudioBuffer>();
   private loading = new Set<string>();
-  private last = new Map<EnemyHitSize, AudioBuffer>();
+  private last = new Map<CombatSound, AudioBuffer>();
 
   constructor(
     private context: BaseAudioContext,
@@ -37,18 +38,18 @@ export class HitClips {
 
   /** Loads every version not already loaded or loading. One that failed is tried again on the next call. */
   async preload() {
-    const missing = enemyHitSizes
-      .flatMap((size) => hitClipUrls[size])
+    const missing = combatSounds
+      .flatMap((sound) => combatClipUrls[sound])
       .filter((url) => !this.clips.has(url) && !this.loading.has(url));
     await Promise.all(missing.map((url) => this.loadClip(url)));
   }
 
-  /** A version for an enemy of this size, never the one it gave last; nothing until one has loaded. */
-  next(size: EnemyHitSize, random: () => number = Math.random) {
-    const ready = hitClipUrls[size].flatMap((url) => this.clips.get(url) ?? []);
-    const fresh = ready.length > 1 ? ready.filter((clip) => clip !== this.last.get(size)) : ready;
+  /** A version of this sound, never the one it gave last; nothing until one has loaded. */
+  next(sound: CombatSound, random: () => number = Math.random) {
+    const ready = combatClipUrls[sound].flatMap((url) => this.clips.get(url) ?? []);
+    const fresh = ready.length > 1 ? ready.filter((clip) => clip !== this.last.get(sound)) : ready;
     const clip = fresh[Math.floor(random() * fresh.length)] as AudioBuffer | undefined;
-    if (clip) this.last.set(size, clip);
+    if (clip) this.last.set(sound, clip);
     return clip;
   }
 
@@ -57,7 +58,7 @@ export class HitClips {
     try {
       this.clips.set(url, await this.context.decodeAudioData(await this.load(url)));
     } catch (error) {
-      console.warn(`Hit sound "${url}" did not load; it is tried again when sound is next enabled.`, error);
+      console.warn(`Combat sound "${url}" did not load; it is tried again when sound is next enabled.`, error);
     } finally {
       this.loading.delete(url);
     }

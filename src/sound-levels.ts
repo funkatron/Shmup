@@ -21,6 +21,17 @@ export const fighterHitGains = {
 } as const;
 export type FighterHitCue = keyof typeof fighterHitGains;
 
+/**
+ * The recorded cannon and hits on the fighter (src/combat), chosen by Edward on 2026-12-28. Their files all peak
+ * at the same level, so these set how loud each is: the cannon matches the one it replaced, and the hits stand
+ * well over it, with a lost ship the louder and still under half the super bomb.
+ */
+export const cannonClip = { gain: 0.126, pitchSpread: 0.03 };
+export const fighterHitClips = {
+  playerHit: { sound: "hull-slam", gain: 0.5 },
+  playerDown: { sound: "ship-lost", gain: 0.45 },
+} as const;
+
 /** A fall to `level` over `attack` seconds, a hold there, and a rise back over `release` seconds. */
 export type Duck = { level: number; attack: number; hold: number; release: number };
 const hitDuck: Duck = { level: 0.35, attack: 0.01, hold: 0.15, release: 0.15 };

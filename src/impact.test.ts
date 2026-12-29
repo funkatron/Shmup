@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bombSamples, cueSamples } from "./impact";
+import { fighterHitClips } from "./sound-levels";
 
 const rate = 48000;
 /** A repeatable stand-in for Math.random. */
@@ -18,6 +19,20 @@ function loudest(samples: Float32Array, seconds: number) {
   return most;
 }
 
+const lostShipFiles = import.meta.glob<string>("./combat/ship-lost-*.wav", {
+  eager: true,
+  query: "?inline",
+  import: "default",
+});
+/** The samples of a recorded sound given as a data address: 16-bit, after a 44-byte header. */
+function recorded(address: string) {
+  const bytes = Uint8Array.from(atob(address.split(",")[1]), (letter) => letter.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  const samples = Array.from({ length: (bytes.length - 44) / 2 }, (_, i) => view.getInt16(44 + 2 * i, true) / 32768);
+  return { samples, fileRate: view.getUint32(24, true) };
+}
+const level = (samples: number[]) => Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+
 describe("the super bomb's sound", () => {
   const bomb = bombSamples(rate, seeded());
 
@@ -32,5 +47,13 @@ describe("the super bomb's sound", () => {
   it("outlasts the light, and is at least twice as loud as losing a ship", () => {
     expect(bomb.length / rate).toBeCloseTo(2.2);
     expect(loudest(bomb, 0.3)).toBeGreaterThanOrEqual(2 * loudest(cueSamples(rate, "playerDown", seeded()), 0.3));
+    expect(Object.keys(lostShipFiles)).toHaveLength(2);
+    for (const address of Object.values(lostShipFiles)) {
+      const { samples, fileRate } = recorded(address);
+      const loud = Math.max(
+        ...Array.from({ length: 10 }, (_, i) => level(samples.slice(i * 0.05 * fileRate, (i * 0.05 + 0.3) * fileRate))),
+      );
+      expect(loudest(bomb, 0.3)).toBeGreaterThanOrEqual(2 * fighterHitClips.playerDown.gain * loud);
+    }
   });
 });

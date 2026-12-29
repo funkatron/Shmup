@@ -1,8 +1,10 @@
 import { browserStorage, readSaved, saveKeys, writeSaved } from "./save";
-import { HitClips, type EnemyHitSize } from "./combat-clips";
+import { CombatClips, type EnemyHitSize } from "./combat-clips";
 import {
   enemyFireGain,
+  cannonClip,
   enemyHitSound,
+  fighterHitClips,
   fighterHitDucks,
   fighterHitGains,
   isFighterHit,
@@ -349,7 +351,7 @@ export class CombatAudio {
   /** The fighter's weapons and the explosions, which also drop under a hit on the fighter. It feeds the mix. */
   private battle?: GainNode;
   private bombBuffer?: AudioBuffer;
-  private hitClips?: HitClips;
+  private clips?: CombatClips;
   private lastEnemyHit: Record<EnemyHitSize, number> = { small: -Infinity, large: -Infinity };
   private voices?: VoicePlayer;
 
@@ -383,8 +385,8 @@ export class CombatAudio {
         const context = this.context;
         this.voices ??= new VoicePlayer(context, this.mix!);
         void this.voices.preload();
-        this.hitClips ??= new HitClips(context);
-        void this.hitClips.preload();
+        this.clips ??= new CombatClips(context);
+        void this.clips.preload();
         context.onstatechange = stateChanged;
         if (context.state !== "running") void context.resume().then(sync, sync);
         if (fromGesture && (!primed || context.state !== "running")) {
@@ -428,6 +430,13 @@ export class CombatAudio {
   projectile(kind: Projectile) {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;
+    const cannon = kind === "bolt" ? this.clips?.next("cannon") : undefined;
+    if (cannon) {
+      const speed = 1 + cannonClip.pitchSpread * (Math.random() * 2 - 1);
+      this.playBuffer(context, cannon, speed, this.battle, cannonClip.gain);
+      return;
+    }
+    // Everything below is made on the spot, the cannon too until its files have loaded.
     let buffer = this.projectileBuffers.get(kind);
     if (!buffer) {
       buffer = synthProjectile(context, kind);
@@ -441,13 +450,22 @@ export class CombatAudio {
   cue(kind: Cue) {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;
+    if (isFighterHit(kind)) duck(context, this.battle!.gain, fighterHitDucks[kind]);
+    if (kind === "playerHit" || kind === "playerDown") {
+      const { sound, gain } = fighterHitClips[kind];
+      const clip = this.clips?.next(sound);
+      if (clip) {
+        this.playBuffer(context, clip, 1, this.mix, gain * soundLevels.fighterHitShare);
+        return;
+      }
+    }
+    // Made on the spot: every other cue, and those two until their files have loaded.
     let buffer = this.cues.get(kind);
     if (!buffer) {
       buffer = synthCue(context, kind);
       this.cues.set(kind, buffer);
     }
     if (isFighterHit(kind)) {
-      duck(context, this.battle!.gain, fighterHitDucks[kind]);
       this.playBuffer(context, buffer, 1, this.mix, fighterHitGains[kind] * soundLevels.fighterHitShare);
     } else this.playBuffer(context, buffer, 1);
   }
@@ -457,7 +475,7 @@ export class CombatAudio {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;
     if (context.currentTime - this.lastEnemyHit[size] < enemyHitSound.everySeconds) return;
-    const clip = this.hitClips?.next(size);
+    const clip = this.clips?.next(`hit-${size}`);
     if (!clip) return;
     this.lastEnemyHit[size] = context.currentTime;
     const speed = 1 + enemyHitSound.pitchSpread * (Math.random() * 2 - 1);
