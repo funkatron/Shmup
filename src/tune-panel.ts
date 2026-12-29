@@ -1,5 +1,5 @@
 // The ?tune panel, reached from the Tune button on any page: the fighter's loadout and an invulnerable switch, then sliders for enemy sizes,
-// speeds and join passes, all saved on this device. Fighter changes apply at once; enemy values
+// and speeds, all saved on this device. Fighter changes apply at once; enemy values
 // apply when the flight restarts, so a change never resizes an enemy mid-flight.
 import type { EnemyKind } from "./encounters";
 import { frameReadout, slowMomentLines, type FrameMeter, type SecondSample } from "./frame-meter";

@@ -1,4 +1,4 @@
-// Playtest tuning: enemy sizes, speeds and join passes, plus the fighter's starting loadout and an
+// Playtest tuning: enemy sizes and speeds, plus the fighter's starting loadout and an
 // invulnerable switch, that Edward can change on the iPad with ?tune, save on the device, and copy
 // as text to paste in chat. Without ?tune the game uses the defaults, so the tuned values never
 // leak into normal play.

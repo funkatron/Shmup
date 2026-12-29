@@ -3708,7 +3708,7 @@ It differs a little from #203's table, which also counted ships outside the play
 
 **For the next agent:** in a cloud session, `npm run trace -- record` with every trace at once can run out of memory. Record three or four traces at a time by naming them.
 
-## 2026-12-28 · Pacing piece 2: a hand-written pass script · branch `pass-table`
+## 2026-12-28 · Pacing piece 2: a hand-written pass script · PR #212
 
 **What.** `passScript` in `src/encounters.ts` says what each of the 44 passes sends, in place of "everything, on every pass after the opening". Run `npm run timeline` to read it. Its rules, each held by a test:
 
@@ -3742,3 +3742,5 @@ Boss         |       0%      0        0  0          |       0%      0        0  
 **Checks.** Format, lint, typecheck, unit tests (1,056), build, smoke. Traces: the two input traces and the two boss flights are identical; every district flight, crossing, lock and survival trace differs, as it must.
 
 **Not flown by anyone yet.**
+
+**Review** (separate agent, smaller model). No fault in the code: it traced the raider, strikers and stalkers through consecutive passes and found no jump, vanishing or second launch at the shipped speeds. Fixed from it: two README passages that still described the old build-up and the join sliders. Left, and known: no test covers the three `passBegins()` calls in `main.ts` (the scene has no unit tests; the summary's numbers would show it); and with a squadron tuned so slow that it is still flying when the next pass begins, that pass's own launch comes late.
