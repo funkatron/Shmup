@@ -195,6 +195,9 @@ export function turretShots(
   });
 }
 
+/** A curtain's warning lines start this far below the hull's centre, clear of its turrets. */
+export const curtainGuideDrop = 36;
+
 /** One missile of a curtain: the lane it falls down, and the mouth of the pod's tube it leaves. */
 export type PodLaunch = { x: number; mouth: { x: number; y: number } };
 

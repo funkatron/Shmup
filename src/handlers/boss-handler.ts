@@ -23,6 +23,7 @@ import {
   superWardenNose,
   superWardenOpen,
   superWardenRules,
+  curtainGuideDrop,
   podLaunches,
   turretShots,
   type SuperWardenStep,
@@ -46,8 +47,6 @@ const wardenBeamDelta = beamDelta(
 /** How far its beam and its aimed volleys' guide lines reach. */
 const beamLength = 650;
 const volleyGuideLength = 550;
-/** A curtain's guides start this far below the hull's centre, clear of its turrets. */
-const curtainGuideDrop = 36;
 /**
  * The health meter across the top of the screen, just under the arcade display's band, which would cover it;
  * it turns hotter in the last stage, and white-hot while the open nose leaves the Super Warden weak.

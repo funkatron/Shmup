@@ -193,7 +193,9 @@ export class CruiseHandler implements EnemyHandler {
     return cruiseHit;
   }
 
-  contactArea() {
+  /** None while it spreads from a tube to its lane: only the lanes were warned of. */
+  contactArea(actor?: Phaser.GameObjects.Image) {
+    if (this.missiles.some(({ sprite, leaving }) => sprite === actor && leaving)) return undefined;
     return cruiseContact;
   }
 

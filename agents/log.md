@@ -3920,9 +3920,11 @@ At weapon level 1 the Switchyard keeps a second one, 3.4 s, at its other Warden'
 
 **What.** Two pods on its shoulders, three tubes in each, drawn live with its turrets and nose doors (`src/super-warden-art.ts`). Before a curtain their doors slide apart and the tubes glow. The missiles leave the tubes at 0.6 of full size, and spread to the lanes the curtain has always used over 0.55 s. The turrets fire only the fans now, and keep turning to the fighter during a curtain.
 
-**What it changes in play.** The curtain's lanes, speed (250 px/s) and warning lines are the same. The missiles start 10 px above the hull's middle, where they left the turrets' barrels at 6 to 36 px below it, so they arrive up to 0.2 s later. They can be shot as soon as they leave the tubes. The pods cannot be destroyed.
+**What it changes in play.** The curtain's lanes, speed (250 px/s) and warning lines are the same. The missiles start 10 px above the hull's middle, where they left the turrets' barrels at 6 to 36 px below it, so they arrive up to 0.2 s later. They can be shot as soon as they leave the tubes, and hurt nothing until they are in their lanes. The pods cannot be destroyed.
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. Simulated: screenshots of one curtain from the doors opening to the missiles in their lanes, no page error. The enemy behavior tool's preview shows the pods too; the published page on claude.ai was not updated. **Not flown by anyone yet.**
+
+**Review** (separate agent, smaller model). Nothing that had to be fixed. Two points taken: a missile hurts nothing until it has spread to its lane, since only the lanes are warned of (it can be shot all the while); and the tool's warning lines start where the game's do. Known and left: with the shots slider above 6, missiles share tubes and start on top of each other.
 
 ## 2026-12-29 · Next: ground enemies
 

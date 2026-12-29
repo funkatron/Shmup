@@ -45,6 +45,7 @@ import {
   superWardenPosition,
   superWardenRulesFrom,
   superWardenStage,
+  curtainGuideDrop,
   podLaunches,
   turretShots,
   type PodLaunch,
@@ -806,7 +807,7 @@ const defs: Def[] = [
           ] as const)
             ink.fillStyle(col, al).fillPoints(beamOutline(beam.core, dx, dy, 0, 650, beam.width * k, delta), true);
       }
-      const lanes = s.launches.map(({ x, mouth }: PodLaunch) => ({ x, y: mouth.y, angle: Math.PI / 2 }));
+      const lanes = s.launches.map(({ x }: PodLaunch) => ({ x, y: step.y + curtainGuideDrop, angle: Math.PI / 2 }));
       for (const { x, y, angle } of [...s.shots, ...lanes])
         ink.lineStyle(1, 0xff528c, 0.55).lineBetween(x, y, x + Math.cos(angle) * 550, y + Math.sin(angle) * 550);
     },

@@ -204,14 +204,16 @@ describe("cruise missiles", () => {
     });
   });
 
-  it("leaves a launcher's tube small, spreads to its lane as it falls, and can be shot from the start", () => {
+  it("leaves a launcher's tube small, spreads to its lane as it falls, and hurts nothing until it is there", () => {
     const handler = new CruiseHandler();
     const { context, calls } = recordingContext();
     const sprite = fakeSprite(100, 60);
     handler.launch(sprite, 0, 250, context, { tube: { x: 140, y: 60 } });
     expect(sprite).toMatchObject({ x: 140, y: 60 });
     expect(sprite.scaleX).toBe(tubeRules.startSize);
+    // It can be shot from the start, but only the lanes were warned of.
     expect(calls).toContainEqual(["addActor", sprite]);
+    expect(handler.contactArea(sprite)).toBeUndefined();
     const xs = Array.from({ length: 5 }, () => {
       calls.length = 0;
       handler.step(tubeRules.seconds / 4, contact, context);
@@ -220,5 +222,6 @@ describe("cruise missiles", () => {
     xs.slice(1).forEach((x, i) => expect(x).toBeLessThanOrEqual(xs[i]));
     expect(xs.at(-1)).toBeCloseTo(100);
     expect(sprite.scaleX).toBeCloseTo(1);
+    expect(handler.contactArea(sprite)).toBe(cruiseContact);
   });
 });
