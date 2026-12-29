@@ -110,9 +110,12 @@ export const passScript: Record<DistrictId, readonly string[]> = {
 const districtPass = (pass: number) => route.slice(0, pass).filter((section) => section.id === route[pass].id).length;
 const rosters: readonly Roster[] = route.map((section, pass) => send(passScript[section.id][districtPass(pass)] ?? ""));
 
-/** The roster for a pass, counted from 0 at the start of the route. Outside the route it is empty. */
+/**
+ * The roster for a pass, counted from 0 at the start of the route. Once the route is flown the last
+ * pass's roster stands, so its two last carriers fly on as the Super Warden arrives.
+ */
 export function passRoster(pass: number): Roster {
-  return rosters[pass] ?? quiet;
+  return pass < 0 ? quiet : rosters[Math.min(pass, rosters.length - 1)];
 }
 
 const kindsOf = (roster: Roster) =>

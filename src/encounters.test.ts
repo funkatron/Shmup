@@ -80,12 +80,14 @@ describe("the pass script", () => {
     expect(passRoster(valleyPass + 3)).toEqual({ ...quiet, stalkers: true });
   });
 
-  it("sends every type somewhere, and nothing outside the route", () => {
+  it("sends every type somewhere, nothing before the route, and keeps the last pass's carriers after it", () => {
     const sent = new Set(route.flatMap((_, pass) => others(passRoster(pass))));
     expect([...sent].sort()).toEqual(others(fullRoster).sort());
     expect(route.some((_, pass) => passRoster(pass).scouts === "full")).toBe(true);
     expect(passRoster(-1)).toEqual(quiet);
-    expect(passRoster(route.length)).toEqual(quiet);
+    expect(passRoster(route.length - 1).carrier).toBe(true);
+    expect(passRoster(route.length)).toEqual(passRoster(route.length - 1));
+    expect(passRoster(route.length + 5)).toEqual(passRoster(route.length - 1));
   });
 });
 

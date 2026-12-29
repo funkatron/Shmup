@@ -19,6 +19,7 @@ import {
 } from "./tuning";
 import { enemyBehaviorIds, enemyBehaviorNames, enemyBehaviorParams, type EnemyBehaviorId } from "./enemy-tuning";
 import { fighterParams } from "./fighter-tuning";
+import { pacingGroup, pacingParams } from "./pacing";
 import { soundGroup, soundParams } from "./sound-levels";
 import { survivalGroup, survivalParams } from "./survival";
 import { sliderValueText, type SliderParam, type SliderValues } from "./slider-param";
@@ -35,6 +36,8 @@ const strings = {
   survivalNote:
     "Safe time, shot speed and bomb damage apply at once. Continues apply at the next game over. Lives and bombs apply when you restart the flight. The Super Warden takes double the bomb damage. With Invulnerable on, hits cost nothing.",
   soundNote: "Applied from the next sound on. 100% is the game's own level.",
+  pacingNote:
+    "Applied from the next pass on. A pass sends nothing new when this many enemy ships are still flying as it begins. Lower is calmer.",
   weapons: "Weapons",
   weaponsNote: "The same sliders as the weapons tool. Changes apply at once.",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
@@ -128,6 +131,7 @@ export type FighterChanges = {
   fighter: (values: SliderValues) => void;
   survival: (values: SliderValues) => void;
   sound: (values: SliderValues) => void;
+  pacing: (values: SliderValues) => void;
   weapons: (weapons: Record<WeaponId, WeaponValues>) => void;
 };
 
@@ -214,7 +218,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     });
   /** A folded group of sliders saved together under `group`: a heading, a note, and its fieldsets. */
   const sliderSection = (
-    group: "fighter" | "survival" | "sound",
+    group: "fighter" | "survival" | "sound" | "pacing",
     title: string,
     note: string,
     params: SliderParam[],
@@ -326,6 +330,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     sliderSection("fighter", fighterName, strings.fighterTrialNote, fighterParams),
     sliderSection("survival", survivalGroup, strings.survivalNote, survivalParams),
     sliderSection("sound", soundGroup, strings.soundNote, soundParams),
+    sliderSection("pacing", pacingGroup, strings.pacingNote, pacingParams),
   );
 
   const weapons = fieldset(strings.weapons, strings.weaponsNote);
@@ -369,6 +374,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
       fighterChanged.fighter(tuning.fighter);
       fighterChanged.survival(tuning.survival);
       fighterChanged.sound(tuning.sound);
+      fighterChanged.pacing(tuning.pacing);
       fighterChanged.weapons(tuning.weapons);
       for (const { key, show } of switches) {
         show();

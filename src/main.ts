@@ -55,6 +55,7 @@ import { hullScale, superWardenStages } from "./hull-art";
 
 import { hitSizeOf, type EnemyHitSize } from "./combat-clips";
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
+import { applyPacingValues, heldRoster, reaperHasItsMoment, wardenMayLaunch } from "./pacing";
 import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
@@ -170,6 +171,7 @@ const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
 if (tuneMode) applyFighterValues(tuning.fighter);
 if (tuneMode) applySurvivalValues(tuning.survival);
 if (tuneMode) applySoundValues(tuning.sound);
+if (tuneMode) applyPacingValues(tuning.pacing);
 if (tuneMode) applyWeaponValues(tuning.weapons);
 if (tuneMode) applyEnemyValues(tuning.enemies);
 /**
@@ -405,6 +407,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private waitingWarden!: Phaser.GameObjects.Image;
   /** Whether the hangar on screen is launching a Warden, so its doors open. */
   private hangarLaunching = false;
+  /** What the current pass sends: its script, or nothing if the sky was still full as it began (src/pacing.ts). */
+  private sent?: { pass: number; roster: Roster };
   private frigateHandler = new FrigateHandler(enemySpeeds.frigate, enemyWidths.frigate);
   private raiderHandler = new RaiderHandler(enemySpeeds.raider, enemyWidths.raider);
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
@@ -569,6 +573,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.bossPractice = this.continueFrom?.boss ?? encounter === "boss";
     this.startTime = this.continueFrom?.time ?? encounterStart(encounter);
     this.untilBoss = routeSeconds - this.startTime;
+    // A flight's first pass flies its script: nothing of this flight is in the sky yet.
+    const firstPass = Math.floor(this.startTime / passSeconds);
+    this.sent = { pass: firstPass, roster: passRoster(firstPass) };
     this.raiderHandler.sprite.setVisible(this.roster().raider);
     this.struckObstacles.clear();
     this.buildings.reset();
@@ -926,8 +933,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
       }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       const reaches = (time: number) => section.patrol && lastWaveTime < time && this.carrierTime >= time;
-      // The hangar's doors stay shut while the Warden before is still flying.
-      if (reaches(hangarTimes.open)) this.hangarLaunching = !this.patrolHandler.sprite.visible;
+      // The hangar's doors stay shut while the Warden before is still flying, or a Reaper has just arrived (src/pacing.ts).
+      if (reaches(hangarTimes.open)) {
+        const reaperMoment = this.reaperHandler.reapers.some(
+          (reaper) => reaper.sprite.visible && reaperHasItsMoment(elapsed - reaper.arrives),
+        );
+        this.hangarLaunching = wardenMayLaunch(this.patrolHandler.sprite.visible, reaperMoment, section.id);
+      }
       if (reaches(hangarTimes.launch) && this.hangarLaunching)
         this.patrolHandler.arrive(this, hangarBay(this.carrierTime, this.ship.x));
       this.frigateHandler.step(
@@ -1599,7 +1611,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Which enemies the current pass may show. The demo keeps the full script for its lessons. */
   private roster(): Roster {
-    return this.demo ? fullRoster : passRoster(Math.floor((routeSeconds - this.untilBoss) / passSeconds));
+    if (this.demo) return fullRoster;
+    const pass = Math.floor((routeSeconds - this.untilBoss) / passSeconds);
+    // Decided once as the pass begins and kept for all of it: the scouts fly only while their set is rostered.
+    if (this.sent?.pass !== pass) {
+      // The last pass always flies: its two carriers bring the chips for the Super Warden.
+      const last = pass * passSeconds >= lastPassStart;
+      this.sent = { pass, roster: last ? passRoster(pass) : heldRoster(passRoster(pass), this.crowdSample().ships) };
+    }
+    return this.sent.roster;
   }
 
   /** The handler that owns `actor`. Every actor is an enemy some handler owns. */
@@ -2406,6 +2426,7 @@ const tunePanel = frameMeter
       },
       survival: applySurvivalValues,
       sound: applySoundValues,
+      pacing: applyPacingValues,
       weapons: applyWeaponValues,
     })
   : undefined;

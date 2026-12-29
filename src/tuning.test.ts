@@ -191,6 +191,14 @@ describe("the fighter's loadout and invulnerability", () => {
     expect(summary).not.toContain("Low gear");
   });
 
+  it("loads tuning saved before the pacing slider, clamps and rounds a saved limit, and lists a change", () => {
+    expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).pacing).toEqual({ crowdLimit: 12 });
+    expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 99 } })).pacing.crowdLimit).toBe(30);
+    expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 7.6 } })).pacing.crowdLimit).toBe(8);
+    const summary = tuningSummary(readTuning(JSON.stringify({ pacing: { crowdLimit: 8 } })), "abc1234");
+    expect(summary).toContain("Pacing: Ships flying that hold the next pass back: 8 (default 12)");
+  });
+
   it("loads tuning saved before the sound sliders, clamps saved levels, and lists a change", () => {
     expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).sound).toEqual({
       enemyFire: 100,
