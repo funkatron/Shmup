@@ -3,6 +3,7 @@ import { recordingInk } from "./handlers/test-context";
 import {
   doorPoint,
   drawSuperWardenParts,
+  podsOpen,
   turnTurret,
   turretRest,
   turretRules,
@@ -28,11 +29,22 @@ describe("the nose doors", () => {
   });
 });
 
+describe("the missile pods", () => {
+  it("are shut between curtains, open in good time for one, and close after it", () => {
+    expect(podsOpen(0, Infinity)).toBe(0);
+    expect(podsOpen(0.5, Infinity)).toBe(1);
+    expect(podsOpen(0, 0)).toBe(1);
+    expect(podsOpen(0, 2)).toBe(0);
+  });
+});
+
 describe("drawSuperWardenParts", () => {
   const pose: SuperWardenPose = {
     turrets: Array.from({ length: 6 }, () => turretRest),
     warning: 0,
     sinceFired: Infinity,
+    podWarning: 0,
+    sinceLaunched: Infinity,
     nose: 0,
     firing: false,
     time: 0,
@@ -46,6 +58,12 @@ describe("drawSuperWardenParts", () => {
 
   it("shows the cannon's glow only while the nose is open", () => {
     expect(colors({ nose: 1 }).length).toBeGreaterThan(colors({}).length);
+  });
+
+  it("shows the pods' tubes only while their doors are open", () => {
+    const glows = (over: Partial<SuperWardenPose>) => colors(over).some(([, color]) => color === 0xffb24a);
+    expect(glows({})).toBe(false);
+    expect(glows({ podWarning: 1 })).toBe(true);
   });
 
   it("lights every part up with the hull when it is hit", () => {

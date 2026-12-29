@@ -1,4 +1,3 @@
-import { superWardenTurrets } from "./super-warden-art";
 import { describe, expect, it } from "vitest";
 import {
   newSuperWardenState,
@@ -12,6 +11,7 @@ import {
   superWardenNose,
   superWardenOpen,
   superWardenVolley,
+  podLaunches,
   turretShots,
 } from "./super-warden";
 import { sliderDefaults } from "./slider-param";
@@ -271,21 +271,10 @@ describe("the turrets", () => {
   const hull = { x: 180, y: 140 };
   const muzzle = { x: 180, y: 220 };
 
-  it("drop the shipped curtain in the lanes it always fell in", () => {
-    const curtain = superWardenVolley("barrage", muzzle.x, 0);
-    const shots = turretShots("barrage", curtain, muzzle, 200, hull);
-    expect(shots.map(({ turret }) => turret)).toEqual([0, 1, 2, 3, 4, 5]);
-    shots.forEach((shot, index) => {
-      expect(shot.x).toBeCloseTo(curtain[index].x);
-      expect(shot.x).toBeCloseTo(hull.x + superWardenTurrets[shot.turret].x);
-      expect(shot.angle).toBe(Math.PI / 2);
-    });
-  });
-
   it("bring a fan to the places it always reached at the fighter's range", () => {
     const range = 210;
     const fan = superWardenVolley("fan", muzzle.x, 1.4);
-    const shots = turretShots("fan", fan, muzzle, range, hull);
+    const shots = turretShots(fan, muzzle, range, hull);
     expect(new Set(shots.map(({ turret }) => turret)).size).toBe(6);
     shots.forEach(({ x, y, angle }, index) => {
       const to = {
@@ -299,8 +288,36 @@ describe("the turrets", () => {
 
   it("share a larger fan among them", () => {
     const rules = { ...superWardenRules, shots: 11 };
-    const shots = turretShots("fan", superWardenVolley("fan", 180, 1.5, rules), muzzle, 200, hull);
+    const shots = turretShots(superWardenVolley("fan", 180, 1.5, rules), muzzle, 200, hull);
     expect(shots).toHaveLength(11);
     expect(new Set(shots.map(({ turret }) => turret)).size).toBe(6);
+  });
+});
+
+describe("the missile pods", () => {
+  const hull = { x: 180, y: 140 };
+
+  it("send the shipped curtain down the lanes it always fell in, three from each pod's own tubes", () => {
+    const curtain = superWardenVolley("barrage", 180, 0);
+    const launches = podLaunches(curtain, hull);
+    launches.forEach(({ x }, index) => expect(x).toBe(curtain[index].x));
+    expect(launches.map(({ mouth }) => Math.sign(mouth.x - hull.x))).toEqual([-1, -1, -1, 1, 1, 1]);
+    expect(new Set(launches.map(({ mouth }) => mouth.x)).size).toBe(6);
+  });
+
+  it("keep their missiles in order across the screen, so none crosses another", () => {
+    for (const shots of [2, 5, 6, 11]) {
+      const volley = superWardenVolley("barrage", 180, 0, { ...superWardenRules, shots });
+      const launches = podLaunches(volley, hull);
+      expect(launches).toHaveLength(shots);
+      launches.slice(1).forEach(({ mouth }, i) => expect(mouth.x).toBeGreaterThanOrEqual(launches[i].mouth.x));
+    }
+  });
+
+  it("scale with the hull", () => {
+    const volley = superWardenVolley("barrage", 180, 0);
+    const [full] = podLaunches(volley, hull);
+    const [half] = podLaunches(volley, hull, 0.5);
+    expect(half.mouth.x - hull.x).toBeCloseTo((full.mouth.x - hull.x) / 2);
   });
 });

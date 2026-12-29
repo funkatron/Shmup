@@ -30,8 +30,20 @@ export const cruisePlume = { nozzle: cruiseBody.halfHeight, flame: 18, thickness
 /** A sideways sway about the line it flies: `reach` pixels either way every `period` seconds, from `phase` radians. */
 export type Sway = { reach: number; period: number; phase: number };
 
-/** What a cruise missile does beyond flying straight: sway, and climb to its launch point from a silo's mouth at `silo`. */
-export type CruiseCourse = { sway?: Sway; silo?: { x: number; y: number } };
+/**
+ * What a cruise missile does beyond flying straight: sway, climb to its launch point from a silo's mouth at
+ * `silo`, or leave a launcher's tube at `tube` and spread to its lane as it falls.
+ */
+export type CruiseCourse = { sway?: Sway; silo?: { x: number; y: number }; tube?: { x: number; y: number } };
+
+/** How a missile leaves a tube: the seconds until it is in its lane at full size, and its size at first. */
+export const tubeRules = { seconds: 0.55, startSize: 0.6 };
+
+/** How far a missile `age` seconds out of a tube is on its way to its lane and full size, from 0 to 1. */
+export const spread = (age: number) => {
+  const share = Math.max(0, Math.min(1, age / tubeRules.seconds));
+  return share * share * (3 - 2 * share);
+};
 
 /** How far to the side `sway` has carried a missile `age` seconds after its launch. */
 export const swayOffset = ({ reach, period, phase }: Sway, age: number) =>

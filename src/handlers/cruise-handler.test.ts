@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hitSizeOf } from "../combat-clips";
 import { climbRules } from "../cruise-climb";
 import type { FlightContext } from "../flight-context";
-import { cruiseContact, cruiseHit, cruiseHull, cruiseRules } from "../cruise-missile";
+import { cruiseContact, cruiseHit, cruiseHull, cruiseRules, tubeRules } from "../cruise-missile";
 import { playfieldHeight } from "../resolution";
 import { survivalRules } from "../survival";
 import { cruiseExhaust, CruiseHandler } from "./cruise-handler";
@@ -202,5 +202,23 @@ describe("cruise missiles", () => {
       fly(handler, climbRules.seconds + 1 / 60, context);
       expect(cruiseExhaust(handler.missiles[0]).vy).toBeGreaterThan(0);
     });
+  });
+
+  it("leaves a launcher's tube small, spreads to its lane as it falls, and can be shot from the start", () => {
+    const handler = new CruiseHandler();
+    const { context, calls } = recordingContext();
+    const sprite = fakeSprite(100, 60);
+    handler.launch(sprite, 0, 250, context, { tube: { x: 140, y: 60 } });
+    expect(sprite).toMatchObject({ x: 140, y: 60 });
+    expect(sprite.scaleX).toBe(tubeRules.startSize);
+    expect(calls).toContainEqual(["addActor", sprite]);
+    const xs = Array.from({ length: 5 }, () => {
+      calls.length = 0;
+      handler.step(tubeRules.seconds / 4, contact, context);
+      return (calls[0][2] as { x: number }).x;
+    });
+    xs.slice(1).forEach((x, i) => expect(x).toBeLessThanOrEqual(xs[i]));
+    expect(xs.at(-1)).toBeCloseTo(100);
+    expect(sprite.scaleX).toBeCloseTo(1);
   });
 });

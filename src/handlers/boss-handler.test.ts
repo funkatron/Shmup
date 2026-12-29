@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CruiseCourse } from "../cruise-missile";
 import type Phaser from "phaser";
 import { superWardenEntrySeconds, superWardenRules } from "../super-warden";
 import {
@@ -367,13 +368,15 @@ describe("boss frame step", () => {
     handler.step(0.016, context);
     handler.hp = (fullHp * superWardenRules.stage2) / 100 - 1;
     for (let t = 0; t < 30 && !named(calls, "cruiseMissile").length; t += 0.05) handler.step(0.05, context);
-    const missiles = named(calls, "cruiseMissile") as [string, number, number, number, number][];
+    const missiles = named(calls, "cruiseMissile") as [string, number, number, number, number, CruiseCourse][];
     expect(missiles).toHaveLength(superWardenRules.shots);
     for (const [, , , vx, vy] of missiles) {
       expect(vx).toBeCloseTo(0);
       expect(vy).toBeCloseTo(superWardenRules.shotSpeed);
     }
     expect(new Set(missiles.map(([, x]) => Math.round(x))).size).toBe(superWardenRules.shots);
+    // Each leaves a tube of a pod on its shoulders (Edward, 2026-12-29).
+    for (const [, , , , , { tube }] of missiles) expect(Math.abs(tube!.x - handler.sprite.x)).toBeGreaterThan(50);
     // The fan before it was rounds, and nothing of the curtain was.
     expect(named(calls, "enemyShot")).toHaveLength(superWardenRules.shots);
   });

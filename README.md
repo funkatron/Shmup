@@ -146,7 +146,7 @@ The route lasts **7:20 before the Super Warden**. Five seconds before it arrives
 | 3:20–4:40 | Lower Valley | Descend for ten seconds, weave between towers, hangars, and energy gates, then climb out. A gate is two white spires with a field of forking lightning between them; it cannot be destroyed, and the whole glowing field hits you. Enemy flights break up if they strike a roof. |
 | 4:40–6:00 | Arc Reactor | Concentric cyan reactor rings pass beneath double-arc scout runs. Six missile curtains, each a different shape. |
 | 6:00–7:20 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. Six missile curtains, two of them spirals. At 6:50 two Reapers arrive together, one on each side, and strike in turn. Ships break away for the final three seconds. |
-| 7:20 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. Below half hull a sweeping beam joins them, and volleys come faster as the hull falls. |
+| 7:20 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. Its curtains are cruise missiles from two pods on its shoulders, whose doors open and glow before each one. Below half hull a sweeping beam joins them, and volleys come faster as the hull falls. |
 
 The rotating crown surrounds a 1000-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run with the same link options, such as the encounter and loadout. On a controller, press the cannon button or Start; on a keyboard, press Enter.
 

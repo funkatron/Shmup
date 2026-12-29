@@ -23,6 +23,7 @@ import {
   superWardenNose,
   superWardenOpen,
   superWardenRules,
+  podLaunches,
   turretShots,
   type SuperWardenStep,
   type TurretShot,
@@ -45,6 +46,8 @@ const wardenBeamDelta = beamDelta(
 /** How far its beam and its aimed volleys' guide lines reach. */
 const beamLength = 650;
 const volleyGuideLength = 550;
+/** A curtain's guides start this far below the hull's centre, clear of its turrets. */
+const curtainGuideDrop = 36;
 /**
  * The health meter across the top of the screen, just under the arcade display's band, which would cover it;
  * it turns hotter in the last stage, and white-hot while the open nose leaves the Super Warden weak.
@@ -208,6 +211,8 @@ export class BossHandler implements EnemyHandler<BossContext> {
   private beamHit = false;
   private turrets = superWardenTurrets.map(() => turretRest);
   private sinceFired = Infinity;
+  /** Seconds since its last curtain left the pods. */
+  private sinceLaunched = Infinity;
 
   /** Starts a flight with a fresh fight ahead. */
   reset() {
@@ -274,25 +279,28 @@ export class BossHandler implements EnemyHandler<BossContext> {
         context.fighterStruck("beam");
       }
     }
-    const shots = step.volley ? turretShots(this.state.attack, step.volley, step.muzzle, this.state.range, step) : [];
+    const barrage = this.state.attack === "barrage";
+    const volley = step.volley ?? [];
+    const shots = barrage ? [] : turretShots(volley, step.muzzle, this.state.range, step);
+    const launches = barrage ? podLaunches(volley, step) : [];
+    const guide = (x: number, y: number, dx: number, dy: number) =>
+      g
+        .lineStyle(1, volleyGuide.colour, volleyGuide.alpha)
+        .lineBetween(x, y, x + dx * volleyGuideLength, y + dy * volleyGuideLength);
     for (const { x, y, angle } of shots) {
       const dx = Math.cos(angle),
         dy = Math.sin(angle);
-      g.lineStyle(1, volleyGuide.colour, volleyGuide.alpha).lineBetween(
-        x,
-        y,
-        x + dx * volleyGuideLength,
-        y + dy * volleyGuideLength,
-      );
-      if (!step.fire) continue;
-      const vx = superWardenRules.shotSpeed * dx,
-        vy = superWardenRules.shotSpeed * dy;
-      // Its curtain is cruise missiles, which can be shot down, like the route's (Edward, 2026-12-28). Its fans stay rounds.
-      if (this.state.attack === "barrage") context.cruiseMissile(x, y, vx, vy);
-      else context.enemyShot(x, y, vx, vy);
+      guide(x, y, dx, dy);
+      if (step.fire) context.enemyShot(x, y, superWardenRules.shotSpeed * dx, superWardenRules.shotSpeed * dy);
+    }
+    // Its curtain is cruise missiles, which can be shot down, like the route's (Edward, 2026-12-28).
+    for (const { x, mouth } of launches) {
+      guide(x, step.y + curtainGuideDrop, 0, 1);
+      if (step.fire) context.cruiseMissile(x, mouth.y, 0, superWardenRules.shotSpeed, { tube: mouth });
     }
     if (step.fire) context.playIncoming();
-    this.sinceFired = step.fire ? 0 : this.sinceFired + seconds;
+    this.sinceFired = step.fire && !barrage ? 0 : this.sinceFired + seconds;
+    this.sinceLaunched = step.fire && barrage ? 0 : this.sinceLaunched + seconds;
     this.drawParts(step, shots, seconds, context.ship);
   }
 
@@ -310,10 +318,13 @@ export class BossHandler implements EnemyHandler<BossContext> {
       return turnTurret(angle, target, seconds);
     });
     const left = this.state.next - this.state.age;
+    const warning = step.volley && !step.fire ? Math.max(0, 1 - left / superWardenRules.warn) : 0;
     drawSuperWardenParts(this.parts.clear(), step, 1, {
       turrets: this.turrets,
-      warning: shots.length && !step.fire ? Math.max(0, 1 - left / superWardenRules.warn) : 0,
+      warning: shots.length ? warning : 0,
       sinceFired: this.sinceFired,
+      podWarning: shots.length ? 0 : warning,
+      sinceLaunched: this.sinceLaunched,
       nose: superWardenNose(this.state),
       firing: step.beam?.width !== undefined,
       time: this.state.age,
@@ -329,6 +340,7 @@ export class BossHandler implements EnemyHandler<BossContext> {
     this.beamHit = false;
     this.turrets = superWardenTurrets.map(() => turretRest);
     this.sinceFired = Infinity;
+    this.sinceLaunched = Infinity;
     context.clearSky();
     this.parts.setVisible(true);
   }

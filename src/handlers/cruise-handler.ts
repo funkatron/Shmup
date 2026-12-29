@@ -7,7 +7,9 @@ import {
   cruiseHull,
   cruisePlume,
   cruiseRules,
+  spread,
   swayOffset,
+  tubeRules,
   type CruiseCourse,
   type Sway,
 } from "../cruise-missile";
@@ -38,6 +40,8 @@ export type Cruise = {
   };
   /** Whether it dived out of a climb, and so gathers speed at first. */
   gathers: boolean;
+  /** The x of the launcher's tube it left, and its sprite's full scale, until it is in its lane. */
+  leaving?: { fromX: number; scale: number };
 };
 
 /** Where `missile` is across the screen at its age. */
@@ -81,7 +85,7 @@ export class CruiseHandler implements EnemyHandler {
     vx: number,
     vy: number,
     context: FlightContext,
-    { sway, silo }: CruiseCourse = {},
+    { sway, silo, tube }: CruiseCourse = {},
     depth = sprite.depth,
   ) {
     const gathers = silo !== undefined;
@@ -94,6 +98,10 @@ export class CruiseHandler implements EnemyHandler {
       return;
     }
     sprite.setPosition(cruiseX(missile), sprite.y);
+    if (tube) {
+      missile.leaving = { fromX: tube.x, scale: sprite.scaleX };
+      sprite.setPosition(tube.x, tube.y).setScale(sprite.scaleX * tubeRules.startSize);
+    }
     context.addActor(sprite);
   }
 
@@ -113,6 +121,17 @@ export class CruiseHandler implements EnemyHandler {
     missile.climb = undefined;
     sprite.setScale(climb.scale).setRotation(climb.rotation).setDepth(climb.depth);
     context.addActor(sprite);
+  }
+
+  /** Where a missile is across the screen, growing it to full size while it spreads from its tube to its lane. */
+  private leave(missile: Cruise) {
+    const { sprite, leaving, age } = missile;
+    const lane = cruiseX(missile);
+    if (!leaving) return lane;
+    const share = spread(age);
+    sprite.setScale(leaving.scale * (tubeRules.startSize + (1 - tubeRules.startSize) * share));
+    if (share === 1) missile.leaving = undefined;
+    return leaving.fromX + (lane - leaving.fromX) * share;
   }
 
   private pose({ sprite, climb }: Cruise) {
@@ -136,7 +155,7 @@ export class CruiseHandler implements EnemyHandler {
       }
       missile.age += seconds;
       const speed = missile.gathers ? gathered(missile.age) : 1;
-      const to = { x: cruiseX(missile), y: sprite.y + missile.vy * speed * seconds };
+      const to = { x: this.leave(missile), y: sprite.y + missile.vy * speed * seconds };
       context.moveEnemy(sprite, to, false, contact);
       if (sprite.visible && cruiseGone(sprite.x, sprite.y)) {
         sprite.setVisible(false);
