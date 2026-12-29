@@ -128,8 +128,8 @@ const lastCallSeconds = 8;
 
 /** Nothing on the ground comes nearer than this, middle to middle, to a silo battery, in world units. */
 const batteryRoom = 56;
-/** The longest anything on the ground is in sight: the last car of a train. */
-const onScreenSeconds = 13;
+/** The longest a unit takes to pass the foot of the screen, stopped all the way; a train's cars follow it down. */
+const onScreenSeconds = 10;
 
 /** Whether a unit would cover the silos of a curtain while both are in sight. */
 function meetsBattery({ time, kind, behind = 0 }: GroundEntry) {
@@ -138,7 +138,7 @@ function meetsBattery({ time, kind, behind = 0 }: GroundEntry) {
     [0, groundDrive[kind]].some((drive) => {
       const ahead = (age: number) =>
         groundEntryY - behind + (cityScrollSpeed + drive) * age - batteryY(time + age - curtain.time);
-      const [first, last] = [ahead(0), ahead(onScreenSeconds)];
+      const [first, last] = [ahead(0), ahead(onScreenSeconds + behind / (cityScrollSpeed + drive))];
       return Math.sign(first) !== Math.sign(last) || Math.min(Math.abs(first), Math.abs(last)) < batteryRoom;
     }),
   );
