@@ -3926,6 +3926,14 @@ At weapon level 1 the Switchyard keeps a second one, 3.4 s, at its other Warden'
 
 **Review** (separate agent, smaller model). Nothing that had to be fixed. Two points taken: a missile hurts nothing until it has spread to its lane, since only the lanes are warned of (it can be shot all the while); and the tool's warning lines start where the game's do. Known and left: with the shots slider above 6, missiles share tubes and start on top of each other.
 
-## 2026-12-29 · Next: ground enemies
+## 2026-12-29 · Ground enemies: Edward's answers and a plan · PR #220
 
-**Edward**: "Let's not forget about ground enemies too." They were already "the next job" in his pacing answers of 2026-12-28. Today the only ground enemies are the valley's roof guns. Not started; to be planned with him.
+**Edward**: "Let's not forget about ground enemies too", then "Start designing the ground enemies." Shown four kinds sketched in the running game, he chose **all four**: flak turrets, tanks, an armoured train and gunboats. They are to be a **steady background** and **real pressure** ("frequent fans that force you to move" was the option's wording). Missile silos **cannot** be destroyed. While the plan was being written he added: "Let's also add mobile surface-to-air missile vehicles", and "Let's give those vehicles a little more detail too. Give them a nice design pass."
+
+**The design pass** is `src/ground-art.ts`: all five kinds as small models seen by the city's camera, with treads, grilles, hatches, muzzle brakes, wheels, windscreens and turning radars ([board](../docs/ground-enemies-design.png), [in the game](../docs/ground-enemies.png)). The pictures are drawn by that code. No part of the game uses it yet.
+
+**The plan** is [ground-enemies-plan.md](ground-enemies-plan.md), in seven pieces. **Nothing in the game has changed. Waiting for his go-ahead.**
+
+**Choices the agent made, in the plan for him to correct:** ground enemies stay out of a Warden's or Reaper's entrance, and hold their fire around a missile curtain; drones are no longer hurt by flying over ground guns; at most five SAM vehicles on the route.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke.
