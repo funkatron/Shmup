@@ -23,7 +23,7 @@ describe("cruise missiles", () => {
     const { context, calls } = recordingContext();
     const sprite = fakeSprite(100, 14);
     handler.launch(sprite, 0, 120, context);
-    expect(handler.missiles).toEqual([{ sprite, hp: cruiseRules.hp, vx: 0, vy: 120, age: 0 }]);
+    expect(handler.missiles).toEqual([{ sprite, hp: cruiseRules.hp, launchX: 100, vx: 0, vy: 120, age: 0 }]);
     expect(calls).toEqual([["addActor", sprite]]);
     expect(handler.owns(sprite)).toBe(true);
     expect(handler.owns(fakeSprite())).toBe(false);
@@ -34,6 +34,23 @@ describe("cruise missiles", () => {
     handler.step(0.5, contact, context);
     expect(calls).toEqual([["moveEnemy", sprite, { x: 100, y: 74 }, false, contact]]);
     expect(handler.missiles[0].age).toBe(0.5);
+  });
+
+  it("sways about the lane it was launched in, from its phase on, and falls as fast as any other", () => {
+    const handler = new CruiseHandler();
+    const { context, calls } = recordingContext();
+    const sprite = fakeSprite(100, 14);
+    handler.launch(sprite, 0, 120, context, { reach: 20, period: 1.6, phase: Math.PI / 2 });
+    expect(sprite.x).toBeCloseTo(120);
+    const xs = [0.4, 0.4, 0.4, 0.4].map((seconds) => {
+      calls.length = 0;
+      handler.step(seconds, contact, context);
+      const to = calls[0][2] as { x: number; y: number };
+      sprite.setPosition(to.x, to.y);
+      return to.x;
+    });
+    [100, 80, 100, 120].forEach((x, index) => expect(xs[index]).toBeCloseTo(x));
+    expect(sprite.y).toBeCloseTo(14 + 120 * 1.6);
   });
 
   // Edward, 2026-12-28: three cannon hits each.

@@ -18,8 +18,8 @@ import {
 } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { CruiseHandler } from "./handlers/cruise-handler";
-import { cruiseHull } from "./cruise-missile";
-import { stepCurtainGates } from "./handlers/route-handler";
+import { cruiseHull, type Sway } from "./cruise-missile";
+import { CurtainGates } from "./handlers/route-handler";
 import { fearPush, holdsFire, noWardenFear, stepWardenFear, type WardenFear } from "./warden-fear";
 import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
@@ -388,6 +388,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private reaperHandler = new ReaperHandler();
   private bastionHandler = new BastionHandler();
   private cruiseHandler = new CruiseHandler();
+  private curtainGates = new CurtainGates();
   private stalkerHandler = new StalkerHandler(enemySpeeds.stalker, enemyWidths.stalker);
   private strikerHandler = new StrikerHandler(enemySpeeds.striker, enemyWidths.striker);
   private scoutHandler = new ScoutHandler(enemySpeeds.scout, enemyWidths.scout);
@@ -627,6 +628,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.reaperHandler.reset(reaperArrivals(), () => beam(this, 180, -100, "warden").setVisible(false));
     this.bastionHandler.reset();
     this.cruiseHandler.reset();
+    this.curtainGates.reset();
     this.stalkerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.actors = [
       ...this.reaperHandler.reapers.map((r) => r.sprite),
@@ -981,10 +983,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
           this,
         );
       }
-      stepCurtainGates(
+      this.curtainGates.step(
+        seconds,
         {
           gate: section.gate,
           beats: section.curtainBeats,
+          shapes: section.curtainShapes,
           waveTime: this.carrierTime,
           lastWaveTime,
           wardenOnScreen,
@@ -2143,8 +2147,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.combatAudio.cue(kind);
   }
 
-  /** Destroys every enemy shot and missile in flight, each with its ending. */
+  /** Destroys every enemy shot and missile in flight, each with its ending, and the rest of a curtain still launching. */
   private clearEnemyFire() {
+    this.curtainGates.reset();
     this.cruiseHandler.clear(this);
     for (const shot of this.enemyShots) {
       this.endEnemyShot(shot);
@@ -2253,13 +2258,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.enemyShots.push({ sprite, vx: vx * share, vy: vy * share, missileAge: 0 });
   }
 
-  cruiseMissile(x: number, y: number, vx: number, vy: number) {
+  cruiseMissile(x: number, y: number, vx: number, vy: number, sway?: Sway) {
     // Nose first along its heading: the texture is drawn nose up.
     const sprite = beam(this, x, y, cruiseHull)
       .setRotation(Math.atan2(vy, vx) + Math.PI / 2)
       .setDepth(enemyFireDepth);
     const share = survivalRules.shotSpeedShare;
-    this.cruiseHandler.launch(sprite, vx * share, vy * share, this);
+    this.cruiseHandler.launch(sprite, vx * share, vy * share, this, sway);
   }
 
   private isLastCarrier(actor: Phaser.GameObjects.Image) {

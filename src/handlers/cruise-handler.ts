@@ -1,13 +1,35 @@
 import type Phaser from "phaser";
-import { cruiseContact, cruiseGone, cruiseHit, cruiseHull, cruiseRules } from "../cruise-missile";
+import {
+  cruiseContact,
+  cruiseGone,
+  cruiseHit,
+  cruiseHull,
+  cruiseRules,
+  swayOffset,
+  type Sway,
+} from "../cruise-missile";
 import type { EnemyHandler } from "../enemy-handler";
 import type { FlightContext, TerrainContact } from "../flight-context";
 
-/** One cruise missile in flight, in pixels a second, with its age in seconds for its exhaust. */
-export type Cruise = { sprite: Phaser.GameObjects.Image; hp: number; vx: number; vy: number; age: number };
+/**
+ * One cruise missile in flight, in pixels a second, with its age in seconds for its exhaust. One of a
+ * spiral also sways about the straight line it flies from `launchX`.
+ */
+export type Cruise = {
+  sprite: Phaser.GameObjects.Image;
+  hp: number;
+  launchX: number;
+  vx: number;
+  vy: number;
+  age: number;
+  sway?: Sway;
+};
+
+/** Where `missile` is across the screen at its age. */
+const cruiseX = ({ launchX, vx, age, sway }: Cruise) => launchX + vx * age + (sway ? swayOffset(sway, age) : 0);
 
 /**
- * The cruise missiles in flight: launched by the curtains, they fly straight, can be shot down and
+ * The cruise missiles in flight: launched by the curtains, they fly straight or sway, can be shot down and
  * locked like any enemy, and burst on the fighter, on the terrain or once shot enough.
  */
 export class CruiseHandler implements EnemyHandler {
@@ -20,8 +42,10 @@ export class CruiseHandler implements EnemyHandler {
   }
 
   /** Puts `sprite` in flight at (`vx`, `vy`) pixels a second, at full strength and open to locks. */
-  launch(sprite: Phaser.GameObjects.Image, vx: number, vy: number, context: FlightContext) {
-    this.missiles.push({ sprite, hp: cruiseRules.hp, vx, vy, age: 0 });
+  launch(sprite: Phaser.GameObjects.Image, vx: number, vy: number, context: FlightContext, sway?: Sway) {
+    const missile: Cruise = { sprite, hp: cruiseRules.hp, launchX: sprite.x, vx, vy, age: 0, sway };
+    sprite.setPosition(cruiseX(missile), sprite.y);
+    this.missiles.push(missile);
     context.addActor(sprite);
   }
 
@@ -31,7 +55,7 @@ export class CruiseHandler implements EnemyHandler {
       const { sprite } = missile;
       if (!sprite.visible) continue;
       missile.age += seconds;
-      const to = { x: sprite.x + missile.vx * seconds, y: sprite.y + missile.vy * seconds };
+      const to = { x: cruiseX(missile), y: sprite.y + missile.vy * seconds };
       context.moveEnemy(sprite, to, false, contact);
       if (sprite.visible && cruiseGone(sprite.x, sprite.y)) {
         sprite.setVisible(false);

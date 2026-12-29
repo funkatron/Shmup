@@ -1,3 +1,5 @@
+import type { CurtainShape } from "./curtain-shapes";
+
 export const passSeconds = 10;
 
 type Pass = [bend: number, depth: number, gate: number];
@@ -7,6 +9,8 @@ type District = {
   color: number;
   passes: Pass[];
   curtainBeats: readonly number[];
+  /** The shapes of its curtains, used in turn from its first curtain to its last (issue #204). */
+  curtainShapes: readonly CurtainShape[];
   scoutArcs: number;
 };
 
@@ -15,6 +19,7 @@ export const districts = {
     name: "Neon Port",
     color: 0xd169bf,
     curtainBeats: [],
+    curtainShapes: [],
     scoutArcs: 1,
     passes: [
       [1, 0, -1],
@@ -35,6 +40,7 @@ export const districts = {
     name: "Switchyard",
     color: 0xc89a58,
     curtainBeats: [4],
+    curtainShapes: ["row", "wedge"],
     scoutArcs: 1,
     passes: [
       [-1.2, -8, 2],
@@ -51,6 +57,7 @@ export const districts = {
     name: "Lower Valley",
     color: 0x9d8fe8,
     curtainBeats: [],
+    curtainShapes: [],
     scoutArcs: 1,
     passes: [
       [1.2, -44, -1],
@@ -67,6 +74,7 @@ export const districts = {
     name: "Arc Reactor",
     color: 0x46b8ce,
     curtainBeats: [2, 5, 8],
+    curtainShapes: ["diagonal", "stagger", "row"],
     scoutArcs: 2,
     passes: [
       [1.2, -32, 1],
@@ -83,6 +91,7 @@ export const districts = {
     name: "Crown Gate",
     color: 0x77aaf6,
     curtainBeats: [2, 5, 8],
+    curtainShapes: ["spiral", "wedge", "stagger", "diagonal"],
     scoutArcs: 2,
     passes: [
       [-1.9, -30, 3],
@@ -110,14 +119,19 @@ export const districtStarts = districtOrder.map((id, index) => ({
 }));
 
 export const route = districtOrder.flatMap((id) => {
-  const district = districts[id];
+  const district: District = districts[id];
+  const { curtainBeats, curtainShapes } = district;
   return district.passes.map(([bend, depth, gate], index) => ({
     sector: district.name,
     id,
     bend,
     depth,
     gate,
-    curtainBeats: district.curtainBeats,
+    curtainBeats,
+    /** The shape of the curtain on each of those beats. */
+    curtainShapes: curtainBeats.map(
+      (_, beat) => curtainShapes[(index * curtainBeats.length + beat) % curtainShapes.length],
+    ),
     scoutArcs: district.scoutArcs,
     patrol: (id === "yard" || id === "reactor" || id === "crown") && (index === 0 || index === 4),
   }));

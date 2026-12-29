@@ -3801,3 +3801,33 @@ The numbers above were measured before these two fixes. The second changes nothi
 **Not flown by anyone yet.**
 
 **Review** (separate agent, smaller model). One fault that had to be fixed: **the drones had lost their defence against curtains.** In Defensive they lock, ram and shoot only enemy shots, so a cruise missile flew through them, costing a drone a hit and carrying on to the fighter. Now a missile that meets a drone bursts on it, and in Defensive the drones lock and ram cruise missiles and the guard beams shoot them, as they did the missiles these replace. Tests for each. The review found no destroyed sprite touched anywhere, and nothing wrong at the retreat, the Super Warden's arrival and death, the shield, the bomb, game over or restart. Known and left: nothing tests the scene's own wiring of the handler.
+
+## 2026-12-29 · Cruise missiles: four formations · PR #215
+
+**Edward** asked for piece 2 of [cruise-missile-plan.md](cruise-missile-plan.md), the formations he chose on 2026-12-28.
+
+**What.** A curtain is now one of five shapes, each with the two-lane gap (`src/curtain-shapes.ts`). Each district uses its own in turn:
+
+| District | Shapes, in turn |
+|---|---|
+| Switchyard | straight row, V wedge |
+| Arc Reactor | diagonal, staggered rows, straight row |
+| Crown Gate | spiral, V wedge, staggered rows, diagonal |
+
+The missiles of a shape launch over up to 1.3 s from the beat (`CurtainGates` in `src/handlers/route-handler.ts`), and a spiral's also sway 20 px either way as they fall. The chevrons warn of every closed lane before the beat, as before.
+
+**Choices the agent made.**
+- A diagonal changes sides with each pass, not on odd beats as the plan said: with the beats and shapes as they are, that rule would have left one district sweeping from one side only.
+- A curtain once begun is finished, even if a patrol Warden arrives in the middle of it. One due while a Warden is on screen is still skipped.
+
+**Checks.** Format, lint, typecheck, unit tests (1,096), build, smoke. Simulated (headless Chromium):
+- Screenshots of 16 curtains, two passes of each of the three districts and a little more, show all five shapes with their gaps. A fighter held in the middle of each gap, with every other enemy removed, took no hit.
+- Under the starting cannon, a scripted fighter that lines up on each missile shot down at least 6 of the 7 in every curtain that had time to fall, in every shape.
+- The summary's 36 flights ran with no page error.
+- Three traces without route curtains (Neon Port, Lower Valley, Super Warden) are identical before and after.
+
+**Not flown by anyone yet.** In still pictures the spiral looks much like a diagonal: its sway shows only in motion.
+
+**Next: his flight.** Does each shape read as its own, is the spiral different enough from the diagonal, and are the staggered rows fair? The plan's open questions on their look, score and speed still stand.
+
+**Review** (separate agent, smaller model). Nothing that had to be fixed. It flew the whole route's curtains in a throwaway simulation and found no hit that could not be avoided. Two of its points were taken: when the shield clears the enemy's fire, the rest of a curtain still launching now goes too; and the staggered rows' test checks each lane. Known and left: no unit test covers the scene passing a spiral's sway on (seen working in the simulated flight), and a spiral's missiles point straight down while they sway.

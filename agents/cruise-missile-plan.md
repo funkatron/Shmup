@@ -1,6 +1,6 @@
 # Cruise missiles: curtains you can shoot through
 
-Issue [#204](https://github.com/funkatron/Shmup/issues/204). Written 2026-12-28. **Status: pieces 1 and 3 are built. Piece 2, the formations, is next.**
+Issue [#204](https://github.com/funkatron/Shmup/issues/204). Written 2026-12-28. **Status: all three pieces are built. None has been flown by Edward yet.**
 
 ## What Edward asked for
 
@@ -32,9 +32,16 @@ His answers on 2026-12-28:
 
 `src/handlers/boss-handler.ts`: a `barrage` launches `context.cruiseMissile` where it fired `enemyShot`. Six across, straight down at its shot speed (250 px/s). Its fans stay rounds.
 
-## Piece 2 · Formations (next)
+## Piece 2 · Formations (done)
 
 **Goal:** a curtain is one of five shapes, each with the two-lane gap, chosen by the route.
+
+**Built as designed below, with these differences:**
+
+- A diagonal changes sides with the pass (`FlightContext.mirrored`), not on odd beats. Counted within a pass, Arc Reactor's diagonal is always the first beat; counted through the district, every one of Crown Gate's is odd. Either way one district would only ever have swept from one side.
+- `CurtainGates.step(seconds, frame, context)` takes the step's seconds, because the wave clock starts again with each pass.
+- A curtain once begun is finished, even if a patrol Warden arrives in the middle of it. A curtain whose beat comes while one is on screen is still skipped. When the shield clears the enemy's fire, the rest of a curtain still launching goes with it.
+- `route` in `src/meridian.ts` works out the shape for each beat, carrying a district's turn on from one pass to the next.
 
 **Design**
 
