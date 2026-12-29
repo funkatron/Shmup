@@ -112,6 +112,8 @@ const bowSwing = 45;
  */
 export class GroundHandler implements EnemyHandler {
   units: GroundUnit[] = [];
+  /** The cars destroyed of each train, by when it appeared. */
+  private wreckedCars = new Map<number, number>();
 
   /** `makeActor` makes a sprite that is not drawn, for shots and locks to find. */
   constructor(
@@ -122,6 +124,7 @@ export class GroundHandler implements EnemyHandler {
   /** Starts a flight with an empty street. The scene has already destroyed the last one's sprites. */
   reset() {
     this.units = [];
+    this.wreckedCars.clear();
   }
 
   step(seconds: number, frame: GroundFrame, context: FlightContext) {
@@ -223,6 +226,13 @@ export class GroundHandler implements EnemyHandler {
     for (const unit of this.units) drawUnit(ink, unit, this.placeOf(unit, elapsed), elapsed, shipX);
   }
 
+  /** Counts a car of the train that appeared at `train`, returning whether it was the last: none got away. */
+  private wreckCar(train: number) {
+    const wrecked = (this.wreckedCars.get(train) ?? 0) + 1;
+    this.wreckedCars.set(train, wrecked);
+    return wrecked === this.entries.filter((entry) => entry.train === train).length;
+  }
+
   private untarget(unit: GroundUnit, context: FlightContext) {
     if (!unit.targeted) return;
     unit.targeted = false;
@@ -264,7 +274,7 @@ export class GroundHandler implements EnemyHandler {
     const { x, y } = unit.sprite;
     this.untarget(unit, context);
     const { train } = unit.entry;
-    const lastCar = train !== undefined && this.units.every((other) => other.entry.train !== train || other.hp <= 0);
+    const lastCar = train !== undefined && this.wreckCar(train);
     context.addScore(lastCar ? score + trainBonus : score);
     context.explode(x, y, large ? "carrier" : "raider", blast);
   }

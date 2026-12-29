@@ -172,6 +172,21 @@ describe("ground enemies", () => {
     expect(scores[3]).toBe(groundKinds.guns.score + trainBonus);
   });
 
+  it("pays no bonus for a train once one of its cars has got away", () => {
+    const train = (["engine", "guns"] as const).map((kind, car) => ({
+      time: 25,
+      kind,
+      x: -12,
+      behind: car * trainCarSpacing,
+      train: 25,
+    }));
+    const { handler, context, calls, sprites, fly } = street(train);
+    fly(4);
+    while (handler.units.length > 1) fly(0.1);
+    handler.hit(sprites[1], 99, context);
+    expect(named(calls, "addScore")).toEqual([["addScore", groundKinds.guns.score]]);
+  });
+
   it("keeps a weaving gunboat in the port's channel", () => {
     const { handler, fly } = street([{ time: 25, kind: "gunboat", x: 36 }]);
     fly(9);

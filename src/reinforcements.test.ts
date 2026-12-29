@@ -15,7 +15,7 @@ import { scoutOnScreen, scoutProgress } from "./scout";
 
 const frame = 1 / 60;
 const course = { bend: 1, arcs: 1, depth: -20 };
-const rules = { ...pacingRules, thinSky: 3, quietSeconds: 1 };
+const rules = { ...pacingRules, thinSky: 3, thinSeconds: 1 };
 
 /** Steps for `seconds` with `ships` on screen and returns the clocks that began a flight. */
 function fly(force: Reinforcements, seconds: number, ships: number, allowed = true) {
@@ -70,7 +70,7 @@ describe("reinforcements", () => {
     const force = new Reinforcements();
     const began = new Map<string, number>();
     for (let i = 0; i < 40 / frame; i++)
-      for (const clock of force.step(frame, 0, true, course, { ...rules, quietSeconds: 0.1 })) {
+      for (const clock of force.step(frame, 0, true, course, { ...rules, thinSeconds: 0.1 })) {
         if (!clock.newWave) continue;
         expect(i * frame - (began.get(clock.roster) ?? -Infinity)).toBeGreaterThanOrEqual(flightSeconds - frame);
         began.set(clock.roster, i * frame);

@@ -128,7 +128,8 @@ const lastCallSeconds = 8;
 
 /** Nothing on the ground comes nearer than this, middle to middle, to a silo battery, in world units. */
 const batteryRoom = 56;
-const onScreenSeconds = 9;
+/** The longest anything on the ground is in sight: the last car of a train. */
+const onScreenSeconds = 13;
 
 /** Whether a unit would cover the silos of a curtain while both are in sight. */
 function meetsBattery({ time, kind, behind = 0 }: GroundEntry) {

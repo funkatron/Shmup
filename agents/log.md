@@ -3986,8 +3986,10 @@ The full loadout sits above the target of 75% because one setting serves every w
 
 **Watch the Neon Port with starting weapons:** it is the one place harder than yesterday. A pilot who chases targets takes 9 hits there, against 10 yesterday. Its ground script was thinned for this already.
 
-**Checks.** Format, lint, typecheck, unit tests, build, smoke, density. Simulated: screenshots in four districts, no page error. **Not flown by anyone yet.**
+**Checks.** Format, lint, typecheck, unit tests (1,180), build, smoke, density. Simulated: screenshots in four districts, no page error. **Not flown by anyone yet.**
 
 **Review of the turrets and tanks** (separate agent, smaller model). Three faults fixed: ground units could no longer be hit once the Super Warden arrived, lock brackets were sized to the hidden sprite, and the debrief did not list the new kills. Also taken: turrets no longer cover a silo battery, and guns off the side of the screen hold their fire.
 
 **Next: his flight.** Is the density right; is the ground fire the pressure he meant; are the SAM's missiles fair; does the train stand out?
+
+**Review of the vehicles and pacing** (separate agent, smaller model). One fault fixed, with a test: the train's bonus was paid for the last car still on the screen, though another had got away. Also taken: the script's check for silo batteries now follows the last car of a train to the foot of the screen; and the setting saved this afternoon as `pacing.quietSeconds` is now `pacing.thinSeconds`, so a value saved before does not hold the density under the floor. Known and left: when the shield clears the sky, a SAM vehicle in the middle of a salvo still launches its second missile.

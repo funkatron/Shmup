@@ -195,13 +195,13 @@ describe("the fighter's loadout and invulnerability", () => {
     expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).pacing).toEqual({
       crowdLimit: 12,
       thinSky: 3,
-      quietSeconds: 1,
+      thinSeconds: 1,
       groundHp: 100,
       groundRate: 100,
     });
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 99 } })).pacing.crowdLimit).toBe(30);
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 7.6 } })).pacing.crowdLimit).toBe(8);
-    expect(readTuning(JSON.stringify({ pacing: { quietSeconds: 2.4 } })).pacing.quietSeconds).toBe(2.4);
+    expect(readTuning(JSON.stringify({ pacing: { thinSeconds: 2.4 } })).pacing.thinSeconds).toBe(2.4);
     const summary = tuningSummary(readTuning(JSON.stringify({ pacing: { crowdLimit: 8 } })), "abc1234");
     expect(summary).toContain("Pacing: Ships flying that hold the next pass back: 8 (default 12)");
   });

@@ -14,7 +14,7 @@ export const pacingRules = {
   crowdLimit: 12,
   /** With fewer enemy ships than this on screen for this long, a small flight of scouts is sent (src/reinforcements.ts). */
   thinSky: 3,
-  quietSeconds: 1,
+  thinSeconds: 1,
   /** The ground enemies' hit points and rate of fire, as shares of the game's own (src/ground-kinds.ts). */
   groundHp: 1,
   groundRate: 1,
@@ -60,10 +60,10 @@ export const pacingParams: SliderParam[] = [
   ),
   sliderParam("thinSky", "Ships below which the sky is thin", pacingGroup, pacingRules.thinSky, 1, 12, 1, ""),
   sliderParam(
-    "quietSeconds",
+    "thinSeconds",
     "Thin sky before scouts are sent",
     pacingGroup,
-    pacingRules.quietSeconds,
+    pacingRules.thinSeconds,
     0.4,
     10,
     0.2,
@@ -80,7 +80,7 @@ export const defaultPacingValues = (): SliderValues => sliderDefaults(pacingPara
 export function applyPacingValues(values: SliderValues) {
   pacingRules.crowdLimit = values.crowdLimit;
   pacingRules.thinSky = values.thinSky;
-  pacingRules.quietSeconds = values.quietSeconds;
+  pacingRules.thinSeconds = values.thinSeconds;
   pacingRules.groundHp = values.groundHp / 100;
   pacingRules.groundRate = values.groundRate / 100;
 }

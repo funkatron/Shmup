@@ -91,13 +91,13 @@ export class Reinforcements {
     ships: number,
     allowed: boolean,
     course: ScoutCourse,
-    { thinSky, quietSeconds }: Pick<PacingRules, "thinSky" | "quietSeconds"> = pacingRules,
+    { thinSky, thinSeconds }: Pick<PacingRules, "thinSky" | "thinSeconds"> = pacingRules,
   ): ReinforcementClock[] {
     this.thin = ships >= thinSky ? 0 : this.thin + seconds;
     // The next in turn, or whichever has finished crossing.
     const turn = sets.map((_, i) => sets[(this.sent + i) % sets.length]);
     const next = turn.find((set) => this.flights[set].age >= flightSeconds);
-    const due = allowed && this.thin >= quietSeconds ? next : undefined;
+    const due = allowed && this.thin >= thinSeconds ? next : undefined;
     const clocks = sets.map((set) => {
       const flight = this.flights[set];
       const lastWaveTime = set === due ? 0 : flight.age;
