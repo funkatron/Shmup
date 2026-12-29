@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { combatClipUrls, CombatClips, combatSounds, hitSizeOf } from "./combat-clips";
+import { cannonRules } from "./cannon-fire";
 import { CombatAudio } from "./impact";
 import { cannonClip, applySoundValues, defaultSoundValues, enemyHitSound } from "./sound-levels";
 
@@ -285,6 +286,21 @@ describe("a shot landing", () => {
     await clips.preload();
     expect(clips.next("hit-small")).toBeDefined();
     warn.mockRestore();
+  });
+});
+
+describe("hits under steady cannon fire", () => {
+  it("sounds once for every shot that lands, however many bolts it has", async () => {
+    const audio = await startWithClips();
+    const shots = 16;
+    let heard = 0;
+    for (let shot = 0; shot < shots; shot++) {
+      now = 10 + shot / cannonRules.shotsPerSecond;
+      const before = played.length;
+      for (let bolt = 0; bolt < 3; bolt++) audio.enemyHit("large");
+      heard += played.length - before;
+    }
+    expect(heard).toBe(shots);
   });
 });
 
