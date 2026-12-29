@@ -25,7 +25,7 @@ import { FrigateHandler } from "./handlers/frigate-handler";
 import { RaiderHandler } from "./handlers/raider-handler";
 import { PatrolHandler, patrolWidth } from "./handlers/patrol-handler";
 import { ReaperHandler } from "./handlers/reaper-handler";
-import { ScoutHandler } from "./handlers/scout-handler";
+import { ScoutHandler, type Scout } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
 import { drawAirframe } from "./enemy-art";
@@ -101,7 +101,8 @@ import { DroneWing, type DroneContext } from "./drones/drone-wing-state";
 import { DroneBeams, type BeamContext } from "./drones/drone-beams";
 import { drawGuardMarks } from "./drones/guard-marks";
 import { droneRules } from "./drone-fire";
-import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutSet } from "./encounters";
+import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutFlight } from "./encounters";
+import { mayReinforce, Reinforcements, reinforcementFlights } from "./reinforcements";
 import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
 import {
@@ -394,6 +395,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private stalkerHandler = new StalkerHandler(enemySpeeds.stalker, enemyWidths.stalker);
   private strikerHandler = new StrikerHandler(enemySpeeds.striker, enemyWidths.striker);
   private scoutHandler = new ScoutHandler(enemySpeeds.scout, enemyWidths.scout);
+  /** The scouts sent into an empty sky, on a clock of their own (src/reinforcements.ts). */
+  private reserveScouts = new ScoutHandler(enemySpeeds.scout, enemyWidths.scout);
+  private reinforcements = new Reinforcements();
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
   /** One sprite for each chip that can fall at once, hidden while it is not falling. */
@@ -454,6 +458,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.stalkerHandler,
     this.strikerHandler,
     this.scoutHandler,
+    this.reserveScouts,
     this.bossHandler,
     this.carrierHandler,
     this.lastCarrierHandler,
@@ -529,19 +534,23 @@ class FlightScene extends Phaser.Scene implements BossContext {
       : [];
     // Every scout set gets its own sprites; each pass's roster decides which set flies.
     const scoutScale = hullScale(this.textures.get("scout").getSourceImage().width, "scout", enemyWidths.scout);
-    this.scoutHandler.scouts = (Object.keys(scoutFlights) as ScoutSet[]).flatMap((set) =>
-      scoutFlights[set].flatMap(({ count, fromRight, start, spacing, altitude }) =>
-        Array.from({ length: count }, (_, i) => ({
-          set,
-          entry: start + spacing * i,
-          fromRight,
-          altitude,
-          leader: i === 0,
-          down: false,
-          sprite: beam(this, 0, 0, "scout").setFlipX(fromRight).setVisible(false).setScale(scoutScale),
-        })),
-      ),
-    );
+    const scoutsOf = (flights: Readonly<Record<string, readonly ScoutFlight[]>>) =>
+      Object.entries(flights).flatMap(([set, flown]) =>
+        flown.flatMap(({ count, fromRight, start, spacing, altitude }) =>
+          Array.from({ length: count }, (_, i) => ({
+            set: set as Scout["set"],
+            entry: start + spacing * i,
+            fromRight,
+            altitude,
+            leader: i === 0,
+            down: false,
+            sprite: beam(this, 0, 0, "scout").setFlipX(fromRight).setVisible(false).setScale(scoutScale),
+          })),
+        ),
+      );
+    this.scoutHandler.scouts = scoutsOf(scoutFlights);
+    this.reserveScouts.scouts = scoutsOf(reinforcementFlights);
+    this.reinforcements.reset();
     this.marks = Array.from({ length: 5 }, (_, i) =>
       beam(this, 180, i * 128 - 64, "canyon")
         .setAlpha(parallax ? 0.28 : 1)
@@ -642,6 +651,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.patrolHandler.sprite,
       this.raiderHandler.sprite,
       ...this.scoutHandler.scouts.map((s) => s.sprite),
+      ...this.reserveScouts.scouts.map((s) => s.sprite),
     ];
     this.ship = beam(this, 180, 360, "fighter");
     this.missiles.clear();
@@ -997,6 +1007,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
         },
         this,
       );
+      const flown = {
+        course: { bend: section.bend, arcs: section.scoutArcs, depth: section.depth },
+        contact: terrain.firstContact,
+      };
       this.scoutHandler.step(
         {
           newWave,
@@ -1004,8 +1018,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
           lastWaveTime,
           roster: roster.scouts,
           mirrored: this.mirrored,
-          course: { bend: section.bend, arcs: section.scoutArcs, depth: section.depth },
-          contact: terrain.firstContact,
+          ...flown,
+        },
+        this,
+      );
+      const allowed = !this.demo && mayReinforce(elapsed, section.patrol);
+      this.reserveScouts.step(
+        {
+          ...this.reinforcements.step(seconds, this.crowdSample().ships, allowed, flown.course),
+          contact: flown.contact,
         },
         this,
       );
@@ -1620,7 +1641,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
       if (!owner || owner === this.bastionHandler || owner === this.cruiseHandler || owner === this.bossHandler)
         continue;
       ships++;
-      kinds.add(owner === this.lastCarrierHandler ? this.carrierHandler : owner);
+      // A second handler of the same ship is not another kind.
+      if (owner === this.lastCarrierHandler) kinds.add(this.carrierHandler);
+      else if (owner === this.reserveScouts) kinds.add(this.scoutHandler);
+      else kinds.add(owner);
     }
     const warden = this.patrolHandler.sprite;
     const heavies =

@@ -16,9 +16,9 @@ describe("route timeline", () => {
 
   it("reads each pass from the pass script", () => {
     const rows = timelineRows();
-    expect(rows[0].enemies).toEqual(["light scouts (6)"]);
+    expect(rows[0].enemies).toEqual(["light scouts (12)"]);
     expect(rows[2].enemies).toEqual(["carrier"]);
-    expect(rows[3].enemies).toEqual(["light scouts (6)", "carrier"]);
+    expect(rows[3].enemies).toEqual(["light scouts (12)", "carrier"]);
     expect(rows[10].enemies).toEqual(["full scouts (20)"]);
   });
 

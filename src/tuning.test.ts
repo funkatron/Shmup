@@ -192,9 +192,13 @@ describe("the fighter's loadout and invulnerability", () => {
   });
 
   it("loads tuning saved before the pacing slider, clamps and rounds a saved limit, and lists a change", () => {
-    expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).pacing).toEqual({ crowdLimit: 12 });
+    expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).pacing).toEqual({
+      crowdLimit: 12,
+      quietSeconds: 1.2,
+    });
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 99 } })).pacing.crowdLimit).toBe(30);
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 7.6 } })).pacing.crowdLimit).toBe(8);
+    expect(readTuning(JSON.stringify({ pacing: { quietSeconds: 2.4 } })).pacing.quietSeconds).toBe(2.4);
     const summary = tuningSummary(readTuning(JSON.stringify({ pacing: { crowdLimit: 8 } })), "abc1234");
     expect(summary).toContain("Pacing: Ships flying that hold the next pass back: 8 (default 12)");
   });

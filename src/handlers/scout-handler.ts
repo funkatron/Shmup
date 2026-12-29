@@ -2,12 +2,13 @@ import type Phaser from "phaser";
 import { coreArea, type EnemyHandler } from "../enemy-handler";
 import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth, type ScoutSet } from "../encounters";
 import type { FlightContext, TerrainContact } from "../flight-context";
+import type { ReinforcementSet } from "../reinforcements";
 import { playfieldWidth } from "../resolution";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules, type ScoutCourse } from "../scout";
 
 /** One scout of a flight set. `down` keeps it out of the sky until the next wave. */
 export type Scout = {
-  set: ScoutSet;
+  set: ScoutSet | ReinforcementSet;
   entry: number;
   fromRight: boolean;
   leader: boolean;
@@ -27,7 +28,7 @@ export type ScoutFrame = {
   waveTime: number;
   lastWaveTime: number;
   /** The flight set this pass's roster sends, if any. */
-  roster: ScoutSet | "none";
+  roster: ScoutSet | ReinforcementSet | "none";
   /** Whether this wave flies its course reflected. */
   mirrored: boolean;
   /** The current section's scout course. */

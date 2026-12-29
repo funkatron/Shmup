@@ -37,7 +37,7 @@ const strings = {
     "Safe time, shot speed and bomb damage apply at once. Continues apply at the next game over. Lives and bombs apply when you restart the flight. The Super Warden takes double the bomb damage. With Invulnerable on, hits cost nothing.",
   soundNote: "Applied from the next sound on. 100% is the game's own level.",
   pacingNote:
-    "Applied from the next pass on. A pass sends nothing new when this many enemy ships are still flying as it begins. Lower is calmer.",
+    "Applied from the next pass on. A pass sends nothing new when this many enemy ships are still flying as it begins. Lower is calmer. A small scout flight comes in when the sky has been empty for the time set here; shorter is busier.",
   weapons: "Weapons",
   weaponsNote: "The same sliders as the weapons tool. Changes apply at once.",
   invulnerable: "Invulnerable: hits flash and count, but cost nothing",
