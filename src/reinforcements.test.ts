@@ -6,13 +6,14 @@ import { hangarTimes } from "./patrol-hangar";
 import { mayReinforce, Reinforcements } from "./reinforcements";
 
 const frame = 1 / 60;
+const course = { bend: 1, arcs: 1, depth: -20 };
 const rules = { ...pacingRules, quietSeconds: 1 };
 
 /** Steps for `seconds` with `ships` on screen and returns the clocks of the steps that sent a flight. */
 function fly(force: Reinforcements, seconds: number, ships: number, allowed = true) {
   const sent = [];
   for (let i = 0; i < Math.round(seconds / frame); i++) {
-    const clock = force.step(frame, ships, allowed, rules);
+    const clock = force.step(frame, ships, allowed, course, rules);
     if (clock.newWave) sent.push(clock);
   }
   return sent;
@@ -42,10 +43,17 @@ describe("reinforcements", () => {
   it("run the flight's own clock from its start", () => {
     const force = new Reinforcements();
     expect(fly(force, 1.02, 0)[0]).toMatchObject({ waveTime: 0 });
-    const clock = force.step(0.5, 1, true, rules);
+    const clock = force.step(0.5, 1, true, course, rules);
     expect(clock.newWave).toBe(false);
     expect(clock.waveTime).toBeGreaterThanOrEqual(0.5);
     expect(clock.lastWaveTime).toBeCloseTo(clock.waveTime - 0.5);
+  });
+
+  it("keep the course they set out on when the route moves to another section", () => {
+    const force = new Reinforcements();
+    fly(force, 1.02, 0);
+    const next = { bend: -1, arcs: 2, depth: -50 };
+    expect(force.step(frame, 1, true, next, rules).course).toEqual(course);
   });
 
   it("never send the same flight twice running, and change sides", () => {

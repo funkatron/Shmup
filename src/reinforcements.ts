@@ -7,6 +7,7 @@ import { reaperArrivals, reaperTime, type ScoutFlight } from "./encounters";
 import { passSeconds, routeSeconds, valleyStart } from "./meridian";
 import { pacingRules, type PacingRules } from "./pacing";
 import { hangarTimes } from "./patrol-hangar";
+import type { ScoutCourse } from "./scout";
 
 /** The flights sent, in turn, so two in a row never look alike. */
 export const reinforcementFlights = {
@@ -23,7 +24,9 @@ export const reinforcementFlights = {
 export type ReinforcementSet = keyof typeof reinforcementFlights;
 const sets = Object.keys(reinforcementFlights) as ReinforcementSet[];
 
-/** A heavy's entrance is left alone from this long before it arrives, and for this long after. */
+/** A Reaper's entrance is left alone from this long before it arrives, about the time a flight takes to cross. */
+const leadSeconds = 4;
+/** A heavy's entrance is left alone for this long after it arrives. */
 const entranceSeconds = 2;
 /** None is sent this close to the Super Warden: it would only turn and retreat. */
 const lastCallSeconds = 7;
@@ -32,7 +35,8 @@ const lastCallSeconds = 7;
 export function mayReinforce(elapsed: number, patrol: boolean): boolean {
   if (elapsed > routeSeconds - lastCallSeconds) return false;
   if (elapsed >= valleyStart && elapsed < reaperTime()) return false;
-  if (reaperArrivals().some(({ time }) => Math.abs(elapsed - time) < entranceSeconds)) return false;
+  if (reaperArrivals().some(({ time }) => elapsed > time - leadSeconds && elapsed < time + entranceSeconds))
+    return false;
   return !patrol || elapsed % passSeconds >= hangarTimes.launch + entranceSeconds;
 }
 
@@ -43,6 +47,8 @@ export type ReinforcementClock = {
   lastWaveTime: number;
   roster: ReinforcementSet;
   mirrored: boolean;
+  /** The course of the section the flight set out in, which it keeps if a new one begins. */
+  course: ScoutCourse;
 };
 
 /** Counts how long the sky has been empty, and keeps the clock of the flight last sent. */
@@ -51,6 +57,7 @@ export class Reinforcements {
   private sent = 0;
   /** Seconds since the last flight set out; none has at first. */
   private age = Infinity;
+  private course?: ScoutCourse;
 
   reset() {
     this.quiet = 0;
@@ -58,8 +65,14 @@ export class Reinforcements {
     this.age = Infinity;
   }
 
-  /** Moves on by `seconds` with `ships` enemies on screen, sending a flight if one is due and `allowed`. */
-  step(seconds: number, ships: number, allowed: boolean, rules: PacingRules = pacingRules): ReinforcementClock {
+  /** Moves on by `seconds` with `ships` enemies on screen, sending a flight on `course` if one is due and `allowed`. */
+  step(
+    seconds: number,
+    ships: number,
+    allowed: boolean,
+    course: ScoutCourse,
+    rules: PacingRules = pacingRules,
+  ): ReinforcementClock {
     this.quiet = ships > 0 ? 0 : this.quiet + seconds;
     const lastWaveTime = this.age;
     const newWave = allowed && this.quiet >= rules.quietSeconds;
@@ -67,6 +80,7 @@ export class Reinforcements {
       this.sent++;
       this.quiet = 0;
       this.age = 0;
+      this.course = course;
     } else this.age += seconds;
     const flight = Math.max(0, this.sent - 1);
     return {
@@ -76,6 +90,7 @@ export class Reinforcements {
       roster: sets[flight % sets.length],
       // Each whole turn through the flights comes from the other side.
       mirrored: Math.floor(flight / sets.length) % 2 === 1,
+      course: this.course ?? course,
     };
   }
 }

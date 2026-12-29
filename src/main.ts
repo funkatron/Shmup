@@ -1024,7 +1024,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
       );
       const allowed = !this.demo && mayReinforce(elapsed, section.patrol);
       this.reserveScouts.step(
-        { ...this.reinforcements.step(seconds, this.crowdSample().ships, allowed), ...flown },
+        {
+          ...this.reinforcements.step(seconds, this.crowdSample().ships, allowed, flown.course),
+          contact: flown.contact,
+        },
         this,
       );
     }

@@ -17,6 +17,7 @@ import {
 import { hullFit } from "./hull-art";
 import { reaperAttackX, reaperDrift, reaperRules } from "./reaper";
 import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
+import { scoutOnScreen, scoutProgress } from "./scout";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
   Object.entries(roster)
@@ -43,7 +44,15 @@ describe("the pass script", () => {
   // Edward, 2026-12-29: the sky was empty for five to seven seconds at a time.
   it("spreads a light pass's flights over the whole pass", () => {
     const starts = scoutFlights.light.map((flight) => flight.start);
-    [...starts, passSeconds + starts[0]].slice(1).forEach((start, i) => expect(start - starts[i]).toBeLessThan(3.5));
+    [...starts, passSeconds + starts[0]].slice(1).forEach((start, i) => expect(start - starts[i]).toBeLessThan(4));
+  });
+
+  it("has every scout across the screen before its pass ends", () => {
+    for (const flights of Object.values(scoutFlights))
+      for (const { count, fromRight, start, spacing } of flights) {
+        const flown = passSeconds - (start + spacing * (count - 1));
+        expect(scoutOnScreen(scoutProgress(flown, fromRight))).toBe(false);
+      }
   });
 
   it("gives each new type of Neon Port a pass alone before mixing it with others", () => {

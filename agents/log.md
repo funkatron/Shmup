@@ -3873,7 +3873,7 @@ The work, in order: density (below), the route's missiles and silos, the Super W
 | Arc Reactor | 2, the longest 4.1 s | none |
 | Crown Gate | 5, the longest 4.1 s | none |
 
-At weapon levels 1 and 2 the Switchyard keeps a second one, about 4 s, at its other Warden's entrance.
+At weapon level 1 the Switchyard keeps a second one, 3.4 s, at its other Warden's entrance.
 
 **Why it happened.** The pass script gives every pilot the same ships. One with strong weapons clears a pass in two seconds and waits for the next.
 
@@ -3883,6 +3883,8 @@ At weapon levels 1 and 2 the Switchyard keeps a second one, about 4 s, at its ot
 
 **Crowding** (`npm run trace -- summary`): four or more kinds at once stays at 0% in the first three districts, and is no higher than before in Arc Reactor and Crown Gate. Warden arrivals still meet 0 or 1 other ship.
 
-**Checks.** Format, lint, typecheck, unit tests (1,108), build, smoke. **Not flown by anyone yet.**
+**Checks.** Format, lint, typecheck, unit tests (1,110), build, smoke. **Not flown by anyone yet.**
 
 **Next: his flight.** Is the sky busy enough now, and are scouts too often the thing that fills it?
+
+**Review** (separate agent, smaller model). Two faults fixed, each with a test: the last flight of the new light pass vanished in the middle of the screen as its pass ended, and a reinforcement still flying as a new pass began jumped to that pass's course. The full scout set's last ship had the first fault slightly too, from before this change. Also taken: none sets out in the 4 s before a Reaper.
