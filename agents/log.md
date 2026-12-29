@@ -3745,12 +3745,12 @@ Boss         |       0%      0        0  0          |       0%      0        0  
 
 **Review** (separate agent, smaller model). No fault in the code: it traced the raider, strikers and stalkers through consecutive passes and found no jump, vanishing or second launch at the shipped speeds. Fixed from it: two README passages that still described the old build-up and the join sliders. Left, and known: no test covers the three `passBegins()` calls in `main.ts` (the scene has no unit tests; the summary's numbers would show it); and with a squadron tuned so slow that it is still flying when the next pass begins, that pass's own launch comes late.
 
-## 2026-12-28 · Pacing piece 3: a pass that waits, and one heavy at a time · branch `pacing-rules`
+## 2026-12-28 · Pacing piece 3: a pass that waits, and one heavy at a time · PR #213
 
 **What.** Two rules in the new `src/pacing.ts`, for what the pass script cannot see:
 
 - **A pass sends nothing new if 12 or more enemy ships are still flying as it begins.** The scene decides once at the start of each pass and keeps to it. The route's last pass always flies, for its two carriers. A flight's first pass always flies too.
-- **A patrol Warden's hangar stays shut while a Reaper is flying**, as it already did for another Warden. Crown Gate is the exception Edward chose: its last Warden and the two Reapers may overlap.
+- **A patrol Warden's hangar stays shut for 30 seconds after a Reaper arrives**, as it already did while another Warden is out. Crown Gate is the exception Edward chose: its last Warden and the two Reapers may overlap.
 
 Tune has a new **Pacing** group with one slider, "Ships flying that hold the next pass back" (4 to 30, default 12), saved under `pacing` in `shmup.tuning`.
 
@@ -3777,3 +3777,10 @@ Boss         |       0%      0        0  0          |       0%      0        0  
 **Found on the way, not changed:** a practice link into Arc Reactor or Crown Gate brings the valley's Reaper in at once, because its arrival time is already past. With weak weapons that Reaper now keeps Arc Reactor's first hangar shut, so the simulated loadout 1 and 2 flights there meet one Warden, not two. With the full loadout the Reaper falls in time and both arrive. Whether a practice link should bring that Reaper at all is a question for Edward.
 
 **Checks.** Format, lint, typecheck, unit tests (1,065), build, smoke. All 17 traces identical to piece 2's: they fly the full loadout, where neither rule comes into play. **Not flown by anyone yet.**
+
+**Review** (separate agent, smaller model). One fault that had to be fixed, and one it found in piece 2:
+
+- **A Reaper never leaves.** As first written, a Reaper the pilot only dodged would have kept both of Arc Reactor's hangars shut for good, on passes that send nothing else. Now a Reaper holds a hangar shut only for its first 30 seconds (`heavyMomentSeconds`). With the route as it is, that never comes into play: the valley's Reaper arrives 73 seconds before Arc Reactor's first hangar opens. So a Reaper that is not shot down can share the sky with a later Warden. **For Edward: should a Reaper that lingers fly off when a Warden is due?** That also settles the practice-link note above: an old Reaper no longer shuts a hangar.
+- **Piece 2 broke the two last carriers once the route was flown.** `passRoster` returned an empty roster past the last pass, and the carriers' step needs the carrier on the roster, so they would have stopped where they were as the Super Warden arrived. This was live for about half an hour. Now the last pass's roster stands after the route, with a test. Checked by reading the code and by that test, not in a simulated flight: the traces shoot both carriers down before the moment comes.
+
+The numbers above were measured before these two fixes. The second changes nothing in them; the first can only add a Warden to the loadout 1 and 2 flights of Arc Reactor.

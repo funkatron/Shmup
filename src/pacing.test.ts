@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fullRoster, quiet } from "./encounters";
+import { fullRoster, quiet, reaperTime } from "./encounters";
+import { valleyEnd } from "./meridian";
+import { hangarTimes } from "./patrol-hangar";
 import {
   applyPacingValues,
   changedPacingParams,
@@ -8,6 +10,7 @@ import {
   overlapDistrict,
   pacingParams,
   pacingRules,
+  reaperHasItsMoment,
   wardenMayLaunch,
 } from "./pacing";
 
@@ -50,8 +53,21 @@ describe("one heavy at a time", () => {
       expect(wardenMayLaunch(true, false, district)).toBe(false);
   });
 
-  it("keeps it shut while a Reaper flies", () => {
+  it("keeps it shut during a Reaper's moment", () => {
     expect(wardenMayLaunch(false, true, "reactor")).toBe(false);
+  });
+
+  // A Reaper never leaves, so one the pilot only dodges must not keep every later hangar shut.
+  it("gives a Reaper its moment for a limited time after it arrives", () => {
+    expect(reaperHasItsMoment(0)).toBe(true);
+    expect(reaperHasItsMoment(pacingRules.heavyMomentSeconds - 0.1)).toBe(true);
+    expect(reaperHasItsMoment(pacingRules.heavyMomentSeconds)).toBe(false);
+    expect(reaperHasItsMoment(-1)).toBe(false);
+  });
+
+  it("is over for the valley's Reaper well before Arc Reactor's first Warden", () => {
+    const hangarOpens = valleyEnd + hangarTimes.open;
+    expect(reaperHasItsMoment(hangarOpens - reaperTime())).toBe(false);
   });
 
   // Edward, 2026-12-28, on Crown Gate's last Warden and the two Reapers: "Let them overlap here."

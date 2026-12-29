@@ -7,10 +7,16 @@ import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type Sli
 
 export const pacingRules = {
   /**
-   * A pass sends nothing new if this many ships are still flying as it begins. A full scout pass is 20
-   * ships, so a pilot who shot few of them gets one quiet pass to catch up.
+   * A pass sends nothing new if this many ships are still flying as it begins. Scouts mostly leave within
+   * their own pass, so what counts here is what lingers: frigates, carriers, strikers, stalkers and heavies.
+   * A first guess, for Edward's flights to correct.
    */
   crowdLimit: 12,
+  /**
+   * A Reaper has the sky to itself for this long after it arrives. One the pilot has not shot down by
+   * then no longer keeps a Warden's hangar shut: a Reaper never leaves, so it would keep it shut for good.
+   */
+  heavyMomentSeconds: 30,
 };
 export type PacingRules = typeof pacingRules;
 
@@ -22,12 +28,16 @@ export function heldRoster(script: Roster, ships: number, rules: PacingRules = p
   return ships >= rules.crowdLimit ? quiet : script;
 }
 
+/** Whether a Reaper that arrived `secondsOut` ago still has its moment. */
+export const reaperHasItsMoment = (secondsOut: number, rules: PacingRules = pacingRules) =>
+  secondsOut >= 0 && secondsOut < rules.heavyMomentSeconds;
+
 /**
- * Whether a patrol Warden's hangar may open: not while another Warden is out, and not while a Reaper
- * is flying, so each heavy has the sky to itself. In the overlap district only another Warden holds it.
+ * Whether a patrol Warden's hangar may open: not while another Warden is out, and not during a Reaper's
+ * moment, so each heavy has its entrance to itself. In the overlap district only another Warden holds it.
  */
-export function wardenMayLaunch(wardenOut: boolean, reaperOut: boolean, district: string): boolean {
-  return !wardenOut && (!reaperOut || district === overlapDistrict);
+export function wardenMayLaunch(wardenOut: boolean, reaperMoment: boolean, district: string): boolean {
+  return !wardenOut && (!reaperMoment || district === overlapDistrict);
 }
 
 export const pacingGroup = "Pacing";

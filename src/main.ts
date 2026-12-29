@@ -55,7 +55,7 @@ import { hullScale, superWardenStages } from "./hull-art";
 
 import { hitSizeOf, type EnemyHitSize } from "./combat-clips";
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
-import { applyPacingValues, heldRoster, wardenMayLaunch } from "./pacing";
+import { applyPacingValues, heldRoster, reaperHasItsMoment, wardenMayLaunch } from "./pacing";
 import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
@@ -933,10 +933,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
       }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       const reaches = (time: number) => section.patrol && lastWaveTime < time && this.carrierTime >= time;
-      // The hangar's doors stay shut while the Warden before is still flying, or a Reaper is (src/pacing.ts).
+      // The hangar's doors stay shut while the Warden before is still flying, or a Reaper has just arrived (src/pacing.ts).
       if (reaches(hangarTimes.open)) {
-        const reaperOut = this.reaperHandler.reapers.some((reaper) => reaper.sprite.visible);
-        this.hangarLaunching = wardenMayLaunch(this.patrolHandler.sprite.visible, reaperOut, section.id);
+        const reaperMoment = this.reaperHandler.reapers.some(
+          (reaper) => reaper.sprite.visible && reaperHasItsMoment(elapsed - reaper.arrives),
+        );
+        this.hangarLaunching = wardenMayLaunch(this.patrolHandler.sprite.visible, reaperMoment, section.id);
       }
       if (reaches(hangarTimes.launch) && this.hangarLaunching)
         this.patrolHandler.arrive(this, hangarBay(this.carrierTime, this.ship.x));
