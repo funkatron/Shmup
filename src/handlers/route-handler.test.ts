@@ -1,130 +1,101 @@
 import { describe, expect, it } from "vitest";
-import type { FlightContext } from "../flight-context";
-import { CurtainGates, missileSpeedScale } from "./route-handler";
-import { cruiseBody, cruiseGone } from "../cruise-missile";
+import { climbRules } from "../cruise-climb";
+import type { CruiseCourse } from "../cruise-missile";
 import type { CurtainShape } from "../curtain-shapes";
+import type { RouteCurtain } from "../meridian";
+import { laneX, siloMouth, siloTimes } from "../missile-silos";
+import { CurtainGates, curtainSpeed } from "./route-handler";
 import { recordingContext } from "./test-context";
 
-const frame = (waveTime: number, lastWaveTime: number, overrides = {}) => ({
-  gate: 0,
-  beats: [2],
-  shapes: ["row"] as CurtainShape[],
-  waveTime,
-  lastWaveTime,
-  wardenOnScreen: false,
-  ...overrides,
-});
+const frame = 0.02;
+/** The curtain under test: its beat is at 100 s, with its gap at lanes 3 and 4. */
+const beat = 100;
+const curtain = (shape: CurtainShape): RouteCurtain => ({ time: beat, shape, gap: 3 });
 
-/** Steps `gates` by one frame of a fiftieth of a second. */
-const step = (gates: CurtainGates, now: ReturnType<typeof frame>, context: FlightContext) =>
-  gates.step(0.02, now, context);
+type Launch = { at: number; x: number; y: number; vx: number; vy: number; course: CruiseCourse };
 
-const launches = (calls: unknown[][]) => calls.filter((c) => c[0] === "cruiseMissile");
+/** Flies gates holding one curtain from `from` to `to` seconds about its beat, listing each launch. */
+function fly(
+  shape: CurtainShape,
+  from: number,
+  to: number,
+  { warden, mirrored = false }: { warden?: (at: number) => boolean; mirrored?: boolean } = {},
+) {
+  const only = curtain(shape);
+  const gates = new CurtainGates([only]);
+  const recorded = recordingContext();
+  const context = { ...recorded.context, mirrored };
+  const launches: Launch[] = [];
+  const run = (start: number, end: number) => {
+    for (let i = 1; i <= Math.round((end - start) / frame); i++) {
+      const at = start + i * frame;
+      recorded.calls.length = 0;
+      const elapsed = beat + at;
+      gates.step(frame, { elapsed, previousElapsed: elapsed - frame, wardenOnScreen: warden?.(at) ?? false }, context);
+      for (const [name, x, y, vx, vy, course] of recorded.calls)
+        if (name === "cruiseMissile") launches.push({ at, x, y, vx, vy, course } as Launch);
+    }
+  };
+  run(from, to);
+  return { gates, only, launches, run };
+}
 
 describe("curtain gates", () => {
-  it("does nothing in a section without curtains", () => {
-    const gates = new CurtainGates();
-    const { context, calls } = recordingContext();
-    step(gates, frame(2, 1.9, { gate: -1 }), context);
-    expect(calls).toEqual([]);
+  it("open their silos before the beat, and launch nothing until it", () => {
+    const { gates, only, launches, run } = fly("row", -2, -siloTimes.warn - 0.1);
+    expect(gates.battery(only).launching).toBe(false);
+    run(-siloTimes.warn - 0.1, -0.1);
+    expect(gates.battery(only).launching).toBe(true);
+    expect(launches).toEqual([]);
   });
 
-  it("pauses while the patrol Warden is on screen: no warning, and a curtain due then is skipped", () => {
-    const gates = new CurtainGates();
-    const { context, calls } = recordingContext();
-    step(gates, frame(1.5, 1.4, { wardenOnScreen: true }), context);
-    step(gates, frame(2, 1.98, { wardenOnScreen: true }), context);
-    step(gates, frame(2.02, 2, { wardenOnScreen: false }), context);
-    expect(launches(calls)).toEqual([]);
-    expect(calls).toEqual([]);
+  it("launch one missile up from the silo of each closed lane, to dive down it", () => {
+    const { launches } = fly("row", -2, 2);
+    expect(launches.map(({ x }) => x)).toEqual([0, 1, 2, 5, 6, 7, 8].map(laneX));
+    for (const { y, vx, vy } of launches) expect([y, vx, vy]).toEqual([climbRules.diveY, 0, curtainSpeed]);
+    const { at, course } = launches[0];
+    const mouth = siloMouth(0, at, 180);
+    expect(course.silo!.x).toBeCloseTo(mouth.x);
+    expect(course.silo!.y).toBeCloseTo(mouth.y);
   });
 
-  it("warns with a chevron over each closed lane before the beat", () => {
-    const gates = new CurtainGates();
-    const { context, calls } = recordingContext();
-    step(gates, frame(1.5, 1.4), context);
-    expect(calls.filter((c) => c[0] === "ink.lineBetween")).toHaveLength(7 * 2);
-    expect(launches(calls)).toEqual([]);
-  });
-
-  it("stays quiet well before the beat", () => {
-    const gates = new CurtainGates();
-    const { context, calls } = recordingContext();
-    step(gates, frame(0.5, 0.4), context);
-    expect(calls).toEqual([]);
-  });
-
-  it("launches one cruise missile straight down each closed lane, with one sound, as the beat passes", () => {
-    const gates = new CurtainGates();
-    const { context, calls } = recordingContext();
-    step(gates, frame(2, 1.98), context);
-    expect(calls[0]).toEqual(["playIncoming"]);
-    const fired = launches(calls);
-    expect(fired.map((c) => c[1])).toEqual([100, 140, 180, 220, 260, 300, 340]);
-    const [y, vx, vy] = fired[0].slice(2) as number[];
-    expect([vx, vy]).toEqual([0, 168 * missileSpeedScale]);
-    // Out of sight above the screen, and not so far that it counts as gone.
-    expect(y + cruiseBody.halfHeight).toBeLessThanOrEqual(0);
-    expect(cruiseGone(100, y)).toBe(false);
-    calls.length = 0;
-    step(gates, frame(2.02, 2), context);
-    expect(launches(calls)).toEqual([]);
-  });
-
-  it("moves the gap one lane along with each beat, wrapping around", () => {
-    const gates = new CurtainGates();
-    const { context, calls } = recordingContext();
-    step(gates, frame(5, 4.9, { gate: 7, beats: [2, 5], shapes: ["row", "row"] }), context);
-    const open = [20, 60, 100, 140, 180, 220, 260, 300, 340].filter((x) => !launches(calls).some((c) => c[1] === x));
-    expect(open).toEqual([20, 60]);
-  });
-
-  /** Flies the seconds after a beat at 2 s, with `later` on the frames after it, and lists each launch as [time, x]. */
-  function flown(shape: CurtainShape, seconds: number, later = {}, mirrored = false) {
-    const gates = new CurtainGates();
-    const recorded = recordingContext();
-    const context = { ...recorded.context, mirrored };
-    const fired: [number, number][] = [];
-    for (let i = 0; i <= Math.round(seconds / 0.02); i++) {
-      recorded.calls.length = 0;
-      const now = 2 + i * 0.02;
-      step(gates, frame(now, now - 0.02, { gate: 3, shapes: [shape], ...(i ? later : {}) }), context);
-      for (const call of launches(recorded.calls)) fired.push([now - 2, call[1] as number]);
-    }
-    return { gates, context, calls: recorded.calls, fired };
-  }
-
-  it("launches each missile of a shape once, when its delay has passed", () => {
-    const { fired } = flown("wedge", 2);
-    expect(fired.map(([, x]) => x)).toEqual([100, 220, 60, 260, 20, 300, 340]);
-    [0.18, 0.18, 0.36, 0.36, 0.54, 0.54, 0.72].forEach((delay, index) => {
-      expect(Math.abs(fired[index][0] - delay)).toBeLessThan(0.021);
+  it("launch each missile of a shape once, when its delay has passed", () => {
+    const { launches } = fly("wedge", -2, 3);
+    expect(launches.map(({ x }) => x)).toEqual([2, 5, 1, 6, 0, 7, 8].map(laneX));
+    [0.18, 0.18, 0.36, 0.36, 0.54, 0.54, 0.72].forEach((delay, i) => {
+      expect(Math.abs(launches[i].at - delay)).toBeLessThan(2 * frame);
     });
   });
 
-  it("sweeps a diagonal from the other side on a mirrored pass", () => {
-    expect(flown("diagonal", 2).fired.map(([, x]) => x)).toEqual([20, 60, 100, 220, 260, 300, 340]);
-    expect(flown("diagonal", 2, {}, true).fired.map(([, x]) => x)).toEqual([340, 300, 260, 220, 100, 60, 20]);
+  it("sweep a diagonal from the other side on a mirrored pass", () => {
+    const lanes = [0, 1, 2, 5, 6, 7, 8].map(laneX);
+    expect(fly("diagonal", -2, 3).launches.map(({ x }) => x)).toEqual(lanes);
+    expect(fly("diagonal", -2, 3, { mirrored: true }).launches.map(({ x }) => x)).toEqual([...lanes].reverse());
   });
 
-  it("hands a spiral's sway to its missiles", () => {
-    const gates = new CurtainGates();
-    const { context, calls } = recordingContext();
-    step(gates, frame(2, 1.98, { gate: 3, shapes: ["spiral"] }), context);
-    expect(launches(calls)[0][5]).toMatchObject({ reach: 20 });
+  it("hand a spiral's sway to its missiles", () => {
+    for (const { course } of fly("spiral", -2, 3).launches) expect(course.sway!.reach).toBeGreaterThan(0);
   });
 
-  it("finishes a curtain once begun, though a Warden arrives or the section has no more", () => {
-    expect(flown("wedge", 2, { wardenOnScreen: true }).fired).toHaveLength(7);
-    expect(flown("wedge", 2, { gate: -1, beats: [], shapes: [] }).fired).toHaveLength(7);
+  it("keep their silos shut for a curtain due while a patrol Warden is on screen, and do not save it up", () => {
+    const { gates, only, launches } = fly("row", -2, 3, { warden: (at) => at < -0.2 });
+    expect(launches).toEqual([]);
+    expect(gates.battery(only).launching).toBe(false);
   });
 
-  it("drops what was still waiting when it is reset", () => {
-    const { gates, context, calls, fired } = flown("wedge", 0.2);
-    expect(fired).toHaveLength(2);
+  it("launch a curtain whole once its silos have opened, though a Warden arrives", () => {
+    expect(fly("wedge", -2, 3, { warden: (at) => at > -0.2 }).launches).toHaveLength(7);
+  });
+
+  it("drop what was still waiting when cancelled, and shut every silo on a new flight", () => {
+    const { gates, only, launches, run } = fly("wedge", -2, 0.25);
+    expect(launches).toHaveLength(2);
+    expect(gates.battery(only).launched.size).toBe(2);
+    gates.cancel();
+    run(0.25, 3);
+    expect(launches).toHaveLength(2);
+    expect(gates.battery(only).launching).toBe(true);
     gates.reset();
-    calls.length = 0;
-    gates.step(2, frame(6, 5.98), context);
-    expect(launches(calls)).toEqual([]);
+    expect(gates.battery(only).launching).toBe(false);
   });
 });

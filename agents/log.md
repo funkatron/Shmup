@@ -3888,3 +3888,26 @@ At weapon level 1 the Switchyard keeps a second one, 3.4 s, at its other Warden'
 **Next: his flight.** Is the sky busy enough now, and are scouts too often the thing that fills it?
 
 **Review** (separate agent, smaller model). Two faults fixed, each with a test: the last flight of the new light pass vanished in the middle of the screen as its pass ended, and a reinforcement still flying as a new pass began jumped to that pass's course. The full scout set's last ship had the first fault slightly too, from before this change. Also taken: none sets out in the 4 s before a Reaper.
+
+## 2026-12-29 · Missile silos, faster and fewer curtains · PR #218
+
+**Why:** Edward's flight of build `6507651`; his words are in the playtest entry above.
+
+**What.**
+
+| He said | Now |
+|---|---|
+| "typically faster" | curtains dive at 200 px/s, where they fell at 118 |
+| "relying on them too much" | 16 curtains on the route, where there were 56 |
+| "vary their formation more", no spiral in the Switchyard | no shape comes twice running; every district with curtains has a spiral; a sixth shape, the funnel, closes from the edges; the spiral sways 30 px either way, where it swayed 20 |
+| "launched vertically ... out of missile silos. And then tip their nose down" | a battery of nine silos rides the street, one under each lane. Lids open over the lanes that will launch; the two that stay shut mark the gap. The missiles climb toward the camera, tip over at the top and dive |
+
+**Choices the agent made.**
+- The silos' lids replace the chevrons as the warning, 0.85 s before the launch as before. A missile then takes 0.9 s to climb and tip over.
+- A climbing missile is below the fight: it cannot be hit and hurts nothing until it dives.
+- No curtain on a pass with a patrol Warden: its hangar has the street.
+- The Super Warden's missiles keep their speed, 250 px/s.
+
+**Checks.** Format, lint, typecheck, unit tests (1,120), build, smoke. Simulated: all 16 curtains flown, with a fighter held in the middle of each gap and every other enemy removed: no hit, no page error. Screenshots of a launch in each district. **Not flown by anyone yet.**
+
+**Known and left:** a tall tower at the street's edge can stand in front of one silo. Its missile still shows as it climbs.

@@ -30,6 +30,9 @@ export const cruisePlume = { nozzle: cruiseBody.halfHeight, flame: 18, thickness
 /** A sideways sway about the line it flies: `reach` pixels either way every `period` seconds, from `phase` radians. */
 export type Sway = { reach: number; period: number; phase: number };
 
+/** What a cruise missile does beyond flying straight: sway, and climb to its launch point from a silo's mouth at `silo`. */
+export type CruiseCourse = { sway?: Sway; silo?: { x: number; y: number } };
+
 /** How far to the side `sway` has carried a missile `age` seconds after its launch. */
 export const swayOffset = ({ reach, period, phase }: Sway, age: number) =>
   reach * Math.sin((2 * Math.PI * age) / period + phase);

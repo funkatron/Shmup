@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cruiseContact, swayOffset } from "./cruise-missile";
 import { closedLanes, curtainLaunches, gapPositions, type CurtainShape } from "./curtain-shapes";
-import { districts, route } from "./meridian";
+import { passSeconds, route, routeCurtains, routeSeconds } from "./meridian";
 
-const shapes: CurtainShape[] = ["row", "wedge", "stagger", "diagonal", "spiral"];
+const shapes: CurtainShape[] = ["row", "wedge", "funnel", "stagger", "diagonal", "spiral"];
 const gaps = Array.from({ length: gapPositions }, (_, gap) => gap);
 const everyCurtain = shapes.flatMap((shape) =>
   gaps.flatMap((gap) => [false, true].map((mirrored) => ({ shape, gap, mirrored }))),
@@ -46,6 +46,13 @@ describe("curtain shapes", () => {
     expect(farRight).toBeGreaterThan(far);
   });
 
+  it("close a funnel from the edges, with the missiles beside the gap last", () => {
+    const wedge = delays("wedge", 3);
+    const funnel = delays("funnel", 3);
+    expect(Math.min(...funnel)).toBe(0);
+    funnel.forEach((delay, i) => expect(delay + wedge[i]).toBeCloseTo(funnel[0] + wedge[0]));
+  });
+
   it("split a stagger into two rows, every other lane in each, far enough apart to fly between", () => {
     for (const { lane, delay } of curtainLaunches("stagger", 3)) {
       if (lane % 2 === 0) expect(delay).toBe(0);
@@ -74,16 +81,37 @@ describe("curtain shapes", () => {
 });
 
 describe("the route's curtains", () => {
-  it("name a shape for every beat", () => {
-    for (const section of route) expect(section.curtainShapes).toHaveLength(section.curtainBeats.length);
+  const passOf = (time: number) => Math.floor(time / passSeconds);
+  const inDistrict = (id: string) => routeCurtains.filter(({ time }) => route[passOf(time)].id === id);
+
+  // Edward, 2026-12-29: "I think we probably are relying on them too much."
+  it("come at most twice in a pass, and in no more than half of all passes", () => {
+    const passes = routeCurtains.map(({ time }) => passOf(time));
+    for (const pass of passes) expect(passes.filter((other) => other === pass).length).toBeLessThanOrEqual(2);
+    expect(new Set(passes).size).toBeLessThanOrEqual(route.length / 2);
   });
 
-  it("take a district's shapes in turn, on from one pass to the next", () => {
-    for (const id of ["yard", "reactor", "crown"] as const) {
-      const flown = route.filter((section) => section.id === id).flatMap((section) => section.curtainShapes);
-      const { curtainShapes } = districts[id];
-      expect(flown.slice(0, curtainShapes.length)).toEqual(curtainShapes);
-      expect(flown[curtainShapes.length]).toBe(curtainShapes[0]);
+  // "I think we need to vary their formation more. I didn't see a spiral one starting from the switchyard."
+  it("never repeat a shape twice running, and show a spiral in every district that has curtains", () => {
+    routeCurtains.slice(1).forEach(({ shape }, i) => expect(shape).not.toBe(routeCurtains[i].shape));
+    for (const id of ["yard", "reactor", "crown"]) {
+      const flown = inDistrict(id).map(({ shape }) => shape);
+      expect(flown).toContain("spiral");
+      expect(new Set(flown).size).toBeGreaterThanOrEqual(4);
     }
+    expect(new Set(routeCurtains.map(({ shape }) => shape)).size).toBe(shapes.length);
+  });
+
+  it("leave the street to a patrol Warden's hangar, and end before the retreat", () => {
+    for (const { time } of routeCurtains) {
+      expect(route[passOf(time)].patrol).toBe(false);
+      if (route[passOf(time) - 1].patrol) expect(time % passSeconds).toBeGreaterThanOrEqual(5);
+      if (route[passOf(time) + 1]?.patrol) expect(time % passSeconds).toBeLessThanOrEqual(6);
+      expect(time).toBeLessThan(routeSeconds - 6);
+    }
+  });
+
+  it("name a gap inside the nine lanes", () => {
+    for (const { gap } of routeCurtains) expect(gaps).toContain(gap);
   });
 });

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { hitSizeOf } from "../combat-clips";
+import { climbRules } from "../cruise-climb";
+import type { FlightContext } from "../flight-context";
 import { cruiseContact, cruiseHit, cruiseHull, cruiseRules } from "../cruise-missile";
 import { playfieldHeight } from "../resolution";
 import { survivalRules } from "../survival";
-import { CruiseHandler } from "./cruise-handler";
+import { cruiseExhaust, CruiseHandler } from "./cruise-handler";
 import { fakeSprite, recordingContext } from "./test-context";
 
 const contact = (() => undefined) as never;
@@ -23,7 +25,9 @@ describe("cruise missiles", () => {
     const { context, calls } = recordingContext();
     const sprite = fakeSprite(100, 14);
     handler.launch(sprite, 0, 120, context);
-    expect(handler.missiles).toEqual([{ sprite, hp: cruiseRules.hp, launchX: 100, vx: 0, vy: 120, age: 0 }]);
+    expect(handler.missiles).toEqual([
+      { sprite, hp: cruiseRules.hp, launchX: 100, vx: 0, vy: 120, age: 0, gathers: false },
+    ]);
     expect(calls).toEqual([["addActor", sprite]]);
     expect(handler.owns(sprite)).toBe(true);
     expect(handler.owns(fakeSprite())).toBe(false);
@@ -40,7 +44,7 @@ describe("cruise missiles", () => {
     const handler = new CruiseHandler();
     const { context, calls } = recordingContext();
     const sprite = fakeSprite(100, 14);
-    handler.launch(sprite, 0, 120, context, { reach: 20, period: 1.6, phase: Math.PI / 2 });
+    handler.launch(sprite, 0, 120, context, { sway: { reach: 20, period: 1.6, phase: Math.PI / 2 } });
     expect(sprite.x).toBeCloseTo(120);
     const xs = [0.4, 0.4, 0.4, 0.4].map((seconds) => {
       calls.length = 0;
@@ -132,5 +136,71 @@ describe("cruise missiles", () => {
     expect(new CruiseHandler().hitArea()).toBe(cruiseHit);
     expect(new CruiseHandler().contactArea()).toBe(cruiseContact);
     expect(cruiseContact.halfWidth).toBeLessThan(cruiseHit.halfWidth);
+  });
+
+  describe("launched from a silo", () => {
+    const silo = { x: 120, y: 110 };
+    function climbing() {
+      const handler = new CruiseHandler();
+      const { context, calls } = recordingContext();
+      const sprite = fakeSprite(100, climbRules.diveY).setRotation(Math.PI);
+      handler.launch(sprite, 0, 200, context, { silo }, 5);
+      return { handler, context, calls, sprite };
+    }
+    const fly = (handler: CruiseHandler, seconds: number, context: FlightContext) => {
+      for (let i = 0; i < Math.round(seconds * 60); i++) handler.step(1 / 60, contact, context);
+    };
+
+    it("starts small at the silo's mouth, nose up, out of the fight", () => {
+      const { handler, calls, sprite } = climbing();
+      expect(sprite).toMatchObject({ x: silo.x, y: silo.y, rotation: 0 });
+      expect(sprite.scaleX).toBeLessThan(0.6);
+      expect(handler.diving()).toEqual([]);
+      expect(calls.some(([name]) => name === "addActor")).toBe(false);
+    });
+
+    it("climbs and grows, then tips its nose down before the dive", () => {
+      const { handler, context, sprite } = climbing();
+      fly(handler, climbRules.seconds * 0.4, context);
+      expect(sprite.y).toBeLessThan(silo.y);
+      expect(sprite.rotation).toBe(0);
+      const grown = sprite.scaleX;
+      expect(grown).toBeGreaterThan(0.6);
+      fly(handler, climbRules.seconds * 0.5, context);
+      expect(sprite.rotation).toBe(Math.PI);
+      expect(sprite.scaleX).toBeGreaterThan(grown);
+    });
+
+    it("dives from its own lane at full size, as a target from then on", () => {
+      const { handler, context, calls, sprite } = climbing();
+      fly(handler, climbRules.seconds + 1 / 60, context);
+      expect(calls).toContainEqual(["addActor", sprite]);
+      expect(handler.diving()).toHaveLength(1);
+      expect(sprite).toMatchObject({ scaleX: 1, scaleY: 1, rotation: Math.PI, depth: 5 });
+      expect(sprite.x).toBeCloseTo(100);
+      expect(sprite.y).toBeCloseTo(climbRules.diveY);
+      calls.length = 0;
+      fly(handler, 1 / 60, context);
+      const [first] = calls.filter(([name]) => name === "moveEnemy") as [string, unknown, { y: number }][];
+      expect(first[2].y - sprite.y).toBeLessThan(200 / 60);
+      calls.length = 0;
+      fly(handler, 1, context);
+      const steps = calls.filter(([name]) => name === "moveEnemy") as [string, unknown, { y: number }][];
+      expect(steps.at(-1)![2].y - sprite.y).toBeCloseTo(200 / 60);
+    });
+
+    it("is cleared with the rest while it climbs", () => {
+      const { handler, context, sprite } = climbing();
+      handler.clear(context);
+      expect(handler.missiles).toEqual([]);
+      expect(sprite.destroyed).toBe(true);
+    });
+
+    it("trails its exhaust below it as it climbs, and above it as it dives", () => {
+      const { handler, context } = climbing();
+      expect(cruiseExhaust(handler.missiles[0]).vy).toBeLessThan(0);
+      fly(handler, climbRules.seconds + 1 / 60, context);
+      expect(cruiseExhaust(handler.missiles[0]).vy).toBeGreaterThan(0);
+    });
   });
 });

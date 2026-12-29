@@ -142,10 +142,10 @@ The route lasts **7:20 before the Super Warden**. Five seconds before it arrives
 | Flight time | District | What to watch |
 |---|---|---|
 | 0:00–2:00 | Neon Port | Magenta dock cranes and moored ferries. Collect carrier chips to build your loadout. |
-| 2:00–3:20 | Switchyard | Crossed rails mark the first missile curtains. Amber-pink chevrons announce occupied lanes 850 ms before launch. The curtains are straight rows and V wedges by turns. |
+| 2:00–3:20 | Switchyard | Crossed rails mark the first missile curtains. Missile silos ride the street: 850 ms before a curtain launches, the lids over its lanes slide open and glow, and the two that stay shut mark the gap. The missiles climb, tip over at the top of the screen and dive. |
 | 3:20–4:40 | Lower Valley | Descend for ten seconds, weave between towers, hangars, and energy gates, then climb out. A gate is two white spires with a field of forking lightning between them; it cannot be destroyed, and the whole glowing field hits you. Enemy flights break up if they strike a roof. |
-| 4:40–6:00 | Arc Reactor | Concentric cyan reactor rings pass beneath double-arc scout runs. Three curtains per pass move the opening across the screen: a diagonal sweep, two staggered rows, then a straight row. |
-| 6:00–7:20 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. The curtains add a swaying spiral to the wedge, the staggered rows and the diagonal. At 6:50 two Reapers arrive together, one on each side, and strike in turn. Ships break away for the final three seconds. |
+| 4:40–6:00 | Arc Reactor | Concentric cyan reactor rings pass beneath double-arc scout runs. Six missile curtains, each a different shape. |
+| 6:00–7:20 | Crown Gate | Gold crowns on blue trusses, mirrored flights and the last carriers. Six missile curtains, two of them spirals. At 6:50 two Reapers arrive together, one on each side, and strike in turn. Ships break away for the final three seconds. |
 | 7:20 onward | Super Warden | Twin emitters fire aimed fans. Below two-thirds hull the boss alternates fans and curtains. Below half hull a sweeping beam joins them, and volleys come faster as the hull falls. |
 
 The rotating crown surrounds a 1000-HP hull. Damage cracks persist at quarter-hull intervals. Defeat the boss to bank 10,000 points and see the final score. **Fly again** starts a fresh run with the same link options, such as the encounter and loadout. On a controller, press the cannon button or Start; on a keyboard, press Enter.

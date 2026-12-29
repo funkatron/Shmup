@@ -1,88 +1,77 @@
-// The route's own hazards, which belong to no enemy: the curtain gates, a wall of cruise missiles
-// launched down nine lanes on a district's beats with a two-lane gap to fly through. The missiles
-// themselves are src/handlers/cruise-handler.ts. See agents/enemy-handlers-plan.md.
-import { cruiseBody, type Sway } from "../cruise-missile";
-import { closedLanes, curtainLaunches, gapPositions, type CurtainShape } from "../curtain-shapes";
+// The route's own hazards, which belong to no enemy: the curtain gates, walls of cruise missiles launched from
+// silos down nine lanes, with a two-lane gap to fly through. When each comes, and in what shape, is in
+// src/meridian.ts; the silos are src/missile-silos.ts and the missiles src/handlers/cruise-handler.ts.
+import { climbRules } from "../cruise-climb";
+import type { Sway } from "../cruise-missile";
+import { curtainLaunches } from "../curtain-shapes";
 import type { FlightContext } from "../flight-context";
+import { routeCurtains, type RouteCurtain } from "../meridian";
+import { laneX, siloMouth, siloTimes } from "../missile-silos";
 
-/** Curtain missiles fly at this share of their listed speed. */
-export const missileSpeedScale = 0.7;
-
-/** Where the curtain's lanes lie, from the left edge. */
-const firstLaneX = 20;
-const laneSpacing = 40;
-/** Seconds before a curtain fires when its chevrons warn of it, and how they look. */
-const warningSeconds = 0.85;
-const chevron = { colour: 0xff8080, alpha: 0.8, halfWidth: 4, top: 13, tip: 24 };
-/** Where the curtain's missiles launch, just above the screen so they fly in whole, and how fast they fall. */
-const launchY = -cruiseBody.halfHeight;
-const curtainSpeed = 168 * missileSpeedScale;
+/** How fast a curtain dives, in pixels a second. It was 118 (Edward, 2026-12-29: "typically faster"). */
+export const curtainSpeed = 200;
 
 /** What the scene tells the curtain gates each route frame. */
 export type CurtainFrame = {
-  /** The section's first gap position, or negative when it has no curtains. */
-  gate: number;
-  /** Seconds into the wave when each curtain fires; each moves the gap one lane along. */
-  beats: readonly number[];
-  /** The shape of each of those curtains. */
-  shapes: readonly CurtainShape[];
-  /** Seconds into the current wave, this frame and last frame. */
-  waveTime: number;
-  lastWaveTime: number;
-  /** While the patrol Warden is on screen the gates pause: a curtain due then is skipped, not saved up (issue #57). */
+  /** Seconds into the route, this frame and last frame. */
+  elapsed: number;
+  previousElapsed: number;
+  /** While the patrol Warden is on screen no silo opens: a curtain due then is skipped, not saved up (issue #57). */
   wardenOnScreen: boolean;
 };
 
 /** A missile of a curtain already begun, with the seconds left until it launches. */
-type Waiting = { x: number; seconds: number; sway?: Sway };
+type Waiting = { curtain: RouteCurtain; lane: number; seconds: number; sway?: Sway };
 
-const laneX = (lane: number) => firstLaneX + lane * laneSpacing;
-
-/**
- * Warns of each curtain with chevrons over its lanes, then launches it from its beat on: a row all at
- * once, the other shapes a few missiles at a time (src/curtain-shapes.ts).
- */
+/** Opens the silos of each curtain before its beat, then launches it from the beat on (src/curtain-shapes.ts). */
 export class CurtainGates {
   private waiting: Waiting[] = [];
+  /** The curtains whose silos opened, with the seconds since each lane's missile left. */
+  private opened = new Map<RouteCurtain, Map<number, number>>();
 
-  /** Drops what is left of a curtain still launching: as a flight starts, and when the enemy's fire is cleared. */
+  constructor(private readonly curtains: readonly RouteCurtain[] = routeCurtains) {}
+
+  /** Starts a flight with every silo shut. */
   reset() {
+    this.cancel();
+    this.opened.clear();
+  }
+
+  /** Drops what is left of a curtain still launching, as when the shield clears the enemy's fire. */
+  cancel() {
     this.waiting = [];
   }
 
-  step(seconds: number, frame: CurtainFrame, context: FlightContext) {
+  /** How the battery of `curtain` stands: whether its silos opened, and the seconds since each missile left. */
+  battery(curtain: RouteCurtain): { launching: boolean; launched: ReadonlyMap<number, number> } {
+    return { launching: this.opened.has(curtain), launched: this.opened.get(curtain) ?? new Map() };
+  }
+
+  step(seconds: number, { elapsed, previousElapsed, wardenOnScreen }: CurtainFrame, context: FlightContext) {
     for (const missile of this.waiting) missile.seconds -= seconds;
-    if (frame.gate >= 0 && !frame.wardenOnScreen) this.stepBeats(frame, context);
-    // A curtain once begun is finished, whatever arrives meanwhile: half a wall would hide where its gap is.
-    this.launchDue(context);
-  }
-
-  private stepBeats(frame: CurtainFrame, context: FlightContext) {
-    for (const [index, beat] of frame.beats.entries()) {
-      const gap = (frame.gate + index) % gapPositions;
-      if (frame.waveTime >= beat - warningSeconds && frame.waveTime < beat) drawChevrons(gap, context);
-      if (frame.lastWaveTime < beat && frame.waveTime >= beat) {
-        context.playIncoming();
-        for (const { lane, delay, sway } of curtainLaunches(frame.shapes[index], gap, context.mirrored))
-          this.waiting.push({ x: laneX(lane), seconds: delay, sway });
-      }
+    for (const launched of this.opened.values()) for (const [lane, age] of launched) launched.set(lane, age + seconds);
+    const passes = (time: number) => previousElapsed < time && elapsed >= time;
+    for (const curtain of this.curtains) {
+      if (passes(curtain.time - siloTimes.warn) && !wardenOnScreen) this.opened.set(curtain, new Map());
+      // A curtain whose silos opened is launched whole, whatever arrives meanwhile.
+      if (passes(curtain.time) && this.opened.has(curtain)) this.begin(curtain, context);
     }
+    this.launchDue(elapsed, context);
   }
 
-  private launchDue(context: FlightContext) {
-    for (const { x, seconds, sway } of this.waiting)
-      if (seconds <= 0) context.cruiseMissile(x, launchY, 0, curtainSpeed, sway);
+  private begin(curtain: RouteCurtain, context: FlightContext) {
+    context.playIncoming();
+    for (const { lane, delay, sway } of curtainLaunches(curtain.shape, curtain.gap, context.mirrored))
+      this.waiting.push({ curtain, lane, seconds: delay, sway });
+  }
+
+  private launchDue(elapsed: number, context: FlightContext) {
+    for (const { curtain, lane, seconds, sway } of this.waiting) {
+      if (seconds > 0) continue;
+      const silo = siloMouth(lane, elapsed - curtain.time, context.ship.x);
+      context.cruiseMissile(laneX(lane), climbRules.diveY, 0, curtainSpeed, { sway, silo });
+      this.opened.get(curtain)?.set(lane, 0);
+    }
     this.waiting = this.waiting.filter(({ seconds }) => seconds > 0);
-  }
-}
-
-function drawChevrons(gap: number, context: FlightContext) {
-  const ink = context.stageInk;
-  ink.lineStyle(1, chevron.colour, chevron.alpha);
-  for (const lane of closedLanes(gap)) {
-    const x = laneX(lane);
-    ink
-      .lineBetween(x - chevron.halfWidth, chevron.top, x, chevron.tip)
-      .lineBetween(x, chevron.tip, x + chevron.halfWidth, chevron.top);
   }
 }
