@@ -1,7 +1,7 @@
 // A readable timeline of the route: who flies in each 10-second pass. The ?tune page and
 // `npm run timeline` both print it from the same encounter table the game plays.
 import { passRoster, reaperTime, scoutFlights, twinReaperLead } from "./encounters";
-import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
+import { passSeconds, route, routeCurtains, routeSeconds, valleyStart } from "./meridian";
 import { obstacleExitY, obstacleY, valleyObstacles } from "./valley";
 
 const strings = {
@@ -13,7 +13,7 @@ const strings = {
   strikers: "striker squadron",
   stalkers: "stalkers",
   roofGuns: (towers: number) => `roof guns (${towers} ${towers === 1 ? "tower" : "towers"})`,
-  curtain: "missile curtain",
+  curtain: (shape: string) => `missile curtain (${shape})`,
   descent: "descent, no new enemies",
   reaper: "Reaper arrives",
   twinReapers: "two Reapers arrive",
@@ -52,7 +52,8 @@ export function timelineRows(): TimelineRow[] {
     ).length;
     if (roster.bastions && towers > 0) enemies.push(strings.roofGuns(towers));
     if (pass === valleyPass) notes.push(strings.descent);
-    if (section.gate >= 0) notes.push(strings.curtain);
+    for (const { time, shape } of routeCurtains)
+      if (time >= start && time < start + passSeconds) notes.push(strings.curtain(shape));
     if (reaper >= start && reaper < start + passSeconds) notes.push(strings.reaper);
     if (twins >= start && twins < start + passSeconds) notes.push(strings.twinReapers);
     return { pass, start, district: section.sector, enemies, notes };

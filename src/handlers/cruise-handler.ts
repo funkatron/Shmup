@@ -1,11 +1,14 @@
 import type Phaser from "phaser";
+import { climbPose, climbRules, gathered, type ClimbPose } from "../cruise-climb";
 import {
   cruiseContact,
   cruiseGone,
   cruiseHit,
   cruiseHull,
+  cruisePlume,
   cruiseRules,
   swayOffset,
+  type CruiseCourse,
   type Sway,
 } from "../cruise-missile";
 import type { EnemyHandler } from "../enemy-handler";
@@ -23,14 +26,45 @@ export type Cruise = {
   vy: number;
   age: number;
   sway?: Sway;
+  /** Set until its dive begins, for one launched from a silo. */
+  climb?: {
+    from: { x: number; y: number };
+    age: number;
+    pose: ClimbPose;
+    /** The sprite's scale, heading and depth once it dives. */
+    scale: number;
+    rotation: number;
+    depth: number;
+  };
+  /** Whether it dived out of a climb, and so gathers speed at first. */
+  gathers: boolean;
 };
 
 /** Where `missile` is across the screen at its age. */
 const cruiseX = ({ launchX, vx, age, sway }: Cruise) => launchX + vx * age + (sway ? swayOffset(sway, age) : 0);
 
+/** How fast a climbing missile's smoke falls behind it, in pixels a second. */
+const climbSmokeSpeed = 170;
+
+/** What to draw a missile's exhaust with: its heading and age, and the exhaust's size. */
+export function cruiseExhaust({ vx, vy, age, climb }: Cruise) {
+  if (!climb) return { vx, vy, age, size: cruisePlume };
+  const { size, length, noseUp } = climb.pose;
+  return {
+    vx: 0,
+    vy: noseUp ? -climbSmokeSpeed : climbSmokeSpeed,
+    age: noseUp ? climb.age : 0,
+    size: {
+      nozzle: cruisePlume.nozzle * size * length,
+      flame: cruisePlume.flame * size * length,
+      thickness: cruisePlume.thickness * size,
+    },
+  };
+}
+
 /**
- * The cruise missiles in flight: launched by the curtains, they fly straight or sway, can be shot down and
- * locked like any enemy, and burst on the fighter, on the terrain or once shot enough.
+ * The cruise missiles in flight: launched by the curtains, they climb out of a silo or leave a launcher, then
+ * fly straight or sway, can be shot down and locked like any enemy, and burst on the fighter, on the terrain or once shot enough.
  */
 export class CruiseHandler implements EnemyHandler {
   missiles: Cruise[] = [];
@@ -42,11 +76,53 @@ export class CruiseHandler implements EnemyHandler {
   }
 
   /** Puts `sprite` in flight at (`vx`, `vy`) pixels a second, at full strength and open to locks. */
-  launch(sprite: Phaser.GameObjects.Image, vx: number, vy: number, context: FlightContext, sway?: Sway) {
-    const missile: Cruise = { sprite, hp: cruiseRules.hp, launchX: sprite.x, vx, vy, age: 0, sway };
-    sprite.setPosition(cruiseX(missile), sprite.y);
+  launch(
+    sprite: Phaser.GameObjects.Image,
+    vx: number,
+    vy: number,
+    context: FlightContext,
+    { sway, silo }: CruiseCourse = {},
+    depth = sprite.depth,
+  ) {
+    const gathers = silo !== undefined;
+    const missile: Cruise = { sprite, hp: cruiseRules.hp, launchX: sprite.x, vx, vy, age: 0, sway, gathers };
     this.missiles.push(missile);
+    if (silo) {
+      const pose = climbPose(silo, cruiseX(missile), 0);
+      missile.climb = { from: silo, age: 0, pose, scale: sprite.scaleX, rotation: sprite.rotation, depth };
+      this.pose(missile);
+      return;
+    }
+    sprite.setPosition(cruiseX(missile), sprite.y);
     context.addActor(sprite);
+  }
+
+  /** The missiles that can be hit and can strike: all but those still climbing. */
+  diving() {
+    return this.missiles.filter((missile) => !missile.climb);
+  }
+
+  /** Climbs for a step, and starts the dive once it is over the top. */
+  private climb(missile: Cruise, seconds: number, context: FlightContext) {
+    const { sprite, climb } = missile;
+    if (!climb) return;
+    climb.age += seconds;
+    climb.pose = climbPose(climb.from, cruiseX(missile), climb.age);
+    this.pose(missile);
+    if (climb.age < climbRules.seconds) return;
+    missile.climb = undefined;
+    sprite.setScale(climb.scale).setRotation(climb.rotation).setDepth(climb.depth);
+    context.addActor(sprite);
+  }
+
+  private pose({ sprite, climb }: Cruise) {
+    if (!climb) return;
+    const { x, y, size, length, noseUp } = climb.pose;
+    const width = climb.scale * size;
+    sprite
+      .setPosition(x, y)
+      .setScale(width, width * length)
+      .setRotation(noseUp ? 0 : Math.PI);
   }
 
   /** Flies each missile, and drops those shot down, burst on the terrain or gone from the playfield. */
@@ -54,8 +130,13 @@ export class CruiseHandler implements EnemyHandler {
     for (const missile of this.missiles) {
       const { sprite } = missile;
       if (!sprite.visible) continue;
+      if (missile.climb) {
+        this.climb(missile, seconds, context);
+        continue;
+      }
       missile.age += seconds;
-      const to = { x: cruiseX(missile), y: sprite.y + missile.vy * seconds };
+      const speed = missile.gathers ? gathered(missile.age) : 1;
+      const to = { x: cruiseX(missile), y: sprite.y + missile.vy * speed * seconds };
       context.moveEnemy(sprite, to, false, contact);
       if (sprite.visible && cruiseGone(sprite.x, sprite.y)) {
         sprite.setVisible(false);

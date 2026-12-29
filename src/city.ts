@@ -19,6 +19,7 @@ import {
   type Ground,
   type ScenerySketch,
 } from "./scenery";
+import { hidesSilos } from "./missile-silos";
 import { hidesLaunch } from "./patrol-hangar";
 import { valleyCamera } from "./valley-camera";
 
@@ -172,7 +173,7 @@ export class City {
           avenue,
           next,
           phase: this.distance / 62,
-          openSky: hidesLaunch(blockTime),
+          openSky: hidesLaunch(blockTime) || hidesSilos(blockTime),
         });
         continue;
       }

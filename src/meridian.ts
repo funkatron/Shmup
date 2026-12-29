@@ -2,15 +2,20 @@ import type { CurtainShape } from "./curtain-shapes";
 
 export const passSeconds = 10;
 
-type Pass = [bend: number, depth: number, gate: number];
+type Pass = [bend: number, depth: number];
+/** A curtain of a district: the pass it comes in, the seconds into it, its shape and the first lane of its gap. */
+type Curtain = readonly [pass: number, beat: number, shape: CurtainShape, gap: number];
 
 type District = {
   name: string;
   color: number;
   passes: Pass[];
-  curtainBeats: readonly number[];
-  /** The shapes of its curtains, used in turn from its first curtain to its last (issue #204). */
-  curtainShapes: readonly CurtainShape[];
+  /**
+   * Its missile curtains, few and all different (Edward, 2026-12-29: "I think we probably are relying on them
+   * too much. I think we need to vary their formation more"). None on a pass with a patrol Warden, whose
+   * hangar has the street: one on the pass before comes by 6 s, and one on the pass after not before 5 s.
+   */
+  curtains: readonly Curtain[];
   scoutArcs: number;
 };
 
@@ -18,90 +23,104 @@ export const districts = {
   port: {
     name: "Neon Port",
     color: 0xd169bf,
-    curtainBeats: [],
-    curtainShapes: [],
+    curtains: [],
     scoutArcs: 1,
     passes: [
-      [1, 0, -1],
-      [1.4, -28, -1],
-      [-1.1, -12, -1],
-      [1.2, -22, -1],
-      [-1.3, -6, -1],
-      [1.5, -24, -1],
-      [-1.2, -18, -1],
-      [1.4, -30, -1],
-      [-1.1, -20, -1],
-      [1.3, -14, -1],
-      [-1.4, -26, -1],
-      [1.2, -10, -1],
+      [1, 0],
+      [1.4, -28],
+      [-1.1, -12],
+      [1.2, -22],
+      [-1.3, -6],
+      [1.5, -24],
+      [-1.2, -18],
+      [1.4, -30],
+      [-1.1, -20],
+      [1.3, -14],
+      [-1.4, -26],
+      [1.2, -10],
     ],
   },
   yard: {
     name: "Switchyard",
     color: 0xc89a58,
-    curtainBeats: [4],
-    curtainShapes: ["row", "wedge"],
+    curtains: [
+      [1, 6, "wedge", 5],
+      [2, 5, "spiral", 3],
+      [5, 6, "diagonal", 1],
+      [7, 3, "stagger", 4],
+    ],
     scoutArcs: 1,
     passes: [
-      [-1.2, -8, 2],
-      [1.7, -42, 5],
-      [-1.7, -28, 3],
-      [1.3, -22, 0],
-      [-1.4, -36, 6],
-      [1.6, -12, 1],
-      [-1.2, -26, 4],
-      [1.5, -32, 7],
+      [-1.2, -8],
+      [1.7, -42],
+      [-1.7, -28],
+      [1.3, -22],
+      [-1.4, -36],
+      [1.6, -12],
+      [-1.2, -26],
+      [1.5, -32],
     ],
   },
   valley: {
     name: "Lower Valley",
     color: 0x9d8fe8,
-    curtainBeats: [],
-    curtainShapes: [],
+    curtains: [],
     scoutArcs: 1,
     passes: [
-      [1.2, -44, -1],
-      [-1.1, -60, -1],
-      [1.4, -50, -1],
-      [-1.5, -56, -1],
-      [1.1, -66, -1],
-      [-1.4, -46, -1],
-      [1.5, -54, -1],
-      [-1.2, -42, -1],
+      [1.2, -44],
+      [-1.1, -60],
+      [1.4, -50],
+      [-1.5, -56],
+      [1.1, -66],
+      [-1.4, -46],
+      [1.5, -54],
+      [-1.2, -42],
     ],
   },
   reactor: {
     name: "Arc Reactor",
     color: 0x46b8ce,
-    curtainBeats: [2, 5, 8],
-    curtainShapes: ["diagonal", "stagger", "row"],
+    curtains: [
+      [1, 6, "funnel", 4],
+      [2, 5, "spiral", 6],
+      [3, 4, "wedge", 2],
+      [5, 6, "stagger", 0],
+      [6, 5, "diagonal", 5],
+      [7, 4, "row", 3],
+    ],
     scoutArcs: 2,
     passes: [
-      [1.2, -32, 1],
-      [-1.5, -16, 4],
-      [1.8, -44, 6],
-      [-1.3, -29, 2],
-      [1.6, -34, 7],
-      [-1.7, -24, 0],
-      [1.4, -36, 5],
-      [-1.8, -42, 3],
+      [1.2, -32],
+      [-1.5, -16],
+      [1.8, -44],
+      [-1.3, -29],
+      [1.6, -34],
+      [-1.7, -24],
+      [1.4, -36],
+      [-1.8, -42],
     ],
   },
   crown: {
     name: "Crown Gate",
     color: 0x77aaf6,
-    curtainBeats: [2, 5, 8],
-    curtainShapes: ["spiral", "wedge", "stagger", "diagonal"],
+    curtains: [
+      [1, 6, "spiral", 5],
+      [2, 5, "stagger", 1],
+      [3, 4, "funnel", 6],
+      [6, 3, "wedge", 3],
+      [6, 7.5, "spiral", 1],
+      [7, 2.5, "diagonal", 5],
+    ],
     scoutArcs: 2,
     passes: [
-      [-1.9, -30, 3],
-      [1.6, -46, 5],
-      [-1.8, -40, 0],
-      [1.7, -32, 6],
-      [-1.7, -38, 2],
-      [1.9, -48, 4],
-      [-1.9, -34, 7],
-      [1.6, -46, 5],
+      [-1.9, -30],
+      [1.6, -46],
+      [-1.8, -40],
+      [1.7, -32],
+      [-1.7, -38],
+      [1.9, -48],
+      [-1.9, -34],
+      [1.6, -46],
     ],
   },
 } satisfies Record<string, District>;
@@ -120,21 +139,22 @@ export const districtStarts = districtOrder.map((id, index) => ({
 
 export const route = districtOrder.flatMap((id) => {
   const district: District = districts[id];
-  const { curtainBeats, curtainShapes } = district;
-  return district.passes.map(([bend, depth, gate], index) => ({
+  return district.passes.map(([bend, depth], index) => ({
     sector: district.name,
     id,
     bend,
     depth,
-    gate,
-    curtainBeats,
-    /** The shape of the curtain on each of those beats. */
-    curtainShapes: curtainBeats.map(
-      (_, beat) => curtainShapes[(index * curtainBeats.length + beat) % curtainShapes.length],
-    ),
     scoutArcs: district.scoutArcs,
     patrol: (id === "yard" || id === "reactor" || id === "crown") && (index === 0 || index === 4),
   }));
+});
+
+/** One curtain of the route: when its first missiles launch, in route seconds, its shape and its gap's first lane. */
+export type RouteCurtain = { time: number; shape: CurtainShape; gap: number };
+
+export const routeCurtains: readonly RouteCurtain[] = districtStarts.flatMap(({ id, time }) => {
+  const { curtains }: District = districts[id];
+  return curtains.map(([pass, beat, shape, gap]) => ({ time: time + pass * passSeconds + beat, shape, gap }));
 });
 
 export const routeSeconds = route.length * passSeconds;

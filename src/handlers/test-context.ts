@@ -12,6 +12,9 @@ export type FakeSprite = {
   texture: string;
   rotation: number;
   scale: number;
+  scaleX: number;
+  scaleY: number;
+  depth: number;
   alpha: number;
   /** The texture's width, as Phaser reports it before scaling. */
   width: number;
@@ -32,6 +35,9 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
     texture: "",
     rotation: 0,
     scale: 1,
+    scaleX: 1,
+    scaleY: 1,
+    depth: 0,
     alpha: 1,
     width: 48,
     displayHeight: 40,
@@ -70,8 +76,14 @@ export function fakeSprite(x = 0, y = 0): Phaser.GameObjects.Image & FakeSprite 
       sprite.rotation = rotation;
       return sprite;
     },
-    setScale(scale: number) {
+    setScale(scale: number, scaleY = scale) {
       sprite.scale = scale;
+      sprite.scaleX = scale;
+      sprite.scaleY = scaleY;
+      return sprite;
+    },
+    setDepth(depth: number) {
+      sprite.depth = depth;
       return sprite;
     },
     setAlpha(alpha: number) {

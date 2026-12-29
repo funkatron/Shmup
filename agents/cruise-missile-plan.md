@@ -36,6 +36,14 @@ His answers on 2026-12-28:
 
 Edward, 2026-12-29: "C but more like a cruise missile", about twice the old size, and only the body hurts, not the wings. C was a winged missile with a solid dark red hull and a yellow band. It is painted in `src/cruise-art.ts`; its measures are in `src/cruise-missile.ts` (`cruiseBody`, `cruiseSpan`, `cruisePlume`), and its hit and contact areas follow from them. The frigate's and other small missiles keep the old look.
 
+## Silos, speed and fewer curtains (done)
+
+Edward, 2026-12-29, after flying pieces 1 to 3. This replaces parts of piece 2 below: the beats, the chevrons and `CurtainGates`' frame.
+
+- Curtains launch from silos (`src/missile-silos.ts`), climb and tip over (`src/cruise-climb.ts`), then dive at 200 px/s, up from 118 (`curtainSpeed`). A climbing missile cannot be hit and hurts nothing.
+- 16 curtains on the route where there were 56, written by hand in `src/meridian.ts` (`curtains`: pass, beat, shape, gap).
+- A sixth shape, the funnel, and a wider sway for the spiral: 30 px either way.
+
 ## Piece 2 · Formations (done)
 
 **Goal:** a curtain is one of five shapes, each with the two-lane gap, chosen by the route.

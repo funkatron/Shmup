@@ -17,8 +17,8 @@ import {
   type BossContext,
 } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
-import { CruiseHandler } from "./handlers/cruise-handler";
-import { cruiseHull, cruisePlume, type Sway } from "./cruise-missile";
+import { cruiseExhaust, CruiseHandler } from "./handlers/cruise-handler";
+import { cruiseHull, type CruiseCourse } from "./cruise-missile";
 import { CurtainGates } from "./handlers/route-handler";
 import { fearPush, holdsFire, noWardenFear, stepWardenFear, type WardenFear } from "./warden-fear";
 import { FrigateHandler } from "./handlers/frigate-handler";
@@ -102,6 +102,7 @@ import { DroneBeams, type BeamContext } from "./drones/drone-beams";
 import { drawGuardMarks } from "./drones/guard-marks";
 import { droneRules } from "./drone-fire";
 import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutFlight } from "./encounters";
+import { drawSilos, silosInSight } from "./missile-silos";
 import { mayReinforce, Reinforcements, reinforcementFlights } from "./reinforcements";
 import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
@@ -235,6 +236,8 @@ const underpassDepth = overheadDepth - 0.05;
 const enemyFireDepth = overheadDepth + 0.05;
 /** Cruise missiles have solid hulls, so they pass just under the shots, which stay in sight. */
 const cruiseDepth = enemyFireDepth - 0.002;
+/** While they climb from their silos they are still below every ship. */
+const climbDepth = -0.45;
 /** The super bomb burns over the scenery and the ships, but under enemy fire, which stays legible beside it. */
 const bombDepth = overheadDepth + 0.04;
 const litDroneDepth = bombDepth + 0.005;
@@ -337,7 +340,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     burst: (x: number, y: number) => scene.burst(x, y),
     signalLock: () => scene.signalLock(),
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
-    hazards: () => scene.cruiseHandler.missiles.map((missile) => missile.sprite),
+    hazards: () => scene.cruiseHandler.diving().map((missile) => missile.sprite),
     // A cruise missile that meets a drone bursts on it, as the round it replaced was taken by the drone.
     struck: (actor: Phaser.GameObjects.Image) => {
       if (scene.cruiseHandler.owns(actor)) scene.cruiseHandler.hit(actor, survivalRules.contactDamage, scene);
@@ -812,6 +815,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const bay = hangarBay(hangar, this.ship.x);
       waitingWarden.setPosition(bay.x, bay.y).setVisible(wardenWaits(hangar, hangarLaunching));
     }
+    if (!this.arrival)
+      for (const curtain of silosInSight(elapsed)) {
+        const { launching, launched } = this.curtainGates.battery(curtain);
+        drawSilos(this.hangarInk, curtain, elapsed - curtain.time, launching, launched, this.ship.x);
+      }
     const descent = valleyDescent(elapsed);
     const camera = valleyCamera(elapsed, descent, this.ship.x);
     this.overheadHidden = overheadFade(this.overheadHidden, this.bossHandler.sprite.visible, simulatedMs / 1000);
@@ -998,11 +1006,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.curtainGates.step(
         seconds,
         {
-          gate: section.gate,
-          beats: section.curtainBeats,
-          shapes: section.curtainShapes,
-          waveTime: this.carrierTime,
-          lastWaveTime,
+          elapsed,
+          previousElapsed,
           wardenOnScreen,
         },
         this,
@@ -2175,7 +2180,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Destroys every enemy shot and missile in flight, each with its ending, and the rest of a curtain still launching. */
   private clearEnemyFire() {
-    this.curtainGates.reset();
+    this.curtainGates.cancel();
     this.cruiseHandler.clear(this);
     for (const shot of this.enemyShots) {
       this.endEnemyShot(shot);
@@ -2284,13 +2289,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.enemyShots.push({ sprite, vx: vx * share, vy: vy * share, missileAge: 0 });
   }
 
-  cruiseMissile(x: number, y: number, vx: number, vy: number, sway?: Sway) {
+  cruiseMissile(x: number, y: number, vx: number, vy: number, course: CruiseCourse = {}) {
     // Nose first along its heading: the texture is drawn nose up.
     const sprite = beam(this, x, y, cruiseHull)
       .setRotation(Math.atan2(vy, vx) + Math.PI / 2)
-      .setDepth(cruiseDepth);
+      .setDepth(course.silo ? climbDepth : cruiseDepth);
     const share = survivalRules.shotSpeedShare;
-    this.cruiseHandler.launch(sprite, vx * share, vy * share, this, sway);
+    this.cruiseHandler.launch(sprite, vx * share, vy * share, this, course, cruiseDepth);
   }
 
   private isLastCarrier(actor: Phaser.GameObjects.Image) {
@@ -2416,8 +2421,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   private updateEnemyShots(seconds: number, contact: TerrainContact) {
     this.enemyMissileInk.clear();
-    for (const { sprite, vx, vy, age } of this.cruiseHandler.missiles)
-      if (sprite.visible) drawEnemyPlume(this.enemyMissileInk, sprite, vx, vy, age, this.time.now, cruisePlume);
+    for (const missile of this.cruiseHandler.missiles) {
+      const { vx, vy, age, size } = cruiseExhaust(missile);
+      if (missile.sprite.visible)
+        drawEnemyPlume(this.enemyMissileInk, missile.sprite, vx, vy, age, this.time.now, size);
+    }
     for (let i = this.enemyShots.length - 1; i >= 0; i--) {
       const shot = this.enemyShots[i];
       const { sprite, vx, vy } = shot;

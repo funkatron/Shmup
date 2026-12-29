@@ -96,10 +96,9 @@ async function levelEvents() {
       if (roster.stalkers && pass >= valleyPass) add("enemy", "Stalkers", start, null, "", "");
       if (roster.bastions && pass >= valleyPass && pass < valleyEndPass)
         add("enemy", "Roof guns", start, null, "", "on side towers in view");
-      if (section.gate >= 0)
-        for (const beat of section.curtainBeats)
-          add("event", "Missile curtain", start + beat, null, "", "warning chevrons 0.85 s before");
     });
+    for (const { time, shape } of m.routeCurtains)
+      add("event", "Missile curtain", time, null, "", `${shape}, silos open 0.85 s before`);
     for (const arrival of e.reaperArrivals()) {
       const where = arrival.lane < 0 ? "left" : arrival.lane > 0 ? "right" : "center";
       add("enemy", "Reaper", arrival.time, null, where, arrival.lane === 0 ? "valley introduction" : "twin");
