@@ -3658,7 +3658,7 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 
 **Review** (separate agent, smaller model). Nothing that must be fixed. Two gaps in the tests closed: other weapons never play the cannon's files, and the cannon's level is held.
 
-## 2026-12-28 · Hit sounds in step with the cannon · branch `hits-in-step-with-cannon`
+## 2026-12-28 · Hit sounds in step with the cannon · PR #209
 
 **Edward**, after flying PR #208: "The only issue I have is that when I hit an enemy, the rate doesn't match the rate of fire from my cannons."
 
