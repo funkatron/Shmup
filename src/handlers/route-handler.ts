@@ -1,6 +1,6 @@
-// The route's own hazards, which belong to no enemy: the curtain gates, a wall of missiles fired
-// down nine lanes on a district's beats with a two-lane gap to fly through. See
-// agents/enemy-handlers-plan.md.
+// The route's own hazards, which belong to no enemy: the curtain gates, a wall of cruise missiles
+// launched down nine lanes on a district's beats with a two-lane gap to fly through. The missiles
+// themselves are src/handlers/cruise-handler.ts. See agents/enemy-handlers-plan.md.
 import type { FlightContext } from "../flight-context";
 
 /** Curtain missiles fly at this share of their listed speed. */
@@ -51,7 +51,7 @@ export function stepCurtainGates(frame: CurtainFrame, context: FlightContext) {
     if (frame.lastWaveTime < beat && frame.waveTime >= beat) {
       context.playIncoming();
       for (let lane = 0; lane < lanes; lane++)
-        if (closed(lane)) context.enemyMissile(firstLaneX + lane * laneSpacing, launchY, 0, curtainSpeed, Math.PI);
+        if (closed(lane)) context.cruiseMissile(firstLaneX + lane * laneSpacing, launchY, 0, curtainSpeed);
     }
   }
 }

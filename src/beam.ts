@@ -110,13 +110,16 @@ function prepareHulls(scene: Phaser.Scene) {
 export function prepareTraces(scene: Phaser.Scene) {
   prepareHulls(scene);
   traceTexture(scene, "fighter", fighterBox.w, fighterBox.h, "#62fff4", 1, fighterTraces);
-  traceTexture(scene, "enemy-missile", 12, 24, "#ff648a", 1, [
-    // Nose cone and body, a band behind the nose, and two swept tail fins. The exhaust is drawn live.
+  // Nose cone and body, a band behind the nose, and two swept tail fins. The exhaust is drawn live.
+  const missileTraces = [
     [6, 2, 8, 7, 8, 18, 4, 18, 4, 7, 6, 2],
     [4, 9, 8, 9],
     [4, 14, 1, 20, 4, 18],
     [8, 14, 11, 20, 8, 18],
-  ]);
+  ];
+  traceTexture(scene, "enemy-missile", 12, 24, "#ff648a", 1, missileTraces);
+  // A cruise missile that survives a hit shows this for a moment.
+  traceTexture(scene, "enemy-missile-flash", 12, 24, "#ffffff", 1, missileTraces);
   traceTexture(scene, "chip-cannon", 20, 20, "#92ff60", 1, [
     [5, 4, 15, 4, 15, 16, 5, 16, 5, 4],
     [2, 7, 5, 7],

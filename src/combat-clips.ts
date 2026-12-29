@@ -15,8 +15,10 @@ export const combatClipUrls = Object.fromEntries(
   ]),
 ) as Record<CombatSound, string[]>;
 
-/** Raiders, stalkers and strikers share the one small hull; every other hull that survives a hit is a big ship. */
-export const hitSizeOf = (hull: string): EnemyHitSize => (hull === "raider" ? "small" : "large");
+/** Hulls that sound small when hit: raiders, stalkers and strikers share the one hull, and a cruise missile is smaller still. */
+const smallHulls: readonly string[] = ["raider", "enemy-missile"];
+/** Every other hull that survives a hit is a big ship. */
+export const hitSizeOf = (hull: string): EnemyHitSize => (smallHulls.includes(hull) ? "small" : "large");
 
 export type ClipLoader = (url: string) => Promise<ArrayBuffer>;
 

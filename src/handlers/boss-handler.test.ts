@@ -361,6 +361,23 @@ describe("boss frame step", () => {
     expect(named(calls, "meter.lineBetween")).toHaveLength(superWardenRules.shots);
   });
 
+  it("launches its curtain as cruise missiles straight down, and keeps its fans as rounds", () => {
+    const { handler, context, calls } = arena();
+    // It arrives at full strength on its first frame; then it is worn down to where curtains join.
+    handler.step(0.016, context);
+    handler.hp = (fullHp * superWardenRules.stage2) / 100 - 1;
+    for (let t = 0; t < 30 && !named(calls, "cruiseMissile").length; t += 0.05) handler.step(0.05, context);
+    const missiles = named(calls, "cruiseMissile") as [string, number, number, number, number][];
+    expect(missiles).toHaveLength(superWardenRules.shots);
+    for (const [, , , vx, vy] of missiles) {
+      expect(vx).toBeCloseTo(0);
+      expect(vy).toBeCloseTo(superWardenRules.shotSpeed);
+    }
+    expect(new Set(missiles.map(([, x]) => Math.round(x))).size).toBe(superWardenRules.shots);
+    // The fan before it was rounds, and nothing of the curtain was.
+    expect(named(calls, "enemyShot")).toHaveLength(superWardenRules.shots);
+  });
+
   function sweeping(ship: { x: number; y: number }) {
     const fixture = arena(ship);
     fixture.handler.step(0.016, fixture.context);

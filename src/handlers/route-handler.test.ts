@@ -11,7 +11,7 @@ const frame = (waveTime: number, lastWaveTime: number, overrides = {}) => ({
   ...overrides,
 });
 
-const launches = (calls: unknown[][]) => calls.filter((c) => c[0] === "enemyMissile");
+const launches = (calls: unknown[][]) => calls.filter((c) => c[0] === "cruiseMissile");
 
 describe("curtain gates", () => {
   it("does nothing in a section without curtains", () => {
@@ -42,13 +42,13 @@ describe("curtain gates", () => {
     expect(calls).toEqual([]);
   });
 
-  it("fires one missile straight down each closed lane, with one sound, as the beat passes", () => {
+  it("launches one cruise missile straight down each closed lane, with one sound, as the beat passes", () => {
     const { context, calls } = recordingContext();
     stepCurtainGates(frame(2, 1.98), context);
     expect(calls[0]).toEqual(["playIncoming"]);
     const fired = launches(calls);
     expect(fired.map((c) => c[1])).toEqual([100, 140, 180, 220, 260, 300, 340]);
-    expect(fired[0].slice(2)).toEqual([14, 0, 168 * missileSpeedScale, Math.PI]);
+    expect(fired[0].slice(2)).toEqual([14, 0, 168 * missileSpeedScale]);
     calls.length = 0;
     stepCurtainGates(frame(2.02, 2), context);
     expect(launches(calls)).toEqual([]);

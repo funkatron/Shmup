@@ -3784,3 +3784,19 @@ Boss         |       0%      0        0  0          |       0%      0        0  
 - **Piece 2 broke the two last carriers once the route was flown.** `passRoster` returned an empty roster past the last pass, and the carriers' step needs the carrier on the roster, so they would have stopped where they were as the Super Warden arrived. This was live for about half an hour. Now the last pass's roster stands after the route, with a test. Checked by reading the code and by that test, not in a simulated flight: the traces shoot both carriers down before the moment comes.
 
 The numbers above were measured before these two fixes. The second changes nothing in them; the first can only add a Warden to the loadout 1 and 2 flights of Arc Reactor.
+
+## 2026-12-28 · Cruise missiles: the curtains can be shot down · branch `cruise-missiles`
+
+**Edward**, asked before the work, chose: **three cannon hits** each; the curtain **keeps its gap**; **all four new formations** (spiral, V wedge, staggered rows, diagonal sweep); his homing missiles **lock on** to them; and the Super Warden's curtains change **now**. The plan is [cruise-missile-plan.md](cruise-missile-plan.md).
+
+**What is built.** A curtain's missiles are now enemies (`src/handlers/cruise-handler.ts`): three hit points, a flash and the small hit sound when struck, a burst and 50 points when shot down, a line in the debrief, and a place among the targets for locks, drone beams and the super bomb. The shield still clears them with the rest of the enemy's fire. The Super Warden's curtain launches them too; its fans stay rounds. The curtain is still a straight row: **the formations are the next piece.**
+
+**Choices the agent made.**
+- Shooting one is easier than being struck by one: its hit area is 16 by 24 px, and what strikes the fighter is its 4 by 16 core, about the size of the round it was.
+- A drone in a missile's path no longer takes it; drones shoot them with their beams.
+- They do not count as ships for the pacing rule.
+- They look as they did. He said "maybe redesign them"; that is for him to see first.
+
+**Checks.** Format, lint, typecheck, unit tests (1,078), build, smoke. Simulated: the summary's 36 flights ran with no page error. It first stopped on one, which was a real fault: a missile destroyed while its hit flash still showed had its texture set after it was gone. Fixed, with a test. Screenshots of a simulated Switchyard flight with the starting cannon show the row arrive with its gap and one missile shot out of it.
+
+**Not flown by anyone yet.**
