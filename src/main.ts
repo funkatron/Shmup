@@ -232,6 +232,8 @@ const hitAreaInk = {
 const underpassDepth = overheadDepth - 0.05;
 /** Enemy fire shows over anything the fighter flies under, so a bridge cannot hide it. */
 const enemyFireDepth = overheadDepth + 0.05;
+/** Cruise missiles have solid hulls, so they pass just under the shots, which stay in sight. */
+const cruiseDepth = enemyFireDepth - 0.002;
 /** The super bomb burns over the scenery and the ships, but under enemy fire, which stays legible beside it. */
 const bombDepth = overheadDepth + 0.04;
 const litDroneDepth = bombDepth + 0.005;
@@ -2262,7 +2264,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     // Nose first along its heading: the texture is drawn nose up.
     const sprite = beam(this, x, y, cruiseHull)
       .setRotation(Math.atan2(vy, vx) + Math.PI / 2)
-      .setDepth(enemyFireDepth);
+      .setDepth(cruiseDepth);
     const share = survivalRules.shotSpeedShare;
     this.cruiseHandler.launch(sprite, vx * share, vy * share, this, sway);
   }

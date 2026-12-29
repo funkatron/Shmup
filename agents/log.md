@@ -3846,3 +3846,5 @@ The missiles of a shape launch over up to 1.3 s from the beat (`CurtainGates` in
 **Checks.** Format, lint, typecheck, unit tests (1,097), build, smoke. Simulated (headless Chromium): screenshots of 16 route curtains and one of the Super Warden's; a fighter held in the middle of each route gap took no hit. **Not flown by anyone yet.**
 
 **Next: his flight,** for the look in motion, whether the gap still feels fair, and the questions of the entry above.
+
+**Review** (separate agent, smaller model). Nothing that had to be fixed. One point taken: the solid hull could hide an enemy shot crossing under it, so cruise missiles are now drawn just below the shots. It worked out the room left for the fighter's centre: 102 px in the straight and staggered curtains, about 88 px in the spiral, and 36 px between the Super Warden's missiles (38 before).

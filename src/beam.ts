@@ -14,10 +14,10 @@ import {
 
 type Trace = number[];
 
-// Paths describe the beam while lit. Starting a new path blanks the connecting move.
 /** Texture pixels to each playfield pixel; `beam` shrinks them back. */
 const density = 3;
 
+// Paths describe the beam while lit. Starting a new path blanks the connecting move.
 function traceTexture(
   scene: Phaser.Scene,
   key: string,
