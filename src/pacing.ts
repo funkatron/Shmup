@@ -12,8 +12,9 @@ export const pacingRules = {
    * A first guess, for Edward's flights to correct.
    */
   crowdLimit: 12,
-  /** With no enemy ship on screen for this long, a small flight of scouts is sent (src/reinforcements.ts). */
-  quietSeconds: 1.2,
+  /** With fewer enemy ships than this on screen for this long, a small flight of scouts is sent (src/reinforcements.ts). */
+  thinSky: 3,
+  quietSeconds: 1,
   /** The ground enemies' hit points and rate of fire, as shares of the game's own (src/ground-kinds.ts). */
   groundHp: 1,
   groundRate: 1,
@@ -57,9 +58,10 @@ export const pacingParams: SliderParam[] = [
     1,
     "",
   ),
+  sliderParam("thinSky", "Ships below which the sky is thin", pacingGroup, pacingRules.thinSky, 1, 12, 1, ""),
   sliderParam(
     "quietSeconds",
-    "Empty sky before scouts are sent",
+    "Thin sky before scouts are sent",
     pacingGroup,
     pacingRules.quietSeconds,
     0.4,
@@ -77,6 +79,7 @@ export const defaultPacingValues = (): SliderValues => sliderDefaults(pacingPara
 /** Makes the running game use these values, from the next pass on. Only tune mode calls this. */
 export function applyPacingValues(values: SliderValues) {
   pacingRules.crowdLimit = values.crowdLimit;
+  pacingRules.thinSky = values.thinSky;
   pacingRules.quietSeconds = values.quietSeconds;
   pacingRules.groundHp = values.groundHp / 100;
   pacingRules.groundRate = values.groundRate / 100;

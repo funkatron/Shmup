@@ -194,7 +194,8 @@ describe("the fighter's loadout and invulnerability", () => {
   it("loads tuning saved before the pacing slider, clamps and rounds a saved limit, and lists a change", () => {
     expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).pacing).toEqual({
       crowdLimit: 12,
-      quietSeconds: 1.2,
+      thinSky: 3,
+      quietSeconds: 1,
       groundHp: 100,
       groundRate: 100,
     });

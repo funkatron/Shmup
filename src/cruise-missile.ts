@@ -32,9 +32,33 @@ export type Sway = { reach: number; period: number; phase: number };
 
 /**
  * What a cruise missile does beyond flying straight: sway, climb to its launch point from a silo's mouth at
- * `silo`, or leave a launcher's tube at `tube` and spread to its lane as it falls.
+ * `silo`, leave a launcher's tube at `tube` and spread to its lane as it falls, or seek the fighter.
  */
-export type CruiseCourse = { sway?: Sway; silo?: { x: number; y: number }; tube?: { x: number; y: number } };
+export type CruiseCourse = {
+  sway?: Sway;
+  silo?: { x: number; y: number };
+  tube?: { x: number; y: number };
+  /** Turns toward the fighter for the first `seconds` of its dive, by at most `turn` radians a second. */
+  seek?: Seek;
+  /** Cannon bolts it takes, if not the usual number. */
+  hp?: number;
+};
+export type Seek = { turn: number; seconds: number };
+
+/** The velocity (`vx`, `vy`) turned toward `to` from `at`, by no more than `most` radians. */
+export function turnToward(
+  { vx, vy }: { vx: number; vy: number },
+  at: { x: number; y: number },
+  to: { x: number; y: number },
+  most: number,
+) {
+  const heading = Math.atan2(vy, vx);
+  const wanted = Math.atan2(to.y - at.y, to.x - at.x) - heading;
+  const apart = Math.atan2(Math.sin(wanted), Math.cos(wanted));
+  const turned = heading + Math.max(-most, Math.min(most, apart));
+  const speed = Math.hypot(vx, vy);
+  return { vx: speed * Math.cos(turned), vy: speed * Math.sin(turned) };
+}
 
 /** How a missile leaves a tube: the seconds until it is in its lane at full size, and its size at first. */
 export const tubeRules = { seconds: 0.55, startSize: 0.6 };

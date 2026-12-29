@@ -63,11 +63,8 @@ describe("the pass script", () => {
     }
   });
 
-  it("never sends more than three types in a pass, and three only in Crown Gate", () => {
-    route.forEach((section, pass) => {
-      expect(kinds(pass)).toBeLessThanOrEqual(mostKindsInAPass);
-      if (section.id !== "crown") expect(kinds(pass)).toBeLessThanOrEqual(2);
-    });
+  it("never sends more than three types in a pass", () => {
+    route.forEach((_, pass) => expect(kinds(pass)).toBeLessThanOrEqual(mostKindsInAPass));
   });
 
   // Edward, 2026-12-28: the heavies are the patrol Warden and the Reaper, and each gets its moment.

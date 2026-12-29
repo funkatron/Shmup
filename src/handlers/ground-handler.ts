@@ -1,15 +1,26 @@
 import type Phaser from "phaser";
-import type { EnemyHandler } from "../enemy-handler";
+import { lockBracketsAround, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
-import { drawFlak, drawTank, type GroundInk, type GroundPose, type GunPose } from "../ground-art";
+import { climbRules } from "../cruise-climb";
+import {
+  drawFlak,
+  drawGunboat,
+  drawSam,
+  drawTank,
+  drawTrainCar,
+  type GroundInk,
+  type GroundPose,
+  type GunPose,
+} from "../ground-art";
 import { gunCharge, gunRecoil, newGroundGun, stepGroundGun, type GroundGun } from "../ground-gun";
-import { flakBase, groundKinds } from "../ground-kinds";
+import { flakBase, groundKinds, gunboatWeave, trainBonus } from "../ground-kinds";
 import { groundDrive, groundEntries, groundEntryY, groundTruce, type GroundEntry } from "../ground-script";
 import { streetCamera, streetHeading, streetPlace, streetScale, type StreetPlace } from "../ground-unit";
 import { hitFlashRules } from "../hit-flash";
 import { routeSection } from "../meridian";
 import { pacingRules } from "../pacing";
-import { playfieldHeight } from "../resolution";
+import { playfieldHeight, playfieldWidth } from "../resolution";
+import { newSam, samMissile, samRack, stepSam, type SamState } from "../sam";
 import { cityScrollSpeed } from "../scenery";
 
 /** One ground enemy: its script line, how far down the street it is, and its gun. */
@@ -23,7 +34,9 @@ export type GroundUnit = {
   /** World units down the street, and driven along it. */
   y: number;
   roll: number;
-  gun: GroundGun;
+  gun?: GroundGun;
+  sam?: SamState;
+  age: number;
   sinceHit: number;
   /** Whether it is a target yet: it is once its middle is on the screen. */
   targeted: boolean;
@@ -41,6 +54,57 @@ const aimLine = { width: 1, colour: 0xff9850, alpha: 0.45, length: 500 };
 const exitMargin = 40;
 /** The way a unit drives: down the street, toward the pilot. */
 const downStreet = Math.PI / 2;
+
+/** How high above its base a unit's middle is, for what shots must hit. */
+const bodyHeight = 8;
+/** Where a raised rack's mouths are: behind the vehicle's middle, and high above the street. */
+const rackMouth = { behind: 3, apart: 2.2, height: 29 };
+/** A SAM's dive starts at least this far inside the playfield's sides. */
+const diveMargin = 16;
+
+function launchSam({ spent }: SamState, place: StreetPlace, context: FlightContext) {
+  const side = spent % 2 ? -rackMouth.apart : rackMouth.apart;
+  const mouth = streetCamera(context.ship.x)(place.x + side, place.y - rackMouth.behind, rackMouth.height);
+  const x = Math.max(diveMargin, Math.min(playfieldWidth - diveMargin, mouth.x));
+  context.cruiseMissile(x, climbRules.diveY, 0, samMissile.speed, { ...samMissile.course, silo: mouth });
+  context.playIncoming();
+}
+
+function drawUnit(ink: GroundInk, unit: GroundUnit, place: StreetPlace, elapsed: number, shipX: number) {
+  const { kind } = unit.entry;
+  const { gun: mount } = groundKinds[kind];
+  const alive = unit.hp > 0;
+  const pose: GroundPose = {
+    ...place,
+    heading: downStreet,
+    project: streetCamera(shipX),
+    scale: streetScale(place.y, unit.base),
+    hit: unit.sinceHit < hitFlashRules.litSeconds,
+    wrecked: !alive,
+  };
+  const gun: GunPose = { aim: downStreet, charge: 0, recoil: 0 };
+  if (mount && unit.gun) {
+    gun.aim = streetHeading(place, unit.base + mount.height, unit.gun.angle, shipX);
+    gun.charge = alive ? gunCharge(unit.gun, mount.rules) : 0;
+    gun.recoil = gunRecoil(unit.gun);
+  }
+  // Dishes, radars and stacks stop with the unit.
+  const time = alive ? elapsed : 0;
+  if (kind === "flak") return drawFlak(ink, pose, unit.base, gun, time);
+  if (kind === "tank") return drawTank(ink, pose, gun, unit.roll);
+  if (kind === "sam") {
+    const sam = unit.sam ?? newSam();
+    return drawSam(ink, pose, { rack: samRack(sam), spent: sam.spent, roll: unit.roll, time });
+  }
+  if (kind === "gunboat") {
+    // Its bow swings with the weave.
+    const swing = gunboatWeave.reach * gunboatWeave.rate * Math.cos(unit.age * gunboatWeave.rate);
+    return drawGunboat(ink, { ...pose, heading: downStreet - Math.atan2(swing, bowSwing) }, gun, time);
+  }
+  drawTrainCar(ink, pose, kind, gun, time);
+}
+/** The speed a gunboat's bow is turned as if it made through the water, in world units a second. */
+const bowSwing = 45;
 
 /**
  * The enemies on the street (src/ground-script.ts). They scroll with it, aim and fire like the valley's roof
@@ -81,22 +145,27 @@ export class GroundHandler implements EnemyHandler {
       sprite: this.makeActor().setVisible(false),
       hp: hp * pacingRules.groundHp,
       base: entry.kind === "flak" ? flakBase[routeSection(entry.time).id] : 0,
-      y: groundEntryY,
+      y: groundEntryY - (entry.behind ?? 0),
+      age: 0,
       roll: 0,
-      gun: newGroundGun(gun),
+      gun: gun && newGroundGun(gun.rules),
+      sam: entry.kind === "sam" ? newSam() : undefined,
       sinceHit: Infinity,
       targeted: false,
     });
   }
 
   private stepUnit(unit: GroundUnit, seconds: number, elapsed: number, truce: boolean, context: FlightContext) {
-    const drive = unit.hp > 0 ? groundDrive[unit.entry.kind] : 0;
+    const { kind, train } = unit.entry;
+    const stopped = unit.sam !== undefined && unit.sam.phase !== "drive";
+    // A wreck stays where it burnt, but a wrecked car is still coupled to its train.
+    const drive = (unit.hp > 0 && !stopped) || train !== undefined ? groundDrive[kind] : 0;
     unit.y += (cityScrollSpeed + drive) * seconds;
     unit.roll += drive * seconds;
+    unit.age += unit.hp > 0 ? seconds : 0;
     unit.sinceHit += seconds;
-    const place = streetPlace(unit.entry.x, unit.y, elapsed);
-    const height = unit.base + groundKinds[unit.entry.kind].gunHeight;
-    const at = streetCamera(context.ship.x)(place.x, place.y, height);
+    const place = this.placeOf(unit, elapsed);
+    const at = streetCamera(context.ship.x)(place.x, place.y, unit.base + bodyHeight);
     unit.sprite.setPosition(at.x, at.y);
     if (unit.hp <= 0) return;
     if (!unit.targeted && at.y > 0) {
@@ -104,20 +173,30 @@ export class GroundHandler implements EnemyHandler {
       unit.sprite.setVisible(true);
       context.addActor(unit.sprite);
     }
-    this.fire(unit, seconds, place, at, truce, context);
+    this.fire(unit, seconds, place, truce, context);
+    if (unit.sam && stepSam(unit.sam, seconds, at.y, truce) && !context.holdsFire(at))
+      launchSam(unit.sam, place, context);
   }
 
-  private fire(
-    unit: GroundUnit,
-    seconds: number,
-    place: StreetPlace,
-    at: { x: number; y: number },
-    truce: boolean,
-    context: FlightContext,
-  ) {
-    const { gun: shipped, muzzle, gunHeight } = groundKinds[unit.entry.kind];
-    const rules = { ...shipped, interval: shipped.interval / pacingRules.groundRate };
-    const { charging, fan } = stepGroundGun(unit.gun, at, seconds, context.ship, rules, truce);
+  private placeOf(unit: GroundUnit, elapsed: number): StreetPlace {
+    const weave = unit.entry.kind === "gunboat" ? gunboatWeave.reach * Math.sin(unit.age * gunboatWeave.rate) : 0;
+    return streetPlace(unit.entry.x + weave, unit.y, elapsed);
+  }
+
+  private fire(unit: GroundUnit, seconds: number, place: StreetPlace, truce: boolean, context: FlightContext) {
+    const { gun: mount } = groundKinds[unit.entry.kind];
+    if (!mount || !unit.gun) return;
+    const height = unit.base + mount.height;
+    const at = streetCamera(context.ship.x)(place.x, place.y + mount.forward, height);
+    const rules = { ...mount.rules, interval: mount.rules.interval / pacingRules.groundRate };
+    const { charging, fan } = stepGroundGun(
+      unit.gun,
+      at,
+      seconds,
+      context.ship,
+      rules,
+      truce || at.x < 0 || at.x > playfieldWidth,
+    );
     if (charging)
       context.stageInk
         .lineStyle(aimLine.width, aimLine.colour, aimLine.alpha)
@@ -128,7 +207,7 @@ export class GroundHandler implements EnemyHandler {
           at.y + aimLine.length * Math.sin(unit.gun.angle),
         );
     if (!fan || context.holdsFire(at)) return;
-    const reach = muzzle * streetScale(place.y, unit.base + gunHeight);
+    const reach = mount.muzzle * streetScale(place.y, height);
     for (const angle of fan)
       context.enemyShot(
         at.x + reach * Math.cos(unit.gun.angle),
@@ -141,27 +220,7 @@ export class GroundHandler implements EnemyHandler {
 
   /** Draws every unit and wreck, `elapsed` seconds into the route with the fighter at `shipX`. */
   draw(ink: GroundInk, elapsed: number, shipX: number) {
-    for (const unit of this.units) {
-      const { kind, x } = unit.entry;
-      const place = streetPlace(x, unit.y, elapsed);
-      const rules = groundKinds[kind];
-      const height = unit.base + rules.gunHeight;
-      const pose: GroundPose = {
-        ...place,
-        heading: downStreet,
-        project: streetCamera(shipX),
-        scale: streetScale(place.y, unit.base),
-        hit: unit.sinceHit < hitFlashRules.litSeconds,
-        wrecked: unit.hp <= 0,
-      };
-      const gun: GunPose = {
-        aim: streetHeading(place, height, unit.gun.angle, shipX),
-        charge: unit.hp > 0 ? gunCharge(unit.gun, rules.gun) : 0,
-        recoil: gunRecoil(unit.gun),
-      };
-      if (kind === "flak") drawFlak(ink, pose, unit.base, gun, unit.hp > 0 ? elapsed : 0);
-      else drawTank(ink, pose, gun, unit.roll);
-    }
+    for (const unit of this.units) drawUnit(ink, unit, this.placeOf(unit, elapsed), elapsed, shipX);
   }
 
   private untarget(unit: GroundUnit, context: FlightContext) {
@@ -188,18 +247,25 @@ export class GroundHandler implements EnemyHandler {
     return { halfWidth: hit.halfWidth * scale, halfHeight: hit.halfHeight * scale };
   }
 
+  lockBrackets(actor: Phaser.GameObjects.Image) {
+    return lockBracketsAround(this.hitArea(actor));
+  }
+
   hit(actor: Phaser.GameObjects.Image, damage: number, context: FlightContext) {
     const unit = this.unitOf(actor);
     if (!unit || unit.hp <= 0) return;
+    const { score, blast, large } = groundKinds[unit.entry.kind];
     unit.hp = Math.max(0, unit.hp - damage);
     if (unit.hp > 0) {
       if (unit.sinceHit >= hitFlashRules.everySeconds) unit.sinceHit = 0;
-      context.playEnemyHit("small");
+      context.playEnemyHit(large ? "large" : "small");
       return;
     }
     const { x, y } = unit.sprite;
     this.untarget(unit, context);
-    context.addScore(groundKinds[unit.entry.kind].score);
-    context.explode(x, y, "raider", unit.entry.kind);
+    const { train } = unit.entry;
+    const lastCar = train !== undefined && this.units.every((other) => other.entry.train !== train || other.hp <= 0);
+    context.addScore(lastCar ? score + trainBonus : score);
+    context.explode(x, y, large ? "carrier" : "raider", blast);
   }
 }

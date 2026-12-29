@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { GroundInk } from "../ground-art";
-import { groundKinds } from "../ground-kinds";
+import type { CruiseCourse } from "../cruise-missile";
+import { trainCarSpacing } from "../ground-art";
+import { groundKinds, gunboatWeave, trainBonus } from "../ground-kinds";
 import type { GroundEntry } from "../ground-script";
 import { playfieldHeight } from "../resolution";
+import { samRules } from "../sam";
+import { cityScrollSpeed } from "../scenery";
 import { GroundHandler } from "./ground-handler";
 import { fakeSprite, recordingContext, type FakeSprite } from "./test-context";
 
@@ -45,7 +49,7 @@ describe("ground enemies", () => {
     const { calls, fly } = street();
     fly(5);
     const shots = named(calls, "enemyShot") as [string, number, number, number, number][];
-    expect(shots.length).toBeGreaterThanOrEqual(2 * groundKinds.flak.gun.shots);
+    expect(shots.length).toBeGreaterThanOrEqual(2 * groundKinds.flak.gun!.rules.shots);
     for (const [, , , , vy] of shots) expect(vy).toBeGreaterThan(0);
   });
 
@@ -115,5 +119,63 @@ describe("ground enemies", () => {
       const middle = points.reduce((sum, { x }) => sum + x, 0) / points.length;
       expect(Math.abs(middle - sprites[i].x)).toBeLessThan(8);
     }
+  });
+
+  it("sizes its lock brackets to what is drawn, not to its hidden sprite", () => {
+    const { handler, sprites, fly } = street();
+    fly(4);
+    const { halfHeight } = handler.lockBrackets(sprites[0]);
+    expect(halfHeight).toBeGreaterThan(handler.hitArea(sprites[0]).halfHeight);
+    expect(halfHeight).toBeLessThan(handler.hitArea(sprites[0]).halfHeight + 12);
+  });
+
+  it("launches a SAM vehicle's missiles from its raised rack, to seek the fighter", () => {
+    const { handler, calls, fly } = street([{ time: 25, kind: "sam", x: 0 }]);
+    fly(samRules.firstDrive + 0.1);
+    const { y } = handler.units[0];
+    fly(samRules.raise + samRules.gap + 0.3);
+    const missiles = named(calls, "cruiseMissile") as [string, number, number, number, number, CruiseCourse][];
+    expect(missiles).toHaveLength(samRules.missiles);
+    for (const [, , , , , course] of missiles) {
+      expect(course.seek).toBeDefined();
+      expect(course.silo!.y).toBeLessThan(handler.units[0].sprite.y);
+    }
+    // It stood still on the street while it fired: only the scroll moved it.
+    expect(handler.units[0].y - y).toBeLessThan((samRules.raise + samRules.gap + 0.3 + 0.1) * cityScrollSpeed + 5);
+  });
+
+  it("silences a SAM vehicle destroyed while its rack goes up", () => {
+    const { handler, context, calls, sprites, fly } = street([{ time: 25, kind: "sam", x: 0 }]);
+    fly(samRules.firstDrive + 0.4);
+    handler.hit(sprites[0], 99, context);
+    fly(4);
+    expect(named(calls, "cruiseMissile")).toEqual([]);
+  });
+
+  it("keeps a train's cars coupled, wrecked or not, and pays its bonus with the last", () => {
+    const train = (["engine", "guns", "cannon", "guns"] as const).map((kind, car) => ({
+      time: 25,
+      kind,
+      x: -12,
+      behind: car * trainCarSpacing,
+      train: 25,
+    }));
+    const { handler, context, calls, sprites, fly } = street(train);
+    fly(4);
+    const spacing = () => handler.units.slice(1).map((unit, i) => handler.units[i].y - unit.y);
+    handler.hit(sprites[0], 99, context);
+    fly(1);
+    for (const gap of spacing()) expect(gap).toBeCloseTo(trainCarSpacing);
+    for (const sprite of sprites.slice(1)) handler.hit(sprite, 99, context);
+    const scores = named(calls, "addScore").map(([, points]) => points as number);
+    expect(scores.slice(0, 3)).toEqual([groundKinds.engine.score, groundKinds.guns.score, groundKinds.cannon.score]);
+    expect(scores[3]).toBe(groundKinds.guns.score + trainBonus);
+  });
+
+  it("keeps a weaving gunboat in the port's channel", () => {
+    const { handler, fly } = street([{ time: 25, kind: "gunboat", x: 36 }]);
+    fly(9);
+    expect(36 + gunboatWeave.reach + groundKinds.gunboat.hit.halfWidth).toBeLessThan(80);
+    expect(handler.units).toHaveLength(1);
   });
 });

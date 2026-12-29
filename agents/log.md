@@ -3952,16 +3952,42 @@ Measured (simulated: a scripted pilot who chases the nearest target, cannon held
 | 2 | 4.05 | **3.04** | 1.63 |
 | 1 | 5.82 | **4.37** | 2.25 |
 
-## 2026-12-29 · Ground enemies, pieces 0 to 2: the street, flak turrets, tanks · PR #221
+## 2026-12-29 · Ground enemies, and density up to the floor · PR #221
 
-**What.** The plan's pieces 0 to 2 ([ground-enemies-plan.md](ground-enemies-plan.md)).
+**What.** The whole of [ground-enemies-plan.md](ground-enemies-plan.md) but Edward's flights.
 
+- **Five kinds on the street:** flak turrets, tanks, SAM vehicles, gunboats and one armoured train, from the hand-written `src/ground-script.ts`. They can be shot, locked and bombed, cannot be flown into, and ride on as wrecks. They keep out of the heavies' entrances, hold their fire around a curtain and never cover a silo battery; a test holds the script to that.
 - **The street is the same on every flight** (`src/city.ts`, `avenueAt` in `src/scenery.ts`). It used to count its blocks from wherever a flight began, so a practice link showed other buildings than the full route.
-- **Flak turrets** at the sides of every district but the valley, and **tanks** in Arc Reactor and Crown Gate, from the hand-written `src/ground-script.ts`. They can be shot, locked and bombed, cannot be flown into, and ride on as wrecks.
-- They keep out of the heavies' entrances and hold their fire around a curtain.
 - **Drones fly over ground enemies unhurt,** the valley's roof guns included.
-- Tune, under Pacing, has two sliders for all ground enemies: hit points and rate of fire (`pacing.groundHp`, `pacing.groundRate`).
+- **Fuller passes:** up to three types a pass everywhere; it was two outside Crown Gate.
+- **Reinforcements top up a thin sky** where they waited for an empty one: a scout flight comes when fewer than three ships have been on screen for a second, two in the Neon Port. Up to three flights may be in the air.
+- **`npm run density`** measures the floor and fails below it.
+- Tune, under Pacing: hit points and rate of fire for all ground enemies, and the number of ships below which the sky is thin.
 
-**Density after this piece:** 1.36, 2.03 and 2.89 at weapon levels 4, 2 and 1. Still under the floor; the other ground enemies and a fuller pass script come next.
+**Measured** (simulated), average enemies on screen over the route:
 
-**Checks.** Format, lint, typecheck, unit tests (1,166), build, smoke. Simulated: screenshots in four districts, no page error. **Not flown by anyone yet.**
+| Weapon level | Yesterday as flown | Floor | Before this PR | Now | Share of yesterday |
+|---|---|---|---|---|---|
+| 4 | 2.38 | 1.79 | 1.27 | **2.09** | 88% |
+| 2 | 4.05 | 3.04 | 1.63 | **3.05** | 75% |
+| 1 | 5.82 | 4.37 | 2.25 | **4.65** | 80% |
+
+The full loadout sits above the target of 75% because one setting serves every weapon level, and level 2 is the one that holds it up.
+
+**Hits taken** by the summary's weaving fighter, which never dodges, yesterday's build against this one:
+
+| District | Level 1 | Level 2 | Level 4 |
+|---|---|---|---|
+| Neon Port | 14, **33** | 5, **11** | 4, 3 |
+| Switchyard | 31, 31 | 23, 22 | 19, 6 |
+| Lower Valley | 36, 27 | 29, 18 | 9, 5 |
+| Arc Reactor | 33, 28 | 40, 11 | 35, 4 |
+| Crown Gate | 50, 37 | 46, 19 | 42, 4 |
+
+**Watch the Neon Port with starting weapons:** it is the one place harder than yesterday. A pilot who chases targets takes 9 hits there, against 10 yesterday. Its ground script was thinned for this already.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke, density. Simulated: screenshots in four districts, no page error. **Not flown by anyone yet.**
+
+**Review of the turrets and tanks** (separate agent, smaller model). Three faults fixed: ground units could no longer be hit once the Super Warden arrived, lock brackets were sized to the hidden sprite, and the debrief did not list the new kills. Also taken: turrets no longer cover a silo battery, and guns off the side of the screen hold their fire.
+
+**Next: his flight.** Is the density right; is the ground fire the pressure he meant; are the SAM's missiles fair; does the train stand out?

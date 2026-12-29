@@ -52,11 +52,12 @@ const lampFlashesPerSecond = 4;
 const launchFlashSeconds = 0.25;
 
 const worldX = (lane: number) => (laneX(lane) - 180) / beatScale;
-const middle = (sinceBeat: number) => beatY + sinceBeat * streetSpeed;
+/** Where a battery's middle is down the street, in world units, `sinceBeat` seconds after its beat. */
+export const batteryY = (sinceBeat: number) => beatY + sinceBeat * streetSpeed;
 
 /** Where the mouth of `lane`'s silo is on the playfield, `sinceBeat` seconds after the beat, with the fighter at `shipX`. */
 export function siloMouth(lane: number, sinceBeat: number, shipX: number): Point {
-  const [x, y] = streetView(worldX(lane), middle(sinceBeat), deck.height, shipX);
+  const [x, y] = streetView(worldX(lane), batteryY(sinceBeat), deck.height, shipX);
   return { x, y };
 }
 
@@ -88,7 +89,7 @@ export function drawSilos(
   launched: ReadonlyMap<number, number>,
   shipX: number,
 ) {
-  const y0 = middle(sinceBeat);
+  const y0 = batteryY(sinceBeat);
   const at = (x: number, y: number, height: number): Point => {
     const [sx, sy] = streetView(x, y0 + y, height, shipX);
     return { x: sx, y: sy };

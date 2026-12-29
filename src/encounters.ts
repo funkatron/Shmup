@@ -94,20 +94,20 @@ type DistrictId = (typeof route)[number]["id"];
  * - A type new to the pilot flies a pass alone before it is mixed with others.
  * - A pass with a patrol Warden or a Reaper sends nothing else, and the pass before a Warden is light
  *   scouts only, so the heavy gets its entrance. Ships already flying stay ("thin out", his choice).
- * - Only Crown Gate sends three types in one pass.
+ * - No pass sends more than three types.
  *
  * It is a first draft to be tuned from his flights; agents/pacing-plan.md has the reasoning.
  */
 export const passScript: Record<DistrictId, readonly string[]> = {
   // Scouts, then the carrier, raider, frigate and strikers, each alone and then with company.
-  port: ["S", "S", "C", "S C", "R", "S R", "F", "S F", "K", "K R", "SS", "S"],
+  port: ["S", "S", "C", "SS C", "R", "SS R", "F", "S F R", "K", "S K R", "SS F", "S"],
   // Wardens on the first and fifth pass.
-  yard: ["", "S R", "C K", "S", "", "S F", "SS", "R K"],
+  yard: ["", "S R F", "SS C K", "S", "", "S F R", "SS K", "S R K"],
   // The descent, the Reaper alone, then the stalkers alone before the roof guns.
-  valley: ["", "", "S", "T", "G S", "G T", "G F", "S"],
-  reactor: ["", "K T", "SS C", "S", "", "F R", "SS T", "S"],
+  valley: ["", "", "S", "T", "G SS", "G T S", "G F S", "S"],
+  reactor: ["", "S K T", "SS C F", "S", "", "S F R", "SS T K", "S"],
   // The second Warden, then the two Reapers alone. The two last carriers fly the final pass.
-  crown: ["", "SS R K", "F T C", "S", "", "", "SS K T", "R C"],
+  crown: ["", "SS R K", "F T C", "S", "", "", "SS K T", "S R C"],
 };
 
 const districtPass = (pass: number) => route.slice(0, pass).filter((section) => section.id === route[pass].id).length;
