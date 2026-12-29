@@ -3669,3 +3669,7 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 **Choice the agent made.** Levels are unchanged. About 8 hits a second where there were about 6 is roughly 1 dB more under steady fire; the **Your hits on enemies** slider covers it if that is too much.
 
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. A unit test fires 16 three-bolt shots at the cannon's pace and hears 16 hits. No review by a separate agent: one number and its test. **Not heard in the game by anyone yet.**
+
+## 2026-12-28 · Playtest: hit sounds under rapid fire · build `d3fdb9a`
+
+**Edward**, on the iPad, after flying the Switchyard with the full loadout to check that an enemy "sounds like it's taking rapid fire": "That sounded good." This is PR #209's change. He did not comment on the new cannon, the hull slam or the lost-ship sound of PR #208 in that flight; those still wait for a word from him.
