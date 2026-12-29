@@ -18,7 +18,7 @@ import {
 } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { CruiseHandler } from "./handlers/cruise-handler";
-import { cruiseHull, type Sway } from "./cruise-missile";
+import { cruiseHull, cruisePlume, type Sway } from "./cruise-missile";
 import { CurtainGates } from "./handlers/route-handler";
 import { fearPush, holdsFire, noWardenFear, stepWardenFear, type WardenFear } from "./warden-fear";
 import { FrigateHandler } from "./handlers/frigate-handler";
@@ -2391,7 +2391,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private updateEnemyShots(seconds: number, contact: TerrainContact) {
     this.enemyMissileInk.clear();
     for (const { sprite, vx, vy, age } of this.cruiseHandler.missiles)
-      if (sprite.visible) drawEnemyPlume(this.enemyMissileInk, sprite, vx, vy, age, this.time.now);
+      if (sprite.visible) drawEnemyPlume(this.enemyMissileInk, sprite, vx, vy, age, this.time.now, cruisePlume);
     for (let i = this.enemyShots.length - 1; i >= 0; i--) {
       const shot = this.enemyShots[i];
       const { sprite, vx, vy } = shot;

@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { cruiseBox, paintCruise } from "./cruise-art";
+import { cruiseHull } from "./cruise-missile";
 import { droneBox, droneTraces, fighterBox, fighterTraces } from "./fighter-shape";
 import {
   hullBox,
@@ -13,6 +15,9 @@ import {
 type Trace = number[];
 
 // Paths describe the beam while lit. Starting a new path blanks the connecting move.
+/** Texture pixels to each playfield pixel; `beam` shrinks them back. */
+const density = 3;
+
 function traceTexture(
   scene: Phaser.Scene,
   key: string,
@@ -25,7 +30,6 @@ function traceTexture(
 ) {
   // A continued run restarts the scene, and the textures outlive it.
   if (scene.textures.exists(key)) return;
-  const density = 3;
   const texture = scene.textures.createCanvas(key, w * density, h * density);
   if (!texture) return;
   const ctx = texture.context;
@@ -107,6 +111,16 @@ function prepareHulls(scene: Phaser.Scene) {
   }
 }
 
+function cruiseTexture(scene: Phaser.Scene, key: string, flash: boolean) {
+  if (scene.textures.exists(key)) return;
+  const texture = scene.textures.createCanvas(key, cruiseBox.w * density, cruiseBox.h * density);
+  if (!texture) return;
+  texture.context.scale(density, density);
+  paintCruise(texture.context, flash);
+  texture.refresh();
+  hullKeys.add(key);
+}
+
 export function prepareTraces(scene: Phaser.Scene) {
   prepareHulls(scene);
   traceTexture(scene, "fighter", fighterBox.w, fighterBox.h, "#62fff4", 1, fighterTraces);
@@ -118,8 +132,9 @@ export function prepareTraces(scene: Phaser.Scene) {
     [8, 14, 11, 20, 8, 18],
   ];
   traceTexture(scene, "enemy-missile", 12, 24, "#ff648a", 1, missileTraces);
+  cruiseTexture(scene, cruiseHull, false);
   // A cruise missile that survives a hit shows this for a moment.
-  traceTexture(scene, "enemy-missile-flash", 12, 24, "#ffffff", 1, missileTraces);
+  cruiseTexture(scene, cruiseHull + "-flash", true);
   traceTexture(scene, "chip-cannon", 20, 20, "#92ff60", 1, [
     [5, 4, 15, 4, 15, 16, 5, 16, 5, 4],
     [2, 7, 5, 7],
@@ -207,6 +222,6 @@ export function prepareTraces(scene: Phaser.Scene) {
 export function beam(scene: Phaser.Scene, x: number, y: number, key: string) {
   return scene.add
     .image(x, y, key)
-    .setScale(1 / 3)
+    .setScale(1 / density)
     .setBlendMode(hullKeys.has(key) ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
 }

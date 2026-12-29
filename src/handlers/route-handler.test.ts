@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FlightContext } from "../flight-context";
 import { CurtainGates, missileSpeedScale } from "./route-handler";
+import { cruiseBody, cruiseGone } from "../cruise-missile";
 import type { CurtainShape } from "../curtain-shapes";
 import { recordingContext } from "./test-context";
 
@@ -60,7 +61,11 @@ describe("curtain gates", () => {
     expect(calls[0]).toEqual(["playIncoming"]);
     const fired = launches(calls);
     expect(fired.map((c) => c[1])).toEqual([100, 140, 180, 220, 260, 300, 340]);
-    expect(fired[0].slice(2, 5)).toEqual([14, 0, 168 * missileSpeedScale]);
+    const [y, vx, vy] = fired[0].slice(2) as number[];
+    expect([vx, vy]).toEqual([0, 168 * missileSpeedScale]);
+    // Out of sight above the screen, and not so far that it counts as gone.
+    expect(y + cruiseBody.halfHeight).toBeLessThanOrEqual(0);
+    expect(cruiseGone(100, y)).toBe(false);
     calls.length = 0;
     step(gates, frame(2.02, 2), context);
     expect(launches(calls)).toEqual([]);

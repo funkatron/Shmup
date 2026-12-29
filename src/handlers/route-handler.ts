@@ -1,7 +1,7 @@
 // The route's own hazards, which belong to no enemy: the curtain gates, a wall of cruise missiles
 // launched down nine lanes on a district's beats with a two-lane gap to fly through. The missiles
 // themselves are src/handlers/cruise-handler.ts. See agents/enemy-handlers-plan.md.
-import type { Sway } from "../cruise-missile";
+import { cruiseBody, type Sway } from "../cruise-missile";
 import { closedLanes, curtainLaunches, gapPositions, type CurtainShape } from "../curtain-shapes";
 import type { FlightContext } from "../flight-context";
 
@@ -14,8 +14,8 @@ const laneSpacing = 40;
 /** Seconds before a curtain fires when its chevrons warn of it, and how they look. */
 const warningSeconds = 0.85;
 const chevron = { colour: 0xff8080, alpha: 0.8, halfWidth: 4, top: 13, tip: 24 };
-/** Where the curtain's missiles leave the top of the screen, and how fast they fall. */
-const launchY = 14;
+/** Where the curtain's missiles launch, just above the screen so they fly in whole, and how fast they fall. */
+const launchY = -cruiseBody.halfHeight;
 const curtainSpeed = 168 * missileSpeedScale;
 
 /** What the scene tells the curtain gates each route frame. */

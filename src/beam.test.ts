@@ -35,6 +35,7 @@ it("generates normal and damage flash textures with matching dimensions for dura
     "warden-cracked",
     "warden-breached",
     "warden-critical",
+    "cruise-missile",
   ]) {
     expect(sizes.get(key)).toBeDefined();
     expect(sizes.get(key + "-flash")).toEqual(sizes.get(key));

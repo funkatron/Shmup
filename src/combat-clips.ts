@@ -1,5 +1,7 @@
 // The cannon, the hits on enemies and the hits on the fighter, made by scripts/generate-combat-sounds.py.
 // Each comes in several versions that take turns, so a run of them does not sound like a machine repeating itself.
+import { cruiseHull } from "./cruise-missile";
+
 export const combatSounds = ["hit-small", "hit-large", "cannon", "hull-slam", "ship-lost"] as const;
 export type CombatSound = (typeof combatSounds)[number];
 export type EnemyHitSize = "small" | "large";
@@ -16,7 +18,7 @@ export const combatClipUrls = Object.fromEntries(
 ) as Record<CombatSound, string[]>;
 
 /** Hulls that sound small when hit: raiders, stalkers and strikers share the one hull, and a cruise missile is smaller still. */
-const smallHulls: readonly string[] = ["raider", "enemy-missile"];
+const smallHulls: readonly string[] = ["raider", cruiseHull];
 /** Every other hull that survives a hit is a big ship. */
 export const hitSizeOf = (hull: string): EnemyHitSize => (smallHulls.includes(hull) ? "small" : "large");
 

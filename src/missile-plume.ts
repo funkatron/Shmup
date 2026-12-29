@@ -24,9 +24,8 @@ const enemyFlame: readonly FlameLayer[] = [
 ];
 /** From a fighter missile's centre back to its nozzle, in playfield pixels. */
 const fighterNozzle = 5;
-/** From an enemy missile's centre back to its nozzle, in playfield pixels. */
-const enemyNozzle = 7;
-const enemyFlameLength = 8;
+/** From an enemy missile's centre back to its nozzle, its flame's length, both in playfield pixels, and its thickness. */
+const enemyPlume = { nozzle: 7, flame: 8, thickness: 1 };
 /** How far the flame's length flickers, in pixels, and how fast, in radians per millisecond. */
 const fighterFlicker = 3;
 const enemyFlicker = 2;
@@ -58,21 +57,30 @@ export function drawFighterPlume(
 /**
  * An enemy missile's fading smoke trail and flame behind `at`, flying at (`vx`, `vy`) for `age`
  * seconds. Each missile flickers out of step with the others, by its x position. Nothing for a missile at rest.
+ * `size` fits it to a larger missile.
  */
-export function drawEnemyPlume(ink: PlumeInk, at: Point, vx: number, vy: number, age: number, now: number) {
+export function drawEnemyPlume(
+  ink: PlumeInk,
+  at: Point,
+  vx: number,
+  vy: number,
+  age: number,
+  now: number,
+  size = enemyPlume,
+) {
   const speed = Math.hypot(vx, vy);
   if (speed === 0) return;
   const backX = -vx / speed,
     backY = -vy / speed;
-  const tailX = at.x + backX * enemyNozzle,
-    tailY = at.y + backY * enemyNozzle;
+  const tailX = at.x + backX * size.nozzle,
+    tailY = at.y + backY * size.nozzle;
   for (const { fromX, fromY, toX, toY, alpha } of straightTrail(tailX, tailY, vx, vy, age)) {
-    ink.lineStyle(enemySmoke.width, enemySmoke.color, alpha);
+    ink.lineStyle(enemySmoke.width * size.thickness, enemySmoke.color, alpha);
     ink.lineBetween(fromX, fromY, toX, toY);
   }
-  const length = enemyFlameLength + enemyFlicker * Math.sin(now * flickerRate + at.x);
+  const length = size.flame + enemyFlicker * Math.sin(now * flickerRate + at.x);
   for (const [width, color, alpha, scale] of enemyFlame) {
-    ink.lineStyle(width, color, alpha);
+    ink.lineStyle(width * size.thickness, color, alpha);
     ink.lineBetween(tailX, tailY, tailX + backX * length * scale, tailY + backY * length * scale);
   }
 }

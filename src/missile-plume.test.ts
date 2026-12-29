@@ -48,6 +48,16 @@ describe("fighter missile plume", () => {
 });
 
 describe("enemy missile plume", () => {
+  it("starts further back and burns longer and thicker behind a larger missile", () => {
+    const small = recorder(),
+      large = recorder();
+    drawEnemyPlume(small.ink, { x: 100, y: 200 }, 0, 118, 0, 0);
+    drawEnemyPlume(large.ink, { x: 100, y: 200 }, 0, 118, 0, 0, { nozzle: 16, flame: 18, thickness: 2 });
+    expect(large.lines[0].from).toEqual([100, 184]);
+    expect(length(large.lines[0])).toBeCloseTo(length(small.lines[0]) + 10, 9);
+    expect(large.lines[0].width).toBeCloseTo(small.lines[0].width * 2, 9);
+  });
+
   it("draws nothing for a missile at rest", () => {
     const { ink, lines } = recorder();
     drawEnemyPlume(ink, { x: 0, y: 0 }, 0, 0, 1, 0);

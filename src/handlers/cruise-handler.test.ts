@@ -97,7 +97,7 @@ describe("cruise missiles", () => {
 
   it("is gone once it leaves the bottom of the playfield, dropping its locks, with no score", () => {
     const { handler, context, calls, sprite } = inFlight();
-    sprite.setPosition(100, playfieldHeight + 20);
+    sprite.setPosition(100, playfieldHeight + 40);
     handler.step(0.1, contact, context);
     expect(handler.missiles).toEqual([]);
     expect(calls).toContainEqual(["invalidateTarget", sprite]);
