@@ -14,6 +14,9 @@ export const hitClipUrls = Object.fromEntries(
   ]),
 ) as Record<EnemyHitSize, string[]>;
 
+/** Raiders, stalkers and strikers share the one small hull; every other hull that survives a hit is a big ship. */
+export const hitSizeOf = (hull: string): EnemyHitSize => (hull === "raider" ? "small" : "large");
+
 export type ClipLoader = (url: string) => Promise<ArrayBuffer>;
 
 async function fetchClip(url: string) {

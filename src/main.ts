@@ -53,7 +53,7 @@ import { prepareTraces, beam } from "./beam";
 import { HitFlashes } from "./hit-flash";
 import { hullScale, superWardenStages } from "./hull-art";
 
-import type { EnemyHitSize } from "./combat-clips";
+import { hitSizeOf, type EnemyHitSize } from "./combat-clips";
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
 import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
@@ -1653,8 +1653,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const flash = hull + "-flash";
     const lit = this.flashes.hit(actor) && this.textures.exists(flash);
     actor.setTexture(lit ? flash : hull);
-    // Raiders, stalkers and strikers share the one small hull; every other hull that flashes is a big ship.
-    this.playEnemyHit(hull === "raider" ? "small" : "large");
+    this.playEnemyHit(hitSizeOf(hull));
   }
 
   playEnemyHit(size: EnemyHitSize) {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enemyHitSizes, HitClips, hitClipUrls } from "./combat-clips";
+import { enemyHitSizes, HitClips, hitClipUrls, hitSizeOf } from "./combat-clips";
 import { CombatAudio } from "./impact";
 import { applySoundValues, defaultSoundValues, enemyHitSound } from "./sound-levels";
 
@@ -209,7 +209,17 @@ describe("a shot landing", () => {
   }
 
   it("has several versions of each size", () => {
-    for (const size of enemyHitSizes) expect(hitClipUrls[size].length).toBeGreaterThanOrEqual(3);
+    for (const size of enemyHitSizes) {
+      expect(hitClipUrls[size].length).toBeGreaterThanOrEqual(3);
+      for (const url of hitClipUrls[size]) expect(url).toContain(`hit-${size}-`);
+    }
+  });
+
+  it("counts raiders as small, and carriers, frigates and Wardens as large", () => {
+    expect(hitSizeOf("raider")).toBe("small");
+    for (const hull of ["carrier", "frigate", "warden", "warden-cracked", "super-warden"]) {
+      expect(hitSizeOf(hull)).toBe("large");
+    }
   });
 
   it("plays a sound made for the size of the enemy, never the same one twice running", async () => {

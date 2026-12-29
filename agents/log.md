@@ -3619,7 +3619,7 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 
 **Next.** He picks one, or parts of several. Then port it to `src/impact.ts`, with several versions of each sound to take turns, and check the level on the iPad's speakers. The same recipe is the likely start for the weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)). A clean clip of M.U.S.H.A.'s effects would help; his earlier recording has the music over it.
 
-## 2026-12-28 · New hit sounds, by size of the enemy · PR #PRNUM
+## 2026-12-28 · New hit sounds, by size of the enemy · PR #207
 
 **Edward**, by voice, on the three candidates: "number 2 for these smaller things that get hit, and number 3 for the bigger things."
 
@@ -3634,7 +3634,7 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, full loadout): only large hits sounded at the Super Warden, both sizes in the Switchyard, and every version loaded. No errors. **Not heard in the game by anyone yet.**
 
-**Review** REVIEWTEXT
+**Review** (separate agent, smaller model). Nothing that must be fixed. Two gaps in the tests closed: which hull counts as which size, and which files belong to it. Left as it is: a sound that fails to load is tried again only when sound is next unlocked, as the voice lines are.
 
 **Waiting for his ears** (clips sent in the chat, recipes in `agents/sound-candidates/`, the game unchanged):
 - **The cannon:** "a combination of a 50 millimeter cannon and add in some lasery sounds", for "our high rate of fire". Three: mostly cannon, half and half, heavy plasma.
