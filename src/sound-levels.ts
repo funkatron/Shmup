@@ -34,24 +34,15 @@ export const fighterHitDucks: Record<FighterHitCue, Duck> = {
 export const isFighterHit = (cue: string): cue is FighterHitCue => Object.hasOwn(fighterHitGains, cue);
 
 /**
- * The thud of a shot landing on an enemy that survives it: "like a kick drum", at "700 hertz, 800 hertz",
- * and "quick because it'll happen a lot" (Edward, 2026-12-28).
+ * A shot landing on an enemy that survives it (src/combat). Edward chose both by ear on 2026-12-28: a round
+ * slamming into plate "for these smaller things that get hit", and a small explosion "for the bigger things".
  */
 export const enemyHitSound = {
-  seconds: 0.07,
-  /** The note falls quickly from `start` to `settle`, which is what makes it a thud and not a beep. */
-  start: 1100,
-  settle: 740,
-  fallPerSecond: 180,
-  fadePerSecond: 42,
-  gain: 0.26,
-  /** The same fall an octave below, for weight: he likes the "substantial thud noises" of M.U.S.H.A. */
-  weight: 0.4,
-  /** A touch of noise at the very start, for the knock. */
-  knock: { gain: 0.05, fadePerSecond: 400 },
-  /** Each thud is played up to this share higher or lower, so a run of them does not sound mechanical. */
+  /** The files all peak at the same level; these set them between the cannon and the explosions. */
+  gains: { small: 0.32, large: 0.5 },
+  /** Each is played up to this share higher or lower, on top of the versions taking turns. */
   pitchSpread: 0.05,
-  /** Seconds from one thud to the next, however many shots land: the pace of the hit flash. */
+  /** Seconds from one hit sound to the next for enemies of one size, however many shots land: the pace of the flash. */
   everySeconds: hitFlashRules.everySeconds,
 };
 

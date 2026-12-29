@@ -27,7 +27,7 @@ describe("bastion handler", () => {
     handler.hit(sprites[0], 2, context);
     expect(handler.bastions.get(7)!.guns[0].hp).toBe(1);
     expect(sprites[0].visible).toBe(true);
-    expect(calls).toEqual([["playEnemyHit"]]);
+    expect(calls).toEqual([["playEnemyHit", "small"]]);
   });
 
   it("drops a gun at zero with a blast, but scores nothing while another gun stands", () => {

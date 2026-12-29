@@ -53,6 +53,7 @@ import { prepareTraces, beam } from "./beam";
 import { HitFlashes } from "./hit-flash";
 import { hullScale, superWardenStages } from "./hull-art";
 
+import { hitSizeOf, type EnemyHitSize } from "./combat-clips";
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
 import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
@@ -1652,11 +1653,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const flash = hull + "-flash";
     const lit = this.flashes.hit(actor) && this.textures.exists(flash);
     actor.setTexture(lit ? flash : hull);
-    this.playEnemyHit();
+    this.playEnemyHit(hitSizeOf(hull));
   }
 
-  playEnemyHit() {
-    this.combatAudio.enemyHit();
+  playEnemyHit(size: EnemyHitSize) {
+    this.combatAudio.enemyHit(size);
   }
 
   /** Sets the fighter's weapons for playtesting: cannon and missile levels, and the drones flying. */

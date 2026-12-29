@@ -153,7 +153,7 @@ export class BastionHandler implements EnemyHandler {
       if (!gun) continue;
       gun.hp = Math.max(0, gun.hp - damage);
       if (gun.hp > 0) {
-        context.playEnemyHit();
+        context.playEnemyHit("small");
         return;
       }
       gun.sprite.setVisible(false);
