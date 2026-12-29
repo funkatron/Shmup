@@ -18,7 +18,27 @@ export type FrameSample = {
   drones: number;
   /** The heavy target the flight watches, or null where it watches none. */
   heavy: HeavySample | null;
+  /** What is flying: the scene's crowdSample(). */
+  crowd: Crowd;
 };
+
+/** Enemy ships inside the playfield, the kinds of ship among them, and how many are patrol Wardens or Reapers. */
+export type Crowd = { ships: number; kinds: number; heavies: number };
+
+/** How crowded one flight was. */
+export type CrowdSummary = {
+  /** The most ships in one frame. */
+  peakShips: number;
+  /** The share of frames, from 0 to 1, with `crowdedKinds` or more kinds of ship. */
+  crowdedShare: number;
+  /** The most patrol Wardens and Reapers in one frame. */
+  peakHeavies: number;
+  /** For each arrival of the heavy target, the other ships flying in that frame. */
+  othersAtArrival: number[];
+};
+
+/** A frame counts as crowded from this many kinds of ship (Edward, 2026-12-28, issue #203). */
+export const crowdedKinds = 4;
 
 /**
  * One arrival of a heavy target: how long it was out, whether it was destroyed, and the drones
@@ -34,6 +54,7 @@ export type RunSummary = {
   /** Drones still flying when the flight ended. */
   dronesLeft: number;
   fights: Fight[];
+  crowd: CrowdSummary;
 };
 
 /**
@@ -92,6 +113,11 @@ const tableText = {
   hits: "hits",
   drones: "drones",
   kill: "kill s",
+  crowding: "crowding",
+  crowded: `${crowdedKinds}+ kinds`,
+  ships: "ships",
+  heavies: "heavies",
+  atArrival: "at arrival",
   terrain: "terrain hits within hits: ",
 };
 
@@ -129,6 +155,19 @@ export function heavyFights(samples: readonly FrameSample[], frameSeconds: numbe
   return fights;
 }
 
+/** How crowded a flight was, from its frames. */
+export function summarizeCrowd(samples: readonly FrameSample[]): CrowdSummary {
+  const crowded = samples.filter((sample) => sample.crowd.kinds >= crowdedKinds).length;
+  const arrivals = samples.filter((sample, index) => sample.heavy?.onScreen && !samples[index - 1]?.heavy?.onScreen);
+  return {
+    peakShips: samples.reduce((peak, sample) => Math.max(peak, sample.crowd.ships), 0),
+    crowdedShare: samples.length ? crowded / samples.length : 0,
+    peakHeavies: samples.reduce((peak, sample) => Math.max(peak, sample.crowd.heavies), 0),
+    // The heavy itself is one of the ships once it is inside the playfield.
+    othersAtArrival: arrivals.map((sample) => sample.crowd.ships - Math.min(1, sample.crowd.heavies)),
+  };
+}
+
 /** One flight's numbers from its frames, each `frameSeconds` long. */
 export function summarizeRun(samples: readonly FrameSample[], frameSeconds: number): RunSummary {
   const last = samples.at(-1);
@@ -138,6 +177,7 @@ export function summarizeRun(samples: readonly FrameSample[], frameSeconds: numb
     terrainHits: last?.terrainHits ?? 0,
     dronesLeft: last?.drones ?? 0,
     fights: heavyFights(samples, frameSeconds),
+    crowd: summarizeCrowd(samples),
   };
 }
 
@@ -210,6 +250,37 @@ export function formatTable(title: string, loadouts: readonly string[], rows: re
   return [title, ...lines, ...(terrain.length ? [tableText.terrain + terrain.join("; ")] : [])].join("\n");
 }
 
+/**
+ * The crowding table for one scripted fighter: for each loadout, the share of the flight with
+ * `crowdedKinds` or more kinds of ship, the most ships and the most heavies at once, and the other
+ * ships flying as each heavy target arrived.
+ */
+export function formatCrowding(title: string, loadouts: readonly string[], rows: readonly SummaryRow[]): string {
+  const percent = (share: number) => Math.round(share * 100) + "%";
+  const lead = besideEachOther([{ title: tableText.row, cells: rows.map((row) => row.name), numeric: false }]);
+  const groups = loadouts.map((_, index) => {
+    const crowds = rows.map((row) => row.runs[index].crowd);
+    return besideEachOther([
+      { title: tableText.crowded, cells: crowds.map((crowd) => percent(crowd.crowdedShare)), numeric: true },
+      { title: tableText.ships, cells: crowds.map((crowd) => String(crowd.peakShips)), numeric: true },
+      { title: tableText.heavies, cells: crowds.map((crowd) => String(crowd.peakHeavies)), numeric: true },
+      {
+        title: tableText.atArrival,
+        cells: crowds.map((crowd) => crowd.othersAtArrival.join(" ") || notApplicable),
+        numeric: false,
+      },
+    ]);
+  });
+  const [leadTitles, ...leadRows] = lead;
+  const names = loadouts.map((name, index) => name.padEnd(groups[index][0].length));
+  const lines = [
+    [leadTitles, ...names],
+    ["".padEnd(leadTitles.length), ...groups.map((group) => group[0])],
+    ...leadRows.map((line, row) => [line, ...groups.map((group) => group[row + 1])]),
+  ].map((parts) => parts.join(groupGap).trimEnd());
+  return [`${title}, ${tableText.crowding}`, ...lines].join("\n");
+}
+
 /** A measured value as the header prints it: to one decimal place, with no trailing zero. */
 function rounded(value: number): string {
   const scale = 10 ** measureDecimals;
@@ -253,6 +324,10 @@ export function formatHeader(facts: SummaryFacts): string {
     `  flying when it arrived. Where drones were lost during the fight, "${dronesLostMark}" and the drones left when it`,
     `  ended follow. "${notKilledMark}" marks a target that was not destroyed in that many seconds on screen. A lone`,
     `  "${notApplicable}" means none arrived.`,
+    `The ${tableText.crowding} tables count enemy ships inside the playfield, without roof guns or the ${targets.boss}.`,
+    `  ${tableText.crowded}: the share of the flight with ${crowdedKinds} or more kinds of ship flying. ${tableText.ships}: the most at once.`,
+    `  ${tableText.heavies}: the most patrol Wardens and Reapers at once. ${tableText.atArrival}: the other ships flying in the`,
+    `  frame each ${tableText.target} arrived.`,
   ].join("\n");
 }
 
@@ -262,6 +337,9 @@ export function formatSummary(
   loadouts: readonly string[],
   sections: readonly SummarySection[],
 ): string {
-  const tables = sections.map((section) => formatTable(section.title, loadouts, section.rows));
+  const tables = sections.flatMap((section) => [
+    formatTable(section.title, loadouts, section.rows),
+    formatCrowding(section.title, loadouts, section.rows),
+  ]);
   return [formatHeader(facts), ...tables].join("\n\n");
 }

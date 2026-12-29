@@ -3673,3 +3673,37 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 ## 2026-12-28 · Playtest: hit sounds under rapid fire · build `d3fdb9a`
 
 **Edward**, on the iPad, after flying the Switchyard with the full loadout to check that an enemy "sounds like it's taking rapid fire": "That sounded good." This is PR #209's change. He did not comment on the new cannon, the hull slam or the lost-ship sound of PR #208 in that flight; those still wait for a word from him.
+
+**Later the same evening**, asked how the new cannon and the sound of losing a ship were in that flight: "Both good." So PR #208's cannon and lost-ship sound are accepted by ear. The hull slam (a hit that costs nothing) has not come up for him yet. Asked what comes next, he chose the pacing pass ([#203](https://github.com/funkatron/Shmup/issues/203)) over cruise missiles and cloaked Reapers.
+
+## 2026-12-28 · Pacing: Edward's four answers and a plan · branch `pacing-pass`
+
+**Edward**, asked before any change, chose: small enemies **thin out** when a heavy enters (nothing new launches, ships already flying stay); the heavies are the **patrol Warden and the Reaper** (not the frigate or carrier); **keep the route's length**; **ground enemies are the next job**.
+
+**The plan** is [pacing-plan.md](pacing-plan.md): measure crowding in the trace summary, replace "everything on every pass" with a hand-written pass table, add two rules (a pass sends nothing when the sky is still full; never two heavies at once), then he flies it. **Nothing in the game has changed yet. Waiting for his go-ahead.**
+
+**His go-ahead, the same evening:** build all pieces. And for Crown Gate, where a Warden is out ten seconds before the two Reapers: "Let them overlap here." The plan is changed to match.
+
+## 2026-12-28 · Pacing piece 1: the summary measures crowding · branch `measure-crowding`
+
+**What.** `npm run trace -- summary` prints a second table for each scripted fighter: the share of the flight with four or more kinds of enemy ship flying, the most ships and the most heavies (patrol Wardens and Reapers) at once, and the other ships flying as each patrol Warden arrived. The scene answers through a new `crowdSample()`. It counts ships inside the playfield, without roof guns or the Super Warden. The game plays exactly as before.
+
+**The baseline** (simulated, weaving fighter, before any pacing change):
+
+```
+Weaving fighter, crowding
+row          | loadout 1                            | loadout 2                            | loadout 4
+             | 4+ kinds  ships  heavies  at arrival | 4+ kinds  ships  heavies  at arrival | 4+ kinds  ships  heavies  at arrival
+Neon Port    |       3%     12        0  -          |       0%      9        0  -          |       0%      7        0  -
+Switchyard   |      46%     20        1  9 8        |       8%     13        1  4 1        |       0%     12        1  2 1
+Lower Valley |       4%     19        1  -          |       4%     15        1  -          |       0%     12        1  -
+Arc Reactor  |      65%     24        2  14 7       |      25%     18        1  12 1       |       6%     16        1  5 0
+Crown Gate   |      59%     25        2  14         |      38%     20        3  12 1       |      10%     15        2  4 1
+Boss         |       0%      0        0  0          |       0%      0        0  0          |       0%      0        0  0
+```
+
+It differs a little from #203's table, which also counted ships outside the playfield. The picture is the same: at loadout 1 the Switchyard, Arc Reactor and Crown Gate are crowded about half the time or more, and their first Wardens arrive among 9 to 14 other ships.
+
+**Checks.** Format, lint, typecheck, unit tests (1,060), build. All 17 traces identical before and after. No review by a separate agent: the game's behaviour is unchanged.
+
+**For the next agent:** in a cloud session, `npm run trace -- record` with every trace at once can run out of memory. Record three or four traces at a time by naming them.
