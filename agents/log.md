@@ -3829,3 +3829,5 @@ The missiles of a shape launch over up to 1.3 s from the beat (`CurtainGates` in
 **Not flown by anyone yet.** In still pictures the spiral looks much like a diagonal: its sway shows only in motion.
 
 **Next: his flight.** Does each shape read as its own, is the spiral different enough from the diagonal, and are the staggered rows fair? The plan's open questions on their look, score and speed still stand.
+
+**Review** (separate agent, smaller model). Nothing that had to be fixed. It flew the whole route's curtains in a throwaway simulation and found no hit that could not be avoided. Two of its points were taken: when the shield clears the enemy's fire, the rest of a curtain still launching now goes too; and the staggered rows' test checks each lane. Known and left: no unit test covers the scene passing a spiral's sway on (seen working in the simulated flight), and a spiral's missiles point straight down while they sway.

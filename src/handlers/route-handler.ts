@@ -45,7 +45,7 @@ const laneX = (lane: number) => firstLaneX + lane * laneSpacing;
 export class CurtainGates {
   private waiting: Waiting[] = [];
 
-  /** Starts a flight with no curtain begun. */
+  /** Drops what is left of a curtain still launching: as a flight starts, and when the enemy's fire is cleared. */
   reset() {
     this.waiting = [];
   }

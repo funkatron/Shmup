@@ -114,7 +114,7 @@ describe("curtain gates", () => {
     expect(flown("wedge", 2, { gate: -1, beats: [], shapes: [] }).fired).toHaveLength(7);
   });
 
-  it("drops what was still waiting when a new flight starts", () => {
+  it("drops what was still waiting when it is reset", () => {
     const { gates, context, calls, fired } = flown("wedge", 0.2);
     expect(fired).toHaveLength(2);
     gates.reset();

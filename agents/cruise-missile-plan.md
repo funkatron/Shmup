@@ -40,7 +40,7 @@ His answers on 2026-12-28:
 
 - A diagonal changes sides with the pass (`FlightContext.mirrored`), not on odd beats. Counted within a pass, Arc Reactor's diagonal is always the first beat; counted through the district, every one of Crown Gate's is odd. Either way one district would only ever have swept from one side.
 - `CurtainGates.step(seconds, frame, context)` takes the step's seconds, because the wave clock starts again with each pass.
-- A curtain once begun is finished, even if a patrol Warden arrives in the middle of it. A curtain whose beat comes while one is on screen is still skipped.
+- A curtain once begun is finished, even if a patrol Warden arrives in the middle of it. A curtain whose beat comes while one is on screen is still skipped. When the shield clears the enemy's fire, the rest of a curtain still launching goes with it.
 - `route` in `src/meridian.ts` works out the shape for each beat, carrying a district's turn on from one pass to the next.
 
 **Design**

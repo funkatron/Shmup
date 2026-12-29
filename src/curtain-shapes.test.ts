@@ -46,8 +46,11 @@ describe("curtain shapes", () => {
     expect(farRight).toBeGreaterThan(far);
   });
 
-  it("split a stagger into two rows", () => {
-    expect(new Set(delays("stagger", 3)).size).toBe(2);
+  it("split a stagger into two rows, every other lane in each, far enough apart to fly between", () => {
+    for (const { lane, delay } of curtainLaunches("stagger", 3)) {
+      if (lane % 2 === 0) expect(delay).toBe(0);
+      else expect(delay).toBeGreaterThanOrEqual(0.5);
+    }
   });
 
   it("sweep a diagonal from the left, or from the right when mirrored", () => {

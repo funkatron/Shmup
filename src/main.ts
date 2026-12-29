@@ -2147,8 +2147,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.combatAudio.cue(kind);
   }
 
-  /** Destroys every enemy shot and missile in flight, each with its ending. */
+  /** Destroys every enemy shot and missile in flight, each with its ending, and the rest of a curtain still launching. */
   private clearEnemyFire() {
+    this.curtainGates.reset();
     this.cruiseHandler.clear(this);
     for (const shot of this.enemyShots) {
       this.endEnemyShot(shot);
