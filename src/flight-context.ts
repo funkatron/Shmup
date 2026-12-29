@@ -1,3 +1,4 @@
+import type { EnemyHitSize } from "./combat-clips";
 import type Phaser from "phaser";
 import type { Cue, Hull } from "./impact";
 import type { BlastClass } from "./phosphor";
@@ -46,8 +47,8 @@ export type FlightContext = {
   holdsFire(point: Point): boolean;
   /** The sound of an enemy firing. */
   playIncoming(): void;
-  /** The thud of a shot landing on an enemy that survives it. `flashHull` plays it too. */
-  playEnemyHit(): void;
+  /** The sound of a shot landing on an enemy of this size that survives it. `flashHull` plays it too. */
+  playEnemyHit(size: EnemyHitSize): void;
   /** Shows and sounds a hit `actor` survived: `hull`'s brief flash, or `hull` itself if it has no flash texture. */
   flashHull(actor: Image, hull: string): void;
   addScore(points: number): void;

@@ -1,4 +1,4 @@
-from base import *
+from gen import *
 def glue(x,d): return np.tanh(d*x/np.max(np.abs(x)))/np.tanh(d)      # gunshots in films are squashed hard, which is the punch
 def crack(t,cut,dec): # the snap: broadband, gone in milliseconds
     n=nz(len(t)); return norm(lp(n,cut)*env(t,.00015,dec)+.6*hp(nz(len(t)),1500)*env(t,.0001,dec*.45))

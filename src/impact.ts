@@ -1,4 +1,5 @@
 import { browserStorage, readSaved, saveKeys, writeSaved } from "./save";
+import { HitClips, type EnemyHitSize } from "./combat-clips";
 import {
   enemyFireGain,
   enemyHitSound,
@@ -324,21 +325,6 @@ export function bombSamples(rate: number, random: () => number = Math.random) {
   return samples;
 }
 
-/** The thud of a shot landing, at `rate` samples a second. `random` gives its knock. */
-export function enemyHitSamples(rate: number, random: () => number = Math.random) {
-  const { seconds, start, settle, fallPerSecond, fadePerSecond, gain, weight, knock } = enemyHitSound;
-  const samples = new Float32Array(Math.ceil(seconds * rate));
-  let phase = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const t = i / rate;
-    phase += (2 * Math.PI * (settle + (start - settle) * Math.exp(-fallPerSecond * t))) / rate;
-    const body = gain * (Math.sin(phase) + weight * Math.sin(phase / 2)) * Math.exp(-fadePerSecond * t);
-    const tap = knock.gain * (random() * 2 - 1) * Math.exp(-knock.fadePerSecond * t);
-    samples[i] = (body + tap) * Math.min(1, t / 0.001, (seconds - t) / 0.01);
-  }
-  return samples;
-}
-
 function duck(context: AudioContext, gain: AudioParam, { level, attack, hold, release }: Duck) {
   const now = context.currentTime;
   // Another can start while the last is still coming back, so the fall starts from where it is.
@@ -363,8 +349,8 @@ export class CombatAudio {
   /** The fighter's weapons and the explosions, which also drop under a hit on the fighter. It feeds the mix. */
   private battle?: GainNode;
   private bombBuffer?: AudioBuffer;
-  private enemyHitBuffer?: AudioBuffer;
-  private lastEnemyHit = -Infinity;
+  private hitClips?: HitClips;
+  private lastEnemyHit: Record<EnemyHitSize, number> = { small: -Infinity, large: -Infinity };
   private voices?: VoicePlayer;
 
   attach(button: HTMLButtonElement) {
@@ -397,6 +383,8 @@ export class CombatAudio {
         const context = this.context;
         this.voices ??= new VoicePlayer(context, this.mix!);
         void this.voices.preload();
+        this.hitClips ??= new HitClips(context);
+        void this.hitClips.preload();
         context.onstatechange = stateChanged;
         if (context.state !== "running") void context.resume().then(sync, sync);
         if (fromGesture && (!primed || context.state !== "running")) {
@@ -464,15 +452,16 @@ export class CombatAudio {
     } else this.playBuffer(context, buffer, 1);
   }
 
-  /** A shot landing on an enemy that survives it. Hits too close after the last make no sound of their own. */
-  enemyHit() {
+  /** A shot landing on an enemy that survives it. Hits too close after the last on that size make no sound. */
+  enemyHit(size: EnemyHitSize) {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;
-    if (context.currentTime - this.lastEnemyHit < enemyHitSound.everySeconds) return;
-    this.lastEnemyHit = context.currentTime;
-    this.enemyHitBuffer ??= bufferOf(context, enemyHitSamples(context.sampleRate));
+    if (context.currentTime - this.lastEnemyHit[size] < enemyHitSound.everySeconds) return;
+    const clip = this.hitClips?.next(size);
+    if (!clip) return;
+    this.lastEnemyHit[size] = context.currentTime;
     const speed = 1 + enemyHitSound.pitchSpread * (Math.random() * 2 - 1);
-    this.playBuffer(context, this.enemyHitBuffer, speed, this.battle, soundLevels.enemyHitShare);
+    this.playBuffer(context, clip, speed, this.battle, enemyHitSound.gains[size] * soundLevels.enemyHitShare);
   }
 
   voice(line: VoiceLine) {

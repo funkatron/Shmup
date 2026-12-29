@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CombatAudio, enemyHitSamples } from "./impact";
+import { enemyHitSizes, HitClips, hitClipUrls } from "./combat-clips";
+import { CombatAudio } from "./impact";
 import { applySoundValues, defaultSoundValues, enemyHitSound } from "./sound-levels";
 
 // A stand-in for the browser's audio graph that can say how loud each sound comes out, and when.
@@ -42,7 +43,7 @@ class FakeParam {
 class FakeNode {
   next?: FakeNode;
   gain?: FakeParam;
-  buffer?: { samples: Float32Array };
+  buffer?: { samples?: Float32Array; url?: string };
   playbackRate = { value: 1 };
   connect(node: FakeNode) {
     this.next = node;
@@ -78,6 +79,10 @@ class FakeContext {
       getChannelData: () => samples,
       copyToChannel: (from: Float32Array) => samples.set(from),
     };
+  }
+  /** A clip that remembers the address it was loaded from. */
+  decodeAudioData(data: { url: string }) {
+    return Promise.resolve({ url: data.url });
   }
   createBufferSource() {
     const node = new FakeNode();
@@ -181,48 +186,92 @@ describe("the sounds that warn of danger", () => {
     applySoundValues({ enemyFire: 150, fighterHit: 0, enemyHit: 50 });
     expect(sounded(() => audio.projectile("incoming")).levelAt(0)).toBeCloseTo(3);
     expect(sounded(() => audio.cue("playerHit")).levelAt(0)).toBe(0);
-    expect(sounded(() => audio.enemyHit()).levelAt(0)).toBeCloseTo(0.5);
   });
 });
 
-describe("the thud of a shot landing", () => {
-  const rate = 48000;
-  const samples = enemyHitSamples(rate, () => 0.5);
-  /** How strongly `frequency` sounds in the thud. */
-  const strength = (frequency: number) => {
-    let sine = 0;
-    let cosine = 0;
-    samples.forEach((value, i) => {
-      sine += value * Math.sin((2 * Math.PI * frequency * i) / rate);
-      cosine += value * Math.cos((2 * Math.PI * frequency * i) / rate);
+describe("a shot landing", () => {
+  /** Audio whose hit sounds have loaded. */
+  async function startWithClips() {
+    vi.stubGlobal("fetch", (url: string) =>
+      Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve({ url: String(url) }) }),
+    );
+    const audio = startAudio();
+    await vi.waitFor(() => {
+      now += 1;
+      for (const size of enemyHitSizes) {
+        const before = played.length;
+        audio.enemyHit(size);
+        expect(played.length).toBe(before + 1);
+      }
     });
-    return Math.hypot(sine, cosine);
-  };
+    now += 1;
+    return audio;
+  }
 
-  it("is strongest between 700 and 800 Hz, and over in under a tenth of a second", () => {
-    const frequencies = Array.from({ length: 78 }, (_, i) => 150 + i * 50);
-    const strongest = frequencies.reduce((a, b) => (strength(b) > strength(a) ? b : a));
-    expect(strongest).toBeGreaterThanOrEqual(700);
-    expect(strongest).toBeLessThanOrEqual(800);
-    expect(samples.length / rate).toBeLessThan(0.1);
+  it("has several versions of each size", () => {
+    for (const size of enemyHitSizes) expect(hitClipUrls[size].length).toBeGreaterThanOrEqual(3);
   });
 
-  it("keeps to its pace however many shots land", () => {
-    const audio = startAudio();
+  it("plays a sound made for the size of the enemy, never the same one twice running", async () => {
+    const audio = await startWithClips();
+    for (const size of enemyHitSizes) {
+      let last: string | undefined;
+      for (let i = 0; i < 30; i++) {
+        now += 1;
+        const url = sounded(() => audio.enemyHit(size)).buffer!.url!;
+        expect(hitClipUrls[size]).toContain(url);
+        expect(url).not.toBe(last);
+        last = url;
+      }
+    }
+  });
+
+  it("is louder on a big enemy, and follows its slider", async () => {
+    const audio = await startWithClips();
+    const small = sounded(() => audio.enemyHit("small")).levelAt(now);
+    const large = sounded(() => audio.enemyHit("large")).levelAt(now);
+    expect(large).toBeGreaterThan(small);
+    now += 1;
+    applySoundValues({ ...defaultSoundValues(), enemyHit: 50 });
+    expect(sounded(() => audio.enemyHit("small")).levelAt(now)).toBeCloseTo(small / 2);
+  });
+
+  it("keeps to its pace however many shots land, and a small enemy does not silence a big one", async () => {
+    const audio = await startWithClips();
+    const start = now;
     const before = played.length;
     for (let i = 0; i < 100; i++) {
-      now = i / 100;
-      audio.enemyHit();
+      now = start + i / 100;
+      audio.enemyHit("small");
     }
-    const thuds = played.length - before;
-    expect(thuds).toBeGreaterThanOrEqual(5);
-    expect(thuds).toBeLessThanOrEqual(Math.ceil(1 / enemyHitSound.everySeconds));
+    const hits = played.length - before;
+    expect(hits).toBeGreaterThanOrEqual(5);
+    expect(hits).toBeLessThanOrEqual(Math.ceil(1 / enemyHitSound.everySeconds));
+    now += 1;
+    audio.enemyHit("small");
+    expect(hitClipUrls.large).toContain(sounded(() => audio.enemyHit("large")).buffer!.url);
   });
 
-  it("drops with the weapons under a hit on the fighter", () => {
-    const audio = startAudio();
-    const thud = sounded(() => audio.enemyHit());
+  it("drops with the weapons under a hit on the fighter", async () => {
+    const audio = await startWithClips();
+    const hit = sounded(() => audio.enemyHit("small"));
+    const before = hit.levelAt(now);
     audio.cue("playerHit");
-    expect(thud.levelAt(0.1)).toBeCloseTo(0.35);
+    expect(hit.levelAt(now + 0.1)).toBeCloseTo(before * 0.35);
+  });
+
+  it("stays silent until its sounds load, and tries a failed one again", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let online = false;
+    const load = (url: string) =>
+      online ? Promise.resolve({ url } as unknown as ArrayBuffer) : Promise.reject(new Error("offline"));
+    const clips = new HitClips(new FakeContext() as unknown as BaseAudioContext, load);
+    await clips.preload();
+    expect(clips.next("small")).toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+    online = true;
+    await clips.preload();
+    expect(clips.next("small")).toBeDefined();
+    warn.mockRestore();
   });
 });

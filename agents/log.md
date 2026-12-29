@@ -3618,3 +3618,24 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 **Three candidates**, each a hit and a matching cannon: a crack, a mid-range crunch, a low thump and a short room, squashed together, and no two alike. Thwack is short and dry, Armour has dull plate under it, Shell is a small explosion with debris. `agents/sound-candidates/hits.py` makes the clips (Python with numpy and scipy, and ffmpeg). The game is unchanged: PR #202's thud is still live.
 
 **Next.** He picks one, or parts of several. Then port it to `src/impact.ts`, with several versions of each sound to take turns, and check the level on the iPad's speakers. The same recipe is the likely start for the weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)). A clean clip of M.U.S.H.A.'s effects would help; his earlier recording has the music over it.
+
+## 2026-12-28 · New hit sounds, by size of the enemy · PR #PRNUM
+
+**Edward**, by voice, on the three candidates: "number 2 for these smaller things that get hit, and number 3 for the bigger things."
+
+**What.** Armour (a round slamming into plate) for raiders, stalkers, strikers and roof guns; Shell (a small explosion) for carriers, frigates, Reapers and both kinds of Warden. Scouts and killing shots stay silent, as before. Each has four versions that take turns. They are files made by `scripts/generate-combat-sounds.py`, and `src/combat-clips.ts` loads and picks them. The synthesized thud of PR #202 is gone.
+
+**The echo.** Edward: "all of our explosions have a bit of reverb in them. They sound like they're echoing across a canyon or something. So I think it's important to be consistent with that." So the hits share the explosions' tail and their two echoes, at a lower level. **For later, not now:** he wonders about dry sounds with environmental effects added by the game.
+
+**Choices the agent made.**
+- Levels, against the held cannon through the small-speaker filter: about +6 dB small and +8 dB large. Enemy fire is +10 dB.
+- The limit of one sound every 0.16 s now runs separately for each size, so a roof gun does not silence a Warden.
+- Files, about 310 KB in all, and not live synthesis: what he heard is what plays, and there is no pause to make them on the iPad. The echo and a new random seed came after he chose, so they are not the very clips he heard. Until they load, hits are silent.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, full loadout): only large hits sounded at the Super Warden, both sizes in the Switchyard, and every version loaded. No errors. **Not heard in the game by anyone yet.**
+
+**Review** REVIEWTEXT
+
+**Waiting for his ears** (clips sent in the chat, recipes in `agents/sound-candidates/`, the game unchanged):
+- **The cannon:** "a combination of a 50 millimeter cannon and add in some lasery sounds", for "our high rate of fire". Three: mostly cannon, half and half, heavy plasma.
+- **A hit on his fighter:** he asked to hear one in the same style. Two: hull slam, slam and sparks.
