@@ -1,6 +1,6 @@
 # Pacing plan: fewer enemies at once, and an entrance for every heavy
 
-Issue [#203](https://github.com/funkatron/Shmup/issues/203). Written 2026-12-28. **Status: Edward said go for all pieces (2026-12-28). Pieces 1 and 2 are done.**
+Issue [#203](https://github.com/funkatron/Shmup/issues/203). Written 2026-12-28. **Status: Edward said go for all pieces (2026-12-28). Pieces 1 to 3 are done. Piece 4, his flight, is next.**
 
 ## What Edward asked for
 

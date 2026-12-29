@@ -24,6 +24,7 @@ import {
 } from "./enemy-tuning";
 import { changedFighterParams, defaultFighterValues, fighterParams } from "./fighter-tuning";
 import { changedSurvivalParams, defaultSurvivalValues, survivalGroup, survivalParams } from "./survival";
+import { changedPacingParams, defaultPacingValues, pacingGroup, pacingParams } from "./pacing";
 import { changedSoundParams, defaultSoundValues, soundGroup, soundParams } from "./sound-levels";
 import { sliderValueText, type SliderValues } from "./slider-param";
 
@@ -47,6 +48,8 @@ export type Tuning = {
   survival: SliderValues;
   /** How loud enemy fire and hits on the fighter are (src/sound-levels.ts). */
   sound: SliderValues;
+  /** When a crowded sky holds the next pass back (src/pacing.ts). */
+  pacing: SliderValues;
   /** Every value the weapons tool can change, in that tool's units (src/weapon-tuning.ts). */
   weapons: Record<WeaponId, WeaponValues>;
   /** Enemy behavior values from the enemy behavior tool (src/enemy-tuning.ts); apply on restart. */
@@ -70,6 +73,7 @@ export const defaultTuning: Tuning = {
   fighter: defaultFighterValues(),
   survival: defaultSurvivalValues(),
   sound: defaultSoundValues(),
+  pacing: defaultPacingValues(),
   weapons: defaultWeaponValues(),
   enemies: defaultEnemyValues(),
 };
@@ -134,6 +138,11 @@ function readSurvival(saved: unknown): Tuning["survival"] {
   return readGroup(saved, defaultTuning.survival, (key) => limits.get(key)!);
 }
 
+function readPacing(saved: unknown): Tuning["pacing"] {
+  const limits = new Map(pacingParams.map((q) => [q.key, q]));
+  return readGroup(saved, defaultTuning.pacing, (key) => limits.get(key)!, Math.round);
+}
+
 function readSound(saved: unknown): Tuning["sound"] {
   const limits = new Map(soundParams.map((q) => [q.key, q]));
   return readGroup(saved, defaultTuning.sound, (key) => limits.get(key)!);
@@ -168,6 +177,7 @@ export function readTuning(text: string | null): Tuning {
     fighter: readFighter(record.fighter),
     survival: readSurvival(record.survival),
     sound: readSound(record.sound),
+    pacing: readPacing(record.pacing),
     weapons: readWeapons(record.weapons),
     enemies: readEnemies(record.enemies),
   };
@@ -212,6 +222,10 @@ export function tuningSummary(tuning: Tuning, commit: string) {
     ...changedSoundParams(tuning.sound).map((q) => {
       const now = sliderValueText(q, tuning.sound[q.key]);
       return `${soundGroup}: ${q.label}: ${now} (default ${sliderValueText(q, q.def)})`;
+    }),
+    ...changedPacingParams(tuning.pacing).map((q) => {
+      const now = sliderValueText(q, tuning.pacing[q.key]);
+      return `${pacingGroup}: ${q.label}: ${now} (default ${sliderValueText(q, q.def)})`;
     }),
     ...weaponIds.flatMap((id) =>
       changedWeaponParams(id, tuning.weapons[id]).map((q) => {
