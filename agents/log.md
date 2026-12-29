@@ -3675,3 +3675,9 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 **Edward**, on the iPad, after flying the Switchyard with the full loadout to check that an enemy "sounds like it's taking rapid fire": "That sounded good." This is PR #209's change. He did not comment on the new cannon, the hull slam or the lost-ship sound of PR #208 in that flight; those still wait for a word from him.
 
 **Later the same evening**, asked how the new cannon and the sound of losing a ship were in that flight: "Both good." So PR #208's cannon and lost-ship sound are accepted by ear. The hull slam (a hit that costs nothing) has not come up for him yet. Asked what comes next, he chose the pacing pass ([#203](https://github.com/funkatron/Shmup/issues/203)) over cruise missiles and cloaked Reapers.
+
+## 2026-12-28 · Pacing: Edward's four answers and a plan · branch `pacing-pass`
+
+**Edward**, asked before any change, chose: small enemies **thin out** when a heavy enters (nothing new launches, ships already flying stay); the heavies are the **patrol Warden and the Reaper** (not the frigate or carrier); **keep the route's length**; **ground enemies are the next job**.
+
+**The plan** is [pacing-plan.md](pacing-plan.md): measure crowding in the trace summary, replace "everything on every pass" with a hand-written pass table, add two rules (a pass sends nothing when the sky is still full; never two heavies at once), then he flies it. **Nothing in the game has changed yet. Waiting for his go-ahead.**
