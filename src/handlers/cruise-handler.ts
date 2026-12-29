@@ -10,7 +10,9 @@ import {
   spread,
   swayOffset,
   tubeRules,
+  turnToward,
   type CruiseCourse,
+  type Seek,
   type Sway,
 } from "../cruise-missile";
 import type { EnemyHandler } from "../enemy-handler";
@@ -28,6 +30,7 @@ export type Cruise = {
   vy: number;
   age: number;
   sway?: Sway;
+  seek?: Seek;
   /** Set until its dive begins, for one launched from a silo. */
   climb?: {
     from: { x: number; y: number };
@@ -85,11 +88,11 @@ export class CruiseHandler implements EnemyHandler {
     vx: number,
     vy: number,
     context: FlightContext,
-    { sway, silo, tube }: CruiseCourse = {},
+    { sway, silo, tube, seek, hp = cruiseRules.hp }: CruiseCourse = {},
     depth = sprite.depth,
   ) {
     const gathers = silo !== undefined;
-    const missile: Cruise = { sprite, hp: cruiseRules.hp, launchX: sprite.x, vx, vy, age: 0, sway, gathers };
+    const missile: Cruise = { sprite, hp, launchX: sprite.x, vx, vy, age: 0, sway, seek, gathers };
     this.missiles.push(missile);
     if (silo) {
       const pose = climbPose(silo, cruiseX(missile), 0);
@@ -155,7 +158,13 @@ export class CruiseHandler implements EnemyHandler {
       }
       missile.age += seconds;
       const speed = missile.gathers ? gathered(missile.age) : 1;
-      const to = { x: this.leave(missile), y: sprite.y + missile.vy * speed * seconds };
+      if (missile.seek && missile.age <= missile.seek.seconds) {
+        Object.assign(missile, turnToward(missile, sprite, context.ship, missile.seek.turn * seconds));
+        sprite.setRotation(Math.atan2(missile.vy, missile.vx) + Math.PI / 2);
+      }
+      // One that seeks has no lane to keep to.
+      const x = missile.seek ? sprite.x + missile.vx * speed * seconds : this.leave(missile);
+      const to = { x, y: sprite.y + missile.vy * speed * seconds };
       context.moveEnemy(sprite, to, false, contact);
       if (sprite.visible && cruiseGone(sprite.x, sprite.y)) {
         sprite.setVisible(false);

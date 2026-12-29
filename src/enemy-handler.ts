@@ -24,6 +24,12 @@ export function standardLockBrackets(area: HitArea, actor: Phaser.GameObjects.Im
   };
 }
 
+/** The lock brackets for an enemy whose sprite is not what is drawn: a margin around its hit area. */
+export const lockBracketsAround = ({ halfWidth, halfHeight }: HitArea): HitArea => ({
+  halfWidth: halfWidth + bracketWidthMargin,
+  halfHeight: Math.max(shortestBracketHalfHeight, halfHeight + bracketHeightMargin),
+});
+
 /**
  * One enemy kind's state and its response to hits (see agents/enemy-handlers-plan.md). The scene
  * asks each handler in a fixed order whether it owns a struck actor; that order is behaviour.

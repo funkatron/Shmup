@@ -2,6 +2,7 @@
 
 This file holds what is specific to Surrender: its users, test hardware, commands, policies and working rules. [AGENTS.md](../AGENTS.md) holds Edward's general practices for every project. **Where the two differ, this file wins.**
 
+- **Enemy density has a floor.** "25% less density overall than we had yesterday. No less than that." *(Edward, 2026-12-29)* `npm run density` measures it and fails below it. Run it after any change to the pass script, the ground script, reinforcements, enemy hit points or the fighter's weapons.
 - **Agents update this file** when Edward decides something that changes a rule or a fact here. Date the change and name him, as the notes below do, in the same PR as the work it belongs to.
 - **Decisions, playtest answers and flight results go in [log.md](log.md)**, in his own words where they are short, not in an agent's private memory. An agent's memory holds only where to look. *(Edward, 2026-12-27)*
 

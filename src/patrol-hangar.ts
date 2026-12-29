@@ -3,7 +3,7 @@
 // and how far its doors are open are pure functions of the route's clock; the Warden's own flight is in
 // src/patrol-warden.ts, and the scene asks each step whether a Warden may launch (src/main.ts).
 import { passSeconds, route, routeSection } from "./meridian";
-import { blockDepth, streetView, type Ground } from "./scenery";
+import { blockDepth, cityScrollSpeed, streetView, type Ground } from "./scenery";
 
 type Point = { x: number; y: number };
 
@@ -24,7 +24,7 @@ export const hangarTimes = {
 const doorSeconds = hangarTimes.launch - hangarTimes.open;
 
 /** The street's speed under the city's camera, in world units a second. */
-export const streetSpeed = 62;
+export const streetSpeed = cityScrollSpeed;
 /** Where its middle is as the pass begins, in world units: just above the top of the screen. */
 const startY = -385;
 /** Half its width and depth, and half those of the opening in its roof, in world units; and its height and the bay's depth. */

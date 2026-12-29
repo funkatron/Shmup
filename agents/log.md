@@ -3937,3 +3937,59 @@ At weapon level 1 the Switchyard keeps a second one, 3.4 s, at its other Warden'
 **Choices the agent made, in the plan for him to correct:** ground enemies stay out of a Warden's or Reaper's entrance, and hold their fire around a missile curtain; drones are no longer hurt by flying over ground guns; at most five SAM vehicles on the route.
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke.
+
+## 2026-12-29 · Go-ahead, and a density floor
+
+**Edward**: "I would like to shoot for 25% less density overall than we had yesterday. No less than that. Let's start building."
+
+**Read as:** the average number of enemies on screen over the whole route, ground enemies included, is to be **about 75% of yesterday's build as he flew it, and not below that**. Yesterday's is `8847bf9`, before the pacing passes; its gameplay is the one he flew that evening (`d3fdb9a`).
+
+Measured (simulated: a scripted pilot who chases the nearest target, cannon held):
+
+| Weapon level | Yesterday as flown | Floor, 75% | This afternoon (`d8c7722`) |
+|---|---|---|---|
+| 4 | 2.38 | **1.79** | 1.27 |
+| 2 | 4.05 | **3.04** | 1.63 |
+| 1 | 5.82 | **4.37** | 2.25 |
+
+## 2026-12-29 · Ground enemies, and density up to the floor · PR #221
+
+**What.** The whole of [ground-enemies-plan.md](ground-enemies-plan.md) but Edward's flights.
+
+- **Five kinds on the street:** flak turrets, tanks, SAM vehicles, gunboats and one armoured train, from the hand-written `src/ground-script.ts`. They can be shot, locked and bombed, cannot be flown into, and ride on as wrecks. They keep out of the heavies' entrances, hold their fire around a curtain and never cover a silo battery; a test holds the script to that.
+- **The street is the same on every flight** (`src/city.ts`, `avenueAt` in `src/scenery.ts`). It used to count its blocks from wherever a flight began, so a practice link showed other buildings than the full route.
+- **Drones fly over ground enemies unhurt,** the valley's roof guns included.
+- **Fuller passes:** up to three types a pass everywhere; it was two outside Crown Gate.
+- **Reinforcements top up a thin sky** where they waited for an empty one: a scout flight comes when fewer than three ships have been on screen for a second, two in the Neon Port. Up to three flights may be in the air.
+- **`npm run density`** measures the floor and fails below it.
+- Tune, under Pacing: hit points and rate of fire for all ground enemies, and the number of ships below which the sky is thin.
+
+**Measured** (simulated), average enemies on screen over the route:
+
+| Weapon level | Yesterday as flown | Floor | Before this PR | Now | Share of yesterday |
+|---|---|---|---|---|---|
+| 4 | 2.38 | 1.79 | 1.27 | **2.09** | 88% |
+| 2 | 4.05 | 3.04 | 1.63 | **3.05** | 75% |
+| 1 | 5.82 | 4.37 | 2.25 | **4.65** | 80% |
+
+The full loadout sits above the target of 75% because one setting serves every weapon level, and level 2 is the one that holds it up.
+
+**Hits taken** by the summary's weaving fighter, which never dodges, yesterday's build against this one:
+
+| District | Level 1 | Level 2 | Level 4 |
+|---|---|---|---|
+| Neon Port | 14, **33** | 5, **11** | 4, 3 |
+| Switchyard | 31, 31 | 23, 22 | 19, 6 |
+| Lower Valley | 36, 27 | 29, 18 | 9, 5 |
+| Arc Reactor | 33, 28 | 40, 11 | 35, 4 |
+| Crown Gate | 50, 37 | 46, 19 | 42, 4 |
+
+**Watch the Neon Port with starting weapons:** it is the one place harder than yesterday. A pilot who chases targets takes 9 hits there, against 10 yesterday. Its ground script was thinned for this already.
+
+**Checks.** Format, lint, typecheck, unit tests (1,180), build, smoke, density. Simulated: screenshots in four districts, no page error. **Not flown by anyone yet.**
+
+**Review of the turrets and tanks** (separate agent, smaller model). Three faults fixed: ground units could no longer be hit once the Super Warden arrived, lock brackets were sized to the hidden sprite, and the debrief did not list the new kills. Also taken: turrets no longer cover a silo battery, and guns off the side of the screen hold their fire.
+
+**Next: his flight.** Is the density right; is the ground fire the pressure he meant; are the SAM's missiles fair; does the train stand out?
+
+**Review of the vehicles and pacing** (separate agent, smaller model). One fault fixed, with a test: the train's bonus was paid for the last car still on the screen, though another had got away. Also taken: the script's check for silo batteries now follows each unit, and the last car of a train, to the foot of the screen; and the setting saved this afternoon as `pacing.quietSeconds` is now `pacing.thinSeconds`, so a value saved before does not hold the density under the floor. Known and left: when the shield clears the sky, a SAM vehicle in the middle of a salvo still launches its second missile.

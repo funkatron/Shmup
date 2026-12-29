@@ -18,8 +18,8 @@ describe("route timeline", () => {
     const rows = timelineRows();
     expect(rows[0].enemies).toEqual(["light scouts (12)"]);
     expect(rows[2].enemies).toEqual(["carrier"]);
-    expect(rows[3].enemies).toEqual(["light scouts (12)", "carrier"]);
-    expect(rows[10].enemies).toEqual(["full scouts (20)"]);
+    expect(rows[3].enemies).toEqual(["full scouts (20)", "carrier"]);
+    expect(rows[10].enemies).toEqual(["full scouts (20)", "frigate"]);
   });
 
   it("marks the empty valley descent, the roof guns and the Reaper", () => {

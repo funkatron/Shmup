@@ -7,6 +7,7 @@ import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
 import { type EnemyHandler, standardLockBrackets } from "./enemy-handler";
 import { BastionHandler, type BastionRoof } from "./handlers/bastion-handler";
+import { GroundHandler } from "./handlers/ground-handler";
 import {
   BossHandler,
   bossStageTitle,
@@ -57,7 +58,7 @@ import { hullScale, superWardenStages } from "./hull-art";
 
 import { hitSizeOf, type EnemyHitSize } from "./combat-clips";
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
-import { applyPacingValues, heldRoster, reaperHasItsMoment, wardenMayLaunch } from "./pacing";
+import { applyPacingValues, heldRoster, pacingRules, reaperHasItsMoment, wardenMayLaunch } from "./pacing";
 import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
@@ -103,7 +104,7 @@ import { drawGuardMarks } from "./drones/guard-marks";
 import { droneRules } from "./drone-fire";
 import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutFlight } from "./encounters";
 import { drawSilos, silosInSight } from "./missile-silos";
-import { mayReinforce, Reinforcements, reinforcementFlights } from "./reinforcements";
+import { mayReinforce, Reinforcements, reinforcementFlights, reinforcementSets, thinSkyAt } from "./reinforcements";
 import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
 import {
@@ -238,6 +239,8 @@ const enemyFireDepth = overheadDepth + 0.05;
 const cruiseDepth = enemyFireDepth - 0.002;
 /** While they climb from their silos they are still below every ship. */
 const climbDepth = -0.45;
+/** Ground enemies stand over the street and the tall pieces at its edge, under every ship and shot. */
+const groundDepth = -1.39;
 /** The super bomb burns over the scenery and the ships, but under enemy fire, which stays legible beside it. */
 const bombDepth = overheadDepth + 0.04;
 const litDroneDepth = bombDepth + 0.005;
@@ -340,6 +343,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     burst: (x: number, y: number) => scene.burst(x, y),
     signalLock: () => scene.signalLock(),
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
+    isGround: (actor: Phaser.GameObjects.Image) => scene.bastionHandler.owns(actor) || scene.groundHandler.owns(actor),
     hazards: () => scene.cruiseHandler.diving().map((missile) => missile.sprite),
     // A cruise missile that meets a drone bursts on it, as the round it replaced was taken by the drone.
     struck: (actor: Phaser.GameObjects.Image) => {
@@ -393,13 +397,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private farScroll = 0;
   private reaperHandler = new ReaperHandler();
   private bastionHandler = new BastionHandler();
+  private groundHandler = new GroundHandler(() => beam(this, 0, -100, "raider").setAlpha(0));
+  private groundInk!: Phaser.GameObjects.Graphics;
   private cruiseHandler = new CruiseHandler();
   private curtainGates = new CurtainGates();
   private stalkerHandler = new StalkerHandler(enemySpeeds.stalker, enemyWidths.stalker);
   private strikerHandler = new StrikerHandler(enemySpeeds.striker, enemyWidths.striker);
   private scoutHandler = new ScoutHandler(enemySpeeds.scout, enemyWidths.scout);
-  /** The scouts sent into an empty sky, on a clock of their own (src/reinforcements.ts). */
-  private reserveScouts = new ScoutHandler(enemySpeeds.scout, enemyWidths.scout);
+  /** The scouts sent into a thin sky, a handler for each flight (src/reinforcements.ts). */
+  private reserveScouts = reinforcementSets.map(() => new ScoutHandler(enemySpeeds.scout, enemyWidths.scout));
   private reinforcements = new Reinforcements();
   private bridge!: Phaser.GameObjects.Image;
   private shots: Phaser.GameObjects.Image[] = [];
@@ -457,11 +463,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private readonly hitOrder: readonly EnemyHandler<BossContext>[] = [
     this.reaperHandler,
     this.bastionHandler,
+    this.groundHandler,
     this.cruiseHandler,
     this.stalkerHandler,
     this.strikerHandler,
     this.scoutHandler,
-    this.reserveScouts,
+    ...this.reserveScouts,
     this.bossHandler,
     this.carrierHandler,
     this.lastCarrierHandler,
@@ -552,7 +559,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
         ),
       );
     this.scoutHandler.scouts = scoutsOf(scoutFlights);
-    this.reserveScouts.scouts = scoutsOf(reinforcementFlights);
+    this.reserveScouts.forEach((handler, i) => {
+      const set = reinforcementSets[i];
+      handler.scouts = scoutsOf({ [set]: reinforcementFlights[set] });
+    });
     this.reinforcements.reset();
     this.marks = Array.from({ length: 5 }, (_, i) =>
       beam(this, 180, i * 128 - 64, "canyon")
@@ -641,6 +651,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.strikerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
     this.reaperHandler.reset(reaperArrivals(), () => beam(this, 180, -100, "warden").setVisible(false));
     this.bastionHandler.reset();
+    this.groundHandler.reset();
     this.cruiseHandler.reset();
     this.curtainGates.reset();
     this.stalkerHandler.reset(() => beam(this, 180, -100, "raider").setVisible(false));
@@ -654,7 +665,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.patrolHandler.sprite,
       this.raiderHandler.sprite,
       ...this.scoutHandler.scouts.map((s) => s.sprite),
-      ...this.reserveScouts.scouts.map((s) => s.sprite),
+      ...this.reserveScouts.flatMap((handler) => handler.scouts.map((s) => s.sprite)),
     ];
     this.ship = beam(this, 180, 360, "fighter");
     this.missiles.clear();
@@ -664,6 +675,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.patrolHandler.reset();
     // On the ground: over the street, under the haze, every shot and every ship.
     this.hangarInk = this.add.graphics().setDepth(-1.45);
+    this.groundInk = this.add.graphics().setDepth(groundDepth);
     this.waitingWarden = beam(this, 0, 0, "warden").setDepth(-1.44).setVisible(false);
     this.waitingWarden
       .setScale(hullScale(this.waitingWarden.width, "warden", patrolWidth * patrolRise(0)))
@@ -820,6 +832,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
         const { launching, launched } = this.curtainGates.battery(curtain);
         drawSilos(this.hangarInk, curtain, elapsed - curtain.time, launching, launched, this.ship.x);
       }
+    this.groundInk.clear();
+    if (!this.arrival) this.groundHandler.draw(this.groundInk, elapsed, this.ship.x);
     const descent = valleyDescent(elapsed);
     const camera = valleyCamera(elapsed, descent, this.ship.x);
     this.overheadHidden = overheadFade(this.overheadHidden, this.bossHandler.sprite.visible, simulatedMs / 1000);
@@ -1028,20 +1042,18 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this,
       );
       const allowed = !this.demo && mayReinforce(elapsed, section.patrol);
-      this.reserveScouts.step(
-        {
-          ...this.reinforcements.step(seconds, this.crowdSample().ships, allowed, flown.course),
-          contact: flown.contact,
-        },
-        this,
-      );
+      const clocks = this.reinforcements.step(seconds, this.crowdSample().ships, allowed, flown.course, {
+        thinSky: thinSkyAt(elapsed),
+        thinSeconds: pacingRules.thinSeconds,
+      });
+      this.reserveScouts.forEach((handler, i) => handler.step({ ...clocks[i], contact: flown.contact }, this));
     }
     this.stepLastCarriers(previousElapsed, elapsed, terrain.firstContact);
     // Enemies, stage 2: in the last seconds before the Super Warden, everything on screen retreats upward,
     // except the two last carriers, which fly on across.
     if (this.untilBoss > 0 && this.untilBoss < 3) {
       for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
-        if (!actor.visible || this.isLastCarrier(actor)) continue;
+        if (!actor.visible || this.isLastCarrier(actor) || this.groundHandler.owns(actor)) continue;
         if (!this.retreatOrigins.has(actor)) this.retreatOrigins.set(actor, actor.y);
         actor.y = retreatY(this.retreatOrigins.get(actor)!, this.untilBoss, actor.displayHeight / 2);
         if (actor.y + actor.displayHeight / 2 < 0) {
@@ -1192,6 +1204,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       },
       this,
     );
+    // The demo's lessons are about the air.
+    if (!this.demo) this.groundHandler.step(seconds, { elapsed, previousElapsed, active: this.untilBoss > 3 }, this);
     this.drawExpansionAirframes();
     if (!this.shipAway) this.updateMissileLock(seconds);
     this.drawFormationHud(seconds);
@@ -1631,7 +1645,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /**
    * For tools/trace: what is flying inside the playfield now. `kinds` counts the kinds of ship among them.
-   * Roof guns, cruise missiles and the Super Warden are left out: none is a ship of a wave. `heavies` counts the patrol
+   * Ground enemies, cruise missiles and the Super Warden are left out: none is a ship of a wave. `heavies` counts the patrol
    * Warden and the Reapers, which are also among the ships.
    */
   crowdSample() {
@@ -1642,13 +1656,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
       if (!flying(actor)) continue;
       const owner = this.hitOrder.find((handler) => handler.owns(actor));
-      // Roof guns, cruise missiles and the Super Warden are not ships of a wave.
-      if (!owner || owner === this.bastionHandler || owner === this.cruiseHandler || owner === this.bossHandler)
-        continue;
+      // Ground enemies, cruise missiles and the Super Warden are not ships of a wave.
+      const grounded = owner === this.bastionHandler || owner === this.groundHandler;
+      if (!owner || grounded || owner === this.cruiseHandler || owner === this.bossHandler) continue;
       ships++;
       // A second handler of the same ship is not another kind.
       if (owner === this.lastCarrierHandler) kinds.add(this.carrierHandler);
-      else if (owner === this.reserveScouts) kinds.add(this.scoutHandler);
+      else if (this.reserveScouts.some((handler) => handler === owner)) kinds.add(this.scoutHandler);
       else kinds.add(owner);
     }
     const warden = this.patrolHandler.sprite;
@@ -2337,6 +2351,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     for (const actor of new Set([...this.actors, ...this.stalkerHandler.stalkers.map((s) => s.sprite)])) {
       // The two last carriers are still crossing with their chips as the Super Warden arrives.
       if (actor === this.bossHandler.sprite || (actor.visible && this.isLastCarrier(actor))) continue;
+      // What is still on the ground scrolls away with it, and can be shot until it has.
+      if (this.groundHandler.owns(actor)) continue;
       actor.setVisible(false);
       this.invalidateTarget(actor);
     }

@@ -12,8 +12,12 @@ export const pacingRules = {
    * A first guess, for Edward's flights to correct.
    */
   crowdLimit: 12,
-  /** With no enemy ship on screen for this long, a small flight of scouts is sent (src/reinforcements.ts). */
-  quietSeconds: 1.2,
+  /** With fewer enemy ships than this on screen for this long, a small flight of scouts is sent (src/reinforcements.ts). */
+  thinSky: 3,
+  thinSeconds: 1,
+  /** The ground enemies' hit points and rate of fire, as shares of the game's own (src/ground-kinds.ts). */
+  groundHp: 1,
+  groundRate: 1,
   /**
    * A Reaper has the sky to itself for this long after it arrives. One the pilot has not shot down by
    * then no longer keeps a Warden's hangar shut: a Reaper never leaves, so it would keep it shut for good.
@@ -54,16 +58,19 @@ export const pacingParams: SliderParam[] = [
     1,
     "",
   ),
+  sliderParam("thinSky", "Ships below which the sky is thin", pacingGroup, pacingRules.thinSky, 1, 12, 1, ""),
   sliderParam(
-    "quietSeconds",
-    "Empty sky before scouts are sent",
+    "thinSeconds",
+    "Thin sky before scouts are sent",
     pacingGroup,
-    pacingRules.quietSeconds,
+    pacingRules.thinSeconds,
     0.4,
     10,
     0.2,
     "s",
   ),
+  sliderParam("groundHp", "Ground enemies' hit points", pacingGroup, pacingRules.groundHp * 100, 25, 300, 5, "%"),
+  sliderParam("groundRate", "Ground enemies' rate of fire", pacingGroup, pacingRules.groundRate * 100, 25, 200, 5, "%"),
 ];
 
 /** The pacing rules as the game ships them. */
@@ -72,7 +79,10 @@ export const defaultPacingValues = (): SliderValues => sliderDefaults(pacingPara
 /** Makes the running game use these values, from the next pass on. Only tune mode calls this. */
 export function applyPacingValues(values: SliderValues) {
   pacingRules.crowdLimit = values.crowdLimit;
-  pacingRules.quietSeconds = values.quietSeconds;
+  pacingRules.thinSky = values.thinSky;
+  pacingRules.thinSeconds = values.thinSeconds;
+  pacingRules.groundHp = values.groundHp / 100;
+  pacingRules.groundRate = values.groundRate / 100;
 }
 
 /** The pacing values that differ from the game's own. */

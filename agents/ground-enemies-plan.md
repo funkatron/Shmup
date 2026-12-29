@@ -1,13 +1,12 @@
 # Ground enemies: turrets, tanks, SAM vehicles, gunboats and an armoured train
 
-Part of issue [#203](https://github.com/funkatron/Shmup/issues/203). Written 2026-12-29. **Status: designed with Edward; waiting for his go-ahead. Nothing in the game has changed.**
+Part of issue [#203](https://github.com/funkatron/Shmup/issues/203). Written 2026-12-29. **Status: go-ahead given 2026-12-29. All pieces are built; piece 6, his flights, is next.** He set a density floor with it: see the log. Where the code and this plan differ, the code is right: the script's times moved to keep clear of the silo batteries, units appear at y = −360, a SAM vehicle drives 2.2 s before its first stop and 1.4 s between salvoes, and Tune has two sliders for all ground enemies in place of one set for each.
 
 ![The five kinds, placed in the running game](../docs/ground-enemies.png)
 
 ![The design board](../docs/ground-enemies-design.png)
 
-The models are real drawing code, `src/ground-art.ts`, with tests. Nothing in the game uses it yet.
-
+The models are real drawing code, `src/ground-art.ts`, with tests. 
 ## What Edward asked for
 
 - 2026-12-28: "Rely a little bit more on land-based enemies like turrets ... guys who are like sitting on the sides of the level, or are on the ground, in like outside of the valley." "All the enemies we designed are air based."
@@ -93,7 +92,7 @@ Follow AGENTS.md for every piece: branch from `main`, a log entry in the same PR
 - `src/phosphor.ts`: blasts `flak`, `tank`, `sam`, `gunboat`, `traincar`, near `striker` and `raider` in size, in `0xff7a4d`. The debrief lists them by these keys.
 - `src/enemy-tuning.ts`: a `flak` entry with `flakParams`, so Tune shows it. Saved under `shmup.tuning` → `enemies.flak`; a save without it reads the defaults.
 - `src/timeline.ts` and `scripts/build-tools.mjs`: list ground units in each pass.
-- **Tests:** `ground-script.test.ts` (the script has no problems; each district but the valley has a unit on at least three quarters of its passes that have no heavy; the last enters over 7 s before the Super Warden). `ground-unit.test.ts` (scrolls with the street; `scale` grows down the screen; stays on the avenue as it sways). `ground-gun.test.ts` (fires on time; starts nothing in a truce; finishes a charge already begun). `ground-handler.test.ts` (joins and leaves the actors; takes 6 bolts; scores once; its wreck neither fires nor can be hit). `drone-wing-state.test.ts` (a drone over a ground unit is not hurt).
+- **Tests:** `ground-script.test.ts` (the script has no problems; each district but the valley has a unit on at least three quarters of its passes that have no heavy; the last enters over 8 s before the Super Warden). `ground-unit.test.ts` (scrolls with the street; `scale` grows down the screen; stays on the avenue as it sways). `ground-gun.test.ts` (fires on time; starts nothing in a truce; finishes a charge already begun). `ground-handler.test.ts` (joins and leaves the actors; takes 6 bolts; scores once; its wreck neither fires nor can be hit). `drone-wing-state.test.ts` (a drone over a ground unit is not hurt).
 - **Done when** turrets stand on the Crown Gate's wall in the practice link, track the fighter, and can be destroyed.
 
 ### Piece 2 · Tanks

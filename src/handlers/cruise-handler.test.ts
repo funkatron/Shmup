@@ -224,4 +224,25 @@ describe("cruise missiles", () => {
     expect(sprite.scaleX).toBeCloseTo(1);
     expect(handler.contactArea(sprite)).toBe(cruiseContact);
   });
+
+  it("seeks the fighter for a while, turning no faster than it may, then flies straight on", () => {
+    const handler = new CruiseHandler();
+    const { context } = recordingContext({ x: 330, y: 400 });
+    const sprite = fakeSprite(60, 60);
+    handler.launch(sprite, 0, 190, context, { seek: { turn: 1, seconds: 0.5 }, hp: 2 });
+    const heading = () => Math.atan2(handler.missiles[0].vy, handler.missiles[0].vx);
+    let last = heading();
+    for (let i = 0; i < 30; i++) {
+      handler.step(1 / 60, contact, context);
+      expect(Math.abs(heading() - last)).toBeLessThanOrEqual(1 / 60 + 1e-9);
+      last = heading();
+    }
+    expect(last).toBeCloseTo(Math.PI / 2 - 0.5, 1);
+    for (let i = 0; i < 10; i++) handler.step(1 / 60, contact, context);
+    expect(Math.abs(heading() - last)).toBeLessThan(0.02);
+    expect(Math.hypot(handler.missiles[0].vx, handler.missiles[0].vy)).toBeCloseTo(190);
+    handler.hit(sprite, 1, context);
+    handler.hit(sprite, 1, context);
+    expect(sprite.visible).toBe(false);
+  });
 });

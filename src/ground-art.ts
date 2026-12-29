@@ -3,6 +3,7 @@
 // Give them a nice design pass." Each is a small model in the street's own units, seen by the city's camera:
 // x forward along its heading, y to its left, and a height above the ground. Nothing here moves or fires.
 import { lift } from "./hit-flash";
+import { mixColor } from "./scenery";
 
 type Point = { x: number; y: number };
 type Pair = readonly [number, number];
@@ -30,6 +31,8 @@ export type GroundPose = {
   scale: number;
   /** Lit up by a hit. */
   hit?: boolean;
+  /** Destroyed: burnt dark, with every lamp out. */
+  wrecked?: boolean;
 };
 /** A gun's heading in the street's plane, how far it is through its charge from 0 to 1, and its recoil from 0 to 1. */
 export type GunPose = { aim: number; charge: number; recoil: number };
@@ -55,6 +58,9 @@ const tone = {
 } as const;
 type Tone = keyof typeof tone;
 const hitShare = 0.4;
+/** What goes out in a wreck, and how far everything else burns toward black. */
+const lamps = new Set<Tone>(["glass", "lamp", "hot", "white", "hazard"]);
+const wreckShare = 0.68;
 
 const mirror = (points: readonly Pair[]): Pair[] => points.map(([x, y]) => [x, -y]);
 const box = (x0: number, x1: number, y0: number, y1: number): Pair[] => [
@@ -103,6 +109,7 @@ class Modeller {
   }
 
   private color(name: Tone) {
+    if (this.pose.wrecked) return mixColor(tone[lamps.has(name) ? "dark" : name], tone.shadow, wreckShare);
     return this.pose.hit ? lift(tone[name], hitShare) : tone[name];
   }
 
