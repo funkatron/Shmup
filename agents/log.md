@@ -3848,3 +3848,41 @@ The missiles of a shape launch over up to 1.3 s from the beat (`CurtainGates` in
 **Next: his flight,** for the look in motion, whether the gap still feels fair, and the questions of the entry above.
 
 **Review** (separate agent, smaller model). Nothing that had to be fixed. One point taken: the solid hull could hide an enemy shot crossing under it, so cruise missiles are now drawn just below the shots. It worked out the room left for the fighter's centre: 102 px in the straight and staggered curtains, about 88 px in the spiral, and 36 px between the Super Warden's missiles (38 before).
+
+## 2026-12-29 · Playtest: missiles, density and the boss · build `6507651`
+
+**Edward**, after flying PRs #215 and #216 (device not said):
+
+- "I think the missiles should be typically faster. I think we probably are relying on them too much. I think we need to vary their formation more. I didn't see a spiral one starting from the switchyard."
+- "I think it would be cool if the missiles launched vertically from the top of the screen out of missile silos. And then tip their nose down."
+- "I also feel like the enemy density is too light now. This switchyard frequently had gaps of 5 seconds or 7 seconds where I didn't have any targets or enemies."
+- "The final boss is much improved, and the missiles worked well. It would be cool if the missiles actually launched from some sort of missile pods on the boss."
+- "Let's not forget about ground enemies too."
+
+The work, in order: density (below), the route's missiles and silos, the Super Warden's missile pods, then ground enemies.
+
+## 2026-12-29 · No more empty sky · PR #217
+
+**Measured first** (simulated: a scripted pilot who chases the nearest target, full loadout). Stretches of 3 seconds or more with no enemy ship on screen, before and after:
+
+| District | Before | After |
+|---|---|---|
+| Neon Port | 15, the longest 14.7 s | none |
+| Switchyard | 10, the longest 7.0 s | 1: the first Warden's entrance, 4 s |
+| Lower Valley | 10, the longest 11.1 s | 1: the descent, 11.1 s |
+| Arc Reactor | 2, the longest 4.1 s | none |
+| Crown Gate | 5, the longest 4.1 s | none |
+
+At weapon levels 1 and 2 the Switchyard keeps a second one, about 4 s, at its other Warden's entrance.
+
+**Why it happened.** The pass script gives every pilot the same ships. One with strong weapons clears a pass in two seconds and waits for the next.
+
+**What.**
+- **Reinforcements** (`src/reinforcements.ts`): when no enemy ship has been on screen for 1.2 s, a small scout flight comes in, one of three patterns in turn. A pilot who still has something to shoot at never sees them, so they add nothing to a crowd. None comes during a Warden's or Reaper's entrance, the valley's descent, or the last 7 s before the Super Warden. Tune has a slider for it under **Pacing**, saved as `pacing.quietSeconds`.
+- **A light scout pass** is four flights of three through the whole pass, where it was two.
+
+**Crowding** (`npm run trace -- summary`): four or more kinds at once stays at 0% in the first three districts, and is no higher than before in Arc Reactor and Crown Gate. Warden arrivals still meet 0 or 1 other ship.
+
+**Checks.** Format, lint, typecheck, unit tests (1,108), build, smoke. **Not flown by anyone yet.**
+
+**Next: his flight.** Is the sky busy enough now, and are scouts too often the thing that fills it?

@@ -15,10 +15,13 @@ export const scoutFlights = {
     { count: 6, fromRight: false, start: 5.1, spacing: 0.2, altitude: -58 },
     { count: 5, fromRight: true, start: 6.45, spacing: 0.22, altitude: -52 },
   ],
-  // A light pass for the build-up: two flights of three.
+  // A light pass for the build-up: four flights of three, one after another through the pass. It was two,
+  // which left the sky empty for four seconds at a time (Edward, 2026-12-29: "too light now").
   light: [
     { count: 3, fromRight: false, start: 0.6, spacing: 0.3, altitude: 0 },
-    { count: 3, fromRight: true, start: 5.1, spacing: 0.24, altitude: -52 },
+    { count: 3, fromRight: true, start: 2.8, spacing: 0.24, altitude: -52 },
+    { count: 3, fromRight: false, start: 5.1, spacing: 0.24, altitude: -58 },
+    { count: 3, fromRight: true, start: 7.3, spacing: 0.3, altitude: 0 },
   ],
 } satisfies Record<string, ScoutFlight[]>;
 

@@ -1,4 +1,4 @@
-// Two rules for what the pass script (src/encounters.ts) cannot see: what is still flying when a pass
+// Rules for what the pass script (src/encounters.ts) cannot see: what is still flying when a pass
 // begins. The script spaces enemies out for a pilot who clears each pass. One who does not would get
 // the next pass on top of the last, and a heavy that outlives its pass would meet the next heavy
 // (issue #203; Edward, 2026-12-28: "The key is going to be spacing things out more").
@@ -12,6 +12,8 @@ export const pacingRules = {
    * A first guess, for Edward's flights to correct.
    */
   crowdLimit: 12,
+  /** With no enemy ship on screen for this long, a small flight of scouts is sent (src/reinforcements.ts). */
+  quietSeconds: 1.2,
   /**
    * A Reaper has the sky to itself for this long after it arrives. One the pilot has not shot down by
    * then no longer keeps a Warden's hangar shut: a Reaper never leaves, so it would keep it shut for good.
@@ -52,6 +54,16 @@ export const pacingParams: SliderParam[] = [
     1,
     "",
   ),
+  sliderParam(
+    "quietSeconds",
+    "Empty sky before scouts are sent",
+    pacingGroup,
+    pacingRules.quietSeconds,
+    0.4,
+    10,
+    0.2,
+    "s",
+  ),
 ];
 
 /** The pacing rules as the game ships them. */
@@ -60,6 +72,7 @@ export const defaultPacingValues = (): SliderValues => sliderDefaults(pacingPara
 /** Makes the running game use these values, from the next pass on. Only tune mode calls this. */
 export function applyPacingValues(values: SliderValues) {
   pacingRules.crowdLimit = values.crowdLimit;
+  pacingRules.quietSeconds = values.quietSeconds;
 }
 
 /** The pacing values that differ from the game's own. */

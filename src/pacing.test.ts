@@ -33,9 +33,9 @@ describe("a pass that waits", () => {
   });
 
   it("follows its Tune slider, which lists a change and resets", () => {
-    applyPacingValues({ crowdLimit: 5 });
+    applyPacingValues({ ...defaultPacingValues(), crowdLimit: 5 });
     expect(heldRoster(fullRoster, 5)).toEqual(quiet);
-    expect(changedPacingParams({ crowdLimit: 5 }).map((q) => q.key)).toEqual(["crowdLimit"]);
+    expect(changedPacingParams({ ...defaultPacingValues(), crowdLimit: 5 }).map((q) => q.key)).toEqual(["crowdLimit"]);
     applyPacingValues(defaultPacingValues());
     expect(heldRoster(fullRoster, 5)).toBe(fullRoster);
     expect(changedPacingParams(defaultPacingValues())).toEqual([]);

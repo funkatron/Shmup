@@ -140,7 +140,8 @@ function readSurvival(saved: unknown): Tuning["survival"] {
 
 function readPacing(saved: unknown): Tuning["pacing"] {
   const limits = new Map(pacingParams.map((q) => [q.key, q]));
-  return readGroup(saved, defaultTuning.pacing, (key) => limits.get(key)!, Math.round);
+  const pacing = readGroup(saved, defaultTuning.pacing, (key) => limits.get(key)!);
+  return { ...pacing, crowdLimit: Math.round(pacing.crowdLimit) };
 }
 
 function readSound(saved: unknown): Tuning["sound"] {

@@ -37,8 +37,13 @@ describe("the pass script", () => {
       expect(passRoster(pass).scouts).toBe("light");
       expect(others(passRoster(pass))).toEqual([]);
     }
-    expect(scoutFlights.light).toHaveLength(2);
-    expect(scoutCount("light")).toBeLessThan(scoutCount("full") / 2);
+    expect(scoutCount("light")).toBeLessThan(scoutCount("full"));
+  });
+
+  // Edward, 2026-12-29: the sky was empty for five to seven seconds at a time.
+  it("spreads a light pass's flights over the whole pass", () => {
+    const starts = scoutFlights.light.map((flight) => flight.start);
+    [...starts, passSeconds + starts[0]].slice(1).forEach((start, i) => expect(start - starts[i]).toBeLessThan(3.5));
   });
 
   it("gives each new type of Neon Port a pass alone before mixing it with others", () => {
