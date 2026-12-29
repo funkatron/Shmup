@@ -3831,3 +3831,20 @@ The missiles of a shape launch over up to 1.3 s from the beat (`CurtainGates` in
 **Next: his flight.** Does each shape read as its own, is the spiral different enough from the diagonal, and are the staggered rows fair? The plan's open questions on their look, score and speed still stand.
 
 **Review** (separate agent, smaller model). Nothing that had to be fixed. It flew the whole route's curtains in a throwaway simulation and found no hit that could not be avoided. Two of its points were taken: when the shield clears the enemy's fire, the rest of a curtain still launching now goes too; and the staggered rows' test checks each lane. Known and left: no unit test covers the scene passing a spiral's sway on (seen working in the simulated flight), and a spiral's missiles point straight down while they sway.
+
+## 2026-12-29 · Cruise missiles look like cruise missiles · PR #216
+
+**Edward**, before flying PR #215: "Yes, the missiles should look different. I can tell you that before playing testing." Shown four options, he chose "C but more like a cruise missile" (C: winged, a solid dark red hull with a yellow band), at the size pictured, about twice the old one, with **body-only contact**.
+
+**What.** A new filled hull (`src/cruise-art.ts`): a long tube with a rounded nose, thin straight wings at mid-body, small tail fins and an air intake, 24 by 32 px, with a longer and thicker flame. The Super Warden's curtain uses it too. Other enemy missiles keep the old look.
+
+**What it changes in play.**
+- What strikes the fighter is the body, 6 by 32 px (it was a 4 by 16 core). The wings do not hurt.
+- A shot lands on any of it, wings included: 24 by 32 px (it was 16 by 24).
+- The route's curtains now launch just above the screen and fly in whole, where the old small missile appeared 14 px down. They reach the fighter about a quarter of a second later. This was the agent's choice.
+
+**Checks.** Format, lint, typecheck, unit tests (1,097), build, smoke. Simulated (headless Chromium): screenshots of 16 route curtains and one of the Super Warden's; a fighter held in the middle of each route gap took no hit. **Not flown by anyone yet.**
+
+**Next: his flight,** for the look in motion, whether the gap still feels fair, and the questions of the entry above.
+
+**Review** (separate agent, smaller model). Nothing that had to be fixed. One point taken: the solid hull could hide an enemy shot crossing under it, so cruise missiles are now drawn just below the shots. It worked out the room left for the fighter's centre: 102 px in the straight and staggered curtains, about 88 px in the spiral, and 36 px between the Super Warden's missiles (38 before).

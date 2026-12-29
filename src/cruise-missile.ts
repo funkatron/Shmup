@@ -12,13 +12,20 @@ export const cruiseRules = {
   score: 50,
 };
 
-/** The texture a cruise missile is drawn with, and the one it flashes to when hit. */
-export const cruiseHull = "enemy-missile";
+/** The texture a cruise missile is drawn with; it flashes to the same key with "-flash" when hit. */
+export const cruiseHull = "cruise-missile";
 
-/** What a shot must touch, centred on the sprite: the drawn body with a little room, since it is narrow and moving. */
-export const cruiseHit = { halfWidth: 8, halfHeight: 12 };
-/** What the fighter must touch to be struck: the body's core, as slim as the round it used to be. */
-export const cruiseContact = { halfWidth: 2, halfHeight: 8 };
+/** The drawn body without its wings, from the sprite's centre, and how far a wing tip reaches (src/cruise-art.ts). */
+export const cruiseBody = { halfWidth: 3, halfHeight: 16 };
+export const cruiseSpan = 12;
+
+/** What a shot must touch, centred on the sprite: all of it, wings included. */
+export const cruiseHit = { halfWidth: cruiseSpan, halfHeight: cruiseBody.halfHeight };
+/** What the fighter must touch to be struck: the body, not the wings (Edward, 2026-12-29). */
+export const cruiseContact = cruiseBody;
+
+/** Its exhaust: from its centre back to the nozzle, the flame's length, and its thickness beside a small missile's. */
+export const cruisePlume = { nozzle: cruiseBody.halfHeight, flame: 18, thickness: 1.4 };
 
 /** A sideways sway about the line it flies: `reach` pixels either way every `period` seconds, from `phase` radians. */
 export type Sway = { reach: number; period: number; phase: number };
@@ -28,7 +35,7 @@ export const swayOffset = ({ reach, period, phase }: Sway, age: number) =>
   reach * Math.sin((2 * Math.PI * age) / period + phase);
 
 /** One is gone once its centre is this far past an edge of the playfield. */
-const offscreenMargin = 14;
+const offscreenMargin = 24;
 
 /** Whether a cruise missile at (`x`, `y`) has left the playfield for good. */
 export const cruiseGone = (x: number, y: number) =>

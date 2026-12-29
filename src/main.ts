@@ -18,7 +18,7 @@ import {
 } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
 import { CruiseHandler } from "./handlers/cruise-handler";
-import { cruiseHull, type Sway } from "./cruise-missile";
+import { cruiseHull, cruisePlume, type Sway } from "./cruise-missile";
 import { CurtainGates } from "./handlers/route-handler";
 import { fearPush, holdsFire, noWardenFear, stepWardenFear, type WardenFear } from "./warden-fear";
 import { FrigateHandler } from "./handlers/frigate-handler";
@@ -232,6 +232,8 @@ const hitAreaInk = {
 const underpassDepth = overheadDepth - 0.05;
 /** Enemy fire shows over anything the fighter flies under, so a bridge cannot hide it. */
 const enemyFireDepth = overheadDepth + 0.05;
+/** Cruise missiles have solid hulls, so they pass just under the shots, which stay in sight. */
+const cruiseDepth = enemyFireDepth - 0.002;
 /** The super bomb burns over the scenery and the ships, but under enemy fire, which stays legible beside it. */
 const bombDepth = overheadDepth + 0.04;
 const litDroneDepth = bombDepth + 0.005;
@@ -2262,7 +2264,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     // Nose first along its heading: the texture is drawn nose up.
     const sprite = beam(this, x, y, cruiseHull)
       .setRotation(Math.atan2(vy, vx) + Math.PI / 2)
-      .setDepth(enemyFireDepth);
+      .setDepth(cruiseDepth);
     const share = survivalRules.shotSpeedShare;
     this.cruiseHandler.launch(sprite, vx * share, vy * share, this, sway);
   }
@@ -2391,7 +2393,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private updateEnemyShots(seconds: number, contact: TerrainContact) {
     this.enemyMissileInk.clear();
     for (const { sprite, vx, vy, age } of this.cruiseHandler.missiles)
-      if (sprite.visible) drawEnemyPlume(this.enemyMissileInk, sprite, vx, vy, age, this.time.now);
+      if (sprite.visible) drawEnemyPlume(this.enemyMissileInk, sprite, vx, vy, age, this.time.now, cruisePlume);
     for (let i = this.enemyShots.length - 1; i >= 0; i--) {
       const shot = this.enemyShots[i];
       const { sprite, vx, vy } = shot;
