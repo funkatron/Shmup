@@ -24,7 +24,7 @@ export type FighterHitCue = keyof typeof fighterHitGains;
 /**
  * The recorded cannon and hits on the fighter (src/combat), chosen by Edward on 2026-12-28. Their files all peak
  * at the same level, so these set how loud each is: the cannon matches the one it replaced, and the hits stand
- * well over it, with a lost ship the louder and still under half the super bomb.
+ * well over it, with a lost ship the longer and still under half the super bomb.
  */
 export const cannonClip = { gain: 0.126, pitchSpread: 0.03 };
 export const fighterHitClips = {

@@ -3640,7 +3640,7 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 - **The cannon:** "a combination of a 50 millimeter cannon and add in some lasery sounds", for "our high rate of fire". Three: mostly cannon, half and half, heavy plasma.
 - **A hit on his fighter:** he asked to hear one in the same style. Two: hull slam, slam and sparks.
 
-## 2026-12-28 · New cannon, and new sounds for hits on the fighter · branch `cannon-and-fighter-sounds`
+## 2026-12-28 · New cannon, and new sounds for hits on the fighter · PR #208
 
 **Edward**, by voice, on the clips of PR #207: "I like number 2" for the cannon, which is half and half, and "I like your idea for the fire hit sounds": the hull slam for a hit that costs nothing, and a longer, bigger slam and sparks for losing a ship. Then: "put those in push and merge."
 
@@ -3655,3 +3655,5 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 **Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, Switchyard, full and starting loadouts, 45 s each): the cannon and lost-ship files played, no cannon version repeated, no page errors. The hull slam did not come up there; a unit test covers it. Traces not run: nothing in the simulation changed. **Not heard in the game by anyone yet.**
 
 **Next: his ears, on the iPad's speakers.** Is the cannon right when held down, and does losing a ship stand out? The two cannons he passed over are still in `agents/sound-candidates/cannon.py`.
+
+**Review** (separate agent, smaller model). Nothing that must be fixed. Two gaps in the tests closed: other weapons never play the cannon's files, and the cannon's level is held.

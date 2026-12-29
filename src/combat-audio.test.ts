@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { combatClipUrls, CombatClips, combatSounds, hitSizeOf } from "./combat-clips";
 import { CombatAudio } from "./impact";
-import { applySoundValues, defaultSoundValues, enemyHitSound } from "./sound-levels";
+import { cannonClip, applySoundValues, defaultSoundValues, enemyHitSound } from "./sound-levels";
 
 // A stand-in for the browser's audio graph that can say how loud each sound comes out, and when.
 type ParamPoint = { at: number; value: number; ramp: boolean };
@@ -294,6 +294,15 @@ describe("the recorded cannon and hits on the fighter", () => {
     expect(combatClipUrls.cannon).toContain(sounded(() => audio.projectile("bolt")).buffer!.url);
     expect(combatClipUrls["hull-slam"]).toContain(sounded(() => audio.cue("playerHit")).buffer!.url);
     expect(combatClipUrls["ship-lost"]).toContain(sounded(() => audio.cue("playerDown")).buffer!.url);
+  });
+
+  it("gives only the cannon the cannon's files, at its own level", async () => {
+    const audio = await startWithClips();
+    expect(sounded(() => audio.projectile("bolt")).levelAt(now)).toBeCloseTo(cannonClip.gain);
+    expect(cannonClip.gain).toBeLessThan(0.2);
+    for (const other of ["missiles", "incoming"] as const) {
+      expect(combatClipUrls.cannon).not.toContain(sounded(() => audio.projectile(other)).buffer!.url);
+    }
   });
 
   it("never fires the same version of the cannon twice running", async () => {
