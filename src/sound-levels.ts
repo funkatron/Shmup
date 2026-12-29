@@ -1,7 +1,7 @@
 // How loud the sounds that warn of danger are, and how far the fighter's own noise drops under a hit.
 // Edward, on the iPad's speakers (2026-12-24): the cannon covers the hit on his fighter, and enemy
 // fire is too quiet. The measurements behind these numbers are in agents/m2-plan.md, piece 10.
-import { hitFlashRules } from "./hit-flash";
+import { cannonRules } from "./cannon-fire";
 import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const soundLevels = {
@@ -53,8 +53,12 @@ export const enemyHitSound = {
   gains: { small: 0.32, large: 0.5 },
   /** Each is played up to this share higher or lower, on top of the versions taking turns. */
   pitchSpread: 0.05,
-  /** Seconds from one hit sound to the next for enemies of one size, however many shots land: the pace of the flash. */
-  everySeconds: hitFlashRules.everySeconds,
+  /**
+   * Seconds from one hit sound to the next for enemies of one size, however many bolts land at once. It is a
+   * little under the time between cannon shots, so every shot that lands is heard, in step with the cannon
+   * (Edward, 2026-12-28: "the rate doesn't match the rate of fire from my cannons", when this was the flash's 0.16 s).
+   */
+  everySeconds: 0.7 / cannonRules.shotsPerSecond,
 };
 
 export const soundGroup = "Sound";

@@ -3657,3 +3657,15 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 **Next: his ears, on the iPad's speakers.** Is the cannon right when held down, and does losing a ship stand out? The two cannons he passed over are still in `agents/sound-candidates/cannon.py`.
 
 **Review** (separate agent, smaller model). Nothing that must be fixed. Two gaps in the tests closed: other weapons never play the cannon's files, and the cannon's level is held.
+
+## 2026-12-28 · Hit sounds in step with the cannon · PR #209
+
+**Edward**, after flying PR #208: "The only issue I have is that when I hit an enemy, the rate doesn't match the rate of fire from my cannons."
+
+**Why.** Hit sounds were limited to one every 0.16 s for each size of enemy, the pace of the hull's flash, while the cannon fires every 0.125 s. Under steady fire some shots were heard and some not, in a drifting rhythm.
+
+**What.** The limit is now 0.7 of the time between cannon shots (0.0875 s at 8 shots a second), taken from `cannonRules.shotsPerSecond` in `src/sound-levels.ts`. Every shot that lands is heard once, however many bolts it has. The flash keeps its own 0.16 s.
+
+**Choice the agent made.** Levels are unchanged. About 8 hits a second where there were about 6 is roughly 1 dB more under steady fire; the **Your hits on enemies** slider covers it if that is too much.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. A unit test fires 16 three-bolt shots at the cannon's pace and hears 16 hits. No review by a separate agent: one number and its test. **Not heard in the game by anyone yet.**
