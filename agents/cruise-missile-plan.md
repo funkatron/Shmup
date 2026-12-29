@@ -26,7 +26,7 @@ His answers on 2026-12-28:
 - `src/main.ts`: steps the handler before the roof guns, draws each one's exhaust with `drawEnemyPlume`, clears them with the enemy's fire when the shield goes off (`clearEnemyFire`), and leaves them out of `crowdSample()`.
 - It flashes to `enemy-missile-flash` (`src/beam.ts`), sounds as a small hull (`hitSizeOf`), bursts as the new `missile` blast (`src/phosphor.ts`) with the scout's explosion sound, and has a `missile` line in the debrief.
 
-**Not the same as before:** a drone in a missile's path no longer takes it. Drones shoot them down with their beams instead.
+**Drones** treat them as they did the missiles they replace: one that meets a drone bursts on it and costs the drone a hit; in Defensive the drones lock and ram them and the guard beams shoot them (`DroneContext.hazards` and `struck`, `BeamContext.isHazard`). In the other formations the beams shoot them as they do any enemy.
 
 ## Piece 3 · The Super Warden's curtain (done)
 

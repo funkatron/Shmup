@@ -11,7 +11,7 @@ const frame = 1 / 60;
 /** Long enough for the wing to scan for targets. */
 const scan = 0.25;
 
-function wingContext(ship = { x: 180, y: 400 }) {
+function wingContext(ship = { x: 180, y: 400 }, hazards: Image[] = []) {
   const calls: unknown[][] = [];
   const context: DroneContext = {
     ship,
@@ -19,12 +19,14 @@ function wingContext(ship = { x: 180, y: 400 }) {
     burst: (x, y) => calls.push(["burst", x, y]),
     signalLock: () => calls.push(["signalLock"]),
     halfWidth: () => 20,
+    hazards: () => hazards,
+    struck: (actor) => calls.push(["struck", actor]),
   };
   return { context, calls };
 }
 
-function wingOf(count: number, ship?: { x: number; y: number }) {
-  const { context, calls } = wingContext(ship);
+function wingOf(count: number, ship?: { x: number; y: number }, hazards: Image[] = []) {
+  const { context, calls } = wingContext(ship, hazards);
   const wing = new DroneWing();
   wing.setCount(count, context);
   return { wing, context, calls };
@@ -122,6 +124,24 @@ describe("drone wing: targets", () => {
       far = enemy(180, 100);
     wing.step(scan, "Defensive", [enemy(180, 380)], [{ sprite: far }, { sprite: near }], context);
     expect([...wing.locks.values()]).toEqual([near]);
+  });
+
+  // Cruise missiles are enemies, but the drones guard against them as they do shots (issue #204).
+  it("in Defensive, locks a cruise missile near the fighter as it would a shot", () => {
+    const missile = enemy(180, 340);
+    const { wing, context } = wingOf(1, { x: 180, y: 400 }, [missile]);
+    wing.step(scan, "Defensive", [missile, enemy(180, 380)], [], context);
+    expect([...wing.locks.values()]).toEqual([missile]);
+  });
+
+  it("reports what a drone flies into, so a cruise missile can burst on it", () => {
+    const { wing, context, calls } = wingOf(1);
+    const hull = enemy(180, 300);
+    wing.step(1, "Ahead", [hull], [], context);
+    hull.setPosition(wing.drones[0].x, wing.drones[0].y);
+    wing.step(frame, "Ahead", [hull], [], context);
+    wing.step(frame, "Ahead", [hull], [], context);
+    expect(calls.filter(([name]) => name === "struck")).toEqual([["struck", hull]]);
   });
 
   it("drops a lock whose target leaves the playfield", () => {

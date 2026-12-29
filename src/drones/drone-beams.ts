@@ -53,6 +53,8 @@ export type BeamContext = {
   shotDestroyed(shot: EnemyShot): void;
   halfWidth(actor: Image): number;
   halfHeight(actor: Image): number;
+  /** Whether `actor` is one a Defensive beam shoots at, as it does enemy shots: a cruise missile. */
+  isHazard(actor: Image): boolean;
 };
 
 // A drone laser starts as thin as its white-hot core and flares to its full glow.
@@ -188,7 +190,8 @@ export class DroneBeams {
       const end = beamEnd(span, wall);
       const dx = end.x - sweptTail.x,
         dy = end.y - sweptTail.y;
-      for (const actor of shot.guard ? [] : actors) {
+      // A Defensive beam passes over ships; of the enemies it strikes only cruise missiles.
+      for (const actor of shot.guard ? actors.filter((candidate) => context.isHazard(candidate)) : actors) {
         if (!actor.visible || shot.hits.has(actor)) continue;
         if (
           segmentBoxEntry(

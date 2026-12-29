@@ -334,6 +334,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     burst: (x: number, y: number) => scene.burst(x, y),
     signalLock: () => scene.signalLock(),
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
+    hazards: () => scene.cruiseHandler.missiles.map((missile) => missile.sprite),
+    // A cruise missile that meets a drone bursts on it, as the round it replaced was taken by the drone.
+    struck: (actor: Phaser.GameObjects.Image) => {
+      if (scene.cruiseHandler.owns(actor)) scene.cruiseHandler.hit(actor, survivalRules.contactDamage, scene);
+    },
   }))(this);
   private formationHeld = false;
   /** The gear flown. */
@@ -369,6 +374,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     shotDestroyed: (shot: EnemyShot) => scene.endEnemyShot(shot),
     halfWidth: (actor: Phaser.GameObjects.Image) => scene.halfWidth(actor),
     halfHeight: (actor: Phaser.GameObjects.Image) => scene.halfHeight(actor),
+    isHazard: (actor: Phaser.GameObjects.Image) => scene.cruiseHandler.owns(actor),
   }))(this);
   private dropIndex = 0;
   private status = document.getElementById("controller")!;
