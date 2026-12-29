@@ -1,21 +1,17 @@
 // The ?tune panel, reached from the Tune button on any page: the fighter's loadout and an invulnerable switch, then sliders for enemy sizes,
-// speeds and join passes, all saved on this device. Fighter changes apply at once; enemy values
+// and speeds, all saved on this device. Fighter changes apply at once; enemy values
 // apply when the flight restarts, so a change never resizes an enemy mid-flight.
-import type { EnemyKind, Joins } from "./encounters";
+import type { EnemyKind } from "./encounters";
 import { frameReadout, slowMomentLines, type FrameMeter, type SecondSample } from "./frame-meter";
-import { passSeconds, valleyStart } from "./meridian";
 import { browserStorage, readSaved, removeSaved, writeSaved } from "./save";
 import {
   enemyKinds,
-  joinKeys,
-  joinLimits,
   loadoutKeys,
   loadoutLimits,
   readTuning,
   tuningLimits,
   tuningStorageKey,
   tuningSummary,
-  valleyJoinKeys,
   fighterName,
   type Loadout,
   type Tuning,
@@ -48,9 +44,6 @@ const strings = {
     "The same sliders as the enemy behavior tool. Changes apply when you restart. Distances are pixels on the 360 × 480 play area; heights count down from its top edge.",
   sizes: "Enemy size (pixels wide)",
   speeds: "Enemy speed (× designed speed)",
-  opening: "Opening: pass each type joins",
-  openingNote: "Passes are 10 seconds long and count from 0.",
-  valley: "Lower Valley: passes after the descent begins",
   restart: "Restart with these values",
   copy: "Copy values",
   reset: "Reset to defaults",
@@ -73,26 +66,9 @@ const strings = {
     carrier: "Carrier",
     frigate: "Frigate",
   } satisfies Record<EnemyKind, string>,
-  joins: {
-    raider: "Raider",
-    carrier: "Carrier",
-    frigate: "Frigate",
-    strikers: "Strikers",
-    fullScouts: "Full scout flights",
-    valleyReaper: "Reaper",
-    valleyStalkers: "Stalkers and roof guns",
-    valleyFull: "Full script",
-  } satisfies Record<keyof Joins, string>,
 };
 
-const passTime = new Intl.NumberFormat("en", { minimumIntegerDigits: 2 });
 const speedFormat = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-// Valley passes count from the descent, but the label shows route time so it matches the timeline.
-const passLabel = (pass: number, valley: boolean) => {
-  const seconds = (valley ? valleyStart : 0) + pass * passSeconds;
-  return `pass ${pass} (${Math.floor(seconds / 60)}:${passTime.format(seconds % 60)})`;
-};
-
 const tuneParam = "tune";
 // `?tune=open` is tune mode that opens the panel as the page loads.
 const openOnLoad = "open";
@@ -135,7 +111,7 @@ export const savedTuning = () => readSaved(browserStorage(), tuningStorageKey);
 const clearTuning = () => removeSaved(browserStorage(), tuningStorageKey);
 const saveTuning = (tuning: Tuning) => writeSaved(browserStorage(), tuningStorageKey, JSON.stringify(tuning));
 
-type SliderGroup = "widths" | "speeds" | "joins" | "loadout";
+type SliderGroup = "widths" | "speeds" | "loadout";
 type Slider = {
   input: HTMLInputElement;
   value: HTMLSpanElement;
@@ -172,8 +148,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
   const describe = (group: SliderGroup, key: string, value: number) => {
     if (group === "widths") return String(value);
     if (group === "speeds") return `×${speedFormat.format(value)}`;
-    if (group === "loadout") return String(value);
-    return passLabel(value, valleyJoinKeys.includes(key as keyof Joins));
+    return String(value);
   };
   const show = (slider: Slider) => {
     const value = slider.read();
@@ -365,11 +340,6 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     addSlider(sizes, "widths", kind, strings.kinds[kind], tuningLimits.width);
     addSlider(speeds, "speeds", kind, strings.kinds[kind], tuningLimits.speed);
   }
-  const opening = fieldset(strings.opening, strings.openingNote);
-  const valley = fieldset(strings.valley);
-  for (const key of joinKeys) {
-    addSlider(valleyJoinKeys.includes(key) ? valley : opening, "joins", key, strings.joins[key], joinLimits(key));
-  }
 
   const button = (text: string, onClick: () => void) => {
     const element = Object.assign(document.createElement("button"), { type: "button", textContent: text });
@@ -414,7 +384,7 @@ export function mountTunePanel(commit: string, frameMeter: FrameMeter, fighterCh
     textContent: strings.timeline,
   });
   intro.append(" ", timeline);
-  dialog.append(heading, intro, fighter, weapons, enemies, sizes, speeds, opening, valley, actions, status, fallback);
+  dialog.append(heading, intro, fighter, weapons, enemies, sizes, speeds, actions, status, fallback);
   document.body.append(dialog);
 
   placeOpenButton(button(strings.open, () => dialog.showModal()));

@@ -10,11 +10,13 @@ import {
   reaperTime,
   twinReaperLead,
   scoutFlights,
-  defaultJoins,
+  mostKindsInAPass,
+  quiet,
+  scriptProblems,
 } from "./encounters";
 import { hullFit } from "./hull-art";
 import { reaperAttackX, reaperDrift, reaperRules } from "./reaper";
-import { passSeconds, routeSeconds, valleyStart } from "./meridian";
+import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
   Object.entries(roster)
@@ -22,7 +24,14 @@ const others = (roster: ReturnType<typeof passRoster>) =>
     .map(([key]) => key);
 const scoutCount = (set: keyof typeof scoutFlights) => scoutFlights[set].reduce((sum, flight) => sum + flight.count, 0);
 
-describe("opening build-up", () => {
+describe("the pass script", () => {
+  const valleyPass = valleyStart / passSeconds;
+  const kinds = (pass: number) => others(passRoster(pass)).length + (passRoster(pass).scouts === "none" ? 0 : 1);
+
+  it("is sound: every district fully written, no crowd, nothing with a Warden", () => {
+    expect(scriptProblems()).toEqual([]);
+  });
+
   it("starts with two passes of light scout runs and nothing else", () => {
     for (const pass of [0, 1]) {
       expect(passRoster(pass).scouts).toBe("light");
@@ -32,41 +41,51 @@ describe("opening build-up", () => {
     expect(scoutCount("light")).toBeLessThan(scoutCount("full") / 2);
   });
 
-  // Edward's 2026-12-18 Tune run spreads the build-up over nine passes.
-  it("adds the carrier, then the raider, then the frigate, then the strikers, a pass or two apart", () => {
-    expect(others(passRoster(2))).toEqual(["carrier"]);
-    expect(others(passRoster(3))).toEqual(["carrier", "raider"]);
-    expect(others(passRoster(4))).toEqual(["carrier", "raider"]);
-    expect(others(passRoster(5))).toEqual(["carrier", "raider", "frigate"]);
-    expect(others(passRoster(7))).toEqual(["carrier", "raider", "frigate", "strikers"]);
-    expect(passRoster(8).scouts).toBe("light");
+  it("gives each new type of Neon Port a pass alone before mixing it with others", () => {
+    const alone = { carrier: 2, raider: 4, frigate: 6, strikers: 8 };
+    for (const [kind, pass] of Object.entries(alone)) {
+      expect(passRoster(pass)).toEqual({ ...quiet, [kind]: true });
+      for (let earlier = 0; earlier < pass; earlier++) expect(others(passRoster(earlier))).not.toContain(kind);
+    }
   });
 
-  it("reaches the full script on the tenth pass", () => {
-    expect(passRoster(9)).toEqual(fullRoster);
-  });
-});
-
-describe("valley return", () => {
-  const valleyPass = valleyStart / passSeconds;
-
-  it("keeps the descent pass empty, then returns with light scouts only", () => {
-    expect(passRoster(valleyPass).scouts).toBe("none");
-    expect(others(passRoster(valleyPass))).toEqual([]);
-    expect(passRoster(valleyPass + 1).scouts).toBe("light");
-    expect(others(passRoster(valleyPass + 1))).toEqual([]);
+  it("never sends more than three types in a pass, and three only in Crown Gate", () => {
+    route.forEach((section, pass) => {
+      expect(kinds(pass)).toBeLessThanOrEqual(mostKindsInAPass);
+      if (section.id !== "crown") expect(kinds(pass)).toBeLessThanOrEqual(2);
+    });
   });
 
-  // Edward's 2026-12-18 Tune run brings the full script back before the stalkers and roof guns.
-  it("opens with the Reaper over light scouts, then the full script, then the stalkers and roof guns", () => {
+  // Edward, 2026-12-28: the heavies are the patrol Warden and the Reaper, and each gets its moment.
+  it("sends nothing else on a pass with a patrol Warden or a Reaper", () => {
+    const wardenPasses = route.flatMap((section, pass) => (section.patrol ? [pass] : []));
+    expect(wardenPasses).toHaveLength(6);
+    const reaperPasses = reaperArrivals().map((arrival) => Math.floor(arrival.time / passSeconds));
+    for (const pass of [...wardenPasses, ...reaperPasses]) expect(passRoster(pass)).toEqual(quiet);
+  });
+
+  it("sends only light scouts on the pass before each patrol Warden", () => {
+    route.forEach((section, pass) => {
+      if (section.patrol) expect(passRoster(pass - 1)).toEqual({ ...quiet, scouts: "light" });
+    });
+  });
+
+  it("keeps the valley's descent empty, then the Reaper alone, with stalkers and roof guns only from the valley on", () => {
+    expect(passRoster(valleyPass)).toEqual(quiet);
     expect(reaperTime()).toBe(valleyStart + passSeconds);
-    expect(others(passRoster(valleyPass + 2))).toEqual([]);
-    expect(passRoster(valleyPass + 3)).toEqual({ ...fullRoster, stalkers: false, bastions: false });
-    expect(passRoster(valleyPass + 4)).toEqual(fullRoster);
+    for (let pass = 0; pass < valleyPass; pass++) {
+      expect(passRoster(pass).stalkers).toBe(false);
+      expect(passRoster(pass).bastions).toBe(false);
+    }
+    expect(passRoster(valleyPass + 3)).toEqual({ ...quiet, stalkers: true });
   });
 
-  it("leaves the passes between the opening and the valley at full strength", () => {
-    for (let pass = 9; pass < valleyPass; pass++) expect(passRoster(pass)).toEqual(fullRoster);
+  it("sends every type somewhere, and nothing outside the route", () => {
+    const sent = new Set(route.flatMap((_, pass) => others(passRoster(pass))));
+    expect([...sent].sort()).toEqual(others(fullRoster).sort());
+    expect(route.some((_, pass) => passRoster(pass).scouts === "full")).toBe(true);
+    expect(passRoster(-1)).toEqual(quiet);
+    expect(passRoster(route.length)).toEqual(quiet);
   });
 });
 
@@ -105,48 +124,6 @@ describe("enemy sizes", () => {
   });
 });
 
-describe("tuned join passes", () => {
-  const valleyPass = valleyStart / passSeconds;
-
-  it("brings a type in on the pass its join names", () => {
-    const joins = { ...defaultJoins, frigate: 1 };
-    expect(passRoster(0, joins).frigate).toBe(false);
-    expect(passRoster(1, joins).frigate).toBe(true);
-    expect(passRoster(1, joins).raider).toBe(false);
-  });
-
-  it("stretches the opening until the last type has joined", () => {
-    const joins = { ...defaultJoins, fullScouts: 5, strikers: 8 };
-    expect(passRoster(7, joins).strikers).toBe(false);
-    expect(passRoster(7, joins).scouts).toBe("full");
-    expect(passRoster(8, joins)).toEqual(fullRoster);
-  });
-
-  it("can start the full scout flights before the other types", () => {
-    const joins = { ...defaultJoins, fullScouts: 0 };
-    expect(passRoster(0, joins).scouts).toBe("full");
-    expect(others(passRoster(0, joins))).toEqual([]);
-  });
-
-  it("keeps the valley descent empty and follows tuned valley joins", () => {
-    const joins = { ...defaultJoins, valleyStalkers: 1, valleyFull: 2 };
-    expect(others(passRoster(valleyPass, joins))).toEqual([]);
-    expect(others(passRoster(valleyPass + 1, joins))).toEqual(["stalkers", "bastions"]);
-    expect(passRoster(valleyPass + 2, joins)).toEqual(fullRoster);
-  });
-
-  it("brings the Reaper on its own join, whenever the full script starts", () => {
-    expect(reaperTime({ ...defaultJoins, valleyReaper: 3, valleyFull: 1 })).toBe(valleyStart + 3 * passSeconds);
-    expect(reaperTime({ ...defaultJoins, valleyReaper: 1, valleyFull: 5 })).toBe(valleyStart + passSeconds);
-  });
-
-  it("leaves the roster alone when only the Reaper's join changes", () => {
-    const joins = { ...defaultJoins, valleyReaper: 5 };
-    for (let pass = valleyPass; pass < valleyPass + 6; pass++)
-      expect(passRoster(pass, joins)).toEqual(passRoster(pass));
-  });
-});
-
 describe("tuned widths", () => {
   it("grows the hit area with a tuned width", () => {
     expect(hitHalfWidth("frigate", 80) / hitHalfWidth("frigate", 40)).toBeCloseTo(2);
@@ -158,7 +135,7 @@ describe("tuned widths", () => {
 describe("Reaper arrivals", () => {
   const reaperWidth = 80;
 
-  it("sends the valley Reaper on its join, then two more about 30 seconds before the Super Warden", () => {
+  it("sends the valley Reaper first, then two more about 30 seconds before the Super Warden", () => {
     const arrivals = reaperArrivals();
     expect(arrivals[0]).toEqual({ time: reaperTime(), lane: 0 });
     const twins = arrivals.slice(1);
@@ -166,16 +143,6 @@ describe("Reaper arrivals", () => {
     for (const twin of twins) expect(twin.time).toBe(routeSeconds - twinReaperLead);
     expect(twinReaperLead).toBeGreaterThanOrEqual(25);
     expect(twinReaperLead).toBeLessThanOrEqual(35);
-  });
-
-  it("moves only the valley Reaper with its tuned join", () => {
-    const arrivals = reaperArrivals({ ...defaultJoins, valleyReaper: 4 });
-    expect(arrivals[0].time).toBe(valleyStart + 4 * passSeconds);
-    expect(arrivals.slice(1).map((twin) => twin.time)).toEqual(
-      reaperArrivals()
-        .slice(1)
-        .map((twin) => twin.time),
-    );
   });
 
   it("keeps the valley Reaper's sweep across the middle of the playfield", () => {

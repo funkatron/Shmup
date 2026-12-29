@@ -105,6 +105,19 @@ describe("striker squadron's flight", () => {
     expect(handler.strikers.some((s) => s.sprite.visible)).toBe(false);
   });
 
+  it("starts its launch clock again as a pass begins, unless a squadron is still flying", () => {
+    const handler = launched();
+    const { context } = recordingContext();
+    handler.age = 9;
+    handler.passBegins();
+    expect(handler.age).toBe(0);
+    handler.step(strikerLaunchDelay, flying, context);
+    expect(handler.strikers.every((s) => s.sprite.visible)).toBe(true);
+    handler.step(1, flying, context);
+    handler.passBegins();
+    expect(handler.age).toBe(strikerLaunchDelay + 1);
+  });
+
   it("relaunches once a wave's time is up", () => {
     const handler = launched();
     const { context } = recordingContext();

@@ -51,6 +51,11 @@ export class StrikerHandler implements EnemyHandler {
     this.strikers = Array.from({ length: strikerRules.count }, () => ({ sprite: makeSprite(), hp: 0, cooldown: 0 }));
   }
 
+  /** A pass of the route begins: the launch clock starts again, unless a squadron is still flying. */
+  passBegins() {
+    if (!this.strikers.some((s) => s.sprite.visible)) this.age = 0;
+  }
+
   /** Advances the launch clock, launches a wave when it is due, then flies and fires every visible striker. */
   step(seconds: number, frame: StrikerFrame, context: FlightContext) {
     if (frame.untilBoss <= 0) {

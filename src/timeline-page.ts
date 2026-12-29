@@ -1,22 +1,17 @@
-// The route timeline page: the same table `npm run timeline` prints, using this device's saved tuning.
-import { browserStorage, readSaved } from "./save";
+// The route timeline page: the same table `npm run timeline` prints.
 import { timelineCells, timelineHeader, timelineRows } from "./timeline";
-import { defaultTuning, readTuning, tuningStorageKey } from "./tuning";
 
 const strings = {
-  saved: "Join passes from the tuning saved on this device.",
-  defaults: "Default join passes. Tune them in the flight with ?tune.",
+  caption: "What each 10-second pass of the route sends.",
 };
 
-const saved = readSaved(browserStorage(), tuningStorageKey);
-const tuning = saved === null ? defaultTuning : readTuning(saved);
 const table = document.querySelector("table")!;
-table.caption!.textContent = saved === null ? strings.defaults : strings.saved;
+table.caption!.textContent = strings.caption;
 table.tHead!.rows[0].append(
   ...timelineHeader.map((label) => Object.assign(document.createElement("th"), { scope: "col", textContent: label })),
 );
 let district = "";
-for (const row of timelineRows(tuning)) {
+for (const row of timelineRows()) {
   const tr = table.tBodies[0].insertRow();
   if (row.district !== district) tr.className = "district-start";
   district = row.district;

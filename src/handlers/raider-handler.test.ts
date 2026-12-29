@@ -72,6 +72,7 @@ describe("raider frame step", () => {
   it("relaunches fresh and unflashed on the wave's side when its pass ends", () => {
     const { handler, sprite } = flying();
     handler.hp = 1;
+    handler.passBegins();
     const { context, calls } = recordingContext();
     handler.step(lifetime + 0.5, frame(true, true), context);
     expect(handler.hp).toBe(raiderRules.hp);
@@ -81,6 +82,32 @@ describe("raider frame step", () => {
       ["clearFlash", sprite],
       ["moveEnemy", sprite, raiderPosition(0.5 * speed, true), true, contact],
     ]);
+  });
+
+  it("sends one raider a pass: the second relaunch in a pass is hidden", () => {
+    const { handler, sprite } = flying();
+    const { context } = recordingContext();
+    handler.passBegins();
+    handler.step(lifetime, frame(), context);
+    expect(sprite.visible).toBe(true);
+    handler.step(lifetime, frame(), context);
+    expect(sprite.visible).toBe(false);
+  });
+
+  it("sets out as a pass begins when none is flying, and lets one still flying finish first", () => {
+    const { handler, sprite } = flying();
+    const { context, calls } = recordingContext();
+    sprite.setVisible(false);
+    handler.passBegins();
+    handler.step(0.1, frame(), context);
+    expect(sprite.visible).toBe(true);
+    const flown = () => calls.at(-1) as [string, unknown, { x: number; y: number }, boolean];
+    expect(flown()[2].y).toBeCloseTo(raiderPosition(0.1 * speed, false).y);
+    expect(flown()[3]).toBe(true);
+    handler.passBegins();
+    handler.step(1, frame(), context);
+    expect(flown()[2].y).toBeCloseTo(raiderPosition(1.1 * speed, false).y);
+    expect(flown()[3]).toBe(false);
   });
 
   it("relaunches hidden when the roster leaves the raider out", () => {
@@ -158,6 +185,7 @@ describe("raider frame step", () => {
   it("starts a flight at the beginning of a pass, at full strength", () => {
     const { handler, sprite } = flying();
     const { context, calls } = recordingContext();
+    handler.passBegins();
     handler.step(lifetime + 3, frame(true, true), context);
     handler.hp = 1;
     handler.reset();

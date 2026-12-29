@@ -2,7 +2,6 @@
 // `npm run timeline` both print it from the same encounter table the game plays.
 import { passRoster, reaperTime, scoutFlights, twinReaperLead } from "./encounters";
 import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
-import type { Tuning } from "./tuning";
 import { obstacleExitY, obstacleY, valleyObstacles } from "./valley";
 
 const strings = {
@@ -27,13 +26,13 @@ export type TimelineRow = { pass: number; start: number; district: string; enemi
 const scoutCount = (set: "light" | "full") => scoutFlights[set].reduce((sum, flight) => sum + flight.count, 0);
 const valleyPass = valleyStart / passSeconds;
 
-/** Who flies in each pass of the route, for the given tuning's join passes. */
-export function timelineRows(tuning: Tuning): TimelineRow[] {
-  const reaper = reaperTime(tuning.joins);
+/** Who flies in each pass of the route. */
+export function timelineRows(): TimelineRow[] {
+  const reaper = reaperTime();
   const twins = routeSeconds - twinReaperLead;
   return route.map((section, pass) => {
     const start = pass * passSeconds;
-    const roster = passRoster(pass, tuning.joins);
+    const roster = passRoster(pass);
     const enemies: string[] = [];
     const notes: string[] = [];
     if (roster.scouts !== "none") enemies.push(strings.scouts(roster.scouts, scoutCount(roster.scouts)));
