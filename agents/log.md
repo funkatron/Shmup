@@ -3639,3 +3639,21 @@ He also asked after two parts of the plan that stand: the arcade screens (M3), a
 **Waiting for his ears** (clips sent in the chat, recipes in `agents/sound-candidates/`, the game unchanged):
 - **The cannon:** "a combination of a 50 millimeter cannon and add in some lasery sounds", for "our high rate of fire". Three: mostly cannon, half and half, heavy plasma.
 - **A hit on his fighter:** he asked to hear one in the same style. Two: hull slam, slam and sparks.
+
+## 2026-12-28 · New cannon, and new sounds for hits on the fighter · PR #208
+
+**Edward**, by voice, on the clips of PR #207: "I like number 2" for the cannon, which is half and half, and "I like your idea for the fire hit sounds": the hull slam for a hit that costs nothing, and a longer, bigger slam and sparks for losing a ship. Then: "put those in push and merge."
+
+**What.** `scripts/generate-combat-sounds.py` makes six cannon shots, three hull slams and two lost ships, and `src/combat-clips.ts` picks among them so that no version plays twice running. The shield keeps its own sound. The older synthesized cannon and hits play only until the files have loaded. The enemy hits are unchanged.
+
+**Choices the agent made.**
+- Cannon: as loud as the one it replaced, through the small-speaker filter; its files are about 0.4 s with the canyon echo, and the shot itself drops about 16 dB before the next, 125 ms later.
+- Lost ship: 1.2 s, with four beeps where the clip had two. **He has not heard this longer version.**
+- Fighter hits: about 9 dB over the held cannon through that filter, roughly 1 dB under the old hit. The lost ship was first set louder, but that broke the rule that the super bomb is at least twice as loud as losing a ship, so it came down. A test now holds the recorded files to that rule.
+- As with the enemy hits, a new random seed and the echo mean these are not the very clips he heard. All the sound files together are about 750 KB.
+
+**Checks.** Format, lint, typecheck, unit tests, build and smoke pass. Simulated (headless Chromium, Switchyard, full and starting loadouts, 45 s each): the cannon and lost-ship files played, no cannon version repeated, no page errors. The hull slam did not come up there; a unit test covers it. Traces not run: nothing in the simulation changed. **Not heard in the game by anyone yet.**
+
+**Next: his ears, on the iPad's speakers.** Is the cannon right when held down, and does losing a ship stand out? The two cannons he passed over are still in `agents/sound-candidates/cannon.py`.
+
+**Review** (separate agent, smaller model). Nothing that must be fixed. Two gaps in the tests closed: other weapons never play the cannon's files, and the cannon's level is held.
