@@ -121,6 +121,7 @@ export function recordingContext(ship = { x: 180, y: 400 }, fear: WardenFear = n
     clearFlash: record("clearFlash"),
     enemyShot: record("enemyShot"),
     enemyMissile: record("enemyMissile"),
+    cruiseMissile: record("cruiseMissile"),
     playIncoming: record("playIncoming"),
     playEnemyHit: record("playEnemyHit"),
     fearPush: (point) => fearPush(point, fear),

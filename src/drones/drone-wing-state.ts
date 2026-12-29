@@ -22,6 +22,10 @@ export type DroneContext = {
   /** Plays the lock cue, once per flight. */
   signalLock(): void;
   halfWidth(actor: Image): number;
+  /** Enemies the drones guard against as they do enemy shots: cruise missiles in flight. */
+  hazards(): readonly Image[];
+  /** A drone has flown into `actor`, or `actor` into it. */
+  struck(actor: Image): void;
 };
 
 const droneHp = 3;
@@ -142,7 +146,7 @@ export class DroneWing {
     const enemies = actors.filter(inPlayfield);
     const count = this.drones.length;
     const guarding = mode === "Defensive";
-    const shots = guarding ? enemyShots.map((shot) => shot.sprite).filter(inPlayfield) : [];
+    const shots = guarding ? [...enemyShots.map((shot) => shot.sprite), ...context.hazards()].filter(inPlayfield) : [];
     const available = new Set(guarding ? shots.filter((shot) => within(shot, ship, droneRules.guardRadius)) : enemies);
     const shared = mode !== "Defensive" && enemies.length === 1;
     const auto = mode === "Free" || mode === "Defensive";
@@ -191,6 +195,7 @@ export class DroneWing {
       for (const actor of enemies) {
         if (drone.contacts.has(actor) || !droneTouches(drone, actor, context.halfWidth(actor))) continue;
         drone.contacts.add(actor);
+        context.struck(actor);
         this.damage(i, context);
         if (drone.hp === 0) break;
       }

@@ -117,6 +117,7 @@ const debriefClasses = [
   "stalker",
   "bastion",
   "building",
+  "missile",
   "reaper",
   "boss",
 ];
@@ -283,7 +284,12 @@ export class BossHandler implements EnemyHandler<BossContext> {
         x + dx * volleyGuideLength,
         y + dy * volleyGuideLength,
       );
-      if (step.fire) context.enemyShot(x, y, superWardenRules.shotSpeed * dx, superWardenRules.shotSpeed * dy);
+      if (!step.fire) continue;
+      const vx = superWardenRules.shotSpeed * dx,
+        vy = superWardenRules.shotSpeed * dy;
+      // Its curtain is cruise missiles, which can be shot down, like the route's (Edward, 2026-12-28). Its fans stay rounds.
+      if (this.state.attack === "barrage") context.cruiseMissile(x, y, vx, vy);
+      else context.enemyShot(x, y, vx, vy);
     }
     if (step.fire) context.playIncoming();
     this.sinceFired = step.fire ? 0 : this.sinceFired + seconds;

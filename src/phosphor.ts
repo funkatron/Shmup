@@ -3,6 +3,7 @@ import Phaser from "phaser";
 export const phosphorSettings = { intensity: 0.3, burnMs: 800, persistenceMs: 380 } as const;
 const profiles = {
   scout: [12, 28, 0.42, 0x68e7e3],
+  missile: [12, 30, 0.42, 0xff648a],
   striker: [12, 34, 0.42, 0x68e7e3],
   raider: [18, 48, 0.55, 0xff795a],
   stalker: [24, 65, 0.7, 0xb7ed78],

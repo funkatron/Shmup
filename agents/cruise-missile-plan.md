@@ -1,0 +1,71 @@
+# Cruise missiles: curtains you can shoot through
+
+Issue [#204](https://github.com/funkatron/Shmup/issues/204). Written 2026-12-28. **Status: pieces 1 and 3 are built. Piece 2, the formations, is next.**
+
+## What Edward asked for
+
+- "The curtains of missiles that come down, I think those need to be destructible with normal cannon shots and beam weapons. Right now, they're not. And they're treated as projectiles. And I would like to treat them and maybe redesign them to be more like cruise missiles."
+- "Kind of like Life Force, where you have to shoot through walls."
+- "It also might give us an opportunity to try different formations and shapes."
+
+His answers on 2026-12-28:
+
+| Question | His answer |
+|---|---|
+| How tough is each? | **3 cannon hits.** |
+| Does the curtain keep its gap? | **Yes, the two-lane gap stays.** |
+| Which formations first? | **All four: spiral, V wedge, staggered rows, diagonal sweep.** The straight row stays as one. |
+| Do the fighter's homing missiles lock on to them? | **Yes.** |
+| The Super Warden's curtains? | **Yes, now.** |
+
+## Piece 1 · A cruise missile is an enemy (done)
+
+- `src/cruise-missile.ts`: `cruiseRules` (`hp: 3`, `score: 50`), its hit area (8 by 12 half-sizes), its contact area (2 by 8, as slim as the round it replaced), `cruiseGone`.
+- `src/handlers/cruise-handler.ts`: `CruiseHandler` with `launch(sprite, vx, vy, context)`, `step(seconds, contact, context)`, `clear(context)` and the `EnemyHandler` members. A missile is an actor, so locks, drone beams, the super bomb and the hit-area overlay all see it with no further code.
+- `FlightContext.cruiseMissile(x, y, vx, vy)` launches one. `stepCurtainGates` (`src/handlers/route-handler.ts`) calls it where it called `enemyMissile`.
+- `src/main.ts`: steps the handler before the roof guns, draws each one's exhaust with `drawEnemyPlume`, clears them with the enemy's fire when the shield goes off (`clearEnemyFire`), and leaves them out of `crowdSample()`.
+- It flashes to `enemy-missile-flash` (`src/beam.ts`), sounds as a small hull (`hitSizeOf`), bursts as the new `missile` blast (`src/phosphor.ts`) with the scout's explosion sound, and has a `missile` line in the debrief.
+
+**Drones** treat them as they did the missiles they replace: one that meets a drone bursts on it and costs the drone a hit; in Defensive the drones lock and ram them and the guard beams shoot them (`DroneContext.hazards` and `struck`, `BeamContext.isHazard`). In the other formations the beams shoot them as they do any enemy.
+
+## Piece 3 · The Super Warden's curtain (done)
+
+`src/handlers/boss-handler.ts`: a `barrage` launches `context.cruiseMissile` where it fired `enemyShot`. Six across, straight down at its shot speed (250 px/s). Its fans stay rounds.
+
+## Piece 2 · Formations (next)
+
+**Goal:** a curtain is one of five shapes, each with the two-lane gap, chosen by the route.
+
+**Design**
+
+- New pure module `src/curtain-shapes.ts`:
+  ```ts
+  export type CurtainShape = "row" | "wedge" | "stagger" | "diagonal" | "spiral";
+  /** One missile of a curtain: its lane, how long after the beat it launches, and its sideways sway. */
+  export type CurtainLaunch = { lane: number; delay: number; sway?: { reach: number; period: number; phase: number } };
+  export function curtainLaunches(shape: CurtainShape, gap: number): CurtainLaunch[]
+  ```
+  with 9 lanes and `closed(lane) = lane !== gap && lane !== gap + 1`, as in `route-handler.ts` today.
+  - `row`: every closed lane, `delay: 0`. Today's curtain.
+  - `wedge`: `delay = 0.18 * distance in lanes from the gap's nearer lane`, so the missiles beside the gap lead and the wall falls away to both sides.
+  - `diagonal`: `delay = 0.14 * lane`, or `0.14 * (8 - lane)` on odd beats, so it arrives on one side first.
+  - `stagger`: two rows. Even closed lanes at `delay: 0`, odd closed lanes at `delay: 0.6`.
+  - `spiral`: every closed lane at `delay = 0.12 * lane`, each with `sway: { reach: 20, period: 1.6, phase: lane * 0.7 }`, so the wall corkscrews and the gap swings by half a lane either way. **Check that a fighter in the middle of the gap is never touched:** the gap is 80 px wide, the sway 20 px, the contact half-width 2 and the fighter's 6.
+- `Cruise` (in `cruise-handler.ts`) gains optional `sway` and a launch `x`; `step` adds `reach * sin(2π * age / period + phase)` to x. `FlightContext.cruiseMissile` gains an optional `sway` argument.
+- `stepCurtainGates` becomes a small class `CurtainGates` (same file) that keeps the launches still waiting: on a beat it queues `curtainLaunches(shape, gap)` with their delays, and each step launches those now due. The chevrons warn of every closed lane as now. `reset()` empties the queue; `main.ts` calls it where it resets the other handlers.
+- `src/meridian.ts`: each district names its shapes, used in turn beat by beat: `curtainShapes: readonly CurtainShape[]`. Start with Switchyard `["row", "wedge"]`, Arc Reactor `["diagonal", "stagger", "row"]`, Crown Gate `["spiral", "wedge", "stagger", "diagonal"]`. Pass them to the gates in the frame, as `beats` is.
+
+**Tests**
+
+- `src/curtain-shapes.test.ts`: every shape leaves both gap lanes empty for every gap 0 to 7; `row` equals today's lanes; no delay exceeds 1.5 s; the spiral's sway keeps clear of the gap's middle at every moment (sample a period).
+- `route-handler.test.ts`: a beat queues its shape and launches each missile when its delay has passed, once; a Warden on screen still skips the curtain; `reset` drops what was waiting.
+- `cruise-handler.test.ts`: a swaying missile's x follows its sway about its launch x.
+- All checks, `npm run trace -- summary` for page errors, and a look at screenshots of each shape (see the log entry of 2026-12-28 for how they were taken).
+
+**Done when** each shape can be seen in the Switchyard, Arc Reactor and Crown Gate practice links, and Edward can shoot through each.
+
+## Open questions for Edward
+
+- **Their look.** They are still drawn as the small missile they were. He said "maybe redesign them". Bigger, with a longer flame?
+- **Score.** 50 each is a guess.
+- **Speed.** The route's fall at 118 px/s; the Super Warden's at 250.

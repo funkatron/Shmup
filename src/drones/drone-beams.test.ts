@@ -14,7 +14,7 @@ const shotAt = (x: number, y: number): EnemyShot => ({ sprite: sprite(x, y), vx:
 const open: TerrainContact = () => undefined;
 type Point = { x: number; y: number };
 
-function beamContext() {
+function beamContext(hazards: unknown[] = []) {
   const calls: unknown[][] = [];
   const stats = { fired: 0, hits: 0, beams: { fired: 0, hits: 0 } };
   const context: BeamContext = {
@@ -27,6 +27,7 @@ function beamContext() {
     shotDestroyed: (shot) => calls.push(["shotDestroyed", shot]),
     halfWidth: () => 10,
     halfHeight: () => 10,
+    isHazard: (actor) => hazards.includes(actor),
   };
   return { context, calls, stats };
 }
@@ -199,9 +200,9 @@ describe("drone beams in flight", () => {
   });
 
   // Defensive beams only shoot down enemy fire (Edward, 2026-12-19).
-  function guardBeam() {
+  function guardBeam(hazards: unknown[] = []) {
     const beams = new DroneBeams();
-    const kit = beamContext();
+    const kit = beamContext(hazards);
     const drone = sprite(180, 400);
     beams.volley(frame, false, "Defensive", [drone], new Map([[drone, sprite(180, 300)]]), kit.context);
     return { beams, ...kit };
@@ -242,6 +243,15 @@ describe("drone beams in flight", () => {
     expect(named(walled.calls, "damageBuilding")).toEqual([]);
     expect(named(walled.calls, "terrainImpact")).toHaveLength(1);
     expect(walled.beams.beams).toEqual([]);
+  });
+
+  // A cruise missile is an enemy, yet a Defensive beam shoots it as it does a shot (issue #204).
+  it("in Defensive, damages a cruise missile in its path while passing over a ship beside it", () => {
+    const missile = sprite(180, 350);
+    const ship = sprite(180, 330);
+    const { beams, context, calls } = guardBeam([missile]);
+    for (let i = 0; i < 10; i++) beams.update(frame, open, 0, [ship, missile], [], context);
+    expect(named(calls, "damageEnemy").map(([, actor]) => actor)).toEqual([missile]);
   });
 
   it("clears every beam and its ink", () => {

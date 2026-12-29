@@ -139,6 +139,9 @@ export class GuardPreview {
       burst: () => {},
       signalLock: () => {},
       halfWidth,
+      // The preview has no cruise missiles.
+      hazards: () => [],
+      struck: () => {},
     };
     this.beamContext = {
       addInk: () => new BeamInk() as unknown as Phaser.GameObjects.Graphics,
@@ -150,6 +153,7 @@ export class GuardPreview {
       shotDestroyed: () => {},
       halfWidth,
       halfHeight: (actor) => (this.hull && actor === asImage(this.hull.sprite) ? this.hull.halfHeight : 0),
+      isHazard: () => false,
     };
     this.reset();
   }

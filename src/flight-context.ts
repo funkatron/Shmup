@@ -41,6 +41,8 @@ export type FlightContext = {
   enemyShot(x: number, y: number, vx: number, vy: number): void;
   /** Launches an enemy missile from (`x`, `y`) with velocity (`vx`, `vy`), its sprite turned by `rotation` radians. */
   enemyMissile(x: number, y: number, vx: number, vy: number, rotation: number): void;
+  /** Launches a cruise missile from (`x`, `y`) at (`vx`, `vy`): an enemy that flies straight and can be shot down. */
+  cruiseMissile(x: number, y: number, vx: number, vy: number): void;
   /** Where an enemy flying to `point` is drawn: pushed away from a patrol Warden it fears (src/warden-fear.ts). */
   fearPush(point: Point): Point;
   /** Whether an enemy at `point` holds its fire because a patrol Warden is near. */
