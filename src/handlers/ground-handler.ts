@@ -74,7 +74,9 @@ function launchSam({ spent }: SamState, place: StreetPlace, context: FlightConte
   context.playIncoming();
 }
 
-function drawUnit(ink: GroundInk, unit: GroundUnit, place: StreetPlace, elapsed: number, shipX: number) {
+export type DrawnUnit = Omit<GroundUnit, "sprite" | "targeted">;
+/** Draws one unit; the enemy behavior tool shows it with the same picture. */
+export function drawUnit(ink: GroundInk, unit: DrawnUnit, place: StreetPlace, elapsed: number, shipX: number) {
   const { kind } = unit.entry;
   const { gun: mount } = groundKinds[kind];
   const alive = unit.hp > 0;

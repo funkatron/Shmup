@@ -36,6 +36,7 @@ async function levelEvents() {
     const m = await server.ssrLoadModule("/src/meridian.ts");
     const e = await server.ssrLoadModule("/src/encounters.ts");
     const v = await server.ssrLoadModule("/src/valley.ts");
+    const g = await server.ssrLoadModule("/src/ground-script.ts");
     const events = [];
     const add = (group, type, t, end, where, note) =>
       events.push({
@@ -102,6 +103,13 @@ async function levelEvents() {
     for (const arrival of e.reaperArrivals()) {
       const where = arrival.lane < 0 ? "left" : arrival.lane > 0 ? "right" : "center";
       add("enemy", "Reaper", arrival.time, null, where, arrival.lane === 0 ? "valley introduction" : "twin");
+    }
+    const groundNames = { flak: "Flak turret", tank: "Tank", sam: "SAM vehicle", gunboat: "Gunboat" };
+    for (const { time, kind, x, train } of g.groundEntries) {
+      const where = Math.abs(x) < 20 ? "center" : x < 0 ? "left" : "right";
+      if (train === undefined) add("enemy", groundNames[kind], time, null, where, "on the ground");
+      // A train's cars appear together, behind its engine.
+      else if (kind === "engine") add("enemy", "Armoured train", time, null, where, "on the ground, four cars");
     }
     add("event", "Enemies break away", m.routeSeconds - 3, m.routeSeconds, "", "");
     add("enemy", "Super Warden", m.routeSeconds, null, "center", "boss");

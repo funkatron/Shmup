@@ -4134,3 +4134,17 @@ His words:
 **Checks.** Format, lint, typecheck, unit tests (1,205), build, smoke. Density: below the floor, as above.
 
 **Independent review** (a smaller agent, read only): nothing that must be fixed. It found by hand what the simulation had, that strikers never fire. Three small faults it named are fixed here: in the demo a lock fired missiles before the missile lesson, now that the fighter starts with them; the demo's ring was drawn inside the larger carrier; and the carrier's texture and line weight were still set for 48 px, not 72.
+
+## 2026-12-30 · Sliders for each ground enemy, and the chat tools brought up to date
+
+Edward: "I need to be able to tweak ground units" and "I want to update our tools for in-chat tweaking."
+
+- **Tune panel:** seven new groups under Enemy behavior: flak turrets, tanks, SAM vehicles, gunboats, train engine, train gun cars, train cannon car (`src/ground-tuning.ts`). Each has its hit points; those that drive, their speed; those with guns, the turn rate, timing, warning, fan, shot speed and bursts; SAM vehicles, their stops, salvo and missiles. They are saved, copied and pasted like the rest. The two sliders for all of them together stay under Pacing and multiply these.
+- **No default changed.** Flak turrets and the train's gun cars shared one set of numbers; each now has its own copy.
+- **Enemy behavior tool:** the same seven, each driving and firing in the preview through the game's own modules (`tools/enemy-behavior/ground.ts`). Text from the Tune panel loads into them.
+- **Level timing tool:** shows when each ground enemy appears.
+- **Names:** the train's groups are `trainEngine`, `trainGuns` and `trainCannon`, because `guns` is the tool's saved name for the roof guns.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke, `npm run tools`; every ground preview opened in a headless browser with no page error. **Not tried on the iPad.**
+
+**Independent review** (a smaller agent, read only): slider values reach the game and no default moved. Fixed: the gunboat's preview did not weave, and a SAM vehicle could be set to drive so long that it never fired (its first drive now ends at 4 s, and driving speed at 60). Left as it is: from about 30 px/s a tank or SAM vehicle can drive over a missile battery, which only looks odd.

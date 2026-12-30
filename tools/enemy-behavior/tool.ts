@@ -104,6 +104,7 @@ import {
   scoutEntryProgress,
 } from "../../src/scout";
 import { clamp, type P } from "./paths";
+import { groundDefs } from "./ground";
 import { measurementGuides, type Guide } from "./guides";
 import { parseTuneSummary } from "./tune-import";
 
@@ -253,6 +254,8 @@ type Def = {
   blurb: string;
   loop: (p: P) => number;
   rage?: boolean;
+  /** A ground enemy, driven and drawn by ./ground.ts. */
+  ground?: boolean;
   params: Param[];
   init(): any;
   step(s: any, dt: number, p: P, sim: Sim): void;
@@ -813,13 +816,19 @@ const defs: Def[] = [
         ink.lineStyle(1, 0xff528c, 0.55).lineBetween(x, y, x + Math.cos(angle) * 550, y + Math.sin(angle) * 550);
     },
   },
+  ...(groundDefs as Def[]),
 ];
 
 // ---------- base speed ----------
 // Base speed is the enemy's average travel speed along its path, in playfield pixels per second,
-// before the tuning multiplier. Scouts, the carrier and roof guns already have a literal one.
+// before the tuning multiplier. Scouts, the carrier, roof guns and
+// ground enemies already have a literal one.
 const mode = (d: Def) =>
-  ["scout", "carrier", "guns"].includes(d.id) ? "none" : d.params.some((q) => q.key === "speed") ? "speed" : "pace";
+  d.ground || ["scout", "carrier", "guns"].includes(d.id)
+    ? "none"
+    : d.params.some((q) => q.key === "speed")
+      ? "speed"
+      : "pace";
 function average(d: Def, q: P) {
   const L = d.loop(q),
     n = 400;
@@ -1282,7 +1291,8 @@ $("controls").addEventListener("input", (event) => {
     const age = st.age;
     restart();
     sim.shots = keep;
-    if (!["patrol", "reaper", "boss", "guns"].includes(cur.id)) st.age = Math.min(age, cur.loop(e) - 0.01);
+    if (!cur.ground && !["patrol", "reaper", "boss", "guns"].includes(cur.id))
+      st.age = Math.min(age, cur.loop(e) - 0.01);
   }
 });
 $("list").addEventListener("click", (e) => {
