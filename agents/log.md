@@ -4242,3 +4242,7 @@ Edward pasted **Copy changes** from the enemy behavior tool: 61 values for raide
 **Checks.** Format, lint, typecheck, unit tests (1,227), build, smoke, density and mix. No independent review: his values, and a small fix to a tool. **Not flown.**
 
 Handoff: [handoff-2026-12-30.md](handoff-2026-12-30.md).
+
+## 2026-12-30 · Edward on the tuned build
+
+After the tuning of PR #231 went live (`6d2e291`), Edward: "It plays great." He did not say which districts he flew, or speak to the cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) or the new explosions by name.
