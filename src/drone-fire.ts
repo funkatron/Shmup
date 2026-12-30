@@ -4,32 +4,32 @@ import { playfieldHeight, playfieldWidth } from "./resolution";
 // Beam speed and length from Edward's weapons tool paste, build 9a18a99 (agents/log.md).
 export const droneRules = {
   /** Seconds between drone volleys (two shots per second per drone, from Edward's Tune run on 7d3dafa). */
-  volleySeconds: 0.5,
+  volleySeconds: 0.4,
   /** A beam's length, as a share of the playfield's height. */
-  lengthShare: 0.5,
+  lengthShare: 0.4,
   /** How fast a beam's head travels, in playfield heights per second. */
-  speedShare: 3.75,
+  speedShare: 3.2,
   /** Damage a beam deals each enemy it passes through (Edward's weapons tool paste, 2026-12-16; was 1). */
   damage: 2,
   // Defensive formation (Edward, 2026-12-18): the drones guard a circle around the fighter, firing
   // on their own at enemy shots inside it, and ram any shot that gets close to the fighter.
   /** Radius of the guard circle around the fighter's centre (Edward's weapons tool paste, build 96dcc40; was 78, three fighter widths across). */
-  guardRadius: 89,
+  guardRadius: 110,
   /** Seconds between Defensive volleys: four times as often as the other formations. */
-  guardVolleySeconds: 0.125,
+  guardVolleySeconds: 0.1,
   /** Defensive beams' length and width, as a share of a normal beam's (Edward's paste, build 96dcc40; was 0.5). */
   guardBeamScale: 0.2,
   /** How much faster Defensive drones turn than in the other formations. */
-  guardTurnScale: 3,
+  guardTurnScale: 5,
   /**
    * A shot nearer the fighter's centre than this sends the nearest drone to ram it. It began as
    * twice the fighter's 16 px hit radius, so the drone meets the shot before it hits (Edward asked
    * for 25% larger than the hit circle, but a shot crosses that last gap in under a frame). It is its
    * own number now, so a smaller hit radius does not pull the drones in.
    */
-  ramRadius: 32,
+  ramRadius: 50,
   /** A ramming drone's speed, in pixels per second. */
-  ramSpeed: 1500,
+  ramSpeed: 2600,
 };
 export type DroneRules = typeof droneRules;
 

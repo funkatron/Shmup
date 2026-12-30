@@ -4122,3 +4122,88 @@ The issue's open questions, answered by the agent for now:
 
 **Review** (separate agent, smaller model). Nothing that must be fixed. Taken: the hit-area view no longer boxes a cloaked Reaper. Known and left: a bomb destroys a cloaked Reaper outright, and tuning the slide shorter than "First attack after" makes the first attack wait for that instead.
 
+## 2026-12-30 · Edward's Tune run on 6c6275f, a fuller start, and two unfair deaths · PR #228
+
+**Edward**, with his pasted values: "apply these settings as the default. Let me know if you see anything crazy." And:
+
+- "I want the fighter to start at level 1 with all weapons. So level 1 cannon, 1 drone, level 1 missiles."
+- "increase the amount of chips dropped by 50%. I think that would mean showing carriers more often."
+- "not drop smart bomb chips unless the player does not have any."
+- "make sure that scouts don't come in from anywhere lower than the top 1/3 of the screen. I also want to make sure that strikers don't speed across the screen when they exit. both of these have caused me to get unexpectedly hit by enemies and lose a life. it feels kind of unfair."
+
+**What.**
+
+- **All 123 values** are the defaults, checked line by line against the paste. The list is in `src/shipped-values.test.ts` and in the diff.
+- **Start:** cannon 1, missiles 1, one drone. A lost ship no longer takes the missiles below level 1.
+- **Carriers** in 22 passes, 23 a flight with the last two; it was 15. A carrier still comes when the next pass is held back for a crowd, and no longer counts among a pass's three types.
+- **Bomb chips** only when no bomb is held, still one chip in four.
+- **Scouts:** crossings fly 110 to 170 px higher, and the ring now comes in over the top. A test flies every flight through every pass and holds the entry to the top 160 px.
+- **Strikers** come down off the foot of the screen at a steady pace. They used to cross to one side in 0.7 s, at up to 550 px/s, just where the fighter flies.
+- **Bombs against the Super Warden** stay at 15% of its health, the share settled on 2026-12-28: its factor is 1.5.
+- **Missile rails** are 4 px apart, not 5: eight missiles would have hung past the wingtips.
+
+**What stands out in the values** (told to Edward, changed nowhere):
+
+| Value | Effect |
+|---|---|
+| Striker first shot, 5 s | They are off the screen before it: 0 shots from 8 squadrons (simulated) |
+| Pacing: thin sky 2, 1.4 s | Density falls well under his floor, see below |
+| Patrol Warden: 2 shots, 60 degrees apart | They pass either side of a fighter that stands still |
+| Super Warden, 2000 HP | He took this back twice on 2026-12-29 |
+| Low gear 200 px/s | The middle gear is 210 |
+| Missiles: up to 8 a second for 4 damage | About 2.7 times the damage a second of before, at level 4 |
+| Roof guns: 2 shots, 0 degrees apart | The two fly as one |
+
+**Measured** (simulated): density 1.02, 1.66 and 2.78 at weapon levels 4, 2 and 1, against his floor of 1.79, 3.04 and 4.37, so `npm run density` fails until he settles which holds. The pilot that never dodges is struck 6, 11 and 34 times, against 48, 126 and 164. At full weapons no enemy shot hit it at all.
+
+**Tests.** Eighty-one tests failed on the new numbers. The ones about how things work now run on fixed values (`src/test-rules.ts`), and `src/shipped-values.test.ts` alone checks what ships, so the next Tune run should change one file.
+
+**Checks.** Format, lint, typecheck, unit tests (1,205), build, smoke. Density: below the floor, as above.
+
+**Independent review** (a smaller agent, read only): nothing that must be fixed. It found by hand what the simulation had, that strikers never fire. Three small faults it named are fixed here: in the demo a lock fired missiles before the missile lesson, now that the fighter starts with them; the demo's ring was drawn inside the larger carrier; and the carrier's texture and line weight were still set for 48 px, not 72.
+
+## 2026-12-30 · Sliders for each ground enemy, and the chat tools brought up to date
+
+Edward: "I need to be able to tweak ground units" and "I want to update our tools for in-chat tweaking."
+
+- **Tune panel:** seven new groups under Enemy behavior: flak turrets, tanks, SAM vehicles, gunboats, train engine, train gun cars, train cannon car (`src/ground-tuning.ts`). Each has its hit points; those that drive, their speed; those with guns, the turn rate, timing, warning, fan, shot speed and bursts; SAM vehicles, their stops, salvo and missiles. They are saved, copied and pasted like the rest. The two sliders for all of them together stay under Pacing and multiply these.
+- **No default changed.** Flak turrets and the train's gun cars shared one set of numbers; each now has its own copy.
+- **Enemy behavior tool:** the same seven, each driving and firing in the preview through the game's own modules (`tools/enemy-behavior/ground.ts`). Text from the Tune panel loads into them.
+- **Level timing tool:** shows when each ground enemy appears.
+- **Names:** the train's groups are `trainEngine`, `trainGuns` and `trainCannon`, because `guns` is the tool's saved name for the roof guns.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke, `npm run tools`; every ground preview opened in a headless browser with no page error. **Not tried on the iPad.**
+
+**Independent review** (a smaller agent, read only): slider values reach the game and no default moved. Fixed: the gunboat's preview did not weave, and a SAM vehicle could be set to drive so long that it never fired (its first drive now ends at 4 s, and driving speed at 60). Left as it is: from about 30 px/s a tank or SAM vehicle can drive over a missile battery, which only looks odd.
+
+## 2026-12-30 · Weightier explosions: three candidates to choose from · branch `explosion-candidates`
+
+For [#199](https://github.com/funkatron/Shmup/issues/199). The game is unchanged.
+
+**Why ours sound alike** (measured on the game's own synthesis, high-passed at 220 Hz to stand for a tablet's speaker; loudest 0.2 s):
+
+| | Small | Medium | Large | Large over small |
+|---|---|---|---|---|
+| In the game now | -17.2 dB | -15.0 | -15.7 | **1.5 dB** |
+| A, thud | -19.2 | -13.3 | -11.0 | 8.2 dB |
+| B, blast | -18.8 | -16.2 | -9.7 | 9.1 dB |
+| C, break-up | -18.8 | -15.1 | -12.2 | 6.6 dB |
+
+The large explosion loses 6 dB on a small speaker and the small one 3, so the two end up level, as he heard on 2026-12-24.
+
+**The candidates** use the parts of `scripts/generate-combat-sounds.py`, so they sit in the same canyon: a single heavy dry blow; a film explosion; a hull that tears apart in several blows, more for a bigger ship. `agents/sound-candidates/explosions.py` makes them. An agent cannot listen, only measure.
+
+**Next.** He picks one, or one for each size. Then the chosen sounds go into `scripts/generate-combat-sounds.py` and `src/combat-clips.ts`, in several versions, and replace `synth()` in `src/impact.ts`.
+
+## 2026-12-30 · Weightier explosions in the game: the blow of A, the break-up of C
+
+Edward, on the three candidates: "combine A and C."
+
+- **The sound:** A's heavy dry blow first, then the hull tearing apart as in C: one more piece for a small ship, two for a medium one, four for a large one. Four versions of the small, three of each other, taking turns, so no two in a row are the same.
+- **Sizes:** the large one is about 7 dB over the small one on a small speaker; it was 1.5 dB. Small ones are scouts and missiles; medium ones raiders, strikers, stalkers, frigates and lighter ground units; large ones carriers, Reapers, both Wardens and heavy ground units. The patrol Warden used the medium one.
+- **Tune:** an Explosions level under Sound.
+- **Where:** `explosion()` in `scripts/generate-combat-sounds.py`, `explosionSound` in `src/sound-levels.ts`. The older sound, made on the spot, still plays until the files have loaded.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke; levels measured from the files. The older clips came out of the script unchanged. **Not heard in the game by anyone yet.**
+
+**Also:** the level timing tool saves its whole list in the browser, so an edit made on an old build would have hidden the new stage. Saved edits now belong to the build they were made on.

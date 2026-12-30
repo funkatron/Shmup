@@ -7,7 +7,7 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const stalkerRules = {
   /** Hit points of each stalker. */
-  hp: 12,
+  hp: 16,
   /** Stalkers in a wave. */
   count: 3,
   /** Seconds each stalker stays on screen, rise and exit included. */
@@ -15,23 +15,23 @@ export const stalkerRules = {
   /** Seconds a stalker takes to rise from the street to full size. */
   approach: 2,
   /** How far a risen stalker sits beyond its inner 15 px from the centre line. */
-  spread: 85,
+  spread: 60,
   /** Width of the side-to-side weave once risen. */
   weave: 40,
   /** Vertical gap between stalkers in a wave. */
-  stack: 60,
+  stack: 50,
   /** Seconds after rising before the first stalker's first fan. */
-  firstShot: 0.3,
+  firstShot: 2,
   /** Extra seconds before each later stalker's first fan. */
   stagger: 0.5,
   /** Seconds between fans. */
   interval: 3,
   /** Shots in a fan. */
-  shots: 3,
+  shots: 1,
   /** Degrees between the outermost shots of a fan. */
   fanSpread: 15,
   /** Shot speed in pixels per second. */
-  shotSpeed: 220,
+  shotSpeed: 130,
 };
 export type StalkerRules = typeof stalkerRules;
 
@@ -103,7 +103,7 @@ export function stalkerFanAngles(aim: number, rules: StalkerRules = stalkerRules
 
 /** The stalker sliders shown by the enemy behavior tool and the ?tune panel. */
 export const stalkerParams: SliderParam[] = [
-  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", stalkerRules.hp, 1, 20, 1),
+  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 4)", "Body", stalkerRules.hp, 1, 20, 1),
   sliderParam("count", "Stalkers in a wave", "Body", stalkerRules.count, 1, 5, 1),
   sliderParam("duration", "Time on screen", "Flight", stalkerRules.duration, 4, 16, 0.5, "s"),
   sliderParam("approach", "Time rising from the street", "Flight", stalkerRules.approach, 0.3, 4, 0.1, "s"),

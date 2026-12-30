@@ -9,6 +9,9 @@ import { samRules } from "../sam";
 import { cityScrollSpeed } from "../scenery";
 import { GroundHandler } from "./ground-handler";
 import { fakeSprite, recordingContext, type FakeSprite } from "./test-context";
+import { pinRules } from "../test-rules";
+
+pinRules();
 
 const frame = 1 / 60;
 // Second 25 has no curtain near it, so no truce.

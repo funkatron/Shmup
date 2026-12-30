@@ -8,9 +8,9 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const scoutRules = {
   /** Crossing speed in pixels per second at speed 1, for a flight entering from the left. */
-  rateLeft: 130,
+  rateLeft: 160,
   /** Crossing speed in pixels per second at speed 1, for a flight entering from the right. */
-  rateRight: 140,
+  rateRight: 170,
   /** Seconds after the leader enters before it fires its fan. */
   fanDelay: 4,
   /** Shots in the leader's fan. */
@@ -18,9 +18,9 @@ export const scoutRules = {
   /** Degrees between the outermost shots of the fan. */
   fanSpread: 25,
   /** Shot speed in pixels per second. */
-  shotSpeed: 200,
+  shotSpeed: 100,
   /** The leader holds its fan when the fighter is closer than this, to leave room to escape. */
-  safe: 90,
+  safe: 150,
 };
 export type ScoutRules = typeof scoutRules;
 
@@ -32,10 +32,14 @@ const fieldWidth = 360;
 export const scoutEntryProgress = -16;
 /** How far along its crossing a scout has left the screen on the far side. */
 export const scoutExitProgress = 376;
+/** How much of its district's depth moves a crossing up. */
+const depthShare = 0.5;
+/** The top third of the screen: no scout comes in from below it (Edward, 2026-12-30). */
+export const scoutEntryFloor = 160;
 /** Each side's path: the line it crosses on and how far a bend moves it up or down. */
-const leftLine = 211;
+const leftLine = 104;
 const leftSwing = 42;
-const rightLine = 300;
+const rightLine = 134;
 const rightSwing = -24;
 
 /** How far along its crossing a scout is `age` seconds after entering, already scaled by speed. */
@@ -53,7 +57,7 @@ export function scoutPosition(progress: number, fromRight: boolean, course: Scou
   const arc = course.bend * Math.sin((course.arcs * Math.PI * progress) / 360);
   return {
     x: fromRight ? fieldWidth - progress : progress,
-    y: course.depth + altitude + (fromRight ? rightLine + rightSwing * arc : leftLine + leftSwing * arc),
+    y: course.depth * depthShare + altitude + (fromRight ? rightLine + rightSwing * arc : leftLine + leftSwing * arc),
   };
 }
 

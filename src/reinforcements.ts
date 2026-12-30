@@ -14,10 +14,10 @@ import type { ScoutCourse } from "./scout";
 
 /** The scout flights among them, each moving its own way (src/scout-paths.ts). */
 export const reinforcementFlights = {
-  file: [{ count: 5, fromRight: false, start: 0, spacing: 0.26, altitude: -30 }],
+  file: [{ count: 5, fromRight: false, start: 0, spacing: 0.26, altitude: -15 }],
   pincer: [
     { count: 3, fromRight: false, start: 0, spacing: 0.26, altitude: 0 },
-    { count: 3, fromRight: true, start: 0, spacing: 0.26, altitude: -90 },
+    { count: 3, fromRight: true, start: 0, spacing: 0.26, altitude: -40 },
   ],
   circle: [{ count: 5, fromRight: true, start: 0, spacing: 0.3, altitude: 0, path: "spiral" }],
   station: [{ count: 4, fromRight: false, start: 0, spacing: 0.2, altitude: 0, path: "station" }],

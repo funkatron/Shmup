@@ -18,6 +18,9 @@ import { recordingInk } from "./handlers/test-context";
 import { playfieldWidth } from "./resolution";
 import { newRun } from "./run-state";
 import { stepSafety, survivalRules, takeHit } from "./survival";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 const nose = { x: 180, y: 332 };
 const at = (age: number): BombBlast => ({ ...nose, age });
@@ -94,9 +97,10 @@ describe("dropsBomb", () => {
     expect(drops.filter((drop) => dropsBomb(drop, 0, false))).toEqual([4, 8]);
   });
 
-  it("makes none with three held or one already falling", () => {
-    expect(dropsBomb(4, 2, false)).toBe(true);
-    expect(dropsBomb(4, 3, false)).toBe(false);
+  // Edward, 2026-12-30: "not drop smart bomb chips unless the player does not have any."
+  it("makes none while any is held or one is already falling", () => {
+    expect(dropsBomb(4, 0, false)).toBe(true);
+    for (const held of [1, 2, 3]) expect(dropsBomb(4, held, false)).toBe(false);
     expect(dropsBomb(4, 0, true)).toBe(false);
   });
 });

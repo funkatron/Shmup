@@ -2,7 +2,7 @@
 // with it, the automatic shield a banked reserve drone gives, and the bonuses around them. Plain
 // functions over the run's records, with no Phaser, page, storage or audio.
 import { bombRules } from "./bomb";
-import type { FighterState } from "./fighter-state";
+import { startLevel, type FighterState } from "./fighter-state";
 import {
   changedSliders,
   sliderDefaults,
@@ -17,7 +17,7 @@ export const survivalRules = {
   lives: 3,
   maxLives: 5,
   /** Seconds of safety after a life is lost. */
-  safeSeconds: 2.5,
+  safeSeconds: 4,
   /** Seconds of safety after the shield fires. */
   shieldSeconds: 1,
   /** Weapon levels lost with a life, from the cannon and from the missiles. */
@@ -103,8 +103,8 @@ export function takeHit(
   run.lives--;
   if (run.lives <= 0) return { kind: "life", last: true, lost: [] };
   const before = { cannon: fighter.cannonLevel, missile: fighter.missileLevel };
-  fighter.cannonLevel = Math.max(1, fighter.cannonLevel - rules.powerLoss);
-  fighter.missileLevel = Math.max(0, fighter.missileLevel - rules.powerLoss);
+  fighter.cannonLevel = Math.max(startLevel, fighter.cannonLevel - rules.powerLoss);
+  fighter.missileLevel = Math.max(startLevel, fighter.missileLevel - rules.powerLoss);
   run.surplusChips = 0;
   fighter.safeSeconds = rules.safeSeconds;
   const lost: WeaponTrack[] = [];

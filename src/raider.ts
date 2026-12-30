@@ -7,7 +7,7 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const raiderRules = {
   /** Hit points. */
-  hp: 6,
+  hp: 10,
   /** Seconds one raider's loop lasts at speed 1, retreat included. */
   duration: 7,
   /** How far the weave reaches to either side of the centre line. */
@@ -15,19 +15,19 @@ export const raiderRules = {
   /** How fast the weave and dive swing. */
   pace: 1.8,
   /** The highest point of its dive, from the top of the playfield. */
-  top: 45,
+  top: 30,
   /** How far down the screen its dive reaches below the top. */
-  dive: 220,
+  dive: 150,
   /** Seconds after the loop begins before its first shot. */
-  firstShot: 1,
+  firstShot: 3,
   /** Seconds between shots. */
-  interval: 2,
+  interval: 4,
   /** Shots each time it fires. */
   shots: 1,
   /** Degrees between the outermost shots when it fires more than one. */
   spread: 0,
   /** Shot speed in pixels per second. */
-  shotSpeed: 220,
+  shotSpeed: 150,
 };
 export type RaiderRules = typeof raiderRules;
 
@@ -66,7 +66,7 @@ export function raiderShotAngles(aim: number, rules: RaiderRules = raiderRules) 
 
 /** The raider sliders shown by the enemy behavior tool and the ?tune panel. */
 export const raiderParams: SliderParam[] = [
-  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", raiderRules.hp, 1, 20, 1),
+  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 4)", "Body", raiderRules.hp, 1, 20, 1),
   sliderParam("duration", "Time on screen", "Flight", raiderRules.duration, 3, 15, 0.5, "s"),
   sliderParam(
     "sweep",

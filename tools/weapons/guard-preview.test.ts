@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { aimedVelocity, firesMissile, GuardPreview, Stand, type Incoming } from "./guard-preview";
+import { pinRules } from "../../src/test-rules";
+
+pinRules();
 
 const frame = 1 / 60;
 /** Flies `seconds` of the preview with `count` Defensive drones under `incoming` fire, and returns the tally. */

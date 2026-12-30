@@ -60,7 +60,7 @@ export const enemyKinds = Object.keys(enemyWidths) as EnemyKind[];
 export const loadoutKeys: (keyof Loadout)[] = ["cannon", "missiles", "drones"];
 
 /** A new flight's loadout: cannon at level 1, no missiles, no drones. */
-export const defaultLoadout: Loadout = { cannon: 1, missiles: 0, drones: 0 };
+export const defaultLoadout: Loadout = { cannon: 1, missiles: 1, drones: 1 };
 /** Everything at the top level: what `?loadout=max` starts with. */
 export const fullLoadout: Loadout = { cannon: maxWeaponLevel, missiles: maxWeaponLevel, drones: maxWeaponLevel };
 

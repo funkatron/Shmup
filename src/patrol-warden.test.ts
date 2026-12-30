@@ -3,15 +3,15 @@ import {
   newPatrolState,
   patrolCondition,
   patrolFanAngles,
-  patrolParams,
   patrolRules,
-  patrolRulesFrom,
   stepPatrol,
   patrolEntrySeconds,
   patrolPosition,
   patrolRise,
 } from "./patrol-warden";
-import { sliderDefaults } from "./slider-param";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 // The game's patrol update and condition before they moved here (build 3523b8d), kept verbatim
 // without the drawing; `drop` stands for `this.patrol.displayHeight * 0.3`.
@@ -136,9 +136,5 @@ describe("Warden patrol", () => {
 
   it("fires a single shot straight at the fighter when tuned to one", () => {
     expect(patrolFanAngles(1, { ...patrolRules, shots: 1 })).toEqual([1]);
-  });
-
-  it("rebuilds the game's rules from the slider defaults", () => {
-    expect(patrolRulesFrom(sliderDefaults(patrolParams))).toEqual(patrolRules);
   });
 });

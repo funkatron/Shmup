@@ -36,6 +36,7 @@ async function levelEvents() {
     const m = await server.ssrLoadModule("/src/meridian.ts");
     const e = await server.ssrLoadModule("/src/encounters.ts");
     const v = await server.ssrLoadModule("/src/valley.ts");
+    const g = await server.ssrLoadModule("/src/ground-script.ts");
     const events = [];
     const add = (group, type, t, end, where, note) =>
       events.push({
@@ -103,6 +104,13 @@ async function levelEvents() {
       const where = arrival.lane < 0 ? "left" : arrival.lane > 0 ? "right" : "center";
       add("enemy", "Reaper", arrival.time, null, where, arrival.lane === 0 ? "valley introduction" : "twin");
     }
+    const groundNames = { flak: "Flak turret", tank: "Tank", sam: "SAM vehicle", gunboat: "Gunboat" };
+    for (const { time, kind, x, train } of g.groundEntries) {
+      const where = Math.abs(x) < 20 ? "center" : x < 0 ? "left" : "right";
+      if (train === undefined) add("enemy", groundNames[kind], time, null, where, "on the ground");
+      // A train's cars appear together, behind its engine.
+      else if (kind === "engine") add("enemy", "Armoured train", time, null, where, "on the ground, four cars");
+    }
     add("event", "Enemies break away", m.routeSeconds - 3, m.routeSeconds, "", "");
     add("enemy", "Super Warden", m.routeSeconds, null, "center", "boss");
     events.sort((a, b) => a.t - b.t);
@@ -114,7 +122,7 @@ async function levelEvents() {
 
 const timing = readFileSync("tools/level-timing/page.html", "utf8");
 const level = inline(JSON.stringify(await levelEvents()));
-write("level-timing", timing.replace("/*DATA*/", () => level).replace("/*BUILD*/", commit));
+write("level-timing", timing.replace("/*DATA*/", () => level).replaceAll("/*BUILD*/", commit));
 
 /** Bundles a tool's script and inlines it into its page. */
 async function scriptedTool(tool) {
@@ -135,4 +143,4 @@ async function scriptedTool(tool) {
 }
 await scriptedTool("enemy-behavior");
 await scriptedTool("weapons");
-save(workshop, "index.html", readFileSync("tools/workshop/page.html", "utf8").replace("/*BUILD*/", commit));
+save(workshop, "index.html", readFileSync("tools/workshop/page.html", "utf8").replaceAll("/*BUILD*/", commit));

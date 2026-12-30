@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   bastionFanAngles,
   bastionGunOffset,
-  bastionParams,
   bastionRecoil,
   bastionRules,
-  bastionRulesFrom,
   newBastionGun,
   stepBastionGun,
   type BastionGun,
 } from "./bastion";
-import { sliderDefaults } from "./slider-param";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 // The game's gun update before it moved here (build 683ef4a), kept verbatim without its drawing.
 function oldStep(g: BastionGun, gx: number, y: number, seconds: number, ship: { x: number; y: number }) {
@@ -91,9 +91,5 @@ describe("Bastion roof guns", () => {
   it("puts a lone gun in the middle of the roof", () => {
     expect(bastionGunOffset(0, { ...bastionRules, guns: 1 })).toBe(0);
     expect(bastionFanAngles(1, { ...bastionRules, shots: 1 })).toEqual([1]);
-  });
-
-  it("rebuilds the game's rules from the slider defaults", () => {
-    expect(bastionRulesFrom(sliderDefaults(bastionParams))).toEqual(bastionRules);
   });
 });

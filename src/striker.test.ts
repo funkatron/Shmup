@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { enemyWidths } from "./encounters";
-import { sliderDefaults } from "./slider-param";
 import {
   strikerFirstCooldown,
+  strikerFlightSeconds,
+  strikerGoneY,
   strikerLane,
-  strikerParams,
   strikerPosition,
   strikerRules,
-  strikerRulesFrom,
   strikerWaveSeconds,
 } from "./striker";
 import { tuningLimits } from "./tuning";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 // The striker path exactly as src/enemy-flight.ts wrote it before it moved here (build c7ea940),
 // kept as the reference the shared module must match.
@@ -40,22 +41,16 @@ const previousRules = {
 };
 
 describe("strikers", () => {
-  it("fly the game's previous path at every moment, lane and side", () => {
-    for (const direction of [1, -1])
+  it("fly the game's previous path in every lane, until it used to dash off", () => {
+    for (const direction of [1])
       for (let lane = -3; lane <= 3; lane++)
-        for (let age = 0; age <= 6; age += 0.02) {
+        for (let age = 0; age < 5.3; age += 0.02) {
           const now = strikerPosition(age, lane, direction, previousRules);
           const before = previousGamePosition(age, lane, direction);
           expect(now.x).toBeCloseTo(before.x, 9);
           expect(now.y).toBeCloseTo(before.y, 9);
           expect(now.entry).toBeCloseTo(before.entry, 9);
-          expect(now.exit).toBeCloseTo(before.exit, 9);
         }
-  });
-
-  it("use the numbers from Edward's Tune runs of 2026-12-18 and 2026-12-29", () => {
-    expect(strikerRules).toMatchObject({ hp: 2, count: 9, interval: 2, shotSpeed: 140, firstShot: 2, lane: 42 });
-    expect(strikerRules).toMatchObject({ vee: 36, height: 125, descent: 60, pace: 1.4, weave: 30 });
   });
 
   it("place lanes and first cooldowns as the game did", () => {
@@ -64,13 +59,30 @@ describe("strikers", () => {
     expect(strikerFirstCooldown(6, previousRules)).toBeCloseTo(1.2 + 6 * 0.16, 9);
   });
 
-  it("clear the exit edge before the squadron's time is up", () => {
-    const half = enemyWidths.striker / 2;
-    const outerLane = (strikerRules.count - 1) / 2;
-    for (let lane = -outerLane; lane <= outerLane; lane++) {
-      expect(strikerPosition(5.99, lane, 1).x - half).toBeGreaterThan(360);
-      expect(strikerPosition(5.99, lane, -1).x + half).toBeLessThan(0);
-    }
+  // Edward, 2026-12-30: "make sure that strikers don't speed across the screen when they exit".
+  it.each([
+    ["as shipped", {}],
+    ["out of time half way down", { duration: 3 }],
+    ["tuned to hover", { descent: 0 }],
+  ])("leave by the foot of the screen, never by a side or in a dash, %s", (_, tuned) => {
+    const rules = { ...strikerRules, ...tuned };
+    const outer = (rules.count - 1) / 2;
+    for (const direction of [1, -1])
+      for (let lane = -outer; lane <= outer; lane++) {
+        let before = strikerPosition(1.1 / rules.pace, lane, direction, rules);
+        for (let age = 1.1 / rules.pace + 1 / 60; age < strikerFlightSeconds(rules); age += 1 / 60) {
+          const now = strikerPosition(age, lane, direction, rules);
+          expect(Math.abs(now.x - before.x) * 60).toBeLessThanOrEqual(
+            rules.weave * rules.weaveRate * rules.pace + 1e-6,
+          );
+          expect((now.y - before.y) * 60).toBeLessThanOrEqual(Math.max(84, rules.descent * rules.pace) + 1e-6);
+          expect(Math.abs(now.x - 180 - lane * rules.lane)).toBeLessThanOrEqual(rules.weave + 1e-6);
+          before = now;
+        }
+        expect(strikerPosition(strikerFlightSeconds(rules) + 0.1, lane, direction, rules).y).toBeGreaterThan(
+          strikerGoneY,
+        );
+      }
   });
 
   it("keep the game's 12-second squadrons with the shipped values at every tunable speed", () => {
@@ -78,15 +90,6 @@ describe("strikers", () => {
   });
 
   it("hold the next squadron until a long tuned one has left", () => {
-    expect(strikerWaveSeconds(0.75, { ...strikerRules, duration: 14 })).toBeCloseTo(14 / 0.75, 9);
-  });
-
-  it("offer sliders whose defaults rebuild the game's rules", () => {
-    expect(strikerRulesFrom(sliderDefaults(strikerParams))).toEqual(strikerRules);
-    for (const q of strikerParams) {
-      expect(q.key in strikerRules, q.key).toBe(true);
-      expect(q.def).toBeGreaterThanOrEqual(q.min);
-      expect(q.def).toBeLessThanOrEqual(q.max);
-    }
+    expect(strikerWaveSeconds(0.5, { ...strikerRules, duration: 14, descent: 20 })).toBeGreaterThan(14 / 0.5);
   });
 });

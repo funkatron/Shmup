@@ -39,27 +39,28 @@ export type MissileRules = {
   boostFadeSeconds: number;
 };
 
-// Values from Edward's weapons tool run on build d99a2ed (agents/log.md, 2026-12-15).
+// Values from Edward's weapons tool run on build d99a2ed and his Tune run on 6c6275f (agents/log.md, 2026-12-15 and 2026-12-30).
 export const missileRules: MissileRules = {
-  cooldownSeconds: 1.5,
-  volleyCounts: [1, 2, 4, 6],
+  cooldownSeconds: 1,
+  volleyCounts: [2, 4, 6, 8],
   spreadDegrees: 140,
-  railSpacing: 5,
-  ignitionSeconds: 0.3,
-  speed: 700,
-  launchSpeedShare: 0.25,
-  accelerationSeconds: 0.8,
+  // It was 5: eight missiles need the room, or the outermost hangs past the wingtip.
+  railSpacing: 4,
+  ignitionSeconds: 0.2,
+  speed: 800,
+  launchSpeedShare: 0.4,
+  accelerationSeconds: 0.5,
   homingDelaySeconds: 0.1,
   turnDegreesPerSecond: 360,
   // Edward asked to try volleys that fire themselves once a lock is acquired (2026-12-15); Y still fires.
   fireOnLock: true,
   // Unlocked missiles straighten: a starting value for Edward to tune in the weapons tool (2026-12-15).
   straightenDelaySeconds: 0.25,
-  straightenDegreesPerSecond: 240,
-  lifetimeSeconds: 2.86,
-  damage: 3,
+  straightenDegreesPerSecond: 100,
+  lifetimeSeconds: 3.01,
+  damage: 4,
   trailSeconds: 0.6,
-  plumeLength: 12,
+  plumeLength: 16,
   ignitionBoost: 1,
   boostFadeSeconds: 0.5,
 };

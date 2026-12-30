@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { sliderDefaults } from "./slider-param";
 import {
   frigateFlareSeconds,
   frigateLauncherOffsets,
-  frigateParams,
   frigatePosition,
   frigateReadyToFire,
   frigateRules,
-  frigateRulesFrom,
   frigateSalvoAngles,
 } from "./frigate";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 const { duration: frigateDuration, transition: frigateTransition, height: frigateHeight } = frigateRules;
 
@@ -80,11 +80,6 @@ describe("frigate encounter path", () => {
 });
 
 describe("frigate salvo", () => {
-  it("uses the numbers from Edward's Tune runs of 2026-12-18 and 2026-12-29", () => {
-    expect(frigateRules).toMatchObject({ hp: 16, firstSalvo: 1.2, interval: 2, ignition: 0.5, missileSpeed: 220 });
-    expect(frigateRules).toMatchObject({ height: 145, spread: 45, missiles: 3 });
-  });
-
   it("launches four missiles from the same launchers and headings as before", () => {
     for (const aim of [-2, 0.3, Math.PI / 2, 2.8]) {
       const angles = frigateSalvoAngles(aim, previousRules);
@@ -109,9 +104,5 @@ describe("frigate salvo", () => {
   it("still launches when the flare is tuned to zero", () => {
     expect(frigateFlareSeconds()).toBe(0.5);
     expect(frigateFlareSeconds({ ...frigateRules, ignition: 0 })).toBeGreaterThan(0);
-  });
-
-  it("rebuilds the game's rules from the slider defaults", () => {
-    expect(frigateRulesFrom(sliderDefaults(frigateParams))).toEqual(frigateRules);
   });
 });

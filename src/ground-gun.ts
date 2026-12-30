@@ -13,6 +13,7 @@ export type GroundGun = BastionGun & {
   burst: { left: number; next: number; angle: number };
 };
 
+// Each kind has its own copy, since each is tuned on its own (src/ground-tuning.ts).
 const shared: GroundGunRules = {
   hp: 0,
   guns: 1,
@@ -25,9 +26,9 @@ const shared: GroundGunRules = {
   fanSpread: 24,
   shotSpeed: 210,
   burst: 1,
-  burstGap: 0,
+  burstGap: 0.15,
 };
-export const flakGun: GroundGunRules = shared;
+export const flakGun: GroundGunRules = { ...shared };
 export const tankGun: GroundGunRules = {
   ...shared,
   interval: 1.8,
@@ -39,7 +40,7 @@ export const tankGun: GroundGunRules = {
   burstGap: 0.15,
 };
 export const gunboatGun: GroundGunRules = { ...shared, interval: 2 };
-export const trainGuns: GroundGunRules = shared;
+export const trainGuns: GroundGunRules = { ...shared };
 export const trainCannon: GroundGunRules = {
   ...shared,
   turn: 90,

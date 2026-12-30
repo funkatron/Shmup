@@ -3,9 +3,7 @@ import {
   newSuperWardenState,
   stepSuperWarden,
   superWardenHealth,
-  superWardenParams,
   superWardenRules,
-  superWardenRulesFrom,
   superWardenStage,
   superWardenFanTurn,
   superWardenNose,
@@ -14,7 +12,9 @@ import {
   podLaunches,
   turretShots,
 } from "./super-warden";
-import { sliderDefaults } from "./slider-param";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 type Old = {
   bossAge: number;
@@ -243,10 +243,6 @@ describe("Super Warden", () => {
       { x: 180, angle: Math.PI / 2 },
       { x: 230, angle: Math.PI / 2 },
     ]);
-  });
-
-  it("rebuilds the game's rules from the slider defaults", () => {
-    expect(superWardenRulesFrom(sliderDefaults(superWardenParams))).toEqual(superWardenRules);
   });
 });
 

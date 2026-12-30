@@ -6,29 +6,29 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const frigateRules = {
   /** Hit points. */
-  hp: 16,
+  hp: 12,
   /** Seconds one pass lasts at speed 1, entry and retreat included. */
   duration: 12,
   /** Seconds the entry and the retreat each take at speed 1. It holds fire until its entry ends. */
   transition: 1.2,
   /** How far the patrol reaches to either side of the centre line. */
-  sweep: 120,
+  sweep: 70,
   /** How fast the patrol swings from side to side. */
   pace: 50,
   /** The patrol line, from the top of the playfield. */
-  height: 145,
+  height: 90,
   /** Seconds after the pass begins before its first salvo can start. */
-  firstSalvo: 1.2,
+  firstSalvo: 5,
   /** Seconds between salvos. */
-  interval: 2,
+  interval: 6,
   /** Seconds the launchers flare before the missiles leave. */
-  ignition: 0.5,
+  ignition: 1,
   /** Missiles in a salvo. */
-  missiles: 3,
+  missiles: 1,
   /** Degrees between the outermost missiles of a salvo. */
   spread: 45,
   /** Missile speed in pixels per second. */
-  missileSpeed: 220,
+  missileSpeed: 150,
 };
 export type FrigateRules = typeof frigateRules;
 
@@ -78,7 +78,7 @@ export function frigateSalvoAngles(aim: number, rules: FrigateRules = frigateRul
 
 /** The frigate sliders shown by the enemy behavior tool and the ?tune panel. */
 export const frigateParams: SliderParam[] = [
-  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", frigateRules.hp, 1, 60, 1),
+  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 4)", "Body", frigateRules.hp, 1, 60, 1),
   sliderParam("duration", "Time on screen", "Flight", frigateRules.duration, 4, 20, 0.5, "s"),
   sliderParam("transition", "Entry and exit time", "Flight", frigateRules.transition, 0.4, 3, 0.1, "s"),
   sliderParam(

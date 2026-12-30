@@ -13,19 +13,19 @@ export const cannonRules = {
   /** Damage per bolt. */
   damage: 1,
   /** Angle between the outermost bolts when several barrels fire. */
-  fanDegrees: 5,
+  fanDegrees: 10,
   /** Gap between the twin nose barrels at the top cannon level. */
-  twinGap: 9,
+  twinGap: 5,
   /** The nose barrels sit this far above the fighter's centre. */
   noseOffset: 28,
   /** Wing pods sit this far to either side of the fighter's centre. */
-  podSpread: 12,
+  podSpread: 10,
   /** Wing pods sit this far below the fighter's centre. */
   podDrop: 3,
   /** Pod barrels sit this far above the pod's centre. */
   podMuzzle: 9,
   /** Length of a bolt's drawn streak. */
-  boltLength: 41,
+  boltLength: 20,
 };
 export type CannonRules = typeof cannonRules;
 

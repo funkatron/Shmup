@@ -1,34 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { sliderDefaults } from "./slider-param";
-import {
-  scoutFanAngles,
-  scoutOnScreen,
-  scoutParams,
-  scoutPosition,
-  scoutProgress,
-  scoutRules,
-  scoutRulesFrom,
-} from "./scout";
+import { scoutEntryFloor, scoutFanAngles, scoutPosition, scoutProgress, scoutRules } from "./scout";
+import { flightShips, scoutFlights, type ScoutFlight } from "./encounters";
+import { route } from "./meridian";
+import { reinforcementFlights } from "./reinforcements";
+import { scoutPathPlace } from "./scout-paths";
+import { pinRules } from "./test-rules";
 
-// The game's scout path and fan before they moved here (build 3bf507b), kept verbatim to prove nothing changed.
-function oldScout(
-  fromRight: boolean,
-  speed: number,
-  age: number,
-  bend: number,
-  arcs: number,
-  depth: number,
-  altitude: number,
-) {
-  const progress = -16 + (fromRight ? 148 : 102) * speed * age;
-  const arc = bend * Math.sin((arcs * Math.PI * progress) / 360);
-  return {
-    progress,
-    onScreen: progress <= 376,
-    x: fromRight ? 360 - progress : progress,
-    y: depth + altitude + (fromRight ? 300 - 24 * arc : 211 + 42 * arc),
-  };
-}
+pinRules();
+
+// The game's fan before it moved here (build 3bf507b).
 const oldOffsets = [-0.34, 0, 0.34];
 
 // The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
@@ -43,24 +23,26 @@ const previousRules = {
 };
 
 describe("scout path", () => {
-  it("crosses on the same path as before from both sides, at every district bend", () => {
-    for (const fromRight of [false, true])
-      for (const speed of [0.75, 1, 2])
-        for (const [bend, arcs, depth] of [
-          [1, 1, 0],
-          [1.9, 2, -66],
-          [1.4, 1, -24],
-        ])
-          for (const altitude of [0, -58])
-            for (let age = 0; age <= 6; age += 0.05) {
-              const before = oldScout(fromRight, speed, age, bend, arcs, depth, altitude);
-              const progress = scoutProgress(age * speed, fromRight, previousRules);
-              const now = scoutPosition(progress, fromRight, { bend, arcs, depth }, altitude);
-              expect(progress).toBeCloseTo(before.progress, 9);
-              expect(scoutOnScreen(progress)).toBe(before.onScreen);
-              expect(now.x).toBeCloseTo(before.x, 9);
-              expect(now.y).toBeCloseTo(before.y, 9);
-            }
+  // Edward, 2026-12-30: "make sure that scouts don't come in from anywhere lower than the top 1/3 of the screen."
+  it("comes in within the top third of the screen, on every path, in every pass, from either side", () => {
+    const flights: ScoutFlight[] = [...Object.values(scoutFlights), ...Object.values(reinforcementFlights)].flat();
+    const entries: number[] = [];
+    for (const section of route)
+      for (const flown of flights)
+        for (const { altitude, slot } of flightShips(flown))
+          for (let age = 0; age < 8; age += 1 / 60) {
+            const course = { bend: section.bend, arcs: section.scoutArcs, depth: section.depth };
+            const { x, y } =
+              !flown.path || flown.path === "cross"
+                ? scoutPosition(scoutProgress(age, flown.fromRight), flown.fromRight, course, altitude)
+                : scoutPathPlace(flown.path, age, slot);
+            const inside = x > -12 && x < 372 && y > -12 && y < 492;
+            if (!inside) continue;
+            expect(y, `${flown.path ?? "cross"} in ${section.id}`).toBeLessThanOrEqual(scoutEntryFloor);
+            entries.push(y);
+            break;
+          }
+    expect(entries.length).toBeGreaterThan(1000);
   });
 });
 
@@ -76,14 +58,5 @@ describe("scout fan", () => {
   it("fires nothing when tuned to no shots, and one shot straight along the aim", () => {
     expect(scoutFanAngles(1, { ...scoutRules, fanShots: 0 })).toEqual([]);
     expect(scoutFanAngles(1, { ...scoutRules, fanShots: 1 })).toEqual([1]);
-  });
-
-  it("uses the numbers from Edward's Tune runs of 2026-12-18 and 2026-12-29", () => {
-    expect(scoutRules).toMatchObject({ rateLeft: 130, rateRight: 140, fanDelay: 4, fanShots: 0, safe: 90 });
-    expect(scoutRules).toMatchObject({ fanSpread: 25, shotSpeed: 200 });
-  });
-
-  it("rebuilds the game's rules from the slider defaults", () => {
-    expect(scoutRulesFrom(sliderDefaults(scoutParams))).toEqual(scoutRules);
   });
 });

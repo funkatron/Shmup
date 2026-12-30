@@ -9,17 +9,17 @@ import type { ReaperLane } from "./encounters";
 
 export const reaperRules = {
   /** Hit points. */
-  hp: 50,
+  hp: 100,
   /** How far the lone Reaper drifts to either side of the centre line; twins drift half as far, and never past `twinReach`. */
-  sweep: 110,
+  sweep: 100,
   /** The highest point of its drift, from the top of the playfield. */
-  top: 75,
+  top: 50,
   /** How far down the screen its drift reaches below the top. */
-  dive: 110,
+  dive: 200,
   /** How fast it drifts. */
-  pace: 0.9,
+  pace: 2,
   /** How quickly it closes on its target, drifting or striking, as a percentage of its first design. */
-  closing: 85,
+  closing: 150,
   /** Percent faster it drifts and attacks when nearly destroyed. */
   rage: 25,
   /** Seconds it takes to slide in cloaked, up to its first attack; 0 to drop in in full view (Edward, 2026-12-28). */
@@ -29,27 +29,27 @@ export const reaperRules = {
   /** How plain the cloak's shimmer is, as a percentage of its first design. */
   shimmer: 100,
   /** Seconds after arrival before its first attack, when it is not cloaked; the right twin waits `reaperTwinStagger` longer. */
-  firstShot: 1.3,
+  firstShot: 3,
   /** Seconds between fans. */
-  interval: 1.2,
+  interval: 4,
   /** Shots in a fan. */
-  shots: 3,
+  shots: 1,
   /** Degrees between the outermost shots of a fan. */
   fanSpread: 50,
   /** Shot speed in pixels per second. */
-  shotSpeed: 220,
+  shotSpeed: 120,
   /** The blade comes out on every nth attack; 0 for never. */
-  bladeEvery: 1,
+  bladeEvery: 2,
   /** Seconds it aims the blade, showing its reach, before sweeping. */
-  bladeAim: 1.5,
+  bladeAim: 2.5,
   /** Seconds a sweep takes. */
-  bladeSweep: 0.35,
+  bladeSweep: 0.2,
   /** Degrees the blade sweeps across. */
-  bladeArc: 80,
+  bladeArc: 35,
   /** The blade's length in pixels. */
-  bladeLength: 145,
+  bladeLength: 100,
   /** Seconds it takes to fold the blade away before drifting again. */
-  bladeFold: 2,
+  bladeFold: 3.05,
 };
 export type ReaperRules = typeof reaperRules;
 
@@ -262,7 +262,7 @@ export function stepReaper(
 
 /** The Reaper sliders shown by the enemy behavior tool and the ?tune panel. */
 export const reaperParams: SliderParam[] = [
-  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", reaperRules.hp, 10, 200, 5),
+  sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 4)", "Body", reaperRules.hp, 10, 200, 5),
   sliderParam(
     "sweep",
     "Side-to-side reach, either side of its centre line (twins reach half as far, 50 px at most)",

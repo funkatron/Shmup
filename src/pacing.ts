@@ -9,15 +9,15 @@ export const pacingRules = {
   /**
    * A pass sends nothing new if this many ships are still flying as it begins. Scouts mostly leave within
    * their own pass, so what counts here is what lingers: frigates, carriers, strikers, stalkers and heavies.
-   * A first guess, for Edward's flights to correct.
+   * From Edward's Tune run of 2026-12-30; it was 12.
    */
-  crowdLimit: 12,
+  crowdLimit: 8,
   /** With fewer enemy ships than this on screen for this long, a small flight of scouts is sent (src/reinforcements.ts). */
-  thinSky: 3,
-  thinSeconds: 1,
+  thinSky: 2,
+  thinSeconds: 1.4,
   /** The ground enemies' hit points and rate of fire, as shares of the game's own (src/ground-kinds.ts). */
-  groundHp: 1,
-  groundRate: 0.75,
+  groundHp: 0.75,
+  groundRate: 0.5,
 };
 export type PacingRules = typeof pacingRules;
 
@@ -36,7 +36,7 @@ export const heavyMayJoin = (type: HeavyType, flying: ReadonlySet<HeavyType>) =>
 const heavyKeys = ["stalkers", "frigate", "raider"] as const satisfies readonly (HeavyType & keyof Roster)[];
 
 /**
- * What a pass really sends: nothing when `ships` are still flying, and otherwise the script's roster without
+ * What a pass really sends: only its carrier when `ships` are still flying, and otherwise the script's roster without
  * any heavy type that would be a third in the sky. `flying` holds the types there now and the Warden or
  * Reaper this pass brings, which always come.
  */
@@ -46,7 +46,8 @@ export function heldRoster(
   flying: ReadonlySet<HeavyType> = new Set(),
   rules: PacingRules = pacingRules,
 ): Roster {
-  if (ships >= rules.crowdLimit) return quiet;
+  // A carrier always comes: it brings a chip, which the pilot of a crowded sky needs most.
+  if (ships >= rules.crowdLimit) return { ...quiet, carrier: script.carrier };
   const sky = new Set(flying);
   const roster = { ...script };
   for (const type of heavyKeys) {
@@ -89,8 +90,26 @@ export const pacingParams: SliderParam[] = [
     0.2,
     "s",
   ),
-  sliderParam("groundHp", "Ground enemies' hit points", pacingGroup, pacingRules.groundHp * 100, 25, 300, 5, "%"),
-  sliderParam("groundRate", "Ground enemies' rate of fire", pacingGroup, pacingRules.groundRate * 100, 25, 200, 5, "%"),
+  sliderParam(
+    "groundHp",
+    "All ground enemies' hit points, times each kind's own",
+    pacingGroup,
+    pacingRules.groundHp * 100,
+    25,
+    300,
+    5,
+    "%",
+  ),
+  sliderParam(
+    "groundRate",
+    "All ground enemies' rate of fire, times each kind's own",
+    pacingGroup,
+    pacingRules.groundRate * 100,
+    25,
+    200,
+    5,
+    "%",
+  ),
 ];
 
 /** The pacing rules as the game ships them. */
