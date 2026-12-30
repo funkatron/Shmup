@@ -4095,6 +4095,33 @@ His words:
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. No independent review: a return to shipped values.
 
+## 2026-12-30 · Reapers arrive cloaked · PR #227
+
+**Edward**, about to fly build `6c6275f`: "While I do my run through, can you start building out the other pieces?" Read as the requests with no code yet that need nothing from him: cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) and weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)). Neither is merged until he has flown, so the live build does not change under him.
+
+**What.** A Reaper slides in over 4 seconds at half its pace, drawn as three nested layers of clear glass whose edges ripple (`src/reaper-cloak.ts`). Its cloak falls in the last half second, with the growl and the health bar, and it strikes at once.
+
+The issue's open questions, answered by the agent for now:
+
+| Question | As built |
+|---|---|
+| Can it be hit while cloaked? | Yes, by the cannon, beams and the bomb; the shimmer flares. Below 80% of its hit points the cloak falls early |
+| Can it be locked on to? | No, neither by missiles nor by drones |
+| Can it be flown into? | No, it passes over the fighter |
+| The growl? | Moves to the reveal, one for each twin |
+| Does it cloak again after an attack? | No, only on arrival |
+| Do both twins cloak? | Yes; the right one stays cloaked until its own turn, 2.2 s later |
+
+- **Not a true distortion:** nothing behind it is bent. That needs a shader whose cost on the iPad is unknown.
+- **Scout top-ups** stay away until 2 seconds after the cloak falls.
+- **Tune**, under Reapers, Cloak: how long it slides in (0 brings back the old entrance), how fast the cloak falls, and how plain the shimmer is.
+
+**Measured** (simulated): density 1.96, 3.28 and 4.75 at weapon levels 4, 2 and 1, against floors of 1.79, 3.04 and 4.37.
+
+**Checks.** Format, lint, typecheck, unit tests (1,230), build, smoke, density and mix; screenshots of the slide, the reveal and the strike. **Not flown.** Done when, on the iPad, he can spot it if he looks for it and the reveal leaves time to move.
+
+**Review** (separate agent, smaller model). Nothing that must be fixed. Taken: the hit-area view no longer boxes a cloaked Reaper. Known and left: a bomb destroys a cloaked Reaper outright, and tuning the slide shorter than "First attack after" makes the first attack wait for that instead.
+
 ## 2026-12-30 · Edward's Tune run on 6c6275f, a fuller start, and two unfair deaths · PR #228
 
 **Edward**, with his pasted values: "apply these settings as the default. Let me know if you see anything crazy." And:
@@ -4180,3 +4207,14 @@ Edward, on the three candidates: "combine A and C."
 **Checks.** Format, lint, typecheck, unit tests, build, smoke; levels measured from the files. The older clips came out of the script unchanged. **Not heard in the game by anyone yet.**
 
 **Also:** the level timing tool saves its whole list in the browser, so an edit made on an old build would have hidden the new stage. Saved edits now belong to the build they were made on.
+
+## 2026-12-30 · Edward's answers on the light sky, the strikers and the boss; cloaked Reapers go live
+
+| Question | His answer |
+|---|---|
+| Density is about 40% under his floor of 2026-12-29 | "Keep it this light": the floor is now 1.0, 1.65 and 2.7 at weapon levels 4, 2 and 1 |
+| Strikers leave before their first shot | "Never fire": they are a ramming threat only |
+| Super Warden at 2,000 HP, taken back twice on 2026-12-29 | "Keep 2,000" |
+| Cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) | "Yes, put them live" |
+
+With `firstShot` 3 and `bladeEvery` 2, a Reaper's first attack after its cloak falls is a slow fan shot, not the blade.

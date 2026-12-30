@@ -9,6 +9,7 @@ import { firstPassWith, flightSetSeconds, reaperArrivals, reaperTime, type Scout
 import { passSeconds, route, routeSection, routeSeconds, valleyStart } from "./meridian";
 import { pacingRules, type PacingRules } from "./pacing";
 import { hangarTimes } from "./patrol-hangar";
+import { reaperRules } from "./reaper";
 import type { ScoutCourse } from "./scout";
 
 /** The scout flights among them, each moving its own way (src/scout-paths.ts). */
@@ -49,7 +50,7 @@ export const reserveMet = (type: ReserveType, elapsed: number) => {
 
 /** A Reaper's entrance is left alone from this long before it arrives, about the time a flight takes to cross. */
 const leadSeconds = 4;
-/** A heavy's entrance is left alone for this long after it arrives. */
+/** A heavy's entrance is left alone for this long after it arrives; a Reaper's, after its cloak falls. */
 const entranceSeconds = 2;
 /** None is sent this close to the Super Warden: it would only turn and retreat. */
 const lastCallSeconds = 7;
@@ -58,7 +59,11 @@ const lastCallSeconds = 7;
 export function mayReinforce(elapsed: number, patrol: boolean): boolean {
   if (elapsed > routeSeconds - lastCallSeconds) return false;
   if (elapsed >= valleyStart && elapsed < reaperTime()) return false;
-  if (reaperArrivals().some(({ time }) => elapsed > time - leadSeconds && elapsed < time + entranceSeconds))
+  if (
+    reaperArrivals().some(
+      ({ time }) => elapsed > time - leadSeconds && elapsed < time + reaperRules.cloak + entranceSeconds,
+    )
+  )
     return false;
   return !patrol || elapsed % passSeconds >= hangarTimes.launch + entranceSeconds;
 }

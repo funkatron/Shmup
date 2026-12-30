@@ -1,7 +1,8 @@
 import { touchesHull } from "./contact";
 import { retreatY } from "./enemy-flight";
 import { carrierEntryX, carrierRules } from "./carrier";
-import { reaperBladeAngle, reaperBladeDeploy, reaperRules } from "./reaper";
+import { reaperBladeAngle, reaperBladeDeploy, reaperRules, reaperShown } from "./reaper";
+import { drawCloak } from "./reaper-cloak";
 import { inPlayfield, controlsVisible } from "./restoration";
 import { phosphorBlast, type BlastClass } from "./phosphor";
 import type { TerrainContact } from "./flight-context";
@@ -1257,7 +1258,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.drawExpansionAirframes();
     if (!this.shipAway) this.updateMissileLock(seconds);
     this.drawFormationHud(seconds);
-    this.wing.step(seconds, this.strip.name, this.actors, this.enemyShots, this.droneContext);
+    const seen = this.actors.filter((actor) => !this.isHidden(actor));
+    this.wing.step(seconds, this.strip.name, seen, this.enemyShots, this.droneContext);
     this.touchHulls();
     this.updateEnemyShots(seconds, terrain.firstContact);
     this.hitAreaTerrain = { obstacles: terrain.obstacles, elapsed, shift };
@@ -1656,7 +1658,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     ink.lineStyle(width, foe, 1);
     // Only `actors` can be hit: a stalker still arriving is visible but not yet among them.
     for (const actor of this.actors) {
-      if (!actor.visible) continue;
+      // The boxes would give a cloaked Reaper away.
+      if (!actor.visible || this.isHidden(actor)) continue;
       const halfWidth = this.halfWidth(actor);
       const halfHeight = this.halfHeight(actor);
       ink.strokeRect(actor.x - halfWidth, actor.y - halfHeight, halfWidth * 2, halfHeight * 2);
@@ -1947,6 +1950,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const r = reaper.sprite;
       r.setAlpha(0);
       if (!r.visible) continue;
+      const shown = reaperShown(reaper);
+      const lit = this.flashes.lit(r);
+      // A hit rings the cloak like glass, so the pilot knows it struck something.
+      drawCloak(ink, r.x, r.y, 80, time, (1 - shown) * (reaperRules.shimmer / 100) * (lit ? 3 : 1));
+      if (shown <= 0) continue;
       const deploy = reaperBladeDeploy(reaper);
       const angle =
         reaper.attack === 2
@@ -1954,20 +1962,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
           : reaper.attack === 1
             ? reaper.aim
             : undefined;
-      drawAirframe(
-        ink,
-        "reaper",
-        r.x,
-        r.y,
-        80,
-        0,
-        deploy,
-        reaper.hp / reaperRules.hp,
-        time,
-        this.flashes.lit(r),
-        1,
-        angle,
-      );
+      drawAirframe(ink, "reaper", r.x, r.y, 80, 0, deploy, reaper.hp / reaperRules.hp, time, lit, shown, angle);
     }
   }
 
@@ -2125,7 +2120,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   private isLockable(actor: Phaser.GameObjects.Image) {
-    return this.actors.includes(actor) && inPlayfield(actor);
+    return this.actors.includes(actor) && inPlayfield(actor) && !this.isHidden(actor);
+  }
+
+  /** Whether an enemy is cloaked, so that neither missiles nor drones can aim at it. */
+  private isHidden(actor: Phaser.GameObjects.Image) {
+    return this.hitOrder.find((handler) => handler.owns(actor))?.hidden?.(actor) ?? false;
   }
 
   invalidateTarget(actor: Phaser.GameObjects.Image) {

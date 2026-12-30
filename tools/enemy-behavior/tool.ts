@@ -90,10 +90,12 @@ import {
   reaperMuzzleDrop,
   reaperParams,
   reaperRulesFrom,
+  reaperShown,
   reaperStriking,
   stepReaper,
   type ReaperState,
 } from "../../src/reaper";
+import { drawCloak } from "../../src/reaper-cloak";
 import {
   scoutFanAngles,
   scoutOnScreen,
@@ -318,6 +320,9 @@ function drawReaper(ink: Ink, s: any, p: P, sim: Sim, t: number) {
         true,
       );
     }
+  const shown = reaperShown(s, rules);
+  drawCloak(ink as any, s.x, s.y, p.width, t, (1 - shown) * (rules.shimmer / 100));
+  if (shown <= 0) return;
   const deploy = reaperBladeDeploy(s, rules);
   drawAirframe(
     ink as any,
@@ -330,7 +335,7 @@ function drawReaper(ink: Ink, s: any, p: P, sim: Sim, t: number) {
     sim.health,
     t,
     false,
-    1,
+    shown,
     s.attack === 2 ? sweepA : s.attack === 1 ? s.aim : undefined,
   );
   bar(ink, s.x, s.y - p.width * 0.6, 80, sim.health);
@@ -676,8 +681,10 @@ const defs: Def[] = [
     pos(s, p, age) {
       const rules = reaperRulesFrom(p);
       return reaperLanesFor(p).map((lane) => {
-        const drift = reaperDrift(lane, age * rules.pace, rules);
-        return { x: drift.x, y: drift.y - reaperEntryOffset(age) };
+        // Cloaked, it drifts at half its pace.
+        const slow = Math.min(age, Math.max(0, rules.cloak - rules.reveal)) / 2;
+        const drift = reaperDrift(lane, (age - slow) * rules.pace, rules);
+        return { x: drift.x, y: drift.y - reaperEntryOffset(age, rules) };
       });
     },
     step(s, dt, p, sim) {

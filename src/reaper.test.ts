@@ -8,7 +8,10 @@ import {
   reaperFanAngles,
   reaperFirstCooldown,
   reaperRules,
+  reaperShown,
   reaperStriking,
+  reaperTwinStagger,
+  reaperUnveilShare,
   stepReaper,
   type ReaperState,
 } from "./reaper";
@@ -83,6 +86,7 @@ function oldStep(reaper: OldReaper, seconds: number, ship: { x: number; y: numbe
 // The game's values before Edward's Tune run on build 3054a3a (2026-12-17).
 const previousRules = {
   ...reaperRules,
+  cloak: 0,
   pace: 0.9,
   closing: 100,
   sweep: 100,
@@ -171,9 +175,10 @@ describe("Reaper", () => {
     const state = fresh(0);
     const body = { x: 180, y: -100 };
     const ship = { x: 180, y: 480 };
-    for (let frame = 0; frame < 60 * 5; frame++) stepReaper(state, body, 1 / 60, 0, 1, ship, reaperRules, true);
+    const rules = { ...reaperRules, cloak: 0 };
+    for (let frame = 0; frame < 60 * 5; frame++) stepReaper(state, body, 1 / 60, 0, 1, ship, rules, true);
     expect(reaperStriking(state)).toBe(false);
-    expect(stepReaper(state, body, 1 / 60, 0, 1, ship, reaperRules, false).bladeStarted).toBe(true);
+    expect(stepReaper(state, body, 1 / 60, 0, 1, ship, rules, false).bladeStarted).toBe(true);
   });
 
   it("finishes a strike it has begun while it waits", () => {
@@ -204,5 +209,64 @@ describe("Reaper", () => {
     expect(reaperBladeDeploy({ ...fresh(0), attack: 1, attackAge: 0.375 }, previousRules)).toBeCloseTo(0.5);
     expect(reaperBladeDeploy({ ...fresh(0), attack: 3, attackAge: 1.25 }, previousRules)).toBe(0);
     expect(reaperFanAngles(0, previousRules)).toHaveLength(5);
+  });
+
+  // Edward, 2026-12-28: "at first move slowly onto the play field, but be cloaked ... they'll fade in quick when
+  // they are about to start their fast movement."
+  describe("cloaked", () => {
+    const ship = { x: 180, y: 400 };
+    /** Flies a new Reaper for `seconds`, returning when its cloak began to fall and when it first struck. */
+    function arrive(lane: ReaperLane, seconds = 12, { waits = false, hpShare = 1 } = {}) {
+      const state: ReaperState = { ...fresh(lane), cooldown: reaperFirstCooldown(lane) };
+      const body = { x: 180, y: -100 };
+      const at: { unveils?: number; strikes?: number; shownAtStrike?: number } = {};
+      for (let t = 1 / 60; t <= seconds; t += 1 / 60) {
+        const step = stepReaper(state, body, 1 / 60, lane, hpShare, ship, reaperRules, waits);
+        if (step.unveils) {
+          expect(at.unveils).toBeUndefined();
+          at.unveils = t;
+        }
+        if (step.bladeStarted) {
+          at.strikes ??= t;
+          at.shownAtStrike ??= reaperShown(state);
+        }
+      }
+      return { state, body, ...at };
+    }
+
+    it("slides in unseen, then drops its cloak just before its first attack", () => {
+      const { unveils, strikes, shownAtStrike } = arrive(0);
+      expect(unveils).toBeCloseTo(reaperRules.cloak - reaperRules.reveal, 1);
+      expect(strikes).toBeCloseTo(reaperRules.cloak, 1);
+      expect(shownAtStrike).toBe(1);
+    });
+
+    it("keeps the right twin cloaked until its own turn comes", () => {
+      expect(arrive(1).unveils! - arrive(-1).unveils!).toBeCloseTo(reaperTwinStagger, 1);
+    });
+
+    it("stays cloaked while it waits for its twin", () => {
+      const { state, unveils } = arrive(0, 12, { waits: true });
+      expect(unveils).toBeUndefined();
+      expect(reaperShown(state)).toBe(0);
+    });
+
+    it("drops its cloak early once badly hit, even while it waits", () => {
+      expect(arrive(0, 12, { waits: true, hpShare: reaperUnveilShare }).unveils).toBeUndefined();
+      expect(arrive(0, 12, { waits: true, hpShare: reaperUnveilShare - 0.01 }).unveils).toBeLessThan(0.1);
+    });
+
+    it("is on the screen for at least half of its slide, moving slowly", () => {
+      const half = arrive(0, reaperRules.cloak / 2);
+      const later = arrive(0, reaperRules.cloak / 2 + 1);
+      expect(half.body.y).toBeGreaterThan(0);
+      expect(later.body.y - half.body.y).toBeLessThan(60);
+    });
+
+    it("fades in over its reveal time, and is always in full view when tuned to no cloak", () => {
+      const state = { ...fresh(0), unveiled: reaperRules.reveal / 2 };
+      expect(reaperShown(state)).toBeCloseTo(0.5);
+      expect(reaperShown(fresh(0), { ...reaperRules, cloak: 0 })).toBe(1);
+    });
   });
 });

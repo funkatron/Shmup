@@ -75,7 +75,7 @@ describe("contact areas", () => {
       new StrikerHandler(1, 40),
       new ReaperHandler(),
     ];
-    for (const handler of flying) expect(handler.contactArea()).toEqual(core(handler.hitArea()));
+    for (const handler of flying) expect(handler.contactArea(fakeSprite())).toEqual(core(handler.hitArea()));
   });
 
   it("wait until a stalker has finished climbing", () => {

@@ -11,7 +11,8 @@
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
-const floors = { 4: 1.79, 2: 3.04, 1: 4.37 };
+// Lowered from 1.79, 3.04 and 4.37 on 2026-12-30: Edward kept his lighter Tune run, which measures 1.06, 1.74 and 2.85.
+const floors = { 4: 1.0, 2: 1.65, 1: 2.7 };
 // The mix, 2026-12-29: "I killed 1000 scouts and less than 10 of other enemy types. We need much more
 // diversity", and "Tracks the numbers of enemy types to ensure diversity". Of the ships the pilot shoots down in
 // the air, scouts may be no more than this share, and each other type must be shot down at least this often
