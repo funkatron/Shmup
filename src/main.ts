@@ -1317,7 +1317,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
       keyboardInput(this.playerInput.keysHeld).missiles ||
       padHolds(pad, "missiles");
     // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
-    const lockHeld = missileRules.fireOnLock && this.missileLocks.some((lock) => this.isLockable(lock));
+    // The demo keeps them for the missile lesson.
+    const lockFires = missileRules.fireOnLock && (!this.demo || this.lesson === 2);
+    const lockHeld = lockFires && this.missileLocks.some((lock) => this.isLockable(lock));
     if (!this.shipAway && (missileHeld || lockHeld) && this.run.fighter.missileLevel && this.missileCooldown <= 0) {
       this.launchMissiles(this.run.fighter.missileLevel);
       this.combatAudio.projectile("missiles");
@@ -1589,7 +1591,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const focus = chased ?? this.carrierHandler.sprite;
       this.pickupGuide.clear();
       if (!collected && focus.visible) {
-        const r = (chasing ? 13 : 23) + 2 * Math.sin(this.demoTime * 6);
+        const r = (chasing ? 13 : enemyWidths.carrier / 2 + 4) + 2 * Math.sin(this.demoTime * 6);
         this.pickupGuide.lineStyle(1, 0xa8ff80, 0.85);
         this.pickupGuide.strokeCircle(focus.x, focus.y, r);
       }

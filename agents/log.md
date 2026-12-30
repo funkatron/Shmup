@@ -4133,3 +4133,4 @@ His words:
 
 **Checks.** Format, lint, typecheck, unit tests (1,205), build, smoke. Density: below the floor, as above.
 
+**Independent review** (a smaller agent, read only): nothing that must be fixed. It found by hand what the simulation had, that strikers never fire. Three small faults it named are fixed here: in the demo a lock fired missiles before the missile lesson, now that the fighter starts with them; the demo's ring was drawn inside the larger carrier; and the carrier's texture and line weight were still set for 48 px, not 72.
