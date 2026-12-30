@@ -151,17 +151,19 @@ type DistrictId = (typeof route)[number]["id"];
  * - A type new to the pilot flies a pass alone, or with scouts, before it is mixed with others.
  * - The Lower Valley's first Reaper still has its entrance to itself.
  * - No pass sends more than three types, or more than two heavy ones.
+ * - A carrier flies in twelve passes; it was five. Edward, 2026-12-29: "Carriers drop power-ups. I think we
+ *   need to increase their numbers."
  */
 export const passScript: Record<DistrictId, readonly string[]> = {
   // Scouts, then the raiders, carrier, strikers and frigate, each alone first.
-  port: ["S", "R", "S C", "K", "SS R", "F", "K R", "S F", "C K", "R F", "SS K", "F R"],
+  port: ["S", "R", "S C", "K", "SS R", "F", "K R C", "S F", "C K", "R F", "SS K", "F R"],
   // Wardens on the first and fifth pass, each with one more type.
-  yard: ["K", "R F", "S C K", "F R", "R", "SS F", "K R", "S F"],
+  yard: ["K", "R F", "S C K", "F R", "R", "SS F C", "K R", "S F"],
   // The descent, the Reaper alone, then the stalkers alone before the roof guns.
-  valley: ["", "", "T", "S T", "G R", "G T F", "G K S", "T R"],
-  reactor: ["T", "K R", "SS F", "T R", "F", "S K", "T F", "R K C"],
+  valley: ["", "", "T", "S T C", "G R", "G T F", "G K S", "T R C"],
+  reactor: ["T", "K R", "SS F C", "T R", "F", "S K", "T F", "R K C"],
   // The second Warden's two passes, and the two Reapers on the sixth. The two last carriers fly the final pass.
-  crown: ["R", "SS K", "F T", "T R", "K", "T", "SS F", "S R C"],
+  crown: ["R", "SS K C", "F T", "T R C", "K", "T", "SS F", "S R C"],
 };
 
 const districtPass = (pass: number) => route.slice(0, pass).filter((section) => section.id === route[pass].id).length;

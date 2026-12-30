@@ -68,6 +68,14 @@ describe("the pass script", () => {
     expect(times("stalkers")).toBeGreaterThanOrEqual(8);
   });
 
+  // Edward, 2026-12-29: "Carriers drop power-ups. I think we need to increase their numbers."
+  it("sends a carrier in twelve passes, in every district, and never with a patrol Warden", () => {
+    const passes = route.flatMap((section, pass) => (passRoster(pass).carrier ? [{ pass, section }] : []));
+    expect(passes).toHaveLength(12);
+    expect(new Set(passes.map(({ section }) => section.id)).size).toBe(5);
+    for (const { section } of passes) expect(section.patrol).toBe(false);
+  });
+
   it("has every scout set off the screen again within twelve seconds", () => {
     for (const flights of Object.values(scoutFlights)) expect(flightSetSeconds(flights)).toBeLessThan(12);
   });
