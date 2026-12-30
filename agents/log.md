@@ -4247,7 +4247,7 @@ Handoff: [handoff-2026-12-30.md](handoff-2026-12-30.md).
 
 After the tuning of PR #231 went live (`6d2e291`), Edward: "It plays great." Asked next (question tool), he called the cloaked Reapers "Just right", so [#200](https://github.com/funkatron/Shmup/issues/200) is closed and their drift pace stays at 2.43. The new explosions are "Good as they are".
 
-## 2026-12-30 · Music trial: "Subsystem" in loops that follow the flight · issue #201
+## 2026-12-30 · Music trial: "Subsystem" in loops that follow the flight · PR #236, issue #201
 
 Edward sent the remix pack of "Subsystem (2020 Remaster)" (Dead Agent, *Fight Like A Robot V2*, 110 bpm): 17 stems of the whole song, the MIDI, and a screenshot of the arrangement with its bar numbers. He allowed `deadagent.s3.amazonaws.com` for this workspace so the pack could be fetched; its links expire after an hour. The pack is 1.1 GB and is not in the repository.
 
