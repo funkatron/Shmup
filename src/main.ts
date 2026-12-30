@@ -1656,7 +1656,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     ink.lineStyle(width, foe, 1);
     // Only `actors` can be hit: a stalker still arriving is visible but not yet among them.
     for (const actor of this.actors) {
-      if (!actor.visible) continue;
+      // The boxes would give a cloaked Reaper away.
+      if (!actor.visible || this.isHidden(actor)) continue;
       const halfWidth = this.halfWidth(actor);
       const halfHeight = this.halfHeight(actor);
       ink.strokeRect(actor.x - halfWidth, actor.y - halfHeight, halfWidth * 2, halfHeight * 2);

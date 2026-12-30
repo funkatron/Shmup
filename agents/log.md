@@ -4120,3 +4120,5 @@ The issue's open questions, answered by the agent for now:
 
 **Checks.** Format, lint, typecheck, unit tests (1,230), build, smoke, density and mix; screenshots of the slide, the reveal and the strike. **Not flown.** Done when, on the iPad, he can spot it if he looks for it and the reveal leaves time to move.
 
+**Review** (separate agent, smaller model). Nothing that must be fixed. Taken: the hit-area view no longer boxes a cloaked Reaper. Known and left: a bomb destroys a cloaked Reaper outright, and tuning the slide shorter than "First attack after" makes the first attack wait for that instead.
+

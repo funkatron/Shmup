@@ -127,7 +127,7 @@ const reaperEntry = (rules: ReaperRules) => (rules.cloak > 0 ? rules.cloak : rea
 
 /** A cloaked Reaper drifts at this share of its pace. */
 const cloakedPace = 0.5;
-/** Below this share of its hit points its cloak falls early, so none is destroyed without being seen. */
+/** Below this share of its hit points its cloak falls early, so gunfire never destroys one unseen. A bomb still can. */
 export const reaperUnveilShare = 0.8;
 
 /** How much of a Reaper shows: 0 cloaked, 1 in full view. */
