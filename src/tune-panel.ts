@@ -34,7 +34,7 @@ const strings = {
   fighter: "Your fighter",
   fighterTrialNote: "Applied at once. Tap Select (−) or E to change gear.",
   survivalNote:
-    "Safe time, shot speed and bomb damage apply at once. Continues apply at the next game over. Lives and bombs apply when you restart the flight. The Super Warden takes double the bomb damage. With Invulnerable on, hits cost nothing.",
+    "Safe time, shot speed and bomb damage apply at once. Continues apply at the next game over. Lives and bombs apply when you restart the flight. The Super Warden takes 1.2 times the bomb damage. With Invulnerable on, hits cost nothing.",
   soundNote: "Applied from the next sound on. 100% is the game's own level.",
   pacingNote:
     "Applied from the next pass on. A pass sends nothing new when this many enemy ships are still flying as it begins. Lower is calmer. A small scout flight comes in when the sky has been thin for the time set here; shorter is busier. The ground enemies' two sliders apply at once, hit points to those still to come.",

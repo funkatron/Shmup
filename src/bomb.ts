@@ -17,7 +17,7 @@ export const bombRules = {
   everyDrops: 4,
   /** Dealt once to each enemy, and times this factor to the Super Warden. */
   damage: 125,
-  superWardenFactor: 2,
+  superWardenFactor: 1.2,
   /** Half the blast's width, in playfield pixels: the whole is half the playfield. */
   halfWidth: 90,
   /** Seconds from the press until it reaches the top, stops burning, and has faded from the screen. */

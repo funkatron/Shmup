@@ -215,7 +215,7 @@ describe("the survival sliders", () => {
       expect(survivalRules).toMatchObject({ lives: 5, safeSeconds: 1.5, shotSpeedShare: 0.7, continues: 0 });
       expect(newRun()).toMatchObject({ lives: 5, bombs: 3 });
       expect(bombDamage(false)).toBe(100);
-      expect(bombDamage(true)).toBe(200);
+      expect(bombDamage(true)).toBe(120);
     } finally {
       Object.assign(bombRules, shippedBombs);
       Object.assign(survivalRules, shipped);

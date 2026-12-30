@@ -12,9 +12,9 @@ export const superWardenRules = {
   /** How far it sways to each side of the middle, in pixels. */
   sway: 22,
   /** How fast it sways. */
-  pace: 60,
-  /** Its height on screen once it has dropped in, in pixels from the top. Its engines pass behind the score and its meter: raised from 140 in his Tune run (Edward, 2026-12-29). */
-  height: 110,
+  pace: 40,
+  /** Its height on screen once it has dropped in, in pixels from the top: its whole hull clears the score and its meter (Edward, 2026-12-26). */
+  height: 140,
   /** Curtains join the fans once its health falls to this percentage or below. */
   stage2: 200 / 3,
   /** The beam joins them once its health falls to this percentage or below. */
@@ -26,7 +26,7 @@ export const superWardenRules = {
   /** Seconds between attacks at full health; at no health left they come twice as often, but never under a second apart. */
   interval: 1.6,
   /** Shots in a fan or curtain. */
-  shots: 8,
+  shots: 6,
   /** Degrees between the outermost shots of a fan. */
   fanSpread: 130,
   /** Pixels between the outermost shots of a curtain. */
@@ -34,11 +34,11 @@ export const superWardenRules = {
   /** Shot speed in pixels per second. */
   shotSpeed: 250,
   /** Seconds the beam's warning band follows the fighter before it fires. */
-  beamAim: 1.5,
+  beamAim: 2,
   /** Seconds the beam sweeps. */
-  beamSweep: 4,
+  beamSweep: 3.5,
   /** Degrees the beam sweeps through, centred on where it last aimed. */
-  beamArc: 50,
+  beamArc: 40,
   /** Beam width in pixels. */
   beamWidth: 60,
   /** Seconds it rests after the beam before warning of its next attack. */

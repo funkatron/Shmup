@@ -303,7 +303,7 @@ describe("the missile pods", () => {
     const curtain = superWardenVolley("barrage", 180, 0);
     const launches = podLaunches(curtain, hull);
     launches.forEach(({ x }, index) => expect(x).toBe(curtain[index].x));
-    expect(launches.map(({ mouth }) => Math.sign(mouth.x - hull.x))).toEqual([-1, -1, -1, -1, 1, 1, 1, 1]);
+    expect(launches.map(({ mouth }) => Math.sign(mouth.x - hull.x))).toEqual([-1, -1, -1, 1, 1, 1]);
     expect(new Set(launches.map(({ mouth }) => mouth.x)).size).toBe(6);
   });
 
