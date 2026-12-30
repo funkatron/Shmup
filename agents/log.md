@@ -4218,3 +4218,11 @@ Edward, on the three candidates: "combine A and C."
 | Cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) | "Yes, put them live" |
 
 With `firstShot` 3 and `bladeEvery` 2, a Reaper's first attack after its cloak falls is a slow fan shot, not the blade.
+
+## 2026-12-30 · The game's own address: app.surrendergame.app, switched off
+
+Edward bought surrendergame.app and asked for the web apps to move to Cloudflare at `app.<domain>`. A `cloudflare` job in `integration-check.yml` deploys the build the smoke test has flown. It is skipped until the repository variable `CLOUDFLARE_APP_DEPLOY` is `on`; the steps are in [the hosting guide](../docs/cloudflare-app-hosting.md).
+
+**Checks.** Format, lint, typecheck, unit tests, build; `wrangler deploy --dry-run`; the pages served locally by `wrangler dev`. **Not checked:** a real deploy, and the iPad at the new address, where the high score and Tune values start empty.
+
+**Next.** Edward adds the token and the switch. Then playtest links move to the new address.
