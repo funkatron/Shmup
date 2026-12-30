@@ -32,6 +32,8 @@ describe("frigate handler", () => {
     handler.hit(sprite, 5, context);
     expect(handler.hp).toBe(0);
     expect(handler.ignition).toBe(0);
+    // Its encounter is over, so the next frigate called for can come.
+    expect(handler.encounter).toBe(false);
     expect(sprite.visible).toBe(false);
     expect(calls).toEqual([
       ["addScore", frigateKillScore],

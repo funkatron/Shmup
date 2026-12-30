@@ -64,56 +64,93 @@ class Sketch {
   }
 }
 
-function scout(): HullDesign {
+/** The scout's texture keys, one for each way a flight moves, so the pilot can tell them apart at a glance. */
+export const scoutSkins = ["scout", "scout-diver", "scout-ring"] as const;
+export type ScoutSkin = (typeof scoutSkins)[number];
+/** Orange for a flight that crosses, loops or dips; yellow for one that takes station and dives; pink for a ring. */
+const scoutPalettes: Palette[] = [
+  { edge: 0xff9961, base: 0x3a2418, panel: 0x6b3f26, accent: 0xffd98a, core: 0x8fe6ee },
+  { edge: 0xffd84a, base: 0x33290c, panel: 0x7a2a1c, accent: 0xff6a4a, core: 0xf2f7ff },
+  { edge: 0xff7ad9, base: 0x35142f, panel: 0x5c2a66, accent: 0xa9f0ff, core: 0xfff0a8 },
+];
+
+/**
+ * The scout: a small swept-wing fighter. Edward, 2026-12-29: "Maybe we should make the scouts more detailed
+ * too." It is drawn 24 pixels wide, so the detail is in a few strong marks: a glazed canopy, a stripe and a
+ * lamp on each wing, twin fins and intakes.
+ */
+function scout(skin = 0): HullDesign {
   const s = new Sketch();
-  s.mirrored((_, m) => {
+  s.mirrored((side, m) => {
+    // The wing, its inner panel and its leading-edge stripe.
     s.poly(
       m([
-        [6, 8],
-        [42, -22],
-        [34, -30],
+        [6, 10],
+        [44, -20],
+        [42, -28],
+        [30, -30],
         [6, -18],
       ]),
     );
     s.poly(
       m([
-        [10, -4],
-        [30, -22],
-        [26, -26],
+        [10, -2],
+        [31, -20],
+        [27, -26],
         [10, -15],
       ]),
       "panel",
     );
-  });
-  s.poly([
-    [0, 44],
-    [-8, 10],
-    [-7, -26],
-    [7, -26],
-    [8, 10],
-  ]);
-  s.poly(
-    [
-      [0, 30],
-      [-4, 14],
-      [4, 14],
-    ],
-    "edge",
-    0.65,
-  );
-  s.mirrored((_, m) =>
+    s.line([side * 13, 3], [side * 39, -18], "accent", 2.4);
+    s.dot([side * 42, -24], 2.8, "accent");
+    // The tailplane and the fin above it.
     s.poly(
       m([
-        [3, -4],
-        [7, -8],
-        [7, -18],
-        [3, -16],
+        [5, -22],
+        [20, -34],
+        [18, -40],
+        [5, -34],
+      ]),
+      "panel",
+    );
+    s.line([side * 6, -24], [side * 6, -38], "edge", 2.2);
+    // The intake beside the nose.
+    s.poly(
+      m([
+        [4, 12],
+        [10, 6],
+        [10, -6],
+        [4, -4],
       ]),
       "dark",
-    ),
+    );
+  });
+  // The body, from the nose back to the engine.
+  s.poly([
+    [0, 46],
+    [-6, 26],
+    [-8, 6],
+    [-7, -30],
+    [7, -30],
+    [8, 6],
+    [6, 26],
+  ]);
+  // The canopy, glazed, with one frame across it.
+  s.poly(
+    [
+      [0, 36],
+      [-4.5, 22],
+      [-4.5, 10],
+      [4.5, 10],
+      [4.5, 22],
+    ],
+    "core",
+    0.9,
   );
-  s.flame(0, -26, 14);
-  return { palette: { edge: 0xff9961, base: 0x3a2418, panel: 0x6b3f26 }, rotate: -90, shapes: s.shapes };
+  s.line([-4.5, 20], [4.5, 20], "dark", 1.6);
+  s.line([0, 6], [0, -24], "accent", 1.6, 0.8);
+  s.flame(0, -30, 14);
+  return { palette: scoutPalettes[skin], rotate: -90, shapes: s.shapes };
 }
 
 function raider(): HullDesign {
@@ -663,8 +700,9 @@ function superWarden(stage: number): HullDesign {
   return { palette, hitLift: hitLift.superWarden, rotate: 0, shapes: s.shapes };
 }
 
+/** The design of `kind`. `wardenStage` is a Warden's damage stage or, for a scout, which of `scoutSkins` it wears. */
 export function hullDesign(kind: HullKind, wardenStage = 0): HullDesign {
-  if (kind === "scout") return scout();
+  if (kind === "scout") return scout(wardenStage);
   if (kind === "raider") return raider();
   if (kind === "carrier") return carrier();
   if (kind === "frigate") return frigate();

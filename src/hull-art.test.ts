@@ -18,7 +18,7 @@ describe("hull textures", () => {
     // The nose tip is the farthest hull point; the engine flame sits behind it.
     const scout = hullBox(hullDesign("scout"));
     const carrier = hullBox(hullDesign("carrier"));
-    expect(scout.right).toBeCloseTo(44);
+    expect(scout.right).toBeCloseTo(46);
     expect(carrier.left).toBeCloseTo(-44);
   });
 

@@ -12,6 +12,15 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 
 const floors = { 4: 1.79, 2: 3.04, 1: 4.37 };
+// The mix, 2026-12-29: "I killed 1000 scouts and less than 10 of other enemy types. We need much more
+// diversity", and "Tracks the numbers of enemy types to ensure diversity". Of the ships the pilot shoots down in
+// the air, scouts may be no more than this share, and each other type must be shot down at least this often
+// over the route, at every weapon level.
+const mostScoutShare = 0.6;
+const fewest = { raider: 30, frigate: 12, striker: 100, stalker: 30, carrier: 4 };
+// A pilot with weaker weapons shoots down fewer of everything.
+const reach = { 4: 1, 2: 0.6, 1: 0.3 };
+const flyingKinds = ["scout", "raider", "frigate", "carrier", "striker", "stalker", "patrol", "reaper"];
 const districts = [
   ["port", 120],
   ["yard", 80],
@@ -56,6 +65,14 @@ for (const lo of [4, 2, 1]) {
             run = 0,
             long = 0;
           const h0 = s.stats.hitsTaken;
+          const k0 = { ...s.stats.killsByClass };
+          // What struck the fighter, by the scene's own name for it.
+          const struck = {};
+          const strike = s.strikeFighter.bind(s);
+          s.strikeFighter = (source) => {
+            struck[source] = (struck[source] ?? 0) + 1;
+            strike(source);
+          };
           for (let i = 0; i < secs * 60; i++) {
             const vis = [...new Set([...s.actors, ...s.stalkerHandler.stalkers.map((k) => k.sprite)])].filter(
               (a) =>
@@ -95,6 +112,10 @@ for (const lo of [4, 2, 1]) {
             most,
             long: long / 60,
             hits: s.stats.hitsTaken - h0,
+            struck,
+            kills: Object.fromEntries(
+              Object.entries(s.stats.killsByClass).map(([kind, count]) => [kind, count - (k0[kind] ?? 0)]),
+            ),
             n,
           };
         },
@@ -121,6 +142,35 @@ for (const lo of [4, 2, 1]) {
         )
         .join(" | ") +
       ` || ROUTE ${mean.toFixed(2)}, floor ${floors[lo]}${mean < floors[lo] ? ": BELOW IT" : ""} (gnd ${W("ground").toFixed(2)}, shots ${W("shots").toFixed(2)})`,
+  );
+  const kills = {};
+  for (const [, o] of row)
+    for (const [kind, count] of Object.entries(o.kills)) kills[kind] = (kills[kind] ?? 0) + count;
+  const struck = {};
+  for (const [, o] of row)
+    for (const [source, count] of Object.entries(o.struck)) struck[source] = (struck[source] ?? 0) + count;
+  console.log(
+    `  struck by: ${
+      Object.entries(struck)
+        .map(([source, count]) => `${source} ${count}`)
+        .join(", ") || "nothing"
+    }`,
+  );
+  const flying = flyingKinds.reduce((sum, kind) => sum + (kills[kind] ?? 0), 0);
+  const share = (kills.scout ?? 0) / Math.max(1, flying);
+  const short = Object.entries(fewest).filter(([kind, count]) => (kills[kind] ?? 0) < count * reach[lo]);
+  if (share > mostScoutShare || short.length) process.exitCode = 1;
+  console.log(
+    `  kills: ${Object.entries(kills)
+      .sort((a, b) => b[1] - a[1])
+      .map(([kind, count]) => `${kind} ${count}`)
+      .join(", ")}`,
+  );
+  console.log(
+    `  scouts are ${Math.round(share * 100)}% of ${flying} flying kills, at most ${mostScoutShare * 100}%${share > mostScoutShare ? ": TOO MANY" : ""}` +
+      (short.length
+        ? `; TOO FEW: ${short.map(([kind, count]) => `${kind} under ${Math.ceil(count * reach[lo])}`).join(", ")}`
+        : ""),
   );
 }
 await browser.close();

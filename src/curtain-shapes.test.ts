@@ -3,7 +3,7 @@ import { cruiseContact, swayOffset } from "./cruise-missile";
 import { closedLanes, curtainLaunches, gapPositions, type CurtainShape } from "./curtain-shapes";
 import { passSeconds, route, routeCurtains, routeSeconds } from "./meridian";
 
-const shapes: CurtainShape[] = ["row", "wedge", "funnel", "stagger", "diagonal", "spiral"];
+const shapes: CurtainShape[] = ["row", "wedge", "funnel", "stagger", "diagonal", "spiral", "swoop", "braid"];
 const gaps = Array.from({ length: gapPositions }, (_, gap) => gap);
 const everyCurtain = shapes.flatMap((shape) =>
   gaps.flatMap((gap) => [false, true].map((mirrored) => ({ shape, gap, mirrored }))),
@@ -67,17 +67,32 @@ describe("curtain shapes", () => {
     expect(right).toEqual([...right].sort((a, b) => b - a));
   });
 
-  it("sway a spiral without ever reaching a fighter in the middle of its gap", () => {
-    for (const gap of gaps) {
-      const middle = (gap + 0.5) * laneSpacing;
-      for (const { lane, sway } of curtainLaunches("spiral", gap)) {
-        for (let age = 0; age <= sway!.period; age += 0.01) {
-          const x = lane * laneSpacing + swayOffset(sway!, age);
-          expect(Math.abs(x - middle)).toBeGreaterThan(cruiseContact.halfWidth + fighterHalfWidth);
+  it("slide a swoop from side to side as one wall, so its gap keeps its width", () => {
+    for (const mirrored of [false, true]) {
+      const launches = curtainLaunches("swoop", 3, mirrored);
+      expect(new Set(launches.map(({ delay }) => delay))).toEqual(new Set([0]));
+      expect(new Set(launches.map(({ sway }) => JSON.stringify(sway))).size).toBe(1);
+      expect(swayOffset(launches[0].sway!, 0)).toBeCloseTo(0);
+    }
+    const quarter = curtainLaunches("swoop", 3)[0].sway!.period / 4;
+    expect(swayOffset(curtainLaunches("swoop", 3)[0].sway!, quarter)).toBeGreaterThan(laneSpacing);
+    expect(swayOffset(curtainLaunches("swoop", 3, true)[0].sway!, quarter)).toBeLessThan(-laneSpacing);
+  });
+
+  it.each(["spiral", "braid"] as const)(
+    "sway a %s without ever reaching a fighter in the middle of its gap",
+    (shape) => {
+      for (const gap of gaps) {
+        const middle = (gap + 0.5) * laneSpacing;
+        for (const { lane, sway } of curtainLaunches(shape, gap)) {
+          for (let age = 0; age <= sway!.period; age += 0.01) {
+            const x = lane * laneSpacing + swayOffset(sway!, age);
+            expect(Math.abs(x - middle)).toBeGreaterThan(cruiseContact.halfWidth + fighterHalfWidth);
+          }
         }
       }
-    }
-  });
+    },
+  );
 });
 
 describe("the route's curtains", () => {

@@ -8,6 +8,8 @@ import {
   drawSam,
   drawTank,
   drawTrainCar,
+  liveryOf,
+  type Livery,
   type GroundInk,
   type GroundPose,
   type GunPose,
@@ -37,6 +39,8 @@ export type GroundUnit = {
   gun?: GroundGun;
   sam?: SamState;
   age: number;
+  /** Its paint (src/ground-art.ts). */
+  livery: Livery;
   sinceHit: number;
   /** Whether it is a target yet: it is once its middle is on the screen. */
   targeted: boolean;
@@ -81,6 +85,7 @@ function drawUnit(ink: GroundInk, unit: GroundUnit, place: StreetPlace, elapsed:
     scale: streetScale(place.y, unit.base),
     hit: unit.sinceHit < hitFlashRules.litSeconds,
     wrecked: !alive,
+    livery: unit.livery,
   };
   const gun: GunPose = { aim: downStreet, charge: 0, recoil: 0 };
   if (mount && unit.gun) {
@@ -150,6 +155,10 @@ export class GroundHandler implements EnemyHandler {
       base: entry.kind === "flak" ? flakBase[routeSection(entry.time).id] : 0,
       y: groundEntryY - (entry.behind ?? 0),
       age: 0,
+      livery: liveryOf(
+        entry.kind,
+        this.entries.filter((other) => other.kind === entry.kind && other.time < entry.time).length,
+      ),
       roll: 0,
       gun: gun && newGroundGun(gun.rules),
       sam: entry.kind === "sam" ? newSam() : undefined,

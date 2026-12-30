@@ -30,7 +30,7 @@ describe("missile silos", () => {
   it("open before the beat, stay open until the last launch, then close", () => {
     expect(lidsOpen(-siloTimes.warn, true)).toBe(0);
     expect(lidsOpen(0, true)).toBe(1);
-    const shapes: CurtainShape[] = ["row", "wedge", "funnel", "stagger", "diagonal", "spiral"];
+    const shapes: CurtainShape[] = ["row", "wedge", "funnel", "stagger", "diagonal", "spiral", "swoop", "braid"];
     for (const shape of shapes)
       for (let gap = 0; gap < gapPositions; gap++)
         for (const { delay } of curtainLaunches(shape, gap)) expect(lidsOpen(delay, true)).toBe(1);

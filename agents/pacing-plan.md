@@ -211,7 +211,7 @@ Export `quiet` from `src/encounters.ts` for it.
 - A held pass still opens a Warden's hangar: that is driven by `section.patrol`, not by the roster.
 - `crowdLimit: 12` is a starting guess. A full scout pass is 20 ships, so a pilot who shot none of them gets one quiet pass.
 
-**Rule B: one heavy at a time, outside Crown Gate.**
+**Rule B: one heavy at a time, outside Crown Gate.** *(Superseded 2026-12-29: Edward allowed two heavy types at a time, and named stalkers, frigates and raiders as heavies too. See the log and `src/pacing.ts`.)*
 
 - Wardens already wait for each other (`hangarLaunching` in `main.ts`).
 - A Warden does not launch while a Reaper flies: where `hangarLaunching` is set in `main.ts`, also require that no Reaper's sprite is visible, unless the district is Crown Gate (`section.id === "crown"`). Put the rule in `src/pacing.ts` as `wardenMayLaunch(wardenOut: boolean, reaperOut: boolean, district: string): boolean` so it has a test.

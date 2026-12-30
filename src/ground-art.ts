@@ -33,6 +33,8 @@ export type GroundPose = {
   hit?: boolean;
   /** Destroyed: burnt dark, with every lamp out. */
   wrecked?: boolean;
+  /** Its paint; left out, rust. */
+  livery?: Livery;
 };
 /** A gun's heading in the street's plane, how far it is through its charge from 0 to 1, and its recoil from 0 to 1. */
 export type GunPose = { aim: number; charge: number; recoil: number };
@@ -57,6 +59,104 @@ const tone = {
   foam: 0x9fd8e8,
 } as const;
 type Tone = keyof typeof tone;
+/**
+ * The paint a unit wears: its armour's tones, from darkest to its lit edge. Edward, 2026-12-29: "We should vary
+ * colors of the ground vehicles much more. Orange gets boring." Steel, glass, lamps and hazard marks stay as
+ * they are on every one.
+ */
+type Paint = Record<"dark" | "side" | "plate" | "raised" | "light" | "edge" | "seam", number>;
+export const liveries = {
+  rust: {
+    dark: tone.dark,
+    side: tone.side,
+    plate: tone.plate,
+    raised: tone.raised,
+    light: tone.light,
+    edge: tone.edge,
+    seam: tone.seam,
+  },
+  olive: {
+    dark: 0x141a0e,
+    side: 0x232d16,
+    plate: 0x44562a,
+    raised: 0x5a7036,
+    light: 0x7a9448,
+    edge: 0xb6e36a,
+    seam: 0x86a851,
+  },
+  steel: {
+    dark: 0x0f1620,
+    side: 0x1a2738,
+    plate: 0x30486a,
+    raised: 0x3f5f8a,
+    light: 0x5a80b0,
+    edge: 0x8cc4ff,
+    seam: 0x5f8fc4,
+  },
+  sand: {
+    dark: 0x201a0c,
+    side: 0x3a2f14,
+    plate: 0x6f5a24,
+    raised: 0x8f7630,
+    light: 0xb3963f,
+    edge: 0xffd45c,
+    seam: 0xc9a646,
+  },
+  crimson: {
+    dark: 0x240b12,
+    side: 0x3d101d,
+    plate: 0x721a33,
+    raised: 0x962442,
+    light: 0xbd3558,
+    edge: 0xff5c86,
+    seam: 0xcc3f66,
+  },
+  violet: {
+    dark: 0x170f24,
+    side: 0x281a3d,
+    plate: 0x49306f,
+    raised: 0x613f92,
+    light: 0x8058b8,
+    edge: 0xc08cff,
+    seam: 0x9163cf,
+  },
+  teal: {
+    dark: 0x0a1c1c,
+    side: 0x113030,
+    plate: 0x1f5b58,
+    raised: 0x2a7873,
+    light: 0x3c9c94,
+    edge: 0x5ff0dc,
+    seam: 0x3fb5a6,
+  },
+  slate: {
+    dark: 0x15181c,
+    side: 0x252a31,
+    plate: 0x474f5b,
+    raised: 0x5e6877,
+    light: 0x7e8a9c,
+    edge: 0xd5e2f5,
+    seam: 0x8f9db3,
+  },
+} satisfies Record<string, Paint>;
+export type Livery = keyof typeof liveries;
+
+/** The liveries each kind comes in. A train is one colour a car, so its three kinds of car read apart. */
+export const kindLiveries = {
+  flak: ["steel", "slate", "teal", "violet"],
+  tank: ["olive", "sand", "rust", "slate"],
+  sam: ["violet", "olive", "steel"],
+  gunboat: ["teal", "slate", "crimson", "steel"],
+  engine: ["crimson"],
+  guns: ["slate"],
+  cannon: ["sand"],
+} satisfies Record<string, Livery[]>;
+
+/** The livery of the `count`th unit of `kind` to appear: each kind goes through its own in turn. */
+export const liveryOf = (kind: keyof typeof kindLiveries, count: number): Livery =>
+  kindLiveries[kind][count % kindLiveries[kind].length];
+
+const tones: Record<Tone, number> = tone;
 const hitShare = 0.4;
 /** What goes out in a wreck, and how far everything else burns toward black. */
 const lamps = new Set<Tone>(["glass", "lamp", "hot", "white", "hazard"]);
@@ -109,8 +209,10 @@ class Modeller {
   }
 
   private color(name: Tone) {
-    if (this.pose.wrecked) return mixColor(tone[lamps.has(name) ? "dark" : name], tone.shadow, wreckShare);
-    return this.pose.hit ? lift(tone[name], hitShare) : tone[name];
+    const paint: Partial<Record<Tone, number>> = liveries[this.pose.livery ?? "rust"];
+    const worn = (tone: Tone) => paint[tone] ?? tones[tone];
+    if (this.pose.wrecked) return mixColor(worn(lamps.has(name) ? "dark" : name), tones.shadow, wreckShare);
+    return this.pose.hit ? lift(worn(name), hitShare) : worn(name);
   }
 
   flat(points: readonly Pair[], height: number, fill: Tone, edge?: Tone, width = 0.8, alpha = 1) {

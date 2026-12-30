@@ -164,6 +164,8 @@ export class FrigateHandler implements EnemyHandler {
         return;
       }
       this.ignition = 0;
+      // Shot down, its encounter is over: the next one called for need not wait out this one's time.
+      this.encounter = false;
     }
     context.addScore(frigateKillScore);
     this.sprite.setVisible(false);

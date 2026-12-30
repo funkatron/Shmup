@@ -18,33 +18,53 @@ export const pacingRules = {
   /** The ground enemies' hit points and rate of fire, as shares of the game's own (src/ground-kinds.ts). */
   groundHp: 1,
   groundRate: 1,
-  /**
-   * A Reaper has the sky to itself for this long after it arrives. One the pilot has not shot down by
-   * then no longer keeps a Warden's hangar shut: a Reaper never leaves, so it would keep it shut for good.
-   */
-  heavyMomentSeconds: 30,
 };
 export type PacingRules = typeof pacingRules;
 
-/** The district where heavies may share the sky: the finale (Edward, 2026-12-28: "Let them overlap here"). */
-export const overlapDistrict = "crown";
+/**
+ * The heavy enemy types. Edward, 2026-12-29: "Let's allow two heavy enemy types at a time. This includes
+ * wardens, reapers, stalkers, frigates, and raiders." Until then each heavy had the sky to itself.
+ */
+export type HeavyType = "warden" | "reaper" | "stalkers" | "frigate" | "raider";
+export const mostHeavyTypes = 2;
 
-/** What a pass really sends: the script's roster, or nothing when `ships` are still flying. */
-export function heldRoster(script: Roster, ships: number, rules: PacingRules = pacingRules): Roster {
-  return ships >= rules.crowdLimit ? quiet : script;
-}
+/** Whether a heavy of `type` may set out with `flying` types in the sky or on their way: more of a type there is always may. */
+export const heavyMayJoin = (type: HeavyType, flying: ReadonlySet<HeavyType>) =>
+  flying.has(type) || flying.size < mostHeavyTypes;
 
-/** Whether a Reaper that arrived `secondsOut` ago still has its moment. */
-export const reaperHasItsMoment = (secondsOut: number, rules: PacingRules = pacingRules) =>
-  secondsOut >= 0 && secondsOut < rules.heavyMomentSeconds;
+/** The heavy types a roster can send, in the order they are let in when there is not room for all. */
+const heavyKeys = ["stalkers", "frigate", "raider"] as const satisfies readonly (HeavyType & keyof Roster)[];
 
 /**
- * Whether a patrol Warden's hangar may open: not while another Warden is out, and not during a Reaper's
- * moment, so each heavy has its entrance to itself. In the overlap district only another Warden holds it.
+ * What a pass really sends: nothing when `ships` are still flying, and otherwise the script's roster without
+ * any heavy type that would be a third in the sky. `flying` holds the types there now and the Warden or
+ * Reaper this pass brings, which always come.
  */
-export function wardenMayLaunch(wardenOut: boolean, reaperMoment: boolean, district: string): boolean {
-  return !wardenOut && (!reaperMoment || district === overlapDistrict);
+export function heldRoster(
+  script: Roster,
+  ships: number,
+  flying: ReadonlySet<HeavyType> = new Set(),
+  rules: PacingRules = pacingRules,
+): Roster {
+  if (ships >= rules.crowdLimit) return quiet;
+  const sky = new Set(flying);
+  const roster = { ...script };
+  for (const type of heavyKeys) {
+    if (!roster[type]) continue;
+    if (heavyMayJoin(type, sky)) sky.add(type);
+    else roster[type] = false;
+  }
+  return roster;
 }
+
+/** The heavy types `roster` sends: on their way from the pass's start, though some set out later in it. */
+export const rosterHeavies = (roster: Roster): HeavyType[] => heavyKeys.filter((type) => roster[type]);
+
+/**
+ * Whether a patrol Warden's hangar may open: not while another Warden is out. Wardens and Reapers are the route's set
+ * pieces and always come; it is the other heavy types that wait for room.
+ */
+export const wardenMayLaunch = (wardenOut: boolean) => !wardenOut;
 
 export const pacingGroup = "Pacing";
 export const pacingParams: SliderParam[] = [
