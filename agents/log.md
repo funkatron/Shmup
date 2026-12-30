@@ -4207,3 +4207,14 @@ Edward, on the three candidates: "combine A and C."
 **Checks.** Format, lint, typecheck, unit tests, build, smoke; levels measured from the files. The older clips came out of the script unchanged. **Not heard in the game by anyone yet.**
 
 **Also:** the level timing tool saves its whole list in the browser, so an edit made on an old build would have hidden the new stage. Saved edits now belong to the build they were made on.
+
+## 2026-12-30 · Edward's answers on the light sky, the strikers and the boss; cloaked Reapers go live
+
+| Question | His answer |
+|---|---|
+| Density is about 40% under his floor of 2026-12-29 | "Keep it this light": the floor is now 1.0, 1.65 and 2.7 at weapon levels 4, 2 and 1 |
+| Strikers leave before their first shot | "Never fire": they are a ramming threat only |
+| Super Warden at 2,000 HP, taken back twice on 2026-12-29 | "Keep 2,000" |
+| Cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) | "Yes, put them live" |
+
+With `firstShot` 3 and `bladeEvery` 2, a Reaper's first attack after its cloak falls is a slow fan shot, not the blade.
