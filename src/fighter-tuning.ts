@@ -1,14 +1,13 @@
 // The fighter values Edward can trial in the ?tune panel (M1 piece 8): how near an enemy shot must
 // pass to hit, and the speeds of its low and high gears. Normal play always flies the defaults.
-import { fighterShotRadius } from "./fighter-shape";
 import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type SliderValues } from "./slider-param";
 
 export const fighterRules = {
   /** Enemy shots and missiles hit the fighter within this distance of its centre, in playfield pixels. */
-  shotRadius: fighterShotRadius,
+  shotRadius: 8,
   /** The gears either side of the fighter's own speed, in playfield pixels per second. */
-  gearLow: 170,
-  gearHigh: 280,
+  gearLow: 200,
+  gearHigh: 360,
 };
 export type FighterRules = typeof fighterRules;
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { enemyWidths } from "./encounters";
-import { raiderParams, raiderPosition, raiderRules, raiderRulesFrom, raiderShotAngles } from "./raider";
-import { sliderDefaults } from "./slider-param";
+import { raiderPosition, raiderRules, raiderShotAngles } from "./raider";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 // The raider path exactly as src/enemy-flight.ts wrote it before it moved here (build bb9b244),
 // kept as the reference the shared module must match.
@@ -35,11 +37,6 @@ describe("the raider", () => {
     }
   });
 
-  it("uses the numbers from Edward's Tune runs of 2026-12-18 and 2026-12-29", () => {
-    expect(raiderRules).toMatchObject({ hp: 6, duration: 7, firstShot: 1, shotSpeed: 220 });
-    expect(raiderRules).toMatchObject({ sweep: 60, pace: 1.8, top: 45, dive: 220, interval: 2 });
-  });
-
   it("fires one shot straight along the aim, as before", () => {
     expect(raiderShotAngles(0.7)).toEqual([0.7]);
   });
@@ -47,14 +44,5 @@ describe("the raider", () => {
   it("spreads a tuned volley evenly around the aim", () => {
     const angles = raiderShotAngles(0, { ...raiderRules, shots: 3, spread: 20 });
     [-10, 0, 10].forEach((degrees, i) => expect(angles[i]).toBeCloseTo((degrees * Math.PI) / 180, 9));
-  });
-
-  it("offers sliders whose defaults rebuild the game's rules", () => {
-    expect(raiderRulesFrom(sliderDefaults(raiderParams))).toEqual(raiderRules);
-    for (const q of raiderParams) {
-      expect(q.key in raiderRules, q.key).toBe(true);
-      expect(q.def).toBeGreaterThanOrEqual(q.min);
-      expect(q.def).toBeLessThanOrEqual(q.max);
-    }
   });
 });

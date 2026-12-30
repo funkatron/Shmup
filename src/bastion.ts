@@ -12,21 +12,21 @@ export const bastionRules = {
   /** Guns on a roof: two side by side, or one in the middle. */
   guns: 2,
   /** How fast a gun turns, in degrees per second. */
-  turn: 150,
+  turn: 90,
   /** Seconds after the roof appears before the first gun starts charging. */
-  firstShot: 1,
+  firstShot: 2,
   /** Extra seconds each further gun waits, so they do not fire together. */
-  stagger: 0.3,
+  stagger: 0.65,
   /** Seconds between a gun's fans. */
-  interval: 1.5,
+  interval: 3.1,
   /** Seconds a gun charges, with its aim line showing, before it fires. */
-  charge: 0.5,
+  charge: 1,
   /** Shots in a fan. */
   shots: 2,
   /** Degrees between the outermost shots of a fan. */
-  fanSpread: 9,
+  fanSpread: 0,
   /** Shot speed in pixels per second. */
-  shotSpeed: 200,
+  shotSpeed: 120,
 };
 export type BastionRules = typeof bastionRules;
 

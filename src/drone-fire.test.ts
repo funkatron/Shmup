@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  beamEnd,
-  beamGone,
-  beamHeading,
-  droneRules,
-  droneVolley,
-  droneVolleyInterval,
-  stepBeam,
-  type BeamFlight,
-} from "./drone-fire";
+import { beamEnd, beamGone, beamHeading, droneRules, droneVolley, stepBeam, type BeamFlight } from "./drone-fire";
 import { playfieldHeight } from "./resolution";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 // Runs the volley timer at 60 frames per second and records when volleys fire.
 function run(seconds: number, held: (t: number) => boolean, dronesReady: (t: number) => number = () => 4) {
@@ -29,8 +23,7 @@ function run(seconds: number, held: (t: number) => boolean, dronesReady: (t: num
 
 describe("drone volleys", () => {
   it("fire together as soon as the cannon is held, then once per interval", () => {
-    expect(droneVolleyInterval).toBe(0.5);
-    const volleys = run(3.25, () => true);
+    const volleys = run(6.5 * droneRules.volleySeconds, () => true);
     expect(volleys).toHaveLength(7);
     expect(volleys[0]).toBe(0);
     for (let i = 1; i < volleys.length; i++) expect(volleys[i] - volleys[i - 1]).toBeCloseTo(0.5, 1);
@@ -42,7 +35,7 @@ describe("drone volleys", () => {
 
   it("cannot be fired faster by tapping the cannon", () => {
     const tapping = run(3, (t) => t % 0.2 < 0.1);
-    expect(tapping.length).toBeLessThanOrEqual(3 / droneVolleyInterval);
+    expect(tapping.length).toBeLessThanOrEqual(3 / droneRules.volleySeconds);
   });
 
   it("fire as soon as a drone has a target when none did at first", () => {

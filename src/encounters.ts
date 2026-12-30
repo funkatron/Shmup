@@ -40,7 +40,7 @@ const flight = (count: number, fromRight: boolean, start: number, more: Partial<
  */
 export const scoutFlights = {
   // Light: six to eight ships.
-  sweep: [flight(4, left, 0.4), flight(3, right, 4.2, { shape: "vee", altitude: -50 })],
+  sweep: [flight(4, left, 0.4), flight(3, right, 4.2, { shape: "vee", altitude: -20 })],
   swoop: [flight(6, left, 0.6, { path: "loop", spacing: 0.22 })],
   arches: [flight(4, right, 0.4, { path: "arch" }), flight(3, left, 3.6, { path: "arch" })],
   ring: [flight(7, left, 0.3, { path: "spiral", spacing: 0.3 })],
@@ -151,19 +151,21 @@ type DistrictId = (typeof route)[number]["id"];
  * - A type new to the pilot flies a pass alone, or with scouts, before it is mixed with others.
  * - The Lower Valley's first Reaper still has its entrance to itself.
  * - No pass sends more than three types, or more than two heavy ones.
- * - A carrier flies in fourteen passes, five of them in Neon Port; it was five in all. Edward, 2026-12-29: "Carriers drop power-ups. I think we
+ * - A carrier flies in half the passes, seven of them in Neon Port. The day after, he asked for half as many chips
+ *   again as the fourteen passes of 2026-12-29 gave. It brings a chip and fires nothing, so it does not count
+ *   among a pass's types. Edward, 2026-12-29: "Carriers drop power-ups. I think we
  *   need to increase their numbers."
  */
 export const passScript: Record<DistrictId, readonly string[]> = {
   // Scouts, then the raiders, carrier, strikers and frigate, each alone first.
-  port: ["S", "R", "S C", "K", "SS R C", "F", "K R C", "S F", "C K", "R F", "SS K C", "F R"],
+  port: ["S", "R", "S C", "K", "SS R C", "F", "K R C", "S F C", "C K", "R F", "SS K C", "F R C"],
   // Wardens on the first and fifth pass, each with one more type.
-  yard: ["K", "R F", "S C K", "F R", "R", "SS F C", "K R", "S F"],
+  yard: ["K", "R F", "S C K", "F R C", "R", "SS F C", "K R", "S F C"],
   // The descent, the Reaper alone, then the stalkers alone before the roof guns.
-  valley: ["", "", "T", "S T C", "G R", "G T F", "G K S", "T R C"],
-  reactor: ["T", "K R", "SS F C", "T R", "F", "S K", "T F", "R K C"],
+  valley: ["", "", "T", "S T C", "G R", "G T F C", "G K S", "T R C"],
+  reactor: ["T", "K R", "SS F C", "T R C", "F", "S K C", "T F", "R K C"],
   // The second Warden's two passes, and the two Reapers on the sixth. The two last carriers fly the final pass.
-  crown: ["R", "SS K C", "F T", "T R C", "K", "T", "SS F", "S R C"],
+  crown: ["R", "SS K C", "F T", "T R C", "K", "T C", "SS F", "S R C"],
 };
 
 const districtPass = (pass: number) => route.slice(0, pass).filter((section) => section.id === route[pass].id).length;
@@ -189,8 +191,9 @@ export function passRoster(pass: number): Roster {
 }
 
 const kindsOf = (roster: Roster) =>
-  (roster.scouts === "none" ? 0 : 1) + Object.values(roster).filter((value) => value === true).length;
-/** The most types the script may send in one pass, and the most heavy ones, a Warden or Reaper it brings included. */
+  (roster.scouts === "none" ? 0 : 1) +
+  Object.entries(roster).filter(([type, value]) => value === true && type !== "carrier").length;
+/** The most types the script may send in one pass, carriers left out, and the most heavy ones, a Warden or Reaper it brings included. */
 export const mostKindsInAPass = 3;
 export const mostHeavyKindsInAPass = 2;
 
@@ -267,10 +270,10 @@ export function reaperArrivals(): ReaperArrival[] {
 export const enemyWidths = {
   scout: 24,
   raider: 60,
-  striker: 24,
-  stalker: 56,
-  carrier: 48,
-  frigate: 86,
+  striker: 26,
+  stalker: 62,
+  carrier: 72,
+  frigate: 60,
 } as const;
 
 export type EnemyKind = keyof typeof enemyWidths;
@@ -278,16 +281,15 @@ export type EnemyKind = keyof typeof enemyWidths;
 /**
  * How fast each enemy flies its designed path by default, as a multiple of that path's speed.
  * Strikers fly 1.35 times faster, from Edward's iPad tuning run on 2026-12-13.
- * Scouts fly at their designed speed again, and stalkers 1.35, carriers and frigates 0.8 times it,
- * from Edward's Tune run on build 7d3dafa (2026-12-18).
+ * The rest are from his Tune run on build 6c6275f (2026-12-30).
  */
 export const defaultSpeeds: Record<EnemyKind, number> = {
-  scout: 1,
+  scout: 1.3,
   raider: 1,
   striker: 1.35,
-  stalker: 1.35,
-  carrier: 0.8,
-  frigate: 0.8,
+  stalker: 1.5,
+  carrier: 0.75,
+  frigate: 1,
 };
 
 // Strikers and stalkers keep the hit areas set at the 2026-12-13 resize, grown with their drawn

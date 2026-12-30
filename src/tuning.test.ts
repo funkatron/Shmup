@@ -66,21 +66,21 @@ describe("the text to paste in chat", () => {
     };
     const text = tuningSummary(tuning, "abc1234");
     expect(text).toContain("abc1234");
-    expect(text).toContain("frigate size 80 (default 86)");
+    expect(text).toContain(`frigate size 80 (default ${enemyWidths.frigate})`);
     expect(text).not.toContain("scout size");
   });
 });
 
 describe("the fighter's loadout and invulnerability", () => {
-  it("starts a normal flight with the cannon at level 1, nothing else, and hits that count", () => {
-    expect(defaultTuning.loadout).toEqual({ cannon: 1, missiles: 0, drones: 0 });
+  it("starts a normal flight with every weapon at level 1, and hits that count", () => {
+    expect(defaultTuning.loadout).toEqual({ cannon: 1, missiles: 1, drones: 1 });
     expect(defaultTuning.invulnerable).toBe(false);
     expect(startingLoadout(null, defaultTuning)).toEqual(defaultLoadout);
   });
 
   it("keeps a saved loadout and the invulnerable switch", () => {
     const tuning = readTuning(JSON.stringify({ loadout: { cannon: 3, drones: 2 }, invulnerable: true }));
-    expect(tuning.loadout).toEqual({ cannon: 3, missiles: 0, drones: 2 });
+    expect(tuning.loadout).toEqual({ cannon: 3, missiles: 1, drones: 2 });
     expect(tuning.invulnerable).toBe(true);
     expect(startingLoadout(null, tuning)).toEqual(tuning.loadout);
   });
@@ -118,11 +118,11 @@ describe("the fighter's loadout and invulnerability", () => {
 
   it("lists a changed loadout and invulnerability in the text to paste", () => {
     const text = tuningSummary(
-      { ...defaultTuning, loadout: { cannon: 4, missiles: 2, drones: 0 }, invulnerable: true },
+      { ...defaultTuning, loadout: { cannon: 4, missiles: 2, drones: 1 }, invulnerable: true },
       "abc1234",
     );
     expect(text).toContain("cannon level 4 (default 1)");
-    expect(text).toContain("missile level 2 (default 0)");
+    expect(text).toContain("missile level 2 (default 1)");
     expect(text).not.toContain("drones");
     expect(text).toContain("invulnerable on (default off)");
   });
@@ -186,47 +186,30 @@ describe("the fighter's loadout and invulnerability", () => {
   });
 
   it("lists changed fighter trial values in the summary", () => {
-    const summary = tuningSummary(readTuning(JSON.stringify({ fighter: { shotRadius: 8 } })), "abc1234");
-    expect(summary).toContain("- Fighter: Enemy shots hit within: 8 px (default 16 px)");
+    const summary = tuningSummary(readTuning(JSON.stringify({ fighter: { shotRadius: 9 } })), "abc1234");
+    expect(summary).toContain("- Fighter: Enemy shots hit within: 9 px (default 8 px)");
     expect(summary).not.toContain("Low gear");
   });
 
   it("loads tuning saved before the pacing slider, clamps and rounds a saved limit, and lists a change", () => {
-    expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).pacing).toEqual({
-      crowdLimit: 12,
-      thinSky: 3,
-      thinSeconds: 1,
-      groundHp: 100,
-      groundRate: 75,
-    });
+    expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).pacing).toEqual(defaultTuning.pacing);
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 99 } })).pacing.crowdLimit).toBe(30);
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 7.6 } })).pacing.crowdLimit).toBe(8);
     expect(readTuning(JSON.stringify({ pacing: { thinSeconds: 2.4 } })).pacing.thinSeconds).toBe(2.4);
-    const summary = tuningSummary(readTuning(JSON.stringify({ pacing: { crowdLimit: 8 } })), "abc1234");
-    expect(summary).toContain("Pacing: Ships flying that hold the next pass back: 8 (default 12)");
+    const summary = tuningSummary(readTuning(JSON.stringify({ pacing: { crowdLimit: 9 } })), "abc1234");
+    expect(summary).toContain("Pacing: Ships flying that hold the next pass back: 9 (default 8)");
   });
 
   it("loads tuning saved before the sound sliders, clamps saved levels, and lists a change", () => {
-    expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).sound).toEqual({
-      enemyFire: 100,
-      fighterHit: 100,
-      enemyHit: 100,
-    });
+    expect(readTuning(JSON.stringify({ survival: { lives: 5 } })).sound).toEqual(defaultTuning.sound);
     const { sound } = readTuning(JSON.stringify({ sound: { enemyFire: 900, fighterHit: "loud" } }));
-    expect(sound).toEqual({ enemyFire: 200, fighterHit: 100, enemyHit: 100 });
+    expect(sound).toEqual({ ...defaultTuning.sound, enemyFire: 200 });
     const summary = tuningSummary(readTuning(JSON.stringify({ sound: { enemyFire: 150 } })), "abc1234");
-    expect(summary).toContain("Sound: Enemy fire: 150% (default 100%)");
+    expect(summary).toContain("Sound: Enemy fire: 150% (default 70%)");
   });
 
   it("loads tuning saved before the survival sliders, clamps saved survival values, and lists a change", () => {
-    expect(readTuning(JSON.stringify({ fighter: { shotRadius: 8 } })).survival).toEqual({
-      lives: 3,
-      safe: 2.5,
-      shotSpeed: 100,
-      bombs: 2,
-      bombDamage: 125,
-      continues: 10,
-    });
+    expect(readTuning(JSON.stringify({ fighter: { shotRadius: 8 } })).survival).toEqual(defaultTuning.survival);
     const { survival } = readTuning(
       JSON.stringify({ survival: { lives: 99, safe: 0, shotSpeed: "70", bombs: 9, bombDamage: 0, continues: 3 } }),
     );

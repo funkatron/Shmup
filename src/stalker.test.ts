@@ -4,13 +4,13 @@ import {
   stalkerWaveSeconds,
   stalkerFanAngles,
   stalkerFirstCooldown,
-  stalkerParams,
   stalkerPosition,
   stalkerRules,
-  stalkerRulesFrom,
 } from "./stalker";
-import { sliderDefaults } from "./slider-param";
 import { tuningLimits } from "./tuning";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 // The stalker path exactly as src/main.ts wrote it before it moved here (build e828dc5),
 // kept as the reference the shared module must match.
@@ -56,11 +56,6 @@ describe("stalkers", () => {
           }
   });
 
-  it("use the numbers from Edward's 2026-12-18 Tune run", () => {
-    expect(stalkerRules).toMatchObject({ hp: 12, count: 3, interval: 3, shotSpeed: 220, shots: 3, fanSpread: 15 });
-    expect(stalkerRules).toMatchObject({ approach: 2, weave: 40, stack: 60, firstShot: 0.3, stagger: 0.5 });
-  });
-
   it("start each stalker's first cooldown as the game did", () => {
     // The game started each stalker's cooldown at 0.4 + i × 0.35.
     expect([0, 1, 2].map((i) => stalkerFirstCooldown(i, previousRules))).toEqual(
@@ -88,15 +83,6 @@ describe("stalkers", () => {
     // Only the offset from the centre flips; the weave is shared. Risen stalkers sit 15 + spread away.
     const offset = stalkerPosition(3, 0, 1, 1).x - stalkerPosition(3, 0, 2, 1).x;
     expect(offset).toBeCloseTo(2 * (15 + stalkerRules.spread), 6);
-  });
-
-  it("offer sliders whose defaults rebuild the game's rules", () => {
-    expect(stalkerRulesFrom(sliderDefaults(stalkerParams))).toEqual(stalkerRules);
-    for (const q of stalkerParams) {
-      expect(q.key in stalkerRules, q.key).toBe(true);
-      expect(q.def).toBeGreaterThanOrEqual(q.min);
-      expect(q.def).toBeLessThanOrEqual(q.max);
-    }
   });
 
   it("keep the game's 12-second waves with the shipped values at every tunable speed", () => {

@@ -16,6 +16,9 @@ import {
 } from "./fighter-shape";
 import { missileVolley } from "./missile-flight";
 import { radarRules } from "./missile-radar";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 const extent = (traces: number[][]) => {
   const xs = traces.flatMap((trace) => trace.filter((_, i) => i % 2 === 0));

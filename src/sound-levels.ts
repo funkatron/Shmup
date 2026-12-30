@@ -6,9 +6,9 @@ import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type Sli
 
 export const soundLevels = {
   /** Shares of the shipped loudness, set by the sliders. */
-  enemyFireShare: 1,
-  fighterHitShare: 1,
-  enemyHitShare: 1,
+  enemyFireShare: 0.7,
+  fighterHitShare: 1.2,
+  enemyHitShare: 1.3,
 };
 
 /** How many times louder than its recorded level each of these is played. */

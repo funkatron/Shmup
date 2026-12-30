@@ -52,7 +52,7 @@ describe("a scout's path", () => {
 
 // Gyruss: in from the distance, round, and out.
 describe("the spiral", () => {
-  it("comes in small from far out, circles the ring at full size, and leaves up and to the right", () => {
+  it("comes in small from far out, circles the ring at full size, and leaves over the top", () => {
     const { centre, ring, inward, circling } = spiralRules;
     expect(scoutPathPlace("spiral", 0.05, slot).scale).toBeLessThan(0.7);
     for (let age = inward; age < inward + circling; age += 0.1) {
@@ -61,7 +61,6 @@ describe("the spiral", () => {
       expect(scale).toBeCloseTo(1);
     }
     const last = scoutPathPlace("spiral", spiralSeconds - 0.01, slot);
-    expect(last.x).toBeGreaterThan(360);
     expect(last.y).toBeLessThan(0);
   });
 

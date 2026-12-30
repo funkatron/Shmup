@@ -4095,3 +4095,41 @@ His words:
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. No independent review: a return to shipped values.
 
+## 2026-12-30 · Edward's Tune run on 6c6275f, a fuller start, and two unfair deaths · PR #228
+
+**Edward**, with his pasted values: "apply these settings as the default. Let me know if you see anything crazy." And:
+
+- "I want the fighter to start at level 1 with all weapons. So level 1 cannon, 1 drone, level 1 missiles."
+- "increase the amount of chips dropped by 50%. I think that would mean showing carriers more often."
+- "not drop smart bomb chips unless the player does not have any."
+- "make sure that scouts don't come in from anywhere lower than the top 1/3 of the screen. I also want to make sure that strikers don't speed across the screen when they exit. both of these have caused me to get unexpectedly hit by enemies and lose a life. it feels kind of unfair."
+
+**What.**
+
+- **All 123 values** are the defaults, checked line by line against the paste. The list is in `src/shipped-values.test.ts` and in the diff.
+- **Start:** cannon 1, missiles 1, one drone. A lost ship no longer takes the missiles below level 1.
+- **Carriers** in 22 passes, 23 a flight with the last two; it was 15. A carrier still comes when the next pass is held back for a crowd, and no longer counts among a pass's three types.
+- **Bomb chips** only when no bomb is held, still one chip in four.
+- **Scouts:** crossings fly 110 to 170 px higher, and the ring now comes in over the top. A test flies every flight through every pass and holds the entry to the top 160 px.
+- **Strikers** come down off the foot of the screen at a steady pace. They used to cross to one side in 0.7 s, at up to 550 px/s, just where the fighter flies.
+- **Bombs against the Super Warden** stay at 15% of its health, the share settled on 2026-12-28: its factor is 1.5.
+- **Missile rails** are 4 px apart, not 5: eight missiles would have hung past the wingtips.
+
+**What stands out in the values** (told to Edward, changed nowhere):
+
+| Value | Effect |
+|---|---|
+| Striker first shot, 5 s | They are off the screen before it: 0 shots from 8 squadrons (simulated) |
+| Pacing: thin sky 2, 1.4 s | Density falls well under his floor, see below |
+| Patrol Warden: 2 shots, 60 degrees apart | They pass either side of a fighter that stands still |
+| Super Warden, 2000 HP | He took this back twice on 2026-12-29 |
+| Low gear 200 px/s | The middle gear is 210 |
+| Missiles: up to 8 a second for 4 damage | About 2.7 times the damage a second of before, at level 4 |
+| Roof guns: 2 shots, 0 degrees apart | The two fly as one |
+
+**Measured** (simulated): density 1.02, 1.66 and 2.78 at weapon levels 4, 2 and 1, against his floor of 1.79, 3.04 and 4.37, so `npm run density` fails until he settles which holds. The pilot that never dodges is struck 6, 11 and 34 times, against 48, 126 and 164. At full weapons no enemy shot hit it at all.
+
+**Tests.** Eighty-one tests failed on the new numbers. The ones about how things work now run on fixed values (`src/test-rules.ts`), and `src/shipped-values.test.ts` alone checks what ships, so the next Tune run should change one file.
+
+**Checks.** Format, lint, typecheck, unit tests (1,205), build, smoke. Density: below the floor, as above.
+

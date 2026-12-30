@@ -13,6 +13,9 @@ import {
   wardenMayLaunch,
   type HeavyType,
 } from "./pacing";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 afterEach(() => applyPacingValues(defaultPacingValues()));
 
@@ -24,8 +27,11 @@ describe("a pass that waits", () => {
   });
 
   it("sends nothing new once the limit is reached", () => {
-    expect(heldRoster(fullRoster, pacingRules.crowdLimit)).toEqual(quiet);
-    expect(heldRoster(fullRoster, pacingRules.crowdLimit + 10)).toEqual(quiet);
+    // Its carrier still comes: a crowded pilot needs the chip most.
+    const held = { ...quiet, carrier: true };
+    expect(heldRoster(fullRoster, pacingRules.crowdLimit)).toEqual(held);
+    expect(heldRoster(fullRoster, pacingRules.crowdLimit + 10)).toEqual(held);
+    expect(heldRoster({ ...fullRoster, carrier: false }, pacingRules.crowdLimit)).toEqual(quiet);
   });
 
   it("lets a full scout pass that was barely touched hold the next pass back", () => {
@@ -35,10 +41,10 @@ describe("a pass that waits", () => {
 
   it("follows its Tune slider, which lists a change and resets", () => {
     applyPacingValues({ ...defaultPacingValues(), crowdLimit: 5 });
-    expect(heldRoster(fullRoster, 5)).toEqual(quiet);
+    expect(heldRoster(fullRoster, 5).raider).toBe(false);
     expect(changedPacingParams({ ...defaultPacingValues(), crowdLimit: 5 }).map((q) => q.key)).toEqual(["crowdLimit"]);
     applyPacingValues(defaultPacingValues());
-    expect(heldRoster(fullRoster, 5)).not.toEqual(quiet);
+    expect(heldRoster(fullRoster, 5).strikers).toBe(true);
     expect(changedPacingParams(defaultPacingValues())).toEqual([]);
     expect(pacingParams[0]).toMatchObject({ min: 4, max: 30, step: 1 });
   });

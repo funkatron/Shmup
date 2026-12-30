@@ -16,8 +16,8 @@ export const bombRules = {
   /** One in this many carrier chips is a bomb chip. */
   everyDrops: 4,
   /** Dealt once to each enemy, and times this factor to the Super Warden. */
-  damage: 125,
-  superWardenFactor: 1.2,
+  damage: 200,
+  superWardenFactor: 1.5,
   /** Half the blast's width, in playfield pixels: the whole is half the playfield. */
   halfWidth: 90,
   /** Seconds from the press until it reaches the top, stops burning, and has faded from the screen. */
@@ -88,9 +88,9 @@ export function blastTouches(blast: BombBlast, at: Point, area = noArea, rules: 
   );
 }
 
-/** Whether carrier drop number `drop` (from 1) is a bomb chip. */
+/** Whether carrier drop number `drop` (from 1) is a bomb chip: one in four, and only with no bomb left (Edward, 2026-12-30). */
 export const dropsBomb = (drop: number, held: number, bombFalling: boolean, rules: BombRules = bombRules) =>
-  drop % rules.everyDrops === 0 && held < rules.most && !bombFalling;
+  drop % rules.everyDrops === 0 && held === 0 && !bombFalling;
 
 /** The drawing calls the blast needs; a Phaser Graphics object has them. */
 export type BombInk = {

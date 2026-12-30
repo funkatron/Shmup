@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { combatClipUrls, CombatClips, combatSounds, hitSizeOf } from "./combat-clips";
 import { cannonRules } from "./cannon-fire";
 import { CombatAudio } from "./impact";
-import { cannonClip, applySoundValues, defaultSoundValues, enemyHitSound } from "./sound-levels";
+import { cannonClip, applySoundValues, enemyHitSound } from "./sound-levels";
 
 // A stand-in for the browser's audio graph that can say how loud each sound comes out, and when.
 type ParamPoint = { at: number; value: number; ramp: boolean };
@@ -112,9 +112,13 @@ beforeEach(() => {
   vi.stubGlobal("fetch", () => Promise.reject(new Error("no clips in this test")));
 });
 afterEach(() => {
-  applySoundValues(defaultSoundValues());
+  applySoundValues(recorded);
   vi.unstubAllGlobals();
 });
+
+// The tests set the shares themselves, from the recorded levels.
+const recorded = { enemyFire: 100, fighterHit: 100, enemyHit: 100 };
+applySoundValues(recorded);
 
 describe("the sounds that warn of danger", () => {
   it("plays enemy fire and a hit on the fighter louder than their recorded level, and the cannon at its own", () => {
@@ -245,7 +249,7 @@ describe("a shot landing", () => {
     const large = sounded(() => audio.enemyHit("large")).levelAt(now);
     expect(large).toBeGreaterThan(small);
     now += 1;
-    applySoundValues({ ...defaultSoundValues(), enemyHit: 50 });
+    applySoundValues({ ...recorded, enemyHit: 50 });
     expect(sounded(() => audio.enemyHit("small")).levelAt(now)).toBeCloseTo(small / 2);
   });
 
@@ -335,9 +339,9 @@ describe("the recorded cannon and hits on the fighter", () => {
       const before = cannon.levelAt(now);
       const full = sounded(() => audio.cue(cue)).levelAt(now);
       expect(cannon.levelAt(now + 0.1)).toBeCloseTo(before * 0.35);
-      applySoundValues({ ...defaultSoundValues(), fighterHit: 50 });
+      applySoundValues({ ...recorded, fighterHit: 50 });
       expect(sounded(() => audio.cue(cue)).levelAt(now)).toBeCloseTo(full / 2);
-      applySoundValues(defaultSoundValues());
+      applySoundValues(recorded);
     }
   });
 

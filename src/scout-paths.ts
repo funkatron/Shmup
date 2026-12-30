@@ -62,12 +62,12 @@ export const spiralRules = {
   ring: 72,
   /** Seconds spiralling in, circling, and spiralling out. */
   inward: 2.6,
-  circling: 2.8,
+  circling: 3.2,
   outward: 2,
   /** Radians a second round the ring. */
   rate: 2.4,
-  /** Where it leaves, as an angle from the centre: up and to the right. */
-  leaves: -Math.PI / 4,
+  /** Where it leaves, as an angle from the centre: almost straight up. With the times above it comes in over the top. */
+  leaves: -1.4,
   /** How small it is drawn far out. */
   farScale: 0.55,
 };

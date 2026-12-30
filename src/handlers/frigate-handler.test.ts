@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { frigatePosition, frigateRules, frigateSalvoAngles } from "../frigate";
 import { FrigateHandler, frigateKillScore } from "./frigate-handler";
 import { fakeSprite, recordingContext } from "./test-context";
+import { pinRules } from "../test-rules";
+
+pinRules();
 
 function frigateWith(hp: number, encounter: boolean, ignition = 0) {
   const handler = new FrigateHandler();
