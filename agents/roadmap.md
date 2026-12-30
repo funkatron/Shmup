@@ -167,7 +167,7 @@ What the guide fixes for every site:
 
 - **Company:** sold by Meade Street LLC, speaking as the company with no personal name and no street address.
 - **Domain:** each product has its own domain, with the site at the root. Edward buys domains in Cloudflare; Claude cannot.
-- **Hosting:** static HTML and CSS, no build step, on Cloudflare Workers Static Assets with Workers Builds. The site has its own repository, started from `funkatron/project-template`.
+- **Hosting:** static HTML and CSS, no build step, on Cloudflare Workers Static Assets with Workers Builds. The site has its own repository, started from `meadestreet/project-template`.
 - **Mailing list:** one Buttondown list for all products. There is no social media.
 - **Design:** visual first and led by typography. Every page and block is drawn on art boards with options before any code.
 - **AI disclosure:** one plain line naming the real hardware the game was tested on.
