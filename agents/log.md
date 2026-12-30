@@ -4314,5 +4314,9 @@ Edward sent the remix pack of "Subsystem (2020 Remaster)" (Dead Agent, *Fight Li
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. Measured: every loop's join is no rougher than 2.6 times the usual step between samples. **Not heard by anyone yet.**
 
+**Simulated** (headless Chromium, flown invulnerable from the Arc Reactor): the six loops load; Crown Gate's part starts on the bar as the Reactor's stops, then the Super Warden's, and the music stops when the run is cleared. No page error.
+
+**Review** (separate agent, smaller model): no must-fix. Taken: a test for two changes within one bar. Noted, not changed: the Neon Port's loop ends with a 20 ms fade into the near silence that comes before bar 5 in the song, which may be heard as a small dip where it repeats.
+
 **Next: his ears again.** Can he hear each district change, and the Super Warden's? Is the level right now? Do any of the six loops bump where they repeat?
 

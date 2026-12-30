@@ -213,6 +213,21 @@ describe("the music player", () => {
     expect(loop("crown").heardAt(after(bar))).toBe(1);
   });
 
+  it("plays only the last section asked for when two changes come within one bar", async () => {
+    const { player, clock, loop } = studio();
+    await player.preload();
+    player.play("port");
+    clock.now = firstBar + 0.2 * barSeconds;
+    player.play("yard");
+    clock.now = firstBar + 0.6 * barSeconds;
+    player.play("valley");
+    const bar = firstBar + barSeconds;
+    expect(loop("yard").heardAt(after(bar))).toBe(0);
+    expect(loop("valley").startedAt).toBeCloseTo(bar);
+    expect(loop("valley").heardAt(after(bar))).toBe(1);
+    expect(loop("port").heardAt(after(bar))).toBe(0);
+  });
+
   it("ends everything when the run ends while a new section is still to come", async () => {
     const { player, clock, loop } = studio();
     await player.preload();
