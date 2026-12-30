@@ -4095,3 +4095,22 @@ His words:
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. No independent review: a return to shipped values.
 
+## 2026-12-30 · Weightier explosions: three candidates to choose from · branch `explosion-candidates`
+
+For [#199](https://github.com/funkatron/Shmup/issues/199). The game is unchanged.
+
+**Why ours sound alike** (measured on the game's own synthesis, high-passed at 220 Hz to stand for a tablet's speaker; loudest 0.2 s):
+
+| | Small | Medium | Large | Large over small |
+|---|---|---|---|---|
+| In the game now | -17.2 dB | -15.0 | -15.7 | **1.5 dB** |
+| A, thud | -19.2 | -13.3 | -11.0 | 8.2 dB |
+| B, blast | -18.8 | -16.2 | -9.7 | 9.1 dB |
+| C, break-up | -18.8 | -15.1 | -12.2 | 6.6 dB |
+
+The large explosion loses 6 dB on a small speaker and the small one 3, so the two end up level, as he heard on 2026-12-24.
+
+**The candidates** use the parts of `scripts/generate-combat-sounds.py`, so they sit in the same canyon: a single heavy dry blow; a film explosion; a hull that tears apart in several blows, more for a bigger ship. `agents/sound-candidates/explosions.py` makes them. An agent cannot listen, only measure.
+
+**Next.** He picks one, or one for each size. Then the chosen sounds go into `scripts/generate-combat-sounds.py` and `src/combat-clips.ts`, in several versions, and replace `synth()` in `src/impact.ts`.
+
