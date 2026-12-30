@@ -197,8 +197,46 @@ describe("the music player", () => {
 
     clock.now = bar + 0.1;
     player.play("boss");
-    expect(loop("stage-base").stoppedAt).toBeDefined();
+    expect(loop("stage-base").stoppedAt).toBeGreaterThanOrEqual(bar + musicRules.sectionOut);
     expect(loop("boss-full").stoppedAt).toBeUndefined();
+  });
+
+  it("lets the old section finish fading when the next frame comes right on the bar", async () => {
+    const { player, clock, loop } = studio();
+    await player.preload();
+    player.play("stage");
+    clock.now = firstBar + 0.5 * barSeconds;
+    player.play("boss");
+    const bar = firstBar + barSeconds;
+    clock.now = bar + 0.001;
+    player.play("boss");
+    expect(loop("stage-base").heardAt(bar + musicRules.sectionOut / 2)).toBeCloseTo(0.5);
+  });
+
+  it("ends everything when the run ends while a new section is still to come", async () => {
+    const { player, clock, loop } = studio();
+    await player.preload();
+    player.play("stage");
+    clock.now = firstBar + 0.5 * barSeconds;
+    player.play("boss");
+    clock.now = firstBar + 0.7 * barSeconds;
+    player.play("silent");
+    const later = clock.now + musicRules.endFade + 0.2;
+    expect(loop("boss-full").heardAt(later)).toBe(0);
+    expect(loop("stage-base").heardAt(later)).toBe(0);
+  });
+
+  it("starts the next flight's music while the last flight's is still fading", async () => {
+    const { player, clock, sources } = studio();
+    await player.preload();
+    player.play("boss");
+    clock.now = 20;
+    player.play("silent");
+    clock.now = 20.5;
+    player.play("stage");
+    const fresh = sources.filter((source) => source.buffer?.layer === "stage-base").at(-1)!;
+    expect(fresh.heardAt(20.5 + musicRules.lead)).toBe(1);
+    expect(sources[0].heardAt(20 + musicRules.endFade + 0.2)).toBe(0);
   });
 
   it("keeps the stage when the change of section is taken back before its bar", async () => {

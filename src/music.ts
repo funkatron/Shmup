@@ -53,7 +53,8 @@ export class MusicPlayer {
   play(mood: MusicMood) {
     const now = this.context.currentTime;
     if (this.coming && now >= this.coming.startsAt) {
-      if (this.current) this.stop(this.current, now);
+      // Not before it has faded, or it would end with a click.
+      if (this.current) this.stop(this.current, Math.max(now, this.coming.startsAt + musicRules.sectionOut));
       this.current = this.coming;
       this.coming = undefined;
     }

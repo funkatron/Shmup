@@ -4282,5 +4282,7 @@ Edward sent the remix pack of "Subsystem (2020 Remaster)" (Dead Agent, *Fight Li
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. **Not heard by anyone, and not played on the iPad.**
 
+**Review** (separate agent, smaller model): no must-fix. Taken: the old section was stopped on the first frame after the bar, part-way through its 30 ms fade, which could click; it now stops once the fade is done, with tests for that, for a run ending while a section is still to come, and for a new flight during the fade. **Not taken, for Edward to decide:** the music plays on through pause and the demo, and on a desktop browser it keeps playing when the tab is hidden, as nothing suspends the game's sound there.
+
 **Next: his ears.** Does it loop without a bump? Is it too loud or too quiet against the cannon? Do the drums arriving with a Warden feel right, and is the Super Warden's section heavy enough? Then the other three pieces the issue lists: clear, warning, and a second stage.
 
