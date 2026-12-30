@@ -4246,3 +4246,41 @@ Handoff: [handoff-2026-12-30.md](handoff-2026-12-30.md).
 ## 2026-12-30 · Edward on the tuned build
 
 After the tuning of PR #231 went live (`6d2e291`), Edward: "It plays great." Asked next (question tool), he called the cloaked Reapers "Just right", so [#200](https://github.com/funkatron/Shmup/issues/200) is closed and their drift pace stays at 2.43. The new explosions are "Good as they are".
+
+## 2026-12-30 · Music trial: "Subsystem" in loops that follow the flight · issue #201
+
+Edward sent the remix pack of "Subsystem (2020 Remaster)" (Dead Agent, *Fight Like A Robot V2*, 110 bpm): 17 stems of the whole song, the MIDI, and a screenshot of the arrangement with its bar numbers. He allowed `deadagent.s3.amazonaws.com` for this workspace so the pack could be fetched; its links expire after an hour. The pack is 1.1 GB and is not in the repository.
+
+**What plays** (the plan he was shown in chat before sending the pack):
+
+| Moment | Music | Cut from |
+|---|---|---|
+| Flying a district | Bass and synths (`stage-base`) | Bars 13 to 20: Funk Saw Bass, Cyclop, LuSH-101 |
+| A patrol Warden is out | The drums come in on the next bar (`stage-drums`) | Bars 13 to 20: drum group, Percussion Hall |
+| The Super Warden | A heavier section starts on the next bar (`boss-full`) | Bars 101 to 108: everything |
+| A hit on the fighter | The music dips to half for a moment | |
+| The super bomb | The music drops with everything else | |
+| The run ends | It fades over 1.5 s, and starts from its first bar on the next flight | |
+
+**How.** This is the issue's second way: his own recordings, in layers and sections that change on the bar.
+
+- `scripts/cut-music-loops.py` cuts the loops, sets a section's layers by one gain so they stay in balance, and writes 160 kbit/s MP3, 345 KB each, about 1 MB in all.
+- `src/music-score.ts` holds the tempo, the loops, which moment plays what, and the levels. `src/music.ts` plays them on the audio clock with no timers. A change waits at most one bar, 2.2 s.
+- `src/impact.ts` has the music bus the issue asked for: a level (the new **Music** slider under Sound in Tune) feeding a dip for hits, feeding `mix`, which the super bomb already drops.
+- Each file carries a tenth of a second of the loop's own end before it and of its own start after it, and the game loops the middle. So the join is not at the file's edge, and a browser that leaves the MP3 lead-in in (25 ms) only starts the music that much later.
+
+**Choices made by the agent, for his ear to judge.** It cannot listen, only measure.
+
+- **The bars.** 13 to 20 is the first full statement of the bass line, and the stems repeat every four bars there (measured: 0.9 or better against the bars four later for bass and drums). 101 to 108 is the only stretch with every part in.
+- **What "light" is:** bass, Cyclop and LuSH-101 without drums or guitar. The guitar is kept for the Super Warden.
+- **Level:** with every layer in, each section is at -16 LUFS in its files and is played at half that (`musicRules.gain`). The bass and synths alone are 4 dB quieter than with the drums.
+- **Left out:** the spoken samples and the game-audio sample (tracks 14 and 15). They are not in these bars, and where they come from has not been checked.
+
+**Licence.** The pack says: copyright 2016, 2020 Edward Finkler, CC BY-SA 4.0, and to write to him for other terms. He is the author; `src/music/README.md` carries the credit.
+
+**Measured** (simulated). Each loop's join, decoded: the step across it is no larger than twice the usual step between samples, with the MP3 lead-in trimmed and untrimmed. In headless Chromium the three loops load, decode to 17.65 s and start together on the audio clock, in a district and at the Super Warden, with no page error.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. **Not heard by anyone, and not played on the iPad.**
+
+**Next: his ears.** Does it loop without a bump? Is it too loud or too quiet against the cannon? Do the drums arriving with a Warden feel right, and is the Super Warden's section heavy enough? Then the other three pieces the issue lists: clear, warning, and a second stage.
+

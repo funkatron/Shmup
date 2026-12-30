@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { combatClipUrls, CombatClips, combatSounds, hitSizeOf } from "./combat-clips";
 import { cannonRules } from "./cannon-fire";
 import { CombatAudio } from "./impact";
+import { musicRules, musicUrls } from "./music-score";
 import { cannonClip, applySoundValues, enemyHitSound } from "./sound-levels";
 
 // A stand-in for the browser's audio graph that can say how loud each sound comes out, and when.
@@ -52,6 +53,7 @@ class FakeNode {
   }
   disconnect() {}
   start() {}
+  stop() {}
   /** How much louder or quieter than its own samples this sound comes out at `time`. */
   levelAt(time: number): number {
     return (this.gain?.at(time) ?? 1) * (this.next?.levelAt(time) ?? 1);
@@ -117,7 +119,7 @@ afterEach(() => {
 });
 
 // The tests set the shares themselves, from the recorded levels.
-const recorded = { enemyFire: 100, fighterHit: 100, enemyHit: 100, explosion: 100 };
+const recorded = { enemyFire: 100, fighterHit: 100, enemyHit: 100, explosion: 100, music: 100 };
 applySoundValues(recorded);
 
 describe("the sounds that warn of danger", () => {
@@ -370,5 +372,40 @@ describe("the recorded cannon and hits on the fighter", () => {
     for (const play of [() => audio.projectile("bolt"), () => audio.cue("playerHit"), () => audio.cue("playerDown")]) {
       expect(sounded(play).buffer!.samples!.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("the music among the other sounds", () => {
+  /** Sound on with the music's loops loaded, and the stage's bass and synths playing. */
+  async function withMusic() {
+    vi.stubGlobal("fetch", (url: string) => Promise.resolve({ ok: true, arrayBuffer: () => ({ url }) }));
+    const audio = startAudio();
+    await vi.waitFor(() => {
+      audio.music("stage");
+      expect(played.some((node) => node.buffer?.url === musicUrls["stage-base"])).toBe(true);
+    });
+    return { audio, base: played.find((node) => node.buffer?.url === musicUrls["stage-base"])! };
+  }
+
+  it("plays at its own level, which the Music slider scales", async () => {
+    const { audio, base } = await withMusic();
+    expect(base.levelAt(0)).toBeCloseTo(musicRules.gain);
+    applySoundValues({ ...recorded, music: 50 });
+    audio.music("stage");
+    expect(base.levelAt(0)).toBeCloseTo(musicRules.gain / 2);
+  });
+
+  it("dips under a hit on the fighter and comes back", async () => {
+    const { audio, base } = await withMusic();
+    audio.cue("playerHit");
+    expect(base.levelAt(0.1)).toBeCloseTo(musicRules.gain * musicRules.hitDuck.level);
+    expect(base.levelAt(2)).toBeCloseTo(musicRules.gain);
+  });
+
+  it("drops under the super bomb with everything else", async () => {
+    const { audio, base } = await withMusic();
+    audio.bomb();
+    expect(base.levelAt(0.5)).toBeLessThan(musicRules.gain / 2);
+    expect(base.levelAt(5)).toBeCloseTo(musicRules.gain);
   });
 });
