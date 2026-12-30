@@ -41,9 +41,9 @@ export const groundKinds: Record<GroundKind, GroundKindRules> = {
     gun: { height: 13, forward: 10, muzzle: 24, rules: gunboatGun },
     blast: "gunboat",
   },
-  engine: { hp: 12, score: 250, hit: car, blast: "traincar", large: true },
+  engine: { hp: 5, score: 250, hit: car, blast: "traincar", large: true },
   guns: {
-    hp: 8,
+    hp: 5,
     score: 250,
     hit: car,
     gun: { height: 17, forward: 3, muzzle: 29, rules: trainGuns },
@@ -51,7 +51,7 @@ export const groundKinds: Record<GroundKind, GroundKindRules> = {
     large: true,
   },
   cannon: {
-    hp: 14,
+    hp: 8,
     score: 250,
     hit: car,
     gun: { height: 18, forward: 0, muzzle: 42, rules: trainCannon },

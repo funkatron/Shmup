@@ -4219,6 +4219,107 @@ Edward, on the three candidates: "combine A and C."
 
 With `firstShot` 3 and `bladeEvery` 2, a Reaper's first attack after its cloak falls is a slow fan shot, not the blade.
 
+## 2026-12-30 · Edward's enemy tool run on c2f2f3d
+
+Edward pasted **Copy changes** from the enemy behavior tool: 61 values for raiders, carriers, frigates, stalkers, Reapers and every ground enemy. All are the defaults now; `src/shipped-values.test.ts` lists them.
+
+**Base speed is the tool's own.** It is an average along the path, and the preview holds it while other sliders change that path. So the pasted text was run through the tool as built from c2f2f3d, and the game got what the preview flew:
+
+| Enemy | In the paste | In the preview | In the game now |
+|---|---|---|---|
+| Raider | Wider reach, deeper dive, base speed untouched | The same path at 0.71 of its speed | On screen 10 s (was 7), weave pace 1.3 (was 1.8), speed 1 |
+| Frigate | Base speed 90, patrol pace 200 | Speed 0.9 | Speed 0.9 |
+| Stalkers | Base speed 344, multiplier 1 | Speed 1.97 | Speed 1.95 |
+| Reaper | Base speed 140, drift pace 2.43 | Pace 2.43: **the base speed slider did nothing** | Pace 2.43 |
+
+- **Tool fault, fixed:** on the Reaper, the patrol Warden and the Super Warden, base speed and its multiplier did nothing in the preview. Read literally, his 140 px/s would be a pace of about 1.2, half as fast. He is asked if the Reaper is too quick.
+- **The tool's copied text** now adds a line with the game's own speed or pace whenever it differs, so this need not be worked out again.
+- Ground hit points and rate of fire are still multiplied by the two Pacing sliders (0.75 and 0.5). The preview shows the slower fire but not the lower hit points.
+- The train cannon's 6 degree spread does nothing while it fires one shot at a time.
+
+**Measured** (simulated): density 1.05, 1.90 and 2.82, over the floor of 1.0, 1.65 and 2.7; scouts 45% to 51%.
+
+**Checks.** Format, lint, typecheck, unit tests (1,227), build, smoke, density and mix. No independent review: his values, and a small fix to a tool. **Not flown.**
+
+Handoff: [handoff-2026-12-30.md](handoff-2026-12-30.md).
+
+## 2026-12-30 · Edward on the tuned build
+
+After the tuning of PR #231 went live (`6d2e291`), Edward: "It plays great." Asked next (question tool), he called the cloaked Reapers "Just right", so [#200](https://github.com/funkatron/Shmup/issues/200) is closed and their drift pace stays at 2.43. The new explosions are "Good as they are".
+
+## 2026-12-30 · Music trial: "Subsystem" in loops that follow the flight · PR #236, issue #201
+
+Edward sent the remix pack of "Subsystem (2020 Remaster)" (Dead Agent, *Fight Like A Robot V2*, 110 bpm): 17 stems of the whole song, the MIDI, and a screenshot of the arrangement with its bar numbers. He allowed `deadagent.s3.amazonaws.com` for this workspace so the pack could be fetched; its links expire after an hour. The pack is 1.1 GB and is not in the repository.
+
+**What plays** (the plan he was shown in chat before sending the pack):
+
+| Moment | Music | Cut from |
+|---|---|---|
+| Flying a district | Bass and synths (`stage-base`) | Bars 13 to 20: Funk Saw Bass, Cyclop, LuSH-101 |
+| A patrol Warden is out | The drums come in on the next bar (`stage-drums`) | Bars 13 to 20: drum group, Percussion Hall |
+| The Super Warden | A heavier section starts on the next bar (`boss-full`) | Bars 101 to 108: everything |
+| A hit on the fighter | The music dips to half for a moment | |
+| The super bomb | The music drops with everything else | |
+| The run ends | It fades over 1.5 s, and starts from its first bar on the next flight | |
+
+**How.** This is the issue's second way: his own recordings, in layers and sections that change on the bar.
+
+- `scripts/cut-music-loops.py` cuts the loops, sets a section's layers by one gain so they stay in balance, and writes 160 kbit/s MP3, 345 KB each, about 1 MB in all.
+- `src/music-score.ts` holds the tempo, the loops, which moment plays what, and the levels. `src/music.ts` plays them on the audio clock with no timers. A change waits at most one bar, 2.2 s.
+- `src/impact.ts` has the music bus the issue asked for: a level (the new **Music** slider under Sound in Tune) feeding a dip for hits, feeding `mix`, which the super bomb already drops.
+- Each file carries a tenth of a second of the loop's own end before it and of its own start after it, and the game loops the middle. So the join is not at the file's edge, and a browser that leaves the MP3 lead-in in (25 ms) only starts the music that much later.
+
+**Choices made by the agent, for his ear to judge.** It cannot listen, only measure.
+
+- **The bars.** 13 to 20 is the first full statement of the bass line, and the stems repeat every four bars there (measured: 0.9 or better against the bars four later for bass and drums). 101 to 108 is the only stretch with every part in.
+- **What "light" is:** bass, Cyclop and LuSH-101 without drums or guitar. The guitar is kept for the Super Warden.
+- **Level:** with every layer in, each section is at -16 LUFS in its files and is played at half that (`musicRules.gain`). The bass and synths alone are 4 dB quieter than with the drums.
+- **Left out:** the spoken samples and the game-audio sample (tracks 14 and 15). They are not in these bars, and where they come from has not been checked.
+
+**Licence.** The pack says: copyright 2016, 2020 Edward Finkler, CC BY-SA 4.0, and to write to him for other terms. He is the author; `src/music/README.md` carries the credit.
+
+**Measured** (simulated). Each loop's join, decoded: the step across it is no larger than twice the usual step between samples, with the MP3 lead-in trimmed and untrimmed. In headless Chromium the three loops load, decode to 17.65 s and start together on the audio clock, in a district and at the Super Warden, with no page error.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. **Not heard by anyone, and not played on the iPad.**
+
+**Review** (separate agent, smaller model): no must-fix. Taken: the old section was stopped on the first frame after the bar, part-way through its 30 ms fade, which could click; it now stops once the fade is done, with tests for that, for a run ending while a section is still to come, and for a new flight during the fade. **Not taken, for Edward to decide:** the music plays on through pause and the demo, and on a desktop browser it keeps playing when the tab is hidden, as nothing suspends the game's sound there.
+
+**Next: his ears.** Does it loop without a bump? Is it too loud or too quiet against the cannon? Do the drums arriving with a Warden feel right, and is the Super Warden's section heavy enough? Then the other three pieces the issue lists: clear, warning, and a second stage.
+
+## 2026-12-30 · Edward on the music trial, and a section for each district · PR #237
+
+**His flight** (iPad, build `c8daee3`): the whole route cleared, 212,400 points, one hit taken (Lower Valley), six patrol Wardens and the Super Warden shot down. "I wasn't able to hear changes in the music between areas."
+
+**Checked first** (simulated, headless Chromium, the built game flown invulnerable with the cannon held): the changes did fire. In the Switchyard the drums came in on the bar when the Warden launched and went out seven seconds later, once it was shot down. In Crown Gate the Super Warden's section started on the bar as the district's loops stopped. So the trial did what it was built to do, and that was not enough to hear: nothing changed between districts, a Warden lasts about three bars against full weapons, and the music was quiet.
+
+**Asked** (question tool):
+
+| Question | Edward |
+|---|---|
+| What to build next: a mix per district, a stronger Warden change, or both | "A mix per district" |
+| Did the music sound different when the Super Warden arrived | "Didn't notice" |
+| The music's level against the cannon and explosions on the iPad | "Too quiet" |
+
+**Built.**
+
+- **Each district has its own eight bars of the song**, with every instrument that plays in them, and the Super Warden has the bars with everything. `src/music/README.md` has the table. Crossing into a district starts its part on the next bar.
+- **Louder:** the music plays at twice the level (`musicRules.gain` 1, was 0.5), and the files climb from -18 LUFS in the Neon Port to -15 for the Super Warden.
+- **Why it was quieter than its numbers:** only about a quarter to a third of these loops' energy is above 300 Hz, and a tablet's speaker plays little below that. The first trial's district loop was bass and bass synth alone.
+- **The drums for a patrol Warden are gone.** The district loops have their drums in already, and he chose the mix per district without the stronger Warden change. The player no longer has layers; they come back with that change if he asks for it.
+- Six loops at 128 kbit/s, 276 KB each, 1.7 MB in all (was three at 160 kbit/s, 1 MB).
+
+**Choices made by the agent, for his ear.** Which bars go with which district; that the level climbs along the route; that the two effect returns are left out of the Neon Port's and the Lower Valley's loops, because those bars follow the spoken samples and would carry their echo.
+
+**Risk.** The game's output has no limiter. Music near full level under a large explosion can now pass full scale for a moment and clip.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. Measured: every loop's join is no rougher than 2.6 times the usual step between samples. **Not heard by anyone yet.**
+
+**Simulated** (headless Chromium, flown invulnerable from the Arc Reactor): the six loops load; Crown Gate's part starts on the bar as the Reactor's stops, then the Super Warden's, and the music stops when the run is cleared. No page error.
+
+**Review** (separate agent, smaller model): no must-fix. Taken: a test for two changes within one bar. Noted, not changed: the Neon Port's loop ends with a 20 ms fade into the near silence that comes before bar 5 in the song, which may be heard as a small dip where it repeats.
+
+**Next: his ears again.** Can he hear each district change, and the Super Warden's? Is the level right now? Do any of the six loops bump where they repeat?
+
 ## 2026-12-30 · The game's own address: app.surrendergame.app, switched off
 
 Edward bought surrendergame.app and asked for the web apps to move to Cloudflare at `app.<domain>`. A `cloudflare` job in `integration-check.yml` deploys the build the smoke test has flown. It is skipped until the repository variable `CLOUDFLARE_APP_DEPLOY` is `on`; the steps are in [the hosting guide](../docs/cloudflare-app-hosting.md).

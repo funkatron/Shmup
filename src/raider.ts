@@ -7,19 +7,19 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const raiderRules = {
   /** Hit points. */
-  hp: 10,
+  hp: 12,
   /** Seconds one raider's loop lasts at speed 1, retreat included. */
-  duration: 7,
+  duration: 10,
   /** How far the weave reaches to either side of the centre line. */
-  sweep: 60,
+  sweep: 120,
   /** How fast the weave and dive swing. */
-  pace: 1.8,
+  pace: 1.3,
   /** The highest point of its dive, from the top of the playfield. */
   top: 30,
   /** How far down the screen its dive reaches below the top. */
-  dive: 150,
+  dive: 200,
   /** Seconds after the loop begins before its first shot. */
-  firstShot: 3,
+  firstShot: 4,
   /** Seconds between shots. */
   interval: 4,
   /** Shots each time it fires. */
@@ -27,7 +27,7 @@ export const raiderRules = {
   /** Degrees between the outermost shots when it fires more than one. */
   spread: 0,
   /** Shot speed in pixels per second. */
-  shotSpeed: 150,
+  shotSpeed: 130,
 };
 export type RaiderRules = typeof raiderRules;
 

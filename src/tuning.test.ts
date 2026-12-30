@@ -164,7 +164,7 @@ describe("the fighter's loadout and invulnerability", () => {
 
   it("lists changed enemy behavior values in the summary", () => {
     const tuning = readTuning(JSON.stringify({ enemies: { stalker: { interval: 1.5 } } }));
-    expect(tuningSummary(tuning, "abc1234")).toContain("- Stalkers: Time between fans: 1.5 s (default 3 s)");
+    expect(tuningSummary(tuning, "abc1234")).toContain("- Stalkers: Time between fans: 1.5 s (default 6 s)");
   });
 
   it("loads tuning saved before the fighter's trials existed", () => {

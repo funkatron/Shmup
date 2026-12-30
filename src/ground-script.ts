@@ -109,11 +109,11 @@ export const groundEntryY = -360;
 export const groundDrive: Record<GroundKind, number> = {
   flak: 0,
   tank: 12,
-  sam: 18,
-  gunboat: 10,
-  engine: 8,
-  guns: 8,
-  cannon: 8,
+  sam: 8,
+  gunboat: 1,
+  engine: 6,
+  guns: 6,
+  cannon: 6,
 };
 
 /** A curtain keeps its moment: ground guns start no volley from its silos' warning until this long after its beat. */
