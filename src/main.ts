@@ -2506,7 +2506,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   explode(x: number, y: number, hull: Hull, kind: BlastClass = hull) {
     phosphorBlast(this, x, y, kind);
     this.recordKill(kind);
-    this.combatAudio.explosion(hull);
+    // A Warden breaks into a raider's pieces but goes up like the big ship it is.
+    this.combatAudio.explosion(hull, kind === "patrol" ? "large" : undefined);
     this.burst(x, y);
     this.scatter(x, y, hull);
   }

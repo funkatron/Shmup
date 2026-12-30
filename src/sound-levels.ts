@@ -9,6 +9,7 @@ export const soundLevels = {
   enemyFireShare: 0.7,
   fighterHitShare: 1.2,
   enemyHitShare: 1.3,
+  explosionShare: 1,
 };
 
 /** How many times louder than its recorded level each of these is played. */
@@ -61,11 +62,25 @@ export const enemyHitSound = {
   everySeconds: 0.7 / cannonRules.shotsPerSecond,
 };
 
+/**
+ * The explosions (src/combat): Edward's pick of 2026-12-30, one heavy blow and then the hull breaking up. The files
+ * all peak at the same level, so these make a bigger ship plainly louder; before, small and large sounded alike on
+ * a tablet's speaker (issue #199). The large one fills the range by itself, and only the super bomb, which
+ * everything else drops under, stands over it.
+ */
+export type ExplosionSize = "small" | "medium" | "large";
+export const explosionSound = {
+  gains: { small: 0.55, medium: 0.8, large: 1 } satisfies Record<ExplosionSize, number>,
+  /** Each is played up to this share higher or lower, on top of the versions taking turns. */
+  pitchSpread: 0.05,
+};
+
 export const soundGroup = "Sound";
 export const soundParams: SliderParam[] = [
   sliderParam("enemyFire", "Enemy fire", soundGroup, soundLevels.enemyFireShare * 100, 0, 200, 10, "%"),
   sliderParam("fighterHit", "Hits on your fighter", soundGroup, soundLevels.fighterHitShare * 100, 0, 200, 10, "%"),
   sliderParam("enemyHit", "Your hits on enemies", soundGroup, soundLevels.enemyHitShare * 100, 0, 200, 10, "%"),
+  sliderParam("explosion", "Explosions", soundGroup, soundLevels.explosionShare * 100, 0, 200, 10, "%"),
 ];
 
 /** Every sound level as the game ships it. */
@@ -76,6 +91,7 @@ export function applySoundValues(values: SliderValues) {
   soundLevels.enemyFireShare = values.enemyFire / 100;
   soundLevels.fighterHitShare = values.fighterHit / 100;
   soundLevels.enemyHitShare = values.enemyHit / 100;
+  soundLevels.explosionShare = values.explosion / 100;
 }
 
 /** The sound levels that differ from the game's own. */

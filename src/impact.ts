@@ -4,17 +4,20 @@ import {
   enemyFireGain,
   cannonClip,
   enemyHitSound,
+  explosionSound,
   fighterHitClips,
   fighterHitDucks,
   fighterHitGains,
   isFighterHit,
   soundLevels,
   type Duck,
+  type ExplosionSize,
 } from "./sound-levels";
 import { VoicePlayer, type VoiceLine } from "./voice";
 
 // Generate one impact per hull and cache it for successive hits.
 export type Hull = "scout" | "raider" | "carrier";
+const hullSizes: Record<Hull, ExplosionSize> = { scout: "small", raider: "medium", carrier: "large" };
 const profiles = {
   scout: { start: 91, end: 63, seconds: 0.32, decay: 0.4, lowMidDb: 3, fragments: 3 },
   raider: { start: 88, end: 66, seconds: 0.65, decay: 0.62, lowMidDb: 6, fragments: 5 },
@@ -487,9 +490,17 @@ export class CombatAudio {
     this.voices?.say(line);
   }
 
-  explosion(hull: Hull) {
+  explosion(hull: Hull, size: ExplosionSize = hullSizes[hull]) {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;
+    const clip = this.clips?.next(`explosion-${size}`);
+    if (clip) {
+      const { gains, pitchSpread } = explosionSound;
+      const turned = 1 + pitchSpread * (Math.random() * 2 - 1);
+      this.playBuffer(context, clip, turned, this.battle, gains[size] * soundLevels.explosionShare);
+      return;
+    }
+    // Made on the spot until the files have loaded.
     const pitch = this.options.get("pitch");
     const rates: Record<string, number> = { "0": 1, "-12": 0.5, "-24": 0.25 };
     const speed = pitch !== null && Object.hasOwn(rates, pitch) ? rates[pitch] : hull === "carrier" ? 0.25 : 0.5;
@@ -499,7 +510,8 @@ export class CombatAudio {
       if (this.options.get("echo") !== "off") buffer = addEcho(context, buffer, speed);
       this.buffers.set(hull, buffer);
     }
-    this.playBuffer(context, buffer, speed * (hull === "scout" ? 0.94 + Math.random() * 0.12 : 1), this.battle);
+    const turned = speed * (hull === "scout" ? 0.94 + Math.random() * 0.12 : 1);
+    this.playBuffer(context, buffer, turned, this.battle, soundLevels.explosionShare);
   }
 
   /** The super bomb. It goes straight to the output while everything else ducks under it. */

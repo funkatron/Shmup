@@ -4148,3 +4148,33 @@ Edward: "I need to be able to tweak ground units" and "I want to update our tool
 **Checks.** Format, lint, typecheck, unit tests, build, smoke, `npm run tools`; every ground preview opened in a headless browser with no page error. **Not tried on the iPad.**
 
 **Independent review** (a smaller agent, read only): slider values reach the game and no default moved. Fixed: the gunboat's preview did not weave, and a SAM vehicle could be set to drive so long that it never fired (its first drive now ends at 4 s, and driving speed at 60). Left as it is: from about 30 px/s a tank or SAM vehicle can drive over a missile battery, which only looks odd.
+
+## 2026-12-30 · Weightier explosions: three candidates to choose from · branch `explosion-candidates`
+
+For [#199](https://github.com/funkatron/Shmup/issues/199). The game is unchanged.
+
+**Why ours sound alike** (measured on the game's own synthesis, high-passed at 220 Hz to stand for a tablet's speaker; loudest 0.2 s):
+
+| | Small | Medium | Large | Large over small |
+|---|---|---|---|---|
+| In the game now | -17.2 dB | -15.0 | -15.7 | **1.5 dB** |
+| A, thud | -19.2 | -13.3 | -11.0 | 8.2 dB |
+| B, blast | -18.8 | -16.2 | -9.7 | 9.1 dB |
+| C, break-up | -18.8 | -15.1 | -12.2 | 6.6 dB |
+
+The large explosion loses 6 dB on a small speaker and the small one 3, so the two end up level, as he heard on 2026-12-24.
+
+**The candidates** use the parts of `scripts/generate-combat-sounds.py`, so they sit in the same canyon: a single heavy dry blow; a film explosion; a hull that tears apart in several blows, more for a bigger ship. `agents/sound-candidates/explosions.py` makes them. An agent cannot listen, only measure.
+
+**Next.** He picks one, or one for each size. Then the chosen sounds go into `scripts/generate-combat-sounds.py` and `src/combat-clips.ts`, in several versions, and replace `synth()` in `src/impact.ts`.
+
+## 2026-12-30 · Weightier explosions in the game: the blow of A, the break-up of C
+
+Edward, on the three candidates: "combine A and C."
+
+- **The sound:** A's heavy dry blow first, then the hull tearing apart as in C: one more piece for a small ship, two for a medium one, four for a large one. Four versions of the small, three of each other, taking turns, so no two in a row are the same.
+- **Sizes:** the large one is about 7 dB over the small one on a small speaker; it was 1.5 dB. Small ones are scouts and missiles; medium ones raiders, strikers, stalkers, frigates and lighter ground units; large ones carriers, Reapers, both Wardens and heavy ground units. The patrol Warden used the medium one.
+- **Tune:** an Explosions level under Sound.
+- **Where:** `explosion()` in `scripts/generate-combat-sounds.py`, `explosionSound` in `src/sound-levels.ts`. The older sound, made on the spot, still plays until the files have loaded.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke; levels measured from the files. The older clips came out of the script unchanged. **Not heard in the game by anyone yet.**
