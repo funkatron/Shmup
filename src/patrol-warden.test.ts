@@ -107,19 +107,19 @@ describe("Warden patrol", () => {
   });
 
   it("shows a fresh Warden a full bar, an even pace and a whole hull", () => {
-    expect(patrolCondition(150)).toEqual({ health: 1, pace: 1, cracked: false });
+    expect(patrolCondition(200)).toEqual({ health: 1, pace: 1, cracked: false });
   });
 
-  it("halves the bar and quickens the pace at 75 HP", () => {
-    const half = patrolCondition(75);
+  it("halves the bar and quickens the pace at 100 HP", () => {
+    const half = patrolCondition(100);
     expect(half.health).toBeCloseTo(0.5, 6);
     expect(half.pace).toBeCloseTo(1.125, 6);
     expect(half.cracked).toBe(false);
   });
 
-  it("cracks the hull at 36 HP and not at 37", () => {
-    expect(patrolCondition(37).cracked).toBe(false);
-    expect(patrolCondition(36).cracked).toBe(true);
+  it("cracks the hull at 48 HP and not at 49", () => {
+    expect(patrolCondition(49).cracked).toBe(false);
+    expect(patrolCondition(48).cracked).toBe(true);
   });
 
   it("empties the bar and reaches the fastest pace at 0 HP", () => {
@@ -129,9 +129,9 @@ describe("Warden patrol", () => {
   });
 
   it("measures health, rage and cracks against tuned hit points", () => {
-    const rules = { ...patrolRules, hp: 200, rage: 100 };
-    expect(patrolCondition(100, rules)).toMatchObject({ health: 0.5, pace: 1.5, cracked: false });
-    expect(patrolCondition(48, rules).cracked).toBe(true);
+    const rules = { ...patrolRules, hp: 300, rage: 100 };
+    expect(patrolCondition(150, rules)).toMatchObject({ health: 0.5, pace: 1.5, cracked: false });
+    expect(patrolCondition(72, rules).cracked).toBe(true);
   });
 
   it("fires a single shot straight at the fighter when tuned to one", () => {

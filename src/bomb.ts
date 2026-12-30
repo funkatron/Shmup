@@ -11,12 +11,12 @@ type Point = { x: number; y: number };
 
 export const bombRules = {
   /** Bombs held at the start of a run, and the most that can be held. */
-  start: 1,
+  start: 2,
   most: 3,
   /** One in this many carrier chips is a bomb chip. */
   everyDrops: 4,
   /** Dealt once to each enemy, and times this factor to the Super Warden. */
-  damage: 75,
+  damage: 125,
   superWardenFactor: 2,
   /** Half the blast's width, in playfield pixels: the whole is half the playfield. */
   halfWidth: 90,

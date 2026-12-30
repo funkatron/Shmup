@@ -10,14 +10,14 @@ import type { ReaperLane } from "./encounters";
 export const reaperRules = {
   /** Hit points. */
   hp: 50,
-  /** How far the lone Reaper drifts to either side of the centre line; twins drift half as far. */
-  sweep: 100,
+  /** How far the lone Reaper drifts to either side of the centre line; twins drift half as far, and never past `twinReach`. */
+  sweep: 110,
   /** The highest point of its drift, from the top of the playfield. */
   top: 75,
   /** How far down the screen its drift reaches below the top. */
   dive: 110,
   /** How fast it drifts. */
-  pace: 0.77,
+  pace: 0.9,
   /** How quickly it closes on its target, drifting or striking, as a percentage of its first design. */
   closing: 85,
   /** Percent faster it drifts and attacks when nearly destroyed. */
@@ -85,6 +85,9 @@ export const reaperCrackedShare = 16 / 50;
 const swayRate = 1.1;
 const bobRate = 0.9;
 
+/** The farthest a twin drifts from its centre: with their centres 180 px apart, 80 px hulls would touch past it. */
+const twinReach = 50;
+
 // Drift centre and swing for each lane, and the band it keeps to when it closes in to strike.
 export const reaperLanes: Record<ReaperLane, { center: number; swingShare: number; min: number; max: number }> = {
   [-1]: { center: 90, swingShare: 0.5, min: 40, max: 140 },
@@ -96,8 +99,9 @@ export const reaperLanes: Record<ReaperLane, { center: number; swingShare: numbe
 export function reaperDrift(lane: ReaperLane, phase: number, rules: ReaperRules = reaperRules) {
   const { center, swingShare } = reaperLanes[lane];
   const mirror = lane === 1 ? -1 : 1;
+  const reach = lane === 0 ? rules.sweep : Math.min(twinReach, rules.sweep * swingShare);
   return {
-    x: center + mirror * rules.sweep * swingShare * Math.sin(phase * swayRate),
+    x: center + mirror * reach * Math.sin(phase * swayRate),
     y: rules.top + rules.dive * (0.5 - 0.5 * Math.cos(phase * bobRate)),
   };
 }
@@ -228,7 +232,7 @@ export const reaperParams: SliderParam[] = [
   sliderParam("hp", "Hit points (a cannon bolt deals 1, a missile 3)", "Body", reaperRules.hp, 10, 200, 5),
   sliderParam(
     "sweep",
-    "Side-to-side reach, either side of its centre line (twins reach half as far)",
+    "Side-to-side reach, either side of its centre line (twins reach half as far, 50 px at most)",
     "Flight",
     reaperRules.sweep,
     0,

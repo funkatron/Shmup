@@ -24,9 +24,9 @@ export const frigateRules = {
   /** Seconds the launchers flare before the missiles leave. */
   ignition: 0.5,
   /** Missiles in a salvo. */
-  missiles: 4,
+  missiles: 3,
   /** Degrees between the outermost missiles of a salvo. */
-  spread: 70,
+  spread: 45,
   /** Missile speed in pixels per second. */
   missileSpeed: 220,
 };

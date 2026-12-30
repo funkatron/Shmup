@@ -17,7 +17,7 @@ export const pacingRules = {
   thinSeconds: 1,
   /** The ground enemies' hit points and rate of fire, as shares of the game's own (src/ground-kinds.ts). */
   groundHp: 1,
-  groundRate: 1,
+  groundRate: 0.75,
 };
 export type PacingRules = typeof pacingRules;
 

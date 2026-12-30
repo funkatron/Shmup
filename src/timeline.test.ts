@@ -19,7 +19,7 @@ describe("route timeline", () => {
     expect(rows[0].enemies).toEqual(["7 scouts (sweep)"]);
     expect(rows[1].enemies).toEqual(["raider"]);
     expect(rows[2].enemies).toEqual(["6 scouts (swoop)", "carrier"]);
-    expect(rows[4].enemies).toEqual(["10 scouts (ranks)", "raider"]);
+    expect(rows[4].enemies).toEqual(["10 scouts (ranks)", "raider", "carrier"]);
     // A Warden's pass may bring another type, and from Arc Reactor on raiders come in pairs.
     expect(rows[12].enemies).toEqual(["Warden patrol", "striker squadron"]);
     expect(rows[29].enemies).toEqual(["raider pair", "striker squadron"]);

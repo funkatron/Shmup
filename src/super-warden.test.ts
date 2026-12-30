@@ -114,6 +114,8 @@ function oldUpdate(
 const previousRules = {
   ...superWardenRules,
   hp: 600,
+  pace: 40,
+  beamAim: 2,
   height: 110,
   stage3: 100 / 3,
   firstShot: 2.8,
@@ -297,11 +299,11 @@ describe("the turrets", () => {
 describe("the missile pods", () => {
   const hull = { x: 180, y: 140 };
 
-  it("send the shipped curtain down the lanes it always fell in, three from each pod's own tubes", () => {
+  it("send the shipped curtain down its lanes, half from each pod, through all six tubes", () => {
     const curtain = superWardenVolley("barrage", 180, 0);
     const launches = podLaunches(curtain, hull);
     launches.forEach(({ x }, index) => expect(x).toBe(curtain[index].x));
-    expect(launches.map(({ mouth }) => Math.sign(mouth.x - hull.x))).toEqual([-1, -1, -1, 1, 1, 1]);
+    expect(launches.map(({ mouth }) => Math.sign(mouth.x - hull.x))).toEqual([-1, -1, -1, -1, 1, 1, 1, 1]);
     expect(new Set(launches.map(({ mouth }) => mouth.x)).size).toBe(6);
   });
 

@@ -33,6 +33,7 @@ const previousRules = {
   descent: 30,
   pace: 1.7,
   weave: 45,
+  lane: 40,
   firstShot: 1.2,
   interval: 4,
   shotSpeed: 240,
@@ -52,8 +53,8 @@ describe("strikers", () => {
         }
   });
 
-  it("use the numbers from Edward's 2026-12-18 Tune run", () => {
-    expect(strikerRules).toMatchObject({ hp: 2, count: 9, interval: 2, shotSpeed: 140, firstShot: 1 });
+  it("use the numbers from Edward's Tune runs of 2026-12-18 and 2026-12-29", () => {
+    expect(strikerRules).toMatchObject({ hp: 2, count: 9, interval: 2, shotSpeed: 140, firstShot: 2, lane: 42 });
     expect(strikerRules).toMatchObject({ vee: 36, height: 125, descent: 60, pace: 1.4, weave: 30 });
   });
 

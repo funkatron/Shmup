@@ -4054,3 +4054,32 @@ His words:
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke, density and mix. No independent review: seven letters of the script and a test. **Not flown.**
 
+## 2026-12-29 · Edward's Tune run on d470400 becomes the defaults, and more carriers in Neon Port · PR #224
+
+**Edward** pasted his Tune values from build d470400 (iPad) and wrote: "I turned off scouts firing." and "I also think that in the initial section, the neon garden or whatever, we need at least 50% more carriers". Then, about the thin-sky time, taken to be what he meant by "that one": "Maybe keep that one at 1 second."
+
+| Setting | Was | Now |
+|---|---|---|
+| Bombs at the start; bomb damage | 1; 75 | 2; 125 |
+| Ground enemies' rate of fire | 100% | 75% |
+| Scouts: leader fires after; shots | 2 s; 1 | 4 s; 0 |
+| Raider shot speed | 350 | 220 px/s |
+| Frigate: missiles; spread | 4; 70° | 3; 45° |
+| Strikers: lane gap; first shot | 40 px; 1 s | 42 px; 2 s |
+| Reapers: reach; pace | 100 px; 0.77 | 110 px; 0.9 |
+| Patrol Warden: HP; others keep away; hold fire | 150; 110; 160 px | 200; 140; 200 px |
+| Super Warden: HP; sway pace; height; shots | 1000; 40; 140 px; 6 | 2000; 60; 110 px; 8 |
+| Super Warden's beam: warning; sweep; arc | 2 s; 3.5 s; 40° | 1.5 s; 4 s; 50° |
+| Thin sky before a top-up | 1 s | 1 s, by his second message; he had tuned 2 s |
+
+- **Carriers:** five passes of Neon Port have one, every other pass from the third; it was three. Fourteen passes over the route, fifteen carriers a flight with the last two.
+- **Twin Reapers** stop at 50 px either side: at half of 110 px their hulls would have overlapped.
+- "Hit areas shown" is a test view, so it was not made a default.
+- **What follows from the numbers:** a bomb takes 12.5% of the Super Warden, where it was 15%. The Super Warden's engines now pass behind the score and its meter.
+
+**Measured** (simulated): density 2.01, 3.54 and 4.65 at weapon levels 4, 2 and 1, against floors of 1.79, 3.04 and 4.37. The pilot that never dodges is struck 48, 126 and 164 times, against 68, 163 and 192 before.
+
+**Speed, from his export:** the opening fly-in as low as 40 fps with one frame of 341 ms, 236 ms in the first second, then single frames of 34 to 47 ms about every three seconds through Neon Port, with the rate at 58 to 61 fps. No slow moment is listed after 0:59; the export does not say how far he flew. Not investigated.
+
+**Checks.** Format, lint, typecheck, unit tests (1,217), build, smoke, density and mix; screenshots of the Super Warden at its new height. No independent review: his own values, two letters of the script and one limit with a test. **Not flown as shipped.**
+

@@ -12,9 +12,9 @@ export const scoutRules = {
   /** Crossing speed in pixels per second at speed 1, for a flight entering from the right. */
   rateRight: 140,
   /** Seconds after the leader enters before it fires its fan. */
-  fanDelay: 2,
+  fanDelay: 4,
   /** Shots in the leader's fan. */
-  fanShots: 1,
+  fanShots: 0,
   /** Degrees between the outermost shots of the fan. */
   fanSpread: 25,
   /** Shot speed in pixels per second. */
