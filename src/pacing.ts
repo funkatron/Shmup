@@ -90,8 +90,26 @@ export const pacingParams: SliderParam[] = [
     0.2,
     "s",
   ),
-  sliderParam("groundHp", "Ground enemies' hit points", pacingGroup, pacingRules.groundHp * 100, 25, 300, 5, "%"),
-  sliderParam("groundRate", "Ground enemies' rate of fire", pacingGroup, pacingRules.groundRate * 100, 25, 200, 5, "%"),
+  sliderParam(
+    "groundHp",
+    "All ground enemies' hit points, times each kind's own",
+    pacingGroup,
+    pacingRules.groundHp * 100,
+    25,
+    300,
+    5,
+    "%",
+  ),
+  sliderParam(
+    "groundRate",
+    "All ground enemies' rate of fire, times each kind's own",
+    pacingGroup,
+    pacingRules.groundRate * 100,
+    25,
+    200,
+    5,
+    "%",
+  ),
 ];
 
 /** The pacing rules as the game ships them. */
