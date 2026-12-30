@@ -1,25 +1,25 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fullRoster, quiet, reaperTime } from "./encounters";
-import { valleyEnd } from "./meridian";
-import { hangarTimes } from "./patrol-hangar";
+import { fullRoster, quiet } from "./encounters";
 import {
   applyPacingValues,
   changedPacingParams,
   defaultPacingValues,
+  heavyMayJoin,
   heldRoster,
-  overlapDistrict,
+  mostHeavyTypes,
   pacingParams,
   pacingRules,
-  reaperHasItsMoment,
   wardenMayLaunch,
+  type HeavyType,
 } from "./pacing";
 
 afterEach(() => applyPacingValues(defaultPacingValues()));
 
 describe("a pass that waits", () => {
   it("sends its script while fewer ships than the limit are flying", () => {
-    expect(heldRoster(fullRoster, 0)).toBe(fullRoster);
-    expect(heldRoster(fullRoster, pacingRules.crowdLimit - 1)).toBe(fullRoster);
+    const light = { ...quiet, scouts: "sweep" as const, strikers: true, raider: true };
+    expect(heldRoster(light, 0)).toEqual(light);
+    expect(heldRoster(light, pacingRules.crowdLimit - 1)).toEqual(light);
   });
 
   it("sends nothing new once the limit is reached", () => {
@@ -37,42 +37,47 @@ describe("a pass that waits", () => {
     expect(heldRoster(fullRoster, 5)).toEqual(quiet);
     expect(changedPacingParams({ ...defaultPacingValues(), crowdLimit: 5 }).map((q) => q.key)).toEqual(["crowdLimit"]);
     applyPacingValues(defaultPacingValues());
-    expect(heldRoster(fullRoster, 5)).toBe(fullRoster);
+    expect(heldRoster(fullRoster, 5)).not.toEqual(quiet);
     expect(changedPacingParams(defaultPacingValues())).toEqual([]);
     expect(pacingParams[0]).toMatchObject({ min: 4, max: 30, step: 1 });
   });
 });
 
-describe("one heavy at a time", () => {
-  it("opens a hangar onto an empty sky", () => {
-    expect(wardenMayLaunch(false, false, "yard")).toBe(true);
+// Edward, 2026-12-29: "Let's allow two heavy enemy types at a time. This includes wardens, reapers, stalkers,
+// frigates, and raiders."
+describe("two heavy types at a time", () => {
+  const sky = (...types: HeavyType[]) => new Set(types);
+
+  it("lets a heavy into an empty sky, and beside one other type", () => {
+    expect(heavyMayJoin("raider", sky())).toBe(true);
+    expect(heavyMayJoin("raider", sky("warden"))).toBe(true);
+    expect(mostHeavyTypes).toBe(2);
   });
 
-  it("keeps it shut while another Warden is out, in every district", () => {
-    for (const district of ["yard", "reactor", overlapDistrict])
-      expect(wardenMayLaunch(true, false, district)).toBe(false);
+  it("keeps a third type out, but lets more of a type already there in", () => {
+    expect(heavyMayJoin("raider", sky("warden", "frigate"))).toBe(false);
+    expect(heavyMayJoin("frigate", sky("warden", "frigate"))).toBe(true);
   });
 
-  it("keeps it shut during a Reaper's moment", () => {
-    expect(wardenMayLaunch(false, true, "reactor")).toBe(false);
+  it("drops from a pass the heavy types that would be a third, and nothing else", () => {
+    expect(heldRoster(fullRoster, 0, sky("warden", "reaper"))).toEqual({
+      ...fullRoster,
+      stalkers: false,
+      frigate: false,
+      raider: false,
+    });
+    // With one type in the sky there is room for one of the script's, the first in its order.
+    expect(heldRoster(fullRoster, 0, sky("reaper"))).toEqual({ ...fullRoster, frigate: false, raider: false });
+    expect(heldRoster(fullRoster, 0, sky("reaper", "raider"))).toEqual({
+      ...fullRoster,
+      stalkers: false,
+      frigate: false,
+    });
+    expect(heldRoster({ ...quiet, raider: true, frigate: true }, 0)).toEqual({ ...quiet, raider: true, frigate: true });
   });
 
-  // A Reaper never leaves, so one the pilot only dodges must not keep every later hangar shut.
-  it("gives a Reaper its moment for a limited time after it arrives", () => {
-    expect(reaperHasItsMoment(0)).toBe(true);
-    expect(reaperHasItsMoment(pacingRules.heavyMomentSeconds - 0.1)).toBe(true);
-    expect(reaperHasItsMoment(pacingRules.heavyMomentSeconds)).toBe(false);
-    expect(reaperHasItsMoment(-1)).toBe(false);
-  });
-
-  it("is over for the valley's Reaper well before Arc Reactor's first Warden", () => {
-    const hangarOpens = valleyEnd + hangarTimes.open;
-    expect(reaperHasItsMoment(hangarOpens - reaperTime())).toBe(false);
-  });
-
-  // Edward, 2026-12-28, on Crown Gate's last Warden and the two Reapers: "Let them overlap here."
-  it("lets a Warden out beside a Reaper in the finale only", () => {
-    expect(wardenMayLaunch(false, true, overlapDistrict)).toBe(true);
-    expect(overlapDistrict).toBe("crown");
+  it("opens a Warden's hangar beside any other heavy, but not while another Warden is out", () => {
+    expect(wardenMayLaunch(false)).toBe(true);
+    expect(wardenMayLaunch(true)).toBe(false);
   });
 });

@@ -47,7 +47,7 @@ export const districts = {
       [1, 6, "wedge", 5],
       [2, 5, "spiral", 3],
       [5, 6, "diagonal", 1],
-      [7, 3, "stagger", 4],
+      [7, 3, "swoop", 4],
     ],
     scoutArcs: 1,
     passes: [
@@ -83,10 +83,10 @@ export const districts = {
     curtains: [
       [1, 6, "funnel", 4],
       [2, 5, "spiral", 6],
-      [3, 4, "wedge", 2],
-      [5, 6, "stagger", 0],
+      [3, 4, "row", 2],
+      [5, 6, "braid", 0],
       [6, 5, "diagonal", 5],
-      [7, 4, "row", 3],
+      [7, 4, "swoop", 3],
     ],
     scoutArcs: 2,
     passes: [
@@ -105,11 +105,11 @@ export const districts = {
     color: 0x77aaf6,
     curtains: [
       [1, 6, "spiral", 5],
-      [2, 5, "stagger", 1],
+      [2, 5, "braid", 1],
       [3, 4, "funnel", 6],
       [6, 3, "wedge", 3],
-      [6, 7.5, "spiral", 1],
-      [7, 2.5, "diagonal", 5],
+      [6, 7.5, "swoop", 1],
+      [7, 2.5, "stagger", 5],
     ],
     scoutArcs: 2,
     passes: [

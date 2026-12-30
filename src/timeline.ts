@@ -1,12 +1,13 @@
 // A readable timeline of the route: who flies in each 10-second pass. The ?tune page and
 // `npm run timeline` both print it from the same encounter table the game plays.
-import { passRoster, reaperTime, scoutFlights, twinReaperLead } from "./encounters";
+import { passRoster, raiderPairStart, reaperTime, scoutFlights, twinReaperLead, type ScoutSet } from "./encounters";
 import { groundEntries } from "./ground-script";
 import { passSeconds, route, routeCurtains, routeSeconds, valleyStart } from "./meridian";
 import { obstacleExitY, obstacleY, valleyObstacles } from "./valley";
 
 const strings = {
-  scouts: (set: "light" | "full", count: number) => `${set} scouts (${count})`,
+  scouts: (set: string, count: number) => `${count} scouts (${set})`,
+  raiders: "raider pair",
   raider: "raider",
   carrier: "carrier",
   frigate: "frigate",
@@ -25,7 +26,7 @@ const strings = {
 
 export type TimelineRow = { pass: number; start: number; district: string; enemies: string[]; notes: string[] };
 
-const scoutCount = (set: "light" | "full") => scoutFlights[set].reduce((sum, flight) => sum + flight.count, 0);
+const scoutCount = (set: ScoutSet) => scoutFlights[set].reduce((sum, flight) => sum + flight.count, 0);
 const valleyPass = valleyStart / passSeconds;
 
 /** Who flies in each pass of the route. */
@@ -38,10 +39,10 @@ export function timelineRows(): TimelineRow[] {
     const enemies: string[] = [];
     const notes: string[] = [];
     if (roster.scouts !== "none") enemies.push(strings.scouts(roster.scouts, scoutCount(roster.scouts)));
-    if (roster.raider) enemies.push(strings.raider);
+    if (roster.raider) enemies.push(start >= raiderPairStart ? strings.raiders : strings.raider);
     if (roster.carrier) enemies.push(strings.carrier);
     if (section.patrol) enemies.push(strings.patrol);
-    else if (roster.frigate) enemies.push(strings.frigate);
+    if (roster.frigate) enemies.push(strings.frigate);
     if (roster.strikers) enemies.push(strings.strikers);
     if (roster.stalkers && pass >= valleyPass) enemies.push(strings.stalkers);
     // Roof guns mount on side towers while they are on screen, like the scene's updateBastions.

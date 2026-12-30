@@ -16,10 +16,13 @@ describe("route timeline", () => {
 
   it("reads each pass from the pass script", () => {
     const rows = timelineRows();
-    expect(rows[0].enemies).toEqual(["light scouts (12)"]);
-    expect(rows[2].enemies).toEqual(["carrier"]);
-    expect(rows[3].enemies).toEqual(["full scouts (20)", "carrier"]);
-    expect(rows[10].enemies).toEqual(["full scouts (20)", "frigate"]);
+    expect(rows[0].enemies).toEqual(["7 scouts (sweep)"]);
+    expect(rows[1].enemies).toEqual(["raider"]);
+    expect(rows[2].enemies).toEqual(["6 scouts (swoop)", "carrier"]);
+    expect(rows[4].enemies).toEqual(["10 scouts (ranks)", "raider"]);
+    // A Warden's pass may bring another type, and from Arc Reactor on raiders come in pairs.
+    expect(rows[12].enemies).toEqual(["Warden patrol", "striker squadron"]);
+    expect(rows[29].enemies).toEqual(["raider pair", "striker squadron"]);
   });
 
   it("marks the empty valley descent, the roof guns and the Reaper", () => {

@@ -10,6 +10,16 @@ import {
   reaperTime,
   twinReaperLead,
   scoutFlights,
+  firstPassWith,
+  flightSetSeconds,
+  flightShips,
+  fullScoutSets,
+  lightScoutSets,
+  mostHeavyKindsInAPass,
+  passHeavies,
+  raiderPairStart,
+  raiderWingSeconds,
+  type ScoutSet,
   mostKindsInAPass,
   quiet,
   scriptProblems,
@@ -17,7 +27,6 @@ import {
 import { hullFit } from "./hull-art";
 import { reaperAttackX, reaperDrift, reaperRules } from "./reaper";
 import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
-import { scoutOnScreen, scoutProgress } from "./scout";
 
 const others = (roster: ReturnType<typeof passRoster>) =>
   Object.entries(roster)
@@ -29,72 +38,98 @@ describe("the pass script", () => {
   const valleyPass = valleyStart / passSeconds;
   const kinds = (pass: number) => others(passRoster(pass)).length + (passRoster(pass).scouts === "none" ? 0 : 1);
 
-  it("is sound: every district fully written, no crowd, nothing with a Warden", () => {
+  it("is sound: every district fully written, no crowd, no third heavy type", () => {
     expect(scriptProblems()).toEqual([]);
   });
 
-  it("starts with two passes of light scout runs and nothing else", () => {
-    for (const pass of [0, 1]) {
-      expect(passRoster(pass).scouts).toBe("light");
-      expect(others(passRoster(pass))).toEqual([]);
+  it("starts with a pass of scouts and nothing else", () => {
+    expect(lightScoutSets).toContain(passRoster(0).scouts);
+    expect(others(passRoster(0))).toEqual([]);
+    for (const light of lightScoutSets)
+      for (const full of fullScoutSets) expect(scoutCount(light)).toBeLessThan(scoutCount(full));
+  });
+
+  // Edward, 2026-12-29, after 1,034 scouts in one flight: "I think we have too many scouts."
+  it("sends scouts in fewer than half the passes, small sets, and each set in its turn", () => {
+    const sent = route.map((_, pass) => passRoster(pass).scouts).filter((set) => set !== "none");
+    expect(sent.length).toBeLessThan(route.length / 2);
+    for (const set of Object.keys(scoutFlights) as ScoutSet[]) {
+      expect(scoutCount(set)).toBeLessThanOrEqual(12);
+      expect(sent).toContain(set);
     }
-    expect(scoutCount("light")).toBeLessThan(scoutCount("full"));
+    sent.slice(1).forEach((set, i) => expect(set).not.toBe(sent[i]));
   });
 
-  // Edward, 2026-12-29: the sky was empty for five to seven seconds at a time.
-  it("spreads a light pass's flights over the whole pass", () => {
-    const starts = scoutFlights.light.map((flight) => flight.start);
-    [...starts, passSeconds + starts[0]].slice(1).forEach((start, i) => expect(start - starts[i]).toBeLessThan(4));
+  // "We need much more diversity": every other type flies often.
+  it("sends raiders, frigates and strikers at least ten times each, and stalkers at least eight", () => {
+    const times = (type: "raider" | "frigate" | "strikers" | "stalkers") =>
+      route.filter((_, pass) => passRoster(pass)[type]).length;
+    for (const type of ["raider", "frigate", "strikers"] as const) expect(times(type)).toBeGreaterThanOrEqual(10);
+    expect(times("stalkers")).toBeGreaterThanOrEqual(8);
   });
 
-  it("has every scout across the screen before its pass ends", () => {
-    for (const flights of Object.values(scoutFlights))
-      for (const { count, fromRight, start, spacing } of flights) {
-        const flown = passSeconds - (start + spacing * (count - 1));
-        expect(scoutOnScreen(scoutProgress(flown, fromRight))).toBe(false);
-      }
+  it("has every scout set off the screen again within twelve seconds", () => {
+    for (const flights of Object.values(scoutFlights)) expect(flightSetSeconds(flights)).toBeLessThan(12);
   });
 
-  it("gives each new type of Neon Port a pass alone before mixing it with others", () => {
-    const alone = { carrier: 2, raider: 4, frigate: 6, strikers: 8 };
-    for (const [kind, pass] of Object.entries(alone)) {
-      expect(passRoster(pass)).toEqual({ ...quiet, [kind]: true });
+  it("flies a V as pairs behind the leader, above and below its line", () => {
+    const ships = flightShips({ count: 5, fromRight: false, start: 1, spacing: 0.24, altitude: -50, shape: "vee" });
+    expect(ships[0]).toMatchObject({ entry: 1, altitude: -50 });
+    expect(ships[1].entry).toBeCloseTo(ships[2].entry);
+    expect(ships[1].entry).toBeGreaterThan(1);
+    expect(ships[3].entry).toBeGreaterThan(ships[1].entry);
+    expect(ships[1].altitude + ships[2].altitude).toBeCloseTo(-100);
+    expect(ships[1].altitude).not.toBe(ships[2].altitude);
+  });
+
+  it("gives each new type of Neon Port a pass alone, or with scouts, before mixing it with others", () => {
+    const first = { raider: 1, carrier: 2, strikers: 3, frigate: 5 };
+    for (const [kind, pass] of Object.entries(first)) {
+      expect(others(passRoster(pass))).toEqual([kind]);
       for (let earlier = 0; earlier < pass; earlier++) expect(others(passRoster(earlier))).not.toContain(kind);
     }
+    expect(firstPassWith("raider")).toBe(1);
+    expect(firstPassWith("stalkers")).toBe(valleyPass + 2);
   });
 
   it("never sends more than three types in a pass", () => {
     route.forEach((_, pass) => expect(kinds(pass)).toBeLessThanOrEqual(mostKindsInAPass));
   });
 
-  // Edward, 2026-12-28: the heavies are the patrol Warden and the Reaper, and each gets its moment.
-  it("sends nothing else on a pass with a patrol Warden or a Reaper", () => {
+  // Edward, 2026-12-29: "Let's allow two heavy enemy types at a time. This includes wardens, reapers,
+  // stalkers, frigates, and raiders."
+  it("brings at most two heavy types in a pass, and lets a Warden's pass send another type", () => {
+    route.forEach((_, pass) => expect(passHeavies(pass).length).toBeLessThanOrEqual(mostHeavyKindsInAPass));
     const wardenPasses = route.flatMap((section, pass) => (section.patrol ? [pass] : []));
     expect(wardenPasses).toHaveLength(6);
-    const reaperPasses = reaperArrivals().map((arrival) => Math.floor(arrival.time / passSeconds));
-    for (const pass of [...wardenPasses, ...reaperPasses]) expect(passRoster(pass)).toEqual(quiet);
+    for (const pass of wardenPasses) {
+      expect(passHeavies(pass)).toContain("warden");
+      expect(kinds(pass)).toBeGreaterThan(0);
+    }
+    expect(route.some((_, pass) => passHeavies(pass).length === 2)).toBe(true);
+    const twins = Math.floor(reaperArrivals()[1].time / passSeconds);
+    expect(passHeavies(twins)).toContain("reaper");
   });
 
-  it("sends only light scouts on the pass before each patrol Warden", () => {
-    route.forEach((section, pass) => {
-      if (section.patrol) expect(passRoster(pass - 1)).toEqual({ ...quiet, scouts: "light" });
-    });
+  it("sends raiders as a pair from Arc Reactor on", () => {
+    expect(raiderPairStart).toBe(route.findIndex((section) => section.id === "reactor") * passSeconds);
+    expect(raiderWingSeconds).toBeGreaterThan(0.5);
   });
 
   it("keeps the valley's descent empty, then the Reaper alone, with stalkers and roof guns only from the valley on", () => {
     expect(passRoster(valleyPass)).toEqual(quiet);
     expect(reaperTime()).toBe(valleyStart + passSeconds);
+    expect(passRoster(valleyPass + 1)).toEqual(quiet);
     for (let pass = 0; pass < valleyPass; pass++) {
       expect(passRoster(pass).stalkers).toBe(false);
       expect(passRoster(pass).bastions).toBe(false);
     }
-    expect(passRoster(valleyPass + 3)).toEqual({ ...quiet, stalkers: true });
+    expect(passRoster(valleyPass + 2)).toEqual({ ...quiet, stalkers: true });
   });
 
   it("sends every type somewhere, nothing before the route, and keeps the last pass's carriers after it", () => {
     const sent = new Set(route.flatMap((_, pass) => others(passRoster(pass))));
     expect([...sent].sort()).toEqual(others(fullRoster).sort());
-    expect(route.some((_, pass) => passRoster(pass).scouts === "full")).toBe(true);
     expect(passRoster(-1)).toEqual(quiet);
     expect(passRoster(route.length - 1).carrier).toBe(true);
     expect(passRoster(route.length)).toEqual(passRoster(route.length - 1));

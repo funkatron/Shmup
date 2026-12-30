@@ -3,6 +3,8 @@
 This file holds what is specific to Surrender: its users, test hardware, commands, policies and working rules. [AGENTS.md](../AGENTS.md) holds Edward's general practices for every project. **Where the two differ, this file wins.**
 
 - **Enemy density has a floor.** "25% less density overall than we had yesterday. No less than that." *(Edward, 2026-12-29)* `npm run density` measures it and fails below it. Run it after any change to the pass script, the ground script, reinforcements, enemy hit points or the fighter's weapons.
+- **The enemy mix is tracked.** "I killed 1000 scouts and less than 10 of other enemy types. We need much more diversity", and "Tracks the numbers of enemy types to ensure diversity". *(Edward, 2026-12-29)* `npm run density` counts the kills by type and fails when scouts are more than 60% of flying kills or another type falls under its minimum.
+- **Two heavy enemy types at a time:** Wardens, Reapers, stalkers, frigates and raiders. *(Edward, 2026-12-29)* It replaces "one heavy at a time" of 2026-12-28. `src/pacing.ts` holds a third type back.
 - **Agents update this file** when Edward decides something that changes a rule or a fact here. Date the change and name him, as the notes below do, in the same PR as the work it belongs to.
 - **Decisions, playtest answers and flight results go in [log.md](log.md)**, in his own words where they are short, not in an agent's private memory. An agent's memory holds only where to look. *(Edward, 2026-12-27)*
 

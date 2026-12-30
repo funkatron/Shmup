@@ -4,6 +4,7 @@ import { defaultSpeeds, enemyWidths, hitHalfHeight, hitHalfWidth, type ScoutSet 
 import type { FlightContext, TerrainContact } from "../flight-context";
 import type { ReinforcementSet } from "../reinforcements";
 import { playfieldWidth } from "../resolution";
+import { scoutPathPlace, stationDiveTime, type ScoutPath, type ScoutSlot } from "../scout-paths";
 import { scoutFanAngles, scoutOnScreen, scoutPosition, scoutProgress, scoutRules, type ScoutCourse } from "../scout";
 
 /** One scout of a flight set. `down` keeps it out of the sky until the next wave. */
@@ -15,6 +16,13 @@ export type Scout = {
   altitude: number;
   sprite: Phaser.GameObjects.Image;
   down: boolean;
+  /** How it moves and its place in its flight; left out, it crosses the screen (src/scout-paths.ts). */
+  path?: ScoutPath;
+  slot?: ScoutSlot;
+  /** Where across the screen its dive from station is aimed, set as it leaves its place. */
+  target?: number;
+  /** Its sprite's full size, kept while a spiral draws it smaller. */
+  fullScale?: number;
 };
 
 /** Points for downing one scout. */
@@ -37,6 +45,8 @@ export type ScoutFrame = {
   contact: TerrainContact;
 };
 
+type Aloft = { age: number; before: number; mirrored: boolean; course: ScoutCourse; fresh: boolean };
+
 /** Every scout flight set's sprites, and how a scout takes a hit: any hit downs it. */
 export class ScoutHandler implements EnemyHandler {
   scouts: Scout[] = [];
@@ -47,29 +57,87 @@ export class ScoutHandler implements EnemyHandler {
     private readonly width: number = enemyWidths.scout,
   ) {}
 
-  /**
-   * Starts a new wave's scouts afresh, then flies each scout of the rostered set that has entered
-   * and not yet left, marking one downed by the terrain. Each formation's leader fires one fan.
-   */
-  step(frame: ScoutFrame, context: FlightContext) {
-    if (frame.newWave)
-      for (const scout of this.scouts) {
-        context.invalidateTarget(scout.sprite);
-        scout.down = false;
-      }
-    for (const scout of this.scouts) this.fly(scout, frame, context);
+  /** Each set in the air: seconds since it set out, and the side and course it set out with. */
+  private aloft = new Map<Scout["set"], Aloft>();
+
+  /** Forgets every flight in the air, for a new game. */
+  reset() {
+    this.aloft.clear();
   }
 
-  private fly(scout: Scout, frame: ScoutFrame, context: FlightContext) {
-    const { set, sprite, down, entry, fromRight, altitude, leader } = scout;
-    const entering = frame.newWave || !sprite.visible;
-    const age = frame.waveTime - entry;
-    const progress = scoutProgress(age * this.speed, fromRight);
-    sprite.setVisible(set === frame.roster && !down && age >= 0 && scoutOnScreen(progress));
-    if (!sprite.visible) return;
-    sprite.setFlipX(fromRight !== frame.mirrored);
-    const { x, y } = scoutPosition(progress, fromRight, frame.course, altitude);
-    const flown = { x: frame.mirrored ? playfieldWidth - x : x, y };
+  /**
+   * Starts the rostered set afresh on a new wave, then flies every set in the air. A set flies its flights out
+   * on its own clock, so a pass that sends another set does not take the last one's scouts off the screen.
+   */
+  step(frame: ScoutFrame, context: FlightContext) {
+    const seconds = frame.newWave ? frame.waveTime : frame.waveTime - frame.lastWaveTime;
+    for (const flight of this.aloft.values()) {
+      flight.before = flight.age;
+      flight.age += seconds;
+    }
+    if (frame.newWave && frame.roster !== "none") {
+      for (const scout of this.scouts) {
+        if (scout.set !== frame.roster) continue;
+        context.invalidateTarget(scout.sprite);
+        scout.down = false;
+        scout.target = undefined;
+      }
+      this.aloft.set(frame.roster, {
+        age: frame.waveTime,
+        before: frame.lastWaveTime > frame.waveTime ? 0 : frame.lastWaveTime,
+        mirrored: frame.mirrored,
+        course: frame.course,
+        fresh: true,
+      });
+    }
+    for (const scout of this.scouts) {
+      const flight = this.aloft.get(scout.set);
+      if (flight) this.fly(scout, flight, frame, context);
+      else scout.sprite.setVisible(false);
+    }
+    for (const [set, flight] of this.aloft) {
+      flight.fresh = false;
+      if (!this.scouts.some((scout) => scout.set === set && (scout.sprite.visible || flight.age < scout.entry)))
+        this.aloft.delete(set);
+    }
+  }
+
+  /** Where `scout` is `age` seconds after it entered, and whether it has left the screen. */
+  private place(scout: Scout, age: number, flight: Aloft, context: FlightContext) {
+    const { path = "cross", slot, fromRight, altitude } = scout;
+    if (path === "cross" || !slot) {
+      const progress = scoutProgress(age * this.speed, fromRight);
+      const { x, y } = scoutPosition(progress, fromRight, flight.course, altitude);
+      return {
+        x: flight.mirrored ? playfieldWidth - x : x,
+        y,
+        scale: 1,
+        heading: undefined,
+        flipped: fromRight !== flight.mirrored,
+        done: !scoutOnScreen(progress),
+      };
+    }
+    const flipped = fromRight !== flight.mirrored;
+    const flip = (x: number) => (flipped ? playfieldWidth - x : x);
+    // A dive from station is aimed at where the fighter is as the scout leaves its place.
+    if (path === "station" && scout.target === undefined && age * this.speed >= stationDiveTime(slot))
+      scout.target = flip(context.ship.x);
+    const flown = scoutPathPlace(path, age * this.speed, slot, scout.target);
+    const heading = flown.heading === undefined ? undefined : flipped ? Math.PI - flown.heading : flown.heading;
+    return { x: flip(flown.x), y: flown.y + altitude, scale: flown.scale, heading, flipped: false, done: flown.done };
+  }
+
+  private fly(scout: Scout, flight: Aloft, frame: ScoutFrame, context: FlightContext) {
+    const { sprite, down, entry, leader } = scout;
+    const entering = flight.fresh || !sprite.visible;
+    const age = flight.age - entry;
+    const flown = age >= 0 && !down ? this.place(scout, age, flight, context) : undefined;
+    sprite.setVisible(flown !== undefined && !flown.done);
+    if (!flown || !sprite.visible) return;
+    scout.fullScale ??= sprite.scaleX;
+    sprite.setFlipX(flown.flipped).setScale(scout.fullScale * flown.scale);
+    if (flown.heading !== undefined || flown.flipped || (scout.path ?? "cross") === "cross")
+      sprite.setRotation(flown.heading ?? 0);
     context.moveEnemy(sprite, context.fearPush(flown), entering, frame.contact);
     if (!sprite.visible) {
       scout.down = true;
@@ -80,7 +148,7 @@ export class ScoutHandler implements EnemyHandler {
     if (
       leader &&
       age >= scoutRules.fanDelay &&
-      frame.lastWaveTime < entry + scoutRules.fanDelay &&
+      flight.before < entry + scoutRules.fanDelay &&
       Math.hypot(sprite.x - ship.x, sprite.y - ship.y) >= scoutRules.safe &&
       !context.holdsFire(sprite)
     ) {

@@ -58,7 +58,7 @@ import { hullScale, superWardenStages } from "./hull-art";
 
 import { hitSizeOf, type EnemyHitSize } from "./combat-clips";
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
-import { applyPacingValues, heldRoster, pacingRules, reaperHasItsMoment, wardenMayLaunch } from "./pacing";
+import { applyPacingValues, heavyMayJoin, heldRoster, pacingRules, wardenMayLaunch, type HeavyType } from "./pacing";
 import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
@@ -102,9 +102,30 @@ import { DroneWing, type DroneContext } from "./drones/drone-wing-state";
 import { DroneBeams, type BeamContext } from "./drones/drone-beams";
 import { drawGuardMarks } from "./drones/guard-marks";
 import { droneRules } from "./drone-fire";
-import { fullRoster, passRoster, reaperArrivals, scoutFlights, type Roster, type ScoutFlight } from "./encounters";
+import {
+  flightShips,
+  fullRoster,
+  passHeavies,
+  passRoster,
+  raiderPairStart,
+  raiderWingSeconds,
+  reaperArrivals,
+  scoutFlights,
+  type Roster,
+  type ScoutFlight,
+} from "./encounters";
 import { drawSilos, silosInSight } from "./missile-silos";
-import { mayReinforce, Reinforcements, reinforcementFlights, reinforcementSets, thinSkyAt } from "./reinforcements";
+import { scoutSkin } from "./scout-paths";
+import {
+  mayReinforce,
+  Reinforcements,
+  reinforcementFlights,
+  reinforcementSets,
+  reserveMet,
+  reserveTurns,
+  thinSkyAt,
+  type ReserveType,
+} from "./reinforcements";
 import { drawEnemyPlume, drawFighterPlume } from "./missile-plume";
 import { drawPickupChip } from "./pickup-chip";
 import {
@@ -436,6 +457,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private sent?: { pass: number; roster: Roster };
   private frigateHandler = new FrigateHandler(enemySpeeds.frigate, enemyWidths.frigate);
   private raiderHandler = new RaiderHandler(enemySpeeds.raider, enemyWidths.raider);
+  /** The second raider of a pair: it follows the first in from the other side, from Arc Reactor on. */
+  private raiderWing = new RaiderHandler(enemySpeeds.raider, enemyWidths.raider);
+  /** Seconds until the second raider follows, once the first is in; undefined when none is to follow. */
+  private wingFollows: number | undefined;
+  /** The types a thin sky has called for that have not set out yet (src/reinforcements.ts). */
+  private called: Record<ReserveType, boolean> = { raider: false, strikers: false, frigate: false, stalkers: false };
   private retreatOrigins = new Map<Phaser.GameObjects.Image, number>();
   private flashes = new HitFlashes<Phaser.GameObjects.Image>();
   private bossHandler = new BossHandler();
@@ -475,6 +502,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.patrolHandler,
     this.frigateHandler,
     this.raiderHandler,
+    this.raiderWing,
   ];
   /** How each chip moves besides falling, in the order of `chips`. */
   private chipMotions: ChipMotion[] = [];
@@ -546,18 +574,25 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const scoutScale = hullScale(this.textures.get("scout").getSourceImage().width, "scout", enemyWidths.scout);
     const scoutsOf = (flights: Readonly<Record<string, readonly ScoutFlight[]>>) =>
       Object.entries(flights).flatMap(([set, flown]) =>
-        flown.flatMap(({ count, fromRight, start, spacing, altitude }) =>
-          Array.from({ length: count }, (_, i) => ({
+        flown.flatMap((flight) =>
+          flightShips(flight).map(({ entry, altitude, slot }) => ({
             set: set as Scout["set"],
-            entry: start + spacing * i,
-            fromRight,
+            entry,
+            fromRight: flight.fromRight,
             altitude,
-            leader: i === 0,
+            path: flight.path,
+            slot,
+            leader: slot.index === 0,
             down: false,
-            sprite: beam(this, 0, 0, "scout").setFlipX(fromRight).setVisible(false).setScale(scoutScale),
+            sprite: beam(this, 0, 0, scoutSkin(flight.path))
+              .setFlipX(flight.fromRight)
+              .setVisible(false)
+              .setScale(scoutScale),
           })),
         ),
       );
+    this.scoutHandler.reset();
+    this.reserveScouts.forEach((handler) => handler.reset());
     this.scoutHandler.scouts = scoutsOf(scoutFlights);
     this.reserveScouts.forEach((handler, i) => {
       const set = reinforcementSets[i];
@@ -597,6 +632,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.raiderHandler.sprite = beam(this, 180, -75, "raider");
     this.raiderHandler.sprite.setScale(hullScale(this.raiderHandler.sprite.width, "raider", enemyWidths.raider));
     this.raiderHandler.reset();
+    this.raiderWing.sprite = beam(this, 180, -75, "raider").setVisible(false);
+    this.raiderWing.sprite.setScale(hullScale(this.raiderWing.sprite.width, "raider", enemyWidths.raider));
+    this.raiderWing.reset();
+    this.wingFollows = undefined;
+    this.called = { raider: false, strikers: false, frigate: false, stalkers: false };
     this.retreatOrigins.clear();
     this.bossHandler.sprite = beam(this, 180, -30, superWardenStages[0]).setVisible(false);
     // Made between its hull and the fighter at the same depth, so it lies over the one and under the other.
@@ -664,6 +704,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.frigateHandler.sprite,
       this.patrolHandler.sprite,
       this.raiderHandler.sprite,
+      this.raiderWing.sprite,
       ...this.scoutHandler.scouts.map((s) => s.sprite),
       ...this.reserveScouts.flatMap((handler) => handler.scouts.map((s) => s.sprite)),
     ];
@@ -980,29 +1021,21 @@ class FlightScene extends Phaser.Scene implements BossContext {
       }
       const encounterBeat = lastWaveTime < 4 && this.carrierTime >= 4;
       const reaches = (time: number) => section.patrol && lastWaveTime < time && this.carrierTime >= time;
-      // The hangar's doors stay shut while the Warden before is still flying, or a Reaper has just arrived (src/pacing.ts).
-      if (reaches(hangarTimes.open)) {
-        const reaperMoment = this.reaperHandler.reapers.some(
-          (reaper) => reaper.sprite.visible && reaperHasItsMoment(elapsed - reaper.arrives),
-        );
-        this.hangarLaunching = wardenMayLaunch(this.patrolHandler.sprite.visible, reaperMoment, section.id);
-      }
+      // The hangar's doors stay shut while the Warden before is still flying (src/pacing.ts).
+      if (reaches(hangarTimes.open)) this.hangarLaunching = wardenMayLaunch(this.patrolHandler.sprite.visible);
       if (reaches(hangarTimes.launch) && this.hangarLaunching)
         this.patrolHandler.arrive(this, hangarBay(this.carrierTime, this.ship.x));
       this.frigateHandler.step(
         seconds,
         {
-          arrives: roster.frigate && !section.patrol && encounterBeat,
+          arrives: (roster.frigate && encounterBeat) || this.called.frigate,
           mirrored: this.mirrored,
           contact: terrain.firstContact,
         },
         this,
       );
-      this.raiderHandler.step(
-        seconds,
-        { roster: roster.raider, mirrored: this.mirrored, contact: terrain.firstContact },
-        this,
-      );
+      this.called.frigate = false;
+      this.stepRaiders(seconds, roster.raider, elapsed, terrain.firstContact);
       // Once the two last carriers are out, their own clock flies this one (stepLastCarriers).
       if (!this.lastCarriersOut) {
         this.carrierHandler.step(
@@ -1042,10 +1075,17 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this,
       );
       const allowed = !this.demo && mayReinforce(elapsed, section.patrol);
-      const clocks = this.reinforcements.step(seconds, this.crowdSample().ships, allowed, flown.course, {
-        thinSky: thinSkyAt(elapsed),
-        thinSeconds: pacingRules.thinSeconds,
-      });
+      const { sent, clocks } = this.reinforcements.step(
+        seconds,
+        this.crowdSample().ships,
+        allowed,
+        flown.course,
+        { thinSky: thinSkyAt(elapsed), thinSeconds: pacingRules.thinSeconds },
+        reserveTurns[section.id],
+        (type) => this.reserveReady(type, elapsed),
+        enemySpeeds.scout,
+      );
+      if (sent && sent in this.called) this.callReserve(sent as ReserveType);
       this.reserveScouts.forEach((handler, i) => handler.step({ ...clocks[i], contact: flown.contact }, this));
     }
     this.stepLastCarriers(previousElapsed, elapsed, terrain.firstContact);
@@ -1184,10 +1224,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.stepBomb(seconds);
     // Enemies, stage 3, after the pickup and the fighter's shots: strikers, stalkers, Reapers, the patrol, Bastions.
     if (this.untilBoss > 3) {
-      this.strikerHandler.step(seconds, { untilBoss: this.untilBoss, squadron: () => this.roster().strikers }, this);
+      this.strikerHandler.step(seconds, { untilBoss: this.untilBoss, squadron: () => this.answers("strikers") }, this);
       this.stalkerHandler.step(
         seconds,
-        { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss, wave: () => this.roster().stalkers },
+        { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss, wave: () => this.answers("stalkers") },
         this,
       );
       this.reaperHandler.step(seconds, { elapsed: routeSeconds - this.untilBoss, untilBoss: this.untilBoss }, this);
@@ -1215,6 +1255,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.hitAreaTerrain = { obstacles: terrain.obstacles, elapsed, shift };
     // Enemies, stage 4, after enemy rounds move: the raider fires.
     this.raiderHandler.fire(seconds, this.untilBoss > 3, this);
+    this.raiderWing.fire(seconds, this.untilBoss > 3, this);
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
     const cannonHeld = Boolean(
       (this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.lowestChip()))) ||
@@ -1672,6 +1713,69 @@ class FlightScene extends Phaser.Scene implements BossContext {
     return { ships, kinds: kinds.size, heavies };
   }
 
+  /** The heavy types in the sky now, with the Warden or Reaper the pass `elapsed` seconds in is bringing (src/pacing.ts). */
+  private heavySky(elapsed: number): Set<HeavyType> {
+    const flying = (sprite: Phaser.GameObjects.Image) => sprite.visible;
+    const sky = new Set<HeavyType>(
+      passHeavies(Math.floor(elapsed / passSeconds)).filter((type) => type === "warden" || type === "reaper"),
+    );
+    if (flying(this.patrolHandler.sprite) && this.patrolHandler.hp > 0) sky.add("warden");
+    if (this.reaperHandler.reapers.some((reaper) => flying(reaper.sprite))) sky.add("reaper");
+    if (this.stalkerHandler.stalkers.some((stalker) => flying(stalker.sprite))) sky.add("stalkers");
+    if (flying(this.frigateHandler.sprite)) sky.add("frigate");
+    if (flying(this.raiderHandler.sprite) || flying(this.raiderWing.sprite)) sky.add("raider");
+    for (const type of ["raider", "frigate", "stalkers"] as const) if (this.called[type]) sky.add(type);
+    return sky;
+  }
+
+  /** Whether a thin sky may call for `type` now: the pilot has met it, none is flying, and a heavy has room. */
+  private reserveReady(type: ReserveType, elapsed: number) {
+    if (this.called[type] || !reserveMet(type, elapsed)) return false;
+    const sky = this.heavySky(elapsed);
+    if (type === "strikers") return !this.strikerHandler.strikers.some((striker) => striker.sprite.visible);
+    if (type === "raider")
+      return !this.raiderHandler.sprite.visible && !this.raiderWing.sprite.visible && heavyMayJoin("raider", sky);
+    if (type === "frigate") return !this.frigateHandler.encounter && heavyMayJoin("frigate", sky);
+    return (
+      elapsed >= valleyStart &&
+      !this.stalkerHandler.stalkers.some((stalker) => stalker.sprite.visible) &&
+      heavyMayJoin("stalkers", sky)
+    );
+  }
+
+  /** Sends `type` into a thin sky, by the clock its own handler keeps. */
+  private callReserve(type: ReserveType) {
+    this.called[type] = true;
+    if (type === "raider") this.raiderHandler.passBegins();
+    if (type === "strikers") this.strikerHandler.passBegins();
+    if (type === "stalkers") this.stalkerHandler.passBegins();
+  }
+
+  /** Whether the strikers or stalkers setting out now are sent: by the pass's roster, or called into a thin sky. */
+  private answers(type: "strikers" | "stalkers") {
+    const sent = this.roster()[type] || this.called[type];
+    this.called[type] = false;
+    return sent;
+  }
+
+  /** Flies the raider and, from Arc Reactor on, the second that follows it in from the other side. */
+  private stepRaiders(seconds: number, rostered: boolean, elapsed: number, contact: TerrainContact) {
+    const lead = this.raiderHandler;
+    const wing = this.raiderWing;
+    const wasOut = lead.sprite.visible;
+    lead.step(seconds, { roster: rostered || this.called.raider, mirrored: this.mirrored, contact }, this);
+    if (lead.sprite.visible && !wasOut) {
+      this.called.raider = false;
+      if (elapsed >= raiderPairStart) this.wingFollows = raiderWingSeconds;
+    }
+    const follows = this.wingFollows !== undefined && (this.wingFollows -= seconds) <= 0;
+    if (follows) {
+      this.wingFollows = undefined;
+      wing.passBegins();
+    }
+    wing.step(seconds, { roster: follows, mirrored: !this.mirrored, contact }, this);
+  }
+
   /** Which enemies the current pass may show. The demo keeps the full script for its lessons. */
   private roster(): Roster {
     if (this.demo) return fullRoster;
@@ -1680,7 +1784,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.sent?.pass !== pass) {
       // The last pass always flies: its two carriers bring the chips for the Super Warden.
       const last = pass * passSeconds >= lastPassStart;
-      this.sent = { pass, roster: last ? passRoster(pass) : heldRoster(passRoster(pass), this.crowdSample().ships) };
+      this.sent = {
+        pass,
+        roster: last
+          ? passRoster(pass)
+          : heldRoster(passRoster(pass), this.crowdSample().ships, this.heavySky(pass * passSeconds)),
+      };
     }
     return this.sent.roster;
   }

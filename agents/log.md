@@ -3993,3 +3993,54 @@ The full loadout sits above the target of 75% because one setting serves every w
 **Next: his flight.** Is the density right; is the ground fire the pressure he meant; are the SAM's missiles fair; does the train stand out?
 
 **Review of the vehicles and pacing** (separate agent, smaller model). One fault fixed, with a test: the train's bonus was paid for the last car still on the screen, though another had got away. Also taken: the script's check for silo batteries now follows each unit, and the last car of a train, to the foot of the screen; and the setting saved this afternoon as `pacing.quietSeconds` is now `pacing.thinSeconds`, so a value saved before does not hold the density under the floor. Known and left: when the shield clears the sky, a SAM vehicle in the middle of a salvo still launches its second missile.
+
+## 2026-12-29 · Edward's flight of build f278d91: too many scouts
+
+**Playtest** (Edward, iPad, full route, cleared with 183,300, 2 hits taken, ended at P4 M4). His debrief: scout 1,034, striker 80, stalker 18, raider 10, frigate 8, carrier 7, patrol 6, reaper 3; flak 31, tank 10, sam 5, gunboat 5, traincar 4; missile 108.
+
+His words:
+
+- "I think we have too many scouts. Also they should vary movement more and become more complex in their formations."
+- "We should vary colors of the ground vehicles much more. Orange gets boring. Maybe we should make the scouts more detailed too."
+- "Let's allow two heavy enemy types at a time. This includes wardens, reapers, stalkers, frigates, and raiders."
+- "I killed 1000 scouts and less than 10 of other enemy types. We need much more diversity"
+- "Tracks the numbers of enemy types to ensure diversity"
+- "Take some inspiration from galaga and Gyruss for scouts and missiles"
+
+**Cause of the scouts.** The top-ups added in PR #221 to reach his density floor were all scout flights, and a pilot with full weapons empties the sky every few seconds.
+
+## 2026-12-29 · A mixed sky: fewer scouts, more of everything else · PR #222
+
+**What.**
+
+- **Top-ups by turns** (`src/reinforcements.ts`): a thin sky now calls raiders, strikers, a frigate or stalkers as well as scouts, by a list of turns for each district. A type is not called before the pass that introduces it is over.
+- **Pass script** (`src/encounters.ts`): scouts in 16 of 44 passes, in sets of 6 to 10 where they were 12 and 20; raiders in 15 passes, frigates 14, strikers 14, stalkers 9.
+- **Two heavy types at a time** (`src/pacing.ts`): Wardens and Reapers always come; stalkers, frigates and raiders wait when they would be a third type. A Warden's pass sends another type. The Reaper's 30-second moment and its Tune value are gone. The valley's first Reaper still enters alone.
+- **Raider pairs** from Arc Reactor on.
+- **Scout movement** (`src/scout-paths.ts`): loop, arch, V, a Gyruss spiral that circles as a ring, and a Galaga station whose scouts dive at the fighter one by one. A set flies out on its own clock, so the next pass no longer takes its scouts off the screen.
+- **Scout art:** canopy, wing stripes and lamps, fins, intakes; three skins by movement: orange, yellow for divers, pink for rings.
+- **Ground liveries:** eight; rust is now one tank in four and nothing else.
+- **Curtains:** the swoop (the wall slides as one, Galaga's formation sway) and the braid (neighbouring lanes sway against each other). Every district keeps a spiral.
+- **`npm run density`** also counts kills by type and what struck the fighter, and fails on the mix.
+
+**Measured** (simulated chasing pilot, whole route). Kills, his flight first for comparison:
+
+| | His flight, f278d91 | Level 4 | Level 2 | Level 1 |
+|---|---|---|---|---|
+| scout | 1,034 | 461 | 393 | 275 |
+| striker | 80 | 299 | 198 | 146 |
+| raider | 10 | 76 | 58 | 37 |
+| stalker | 18 | 71 | 29 | 13 |
+| frigate | 8 | 18 | 15 | 9 |
+| carrier | 7 | 5 | 5 | 5 |
+| Scouts' share of flying kills | 89% | 49% | 55% | 56% |
+| Density, against the floor | | 2.04, 1.79 | 3.29, 3.04 | 4.83, 4.37 |
+
+**It is harder.** The same pilot, which never dodges, is struck 65, 150 and 205 times at levels 4, 2 and 1; on the build before it was 13, 76 and 126 by the same count. Nearly all of it is shots: strikers, raiders and stalkers fire far more than scouts do. Two things were eased for this: the Neon Port's turns keep half scouts, and raider pairs start at Arc Reactor, not the Switchyard. The enemies' own rates of fire are Edward's Tune values and were left alone.
+
+**Not done.** Missiles did not get a path of their own in the Galaga or Gyruss manner: a curtain's gap must stay readable from its silos, so the two new shapes sway the wall and nothing more.
+
+**Checks.** Format, lint, typecheck, unit tests (1,214), build, smoke, density and mix. Simulated: screenshots of each scout path, the liveries and the skins; no page error. **Not flown by anyone yet.**
+
+**Next: his flight.** Is the mix right, or still too many scouts; is it too hard now, and where; do the divers read as a threat in time; do the new curtain shapes show their gap?
+

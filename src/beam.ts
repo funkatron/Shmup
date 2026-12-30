@@ -9,6 +9,7 @@ import {
   textureFrame,
   superWardenStages,
   wardenStages,
+  scoutSkins,
   type HullKind,
 } from "./hull-art";
 
@@ -103,7 +104,14 @@ function hullTexture(
 
 function prepareHulls(scene: Phaser.Scene) {
   for (const size of hullTextures) {
-    const keys = size.kind === "warden" ? wardenStages : size.kind === "superWarden" ? superWardenStages : [size.kind];
+    const keys =
+      size.kind === "warden"
+        ? wardenStages
+        : size.kind === "superWarden"
+          ? superWardenStages
+          : size.kind === "scout"
+            ? scoutSkins
+            : [size.kind];
     keys.forEach((key, stage) => {
       hullTexture(scene, key, size.kind, stage, false, size);
       if (size.flash) hullTexture(scene, key + "-flash", size.kind, stage, true, size);
