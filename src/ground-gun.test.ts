@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { flakGun, gunCharge, gunRecoil, newGroundGun, stepGroundGun, tankGun, type GroundGunRules } from "./ground-gun";
 
+// Pinned, so that these test how a gun works and not what Edward last tuned it to.
+Object.assign(flakGun, { firstShot: 0.5, interval: 1.4, charge: 0.45, shots: 3, fanSpread: 24, burst: 1 });
+Object.assign(tankGun, { interval: 1.8, charge: 0.4, shots: 1, burst: 2, burstGap: 0.15 });
+
 const frame = 1 / 60;
 const at = { x: 60, y: 100 };
 const ship = { x: 180, y: 400 };

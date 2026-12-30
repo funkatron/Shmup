@@ -5,14 +5,14 @@ import type { CruiseCourse } from "./cruise-missile";
 
 export const samRules = {
   /** Seconds it drives before its first stop, and between one salvo and the next stop. */
-  firstDrive: 2.2,
-  drive: 1.4,
+  firstDrive: 1.3,
+  drive: 0.9,
   /** Seconds the rack takes to go up, and to come down. */
   raise: 0.9,
   lower: 0.6,
   /** Missiles in a salvo, and the seconds between them. */
-  missiles: 2,
-  gap: 0.5,
+  missiles: 3,
+  gap: 0.2,
   /** It stops to fire only between these heights on the playfield, so its missiles have room to climb and dive. */
   highest: 20,
   lowest: 270,
@@ -21,7 +21,7 @@ export const samRules = {
 /** Its missiles: slower than a curtain's, taking two cannon bolts, and seeking only at first, so a late swerve beats them. */
 export const samMissile = {
   speed: 190,
-  course: { hp: 2, seek: { turn: (70 * Math.PI) / 180, seconds: 1.4 } } satisfies CruiseCourse,
+  course: { hp: 2, seek: { turn: (70 * Math.PI) / 180, seconds: 1 } } satisfies CruiseCourse,
 };
 
 export type SamState = { phase: "drive" | "raise" | "launch" | "lower"; left: number; spent: number };

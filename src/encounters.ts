@@ -271,8 +271,8 @@ export const enemyWidths = {
   scout: 24,
   raider: 60,
   striker: 26,
-  stalker: 62,
-  carrier: 72,
+  stalker: 64,
+  carrier: 54,
   frigate: 60,
 } as const;
 
@@ -281,15 +281,16 @@ export type EnemyKind = keyof typeof enemyWidths;
 /**
  * How fast each enemy flies its designed path by default, as a multiple of that path's speed.
  * Strikers fly 1.35 times faster, from Edward's iPad tuning run on 2026-12-13.
- * The rest are from his Tune run on build 6c6275f (2026-12-30).
+ * Scouts and carriers are from his Tune run on build 6c6275f (2026-12-30). Stalkers and frigates are what
+ * the enemy behavior tool flew at the base speeds he set on build c2f2f3d later that day.
  */
 export const defaultSpeeds: Record<EnemyKind, number> = {
   scout: 1.3,
   raider: 1,
   striker: 1.35,
-  stalker: 1.5,
+  stalker: 1.95,
   carrier: 0.75,
-  frigate: 1,
+  frigate: 0.9,
 };
 
 // Strikers and stalkers keep the hit areas set at the 2026-12-13 resize, grown with their drawn

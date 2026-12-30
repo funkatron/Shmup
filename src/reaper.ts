@@ -11,13 +11,13 @@ export const reaperRules = {
   /** Hit points. */
   hp: 100,
   /** How far the lone Reaper drifts to either side of the centre line; twins drift half as far, and never past `twinReach`. */
-  sweep: 100,
+  sweep: 160,
   /** The highest point of its drift, from the top of the playfield. */
-  top: 50,
+  top: 40,
   /** How far down the screen its drift reaches below the top. */
-  dive: 200,
+  dive: 110,
   /** How fast it drifts. */
-  pace: 2,
+  pace: 2.43,
   /** How quickly it closes on its target, drifting or striking, as a percentage of its first design. */
   closing: 150,
   /** Percent faster it drifts and attacks when nearly destroyed. */
@@ -29,9 +29,9 @@ export const reaperRules = {
   /** How plain the cloak's shimmer is, as a percentage of its first design. */
   shimmer: 100,
   /** Seconds after arrival before its first attack, when it is not cloaked; the right twin waits `reaperTwinStagger` longer. */
-  firstShot: 3,
+  firstShot: 4,
   /** Seconds between fans. */
-  interval: 4,
+  interval: 3,
   /** Shots in a fan. */
   shots: 1,
   /** Degrees between the outermost shots of a fan. */
@@ -39,17 +39,17 @@ export const reaperRules = {
   /** Shot speed in pixels per second. */
   shotSpeed: 120,
   /** The blade comes out on every nth attack; 0 for never. */
-  bladeEvery: 2,
+  bladeEvery: 1,
   /** Seconds it aims the blade, showing its reach, before sweeping. */
-  bladeAim: 2.5,
+  bladeAim: 1.25,
   /** Seconds a sweep takes. */
-  bladeSweep: 0.2,
+  bladeSweep: 0.45,
   /** Degrees the blade sweeps across. */
-  bladeArc: 35,
+  bladeArc: 30,
   /** The blade's length in pixels. */
-  bladeLength: 100,
+  bladeLength: 145,
   /** Seconds it takes to fold the blade away before drifting again. */
-  bladeFold: 3.05,
+  bladeFold: 3.55,
 };
 export type ReaperRules = typeof reaperRules;
 
