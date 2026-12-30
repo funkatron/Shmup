@@ -1,8 +1,17 @@
-// The cannon, the hits on enemies and the hits on the fighter, made by scripts/generate-combat-sounds.py.
+// The cannon, the hits on enemies and on the fighter, and the explosions, made by scripts/generate-combat-sounds.py.
 // Each comes in several versions that take turns, so a run of them does not sound like a machine repeating itself.
 import { cruiseHull } from "./cruise-missile";
 
-export const combatSounds = ["hit-small", "hit-large", "cannon", "hull-slam", "ship-lost"] as const;
+export const combatSounds = [
+  "hit-small",
+  "hit-large",
+  "cannon",
+  "hull-slam",
+  "ship-lost",
+  "explosion-small",
+  "explosion-medium",
+  "explosion-large",
+] as const;
 export type CombatSound = (typeof combatSounds)[number];
 export type EnemyHitSize = "small" | "large";
 

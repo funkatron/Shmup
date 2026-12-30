@@ -1,4 +1,4 @@
-"""Makes the cannon and hit sounds in src/combat. Needs numpy and scipy.
+"""Makes the cannon, hit and explosion sounds in src/combat. Needs numpy and scipy.
 
     python3 scripts/generate-combat-sounds.py
 
@@ -213,6 +213,43 @@ def ship_lost():
     return finish(mixed, 3, 2.4, (0.09, 0.3, 2400, 0.006), (1.0, 0.32, 0.9))
 
 
+def blow(t, size):
+    """The explosion's first moment: one heavy, dry blow, driven until its overtones reach a small speaker."""
+    start, end, fall, decay, low = dict(
+        small=(300, 105, 26, 0.07, 260), medium=(270, 88, 15, 0.13, 210), large=(250, 70, 7, 0.27, 170)
+    )[size]
+    pitch = rng.uniform(0.95, 1.05)
+    mixed = 1.0 * thump(t, start * pitch, end * pitch, fall, decay, 9)
+    return mixed + 0.6 * crack(t, 3000, 0.008) + 1.1 * crunch(t, low, 900, decay * 0.55)
+
+
+def tear(t, reach):
+    """A part of the hull giving way."""
+    pitch = rng.uniform(0.85, 1.12)
+    mixed = 0.8 * crack(t, 3800, 0.009) + 0.9 * crunch(t, 120, 1000, 0.055 * reach + 0.02)
+    mixed += 0.7 * thump(t, 200 * pitch, 54 * pitch, 20 / reach, 0.1 * reach + 0.02, 4)
+    return mixed + 0.35 * airframe(t / (1 + reach / 2), pitch) + 0.15 * rattle(t, 0.1 * reach)
+
+
+def explosion(size):
+    """Edward's pick of 2026-12-30, "combine A and C": the heavy blow of the first candidate, then the hull
+    tearing itself apart as in the third, in more pieces the bigger the ship. No two versions tear in step."""
+    tears = dict(
+        small=[(0.08, 0.6)], medium=[(0.13, 0.75), (0.28, 0.55)], large=[(0.2, 0.65), (0.37, 0.75), (0.6, 0.95), (0.84, 0.5)]
+    )[size]
+    reach = dict(small=0.6, medium=1.0, large=1.7)[size]
+    whole = np.zeros(int((tears[-1][0] + 0.5 * reach) * RATE))
+    opening = blow(times(dict(small=0.32, medium=0.55, large=1.0)[size]), size)
+    count = min(len(opening), len(whole))
+    whole[:count] += 1.15 * opening[:count]
+    for start, level in tears:
+        first, part = int(start * rng.uniform(0.9, 1.1) * RATE), tear(times(0.45 * reach), reach)
+        count = min(len(part), len(whole) - first)
+        whole[first : first + count] += level * part[:count]
+    far = dict(small=(0.65, 0.25, 0.7), medium=(0.9, 0.3, 0.75), large=(1.4, 0.38, 0.85))[size]
+    return finish(whole, 3.4, 2.8, (0.07, 0.24, 2400, 0.007), far)
+
+
 def save(path, samples):
     with wave.open(str(path), "wb") as file:
         file.setnchannels(1)
@@ -231,6 +268,9 @@ if __name__ == "__main__":
         ("cannon", cannon, 6),
         ("hull-slam", hull_slam, 3),
         ("ship-lost", ship_lost, 2),
+        ("explosion-small", lambda: explosion("small"), VERSIONS),
+        ("explosion-medium", lambda: explosion("medium"), 3),
+        ("explosion-large", lambda: explosion("large"), 3),
     ]
     for name, make, versions in sounds:
         for version in range(1, versions + 1):

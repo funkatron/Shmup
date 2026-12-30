@@ -117,7 +117,7 @@ afterEach(() => {
 });
 
 // The tests set the shares themselves, from the recorded levels.
-const recorded = { enemyFire: 100, fighterHit: 100, enemyHit: 100 };
+const recorded = { enemyFire: 100, fighterHit: 100, enemyHit: 100, explosion: 100 };
 applySoundValues(recorded);
 
 describe("the sounds that warn of danger", () => {
@@ -305,6 +305,26 @@ describe("hits under steady cannon fire", () => {
       heard += played.length - before;
     }
     expect(heard).toBe(shots);
+  });
+});
+
+describe("the recorded explosions", () => {
+  it("sound for the size of the ship, a bigger one plainly louder, and follow their slider", async () => {
+    const audio = await startWithClips();
+    const sounds = (["scout", "raider", "carrier"] as const).map((hull) => sounded(() => audio.explosion(hull)));
+    (["small", "medium", "large"] as const).forEach((size, i) =>
+      expect(combatClipUrls[`explosion-${size}`]).toContain(sounds[i].buffer!.url),
+    );
+    const levels = sounds.map((sound) => sound.levelAt(now));
+    expect(levels[1]).toBeGreaterThan(levels[0] * 1.3);
+    expect(levels[2]).toBeGreaterThan(levels[1] * 1.2);
+    applySoundValues({ ...recorded, explosion: 50 });
+    expect(sounded(() => audio.explosion("carrier")).levelAt(now)).toBeCloseTo(levels[2] / 2);
+  });
+
+  it("may be asked for by size, as for a Warden, which leaves a raider's pieces", async () => {
+    const audio = await startWithClips();
+    expect(combatClipUrls["explosion-large"]).toContain(sounded(() => audio.explosion("raider", "large")).buffer!.url);
   });
 });
 

@@ -115,9 +115,9 @@ The published pages are snapshots of one build. After the game changes, run `npm
 
 The [Musha Aleste flight study](docs/musha-aleste.md) breaks down Edward’s Stage 1 reference clip and explains how scroll landmarks, forward fire and drone formations affect the feel of a sweep.
 
-### Compare pitched explosions
+### Weapon and explosion sounds
 
-The player bolt makes a short descending zap. The aimed raider round has a longer rising cue. Scouts and raiders explode one octave down, carriers two octaves down. Each explosion has two damped echoes. For an A/B comparison, use `?pitch=0&echo=off` for the original explosion mix, or set `pitch=-12` or `pitch=-24` to use one pitch across all hulls.
+The player bolt makes a short descending zap. The aimed raider round has a longer rising cue. Explosions are recorded clips made by `scripts/generate-combat-sounds.py`: one heavy blow, then the hull tearing apart, in three sizes, louder and with more pieces for a bigger ship. Until those files have loaded, the game makes the earlier explosions on the spot; `?pitch=` and `?echo=off` change only those. **Explosions** under Sound in the Tune panel sets their level.
 
 The live weapon rules are in the controls above. The [power-up design study](docs/power-ups.md) keeps the references and the earlier carrier experiment.
 
