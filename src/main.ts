@@ -68,6 +68,7 @@ import {
   wardenMayLaunch,
   type HeavyType,
 } from "./pacing";
+import { musicMoodOf } from "./music-score";
 import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
@@ -798,6 +799,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   update(_time: number, delta: number) {
+    this.combatAudio.music(
+      musicMoodOf({
+        ended: Boolean(this.ending),
+        superWarden: this.untilBoss <= 0,
+        patrolWarden: this.patrolHandler.sprite.visible && this.patrolHandler.hp > 0,
+      }),
+    );
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
     if (this.debriefUp) {

@@ -13,6 +13,8 @@ import {
   type Duck,
   type ExplosionSize,
 } from "./sound-levels";
+import { MusicPlayer } from "./music";
+import { musicRules, type MusicMood } from "./music-score";
 import { VoicePlayer, type VoiceLine } from "./voice";
 
 // Generate one impact per hull and cache it for successive hits.
@@ -357,6 +359,11 @@ export class CombatAudio {
   private clips?: CombatClips;
   private lastEnemyHit: Record<EnemyHitSize, number> = { small: -Infinity, large: -Infinity };
   private voices?: VoicePlayer;
+  /** The music's level, which the Sound slider sets. It feeds `musicDip`. */
+  private musicLevel?: GainNode;
+  /** The music drops here under a hit on the fighter. It feeds the mix, so the super bomb drops it too. */
+  private musicDip?: GainNode;
+  private musicPlayer?: MusicPlayer;
 
   attach(button: HTMLButtonElement) {
     this.enabled = readSaved(browserStorage(), saveKeys.muted) !== "true";
@@ -384,12 +391,18 @@ export class CombatAudio {
           this.mix.connect(this.output);
           this.battle = this.context.createGain();
           this.battle.connect(this.mix);
+          this.musicDip = this.context.createGain();
+          this.musicDip.connect(this.mix);
+          this.musicLevel = this.context.createGain();
+          this.musicLevel.connect(this.musicDip);
         }
         const context = this.context;
         this.voices ??= new VoicePlayer(context, this.mix!);
         void this.voices.preload();
         this.clips ??= new CombatClips(context);
         void this.clips.preload();
+        this.musicPlayer ??= new MusicPlayer(context, this.musicLevel!);
+        void this.musicPlayer.preload();
         context.onstatechange = stateChanged;
         if (context.state !== "running") void context.resume().then(sync, sync);
         if (fromGesture && (!primed || context.state !== "running")) {
@@ -453,7 +466,10 @@ export class CombatAudio {
   cue(kind: Cue) {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;
-    if (isFighterHit(kind)) duck(context, this.battle!.gain, fighterHitDucks[kind]);
+    if (isFighterHit(kind)) {
+      duck(context, this.battle!.gain, fighterHitDucks[kind]);
+      duck(context, this.musicDip!.gain, musicRules.hitDuck);
+    }
     if (kind === "playerHit" || kind === "playerDown") {
       const { sound, gain } = fighterHitClips[kind];
       const clip = this.clips?.next(sound);
@@ -512,6 +528,13 @@ export class CombatAudio {
     }
     const turned = speed * (hull === "scout" ? 0.94 + Math.random() * 0.12 : 1);
     this.playBuffer(context, buffer, turned, this.battle, soundLevels.explosionShare);
+  }
+
+  /** What the music should be doing now. The flight calls this every frame; a change lands on the next bar. */
+  music(mood: MusicMood) {
+    if (this.context?.state !== "running" || !this.musicPlayer) return;
+    this.musicLevel!.gain.value = musicRules.gain * soundLevels.musicShare;
+    this.musicPlayer.play(mood);
   }
 
   /** The super bomb. It goes straight to the output while everything else ducks under it. */

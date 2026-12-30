@@ -10,6 +10,7 @@ export const soundLevels = {
   fighterHitShare: 1.2,
   enemyHitShare: 1.3,
   explosionShare: 1,
+  musicShare: 1,
 };
 
 /** How many times louder than its recorded level each of these is played. */
@@ -81,6 +82,7 @@ export const soundParams: SliderParam[] = [
   sliderParam("fighterHit", "Hits on your fighter", soundGroup, soundLevels.fighterHitShare * 100, 0, 200, 10, "%"),
   sliderParam("enemyHit", "Your hits on enemies", soundGroup, soundLevels.enemyHitShare * 100, 0, 200, 10, "%"),
   sliderParam("explosion", "Explosions", soundGroup, soundLevels.explosionShare * 100, 0, 200, 10, "%"),
+  sliderParam("music", "Music", soundGroup, soundLevels.musicShare * 100, 0, 200, 10, "%"),
 ];
 
 /** Every sound level as the game ships it. */
@@ -92,6 +94,7 @@ export function applySoundValues(values: SliderValues) {
   soundLevels.fighterHitShare = values.fighterHit / 100;
   soundLevels.enemyHitShare = values.enemyHit / 100;
   soundLevels.explosionShare = values.explosion / 100;
+  soundLevels.musicShare = values.music / 100;
 }
 
 /** The sound levels that differ from the game's own. */
