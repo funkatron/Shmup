@@ -4286,7 +4286,7 @@ Edward sent the remix pack of "Subsystem (2020 Remaster)" (Dead Agent, *Fight Li
 
 **Next: his ears.** Does it loop without a bump? Is it too loud or too quiet against the cannon? Do the drums arriving with a Warden feel right, and is the Super Warden's section heavy enough? Then the other three pieces the issue lists: clear, warning, and a second stage.
 
-## 2026-12-30 · Edward on the music trial, and a section for each district
+## 2026-12-30 · Edward on the music trial, and a section for each district · PR #237
 
 **His flight** (iPad, build `c8daee3`): the whole route cleared, 212,400 points, one hit taken (Lower Valley), six patrol Wardens and the Super Warden shot down. "I wasn't able to hear changes in the music between areas."
 
