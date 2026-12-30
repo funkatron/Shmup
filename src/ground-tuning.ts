@@ -53,7 +53,7 @@ const bodyParams = (id: GroundTuneId): SliderParam[] => [
   ),
 ];
 const driveParam = (id: GroundTuneId, label: string) =>
-  sliderParam("driving", label, "Flight", groundDrive[groundKindOf[id]], 0, 80, 1, "px/s");
+  sliderParam("driving", label, "Flight", groundDrive[groundKindOf[id]], 0, 60, 1, "px/s");
 
 function gunParams(id: GroundTuneId): SliderParam[] {
   const gun = groundKinds[groundKindOf[id]].gun!.rules;
@@ -71,7 +71,7 @@ function gunParams(id: GroundTuneId): SliderParam[] {
 }
 
 const samParams: SliderParam[] = [
-  sliderParam("firstDrive", "Drives before its first stop for", "Flight", samRules.firstDrive, 0.5, 6, 0.1, "s"),
+  sliderParam("firstDrive", "Drives before its first stop for", "Flight", samRules.firstDrive, 0.5, 4, 0.1, "s"),
   sliderParam("drive", "Drives between stops for", "Flight", samRules.drive, 0.4, 6, 0.1, "s"),
   sliderParam("raise", "Warning time (rack going up)", "Attack", samRules.raise, 0.3, 3, 0.1, "s"),
   sliderParam("missiles", "Missiles in a salvo", "Attack", samRules.missiles, 1, 4, 1),

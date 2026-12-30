@@ -4146,3 +4146,5 @@ Edward: "I need to be able to tweak ground units" and "I want to update our tool
 - **Names:** the train's groups are `trainEngine`, `trainGuns` and `trainCannon`, because `guns` is the tool's saved name for the roof guns.
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke, `npm run tools`; every ground preview opened in a headless browser with no page error. **Not tried on the iPad.**
+
+**Independent review** (a smaller agent, read only): slider values reach the game and no default moved. Fixed: the gunboat's preview did not weave, and a SAM vehicle could be set to drive so long that it never fired (its first drive now ends at 4 s, and driving speed at 60). Left as it is: from about 30 px/s a tank or SAM vehicle can drive over a missile battery, which only looks odd.

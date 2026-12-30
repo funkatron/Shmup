@@ -4,7 +4,7 @@ import { climbPose, climbRules, gathered } from "../../src/cruise-climb";
 import { cruiseGone, turnToward } from "../../src/cruise-missile";
 import { liveryOf, type GroundInk } from "../../src/ground-art";
 import { newGroundGun, stepGroundGun, type GroundGun } from "../../src/ground-gun";
-import { flakBase, groundKinds } from "../../src/ground-kinds";
+import { flakBase, groundKinds, gunboatWeave } from "../../src/ground-kinds";
 import { groundDrive } from "../../src/ground-script";
 import {
   applyGroundValues,
@@ -56,11 +56,14 @@ const firstSeen = -330;
 const lastSeen = 110;
 const missileSize = 16;
 
-const placed = (id: GroundTuneId, down: number) => streetPlace(across[id] ?? 0, down, down / cityScrollSpeed);
+const placed = (id: GroundTuneId, down: number, age: number) => {
+  const weave = id === "gunboat" ? gunboatWeave.reach * Math.sin(age * gunboatWeave.rate) : 0;
+  return streetPlace((across[id] ?? 0) + weave, down, down / cityScrollSpeed);
+};
 const baseOf = (id: GroundTuneId) => (id === "flak" ? flakBase.crown : 0);
 const apply = (id: GroundTuneId, p: P) => applyGroundValues(id, { ...sliderDefaults(groundTuneParams[id]), ...p });
-const screenPlace = (id: GroundTuneId, down: number, shipX: number) => {
-  const place = placed(id, down);
+const screenPlace = (id: GroundTuneId, down: number, age: number, shipX: number) => {
+  const place = placed(id, down, age);
   return streetCamera(shipX)(place.x, place.y, baseOf(id) + bodyHeight);
 };
 
@@ -108,7 +111,7 @@ export const groundDefs = groundTuneIds.map((id) => {
     init: (): GroundState => ({ age: 0, down: firstSeen, roll: 0, missiles: [], x: middle, y: 0 }),
     pos(_state: GroundState, p: P, age: number) {
       apply(id, p);
-      return [screenPlace(id, firstSeen + speed() * age, middle)];
+      return [screenPlace(id, firstSeen + speed() * age, age, middle)];
     },
     step(state: GroundState, seconds: number, p: P, sim: Firing) {
       apply(id, p);
@@ -118,9 +121,9 @@ export const groundDefs = groundTuneIds.map((id) => {
       const drive = state.sam && state.sam.phase !== "drive" ? 0 : groundDrive[kind];
       state.down += (cityScrollSpeed + drive) * seconds;
       state.roll += drive * seconds;
-      const place = placed(id, state.down);
+      const place = placed(id, state.down, state.age);
       const camera = streetCamera(sim.ship.x);
-      Object.assign(state, screenPlace(id, state.down, sim.ship.x));
+      Object.assign(state, screenPlace(id, state.down, state.age, sim.ship.x));
       if (mount) {
         state.gun ??= newGroundGun(mount.rules);
         const at = camera(place.x, place.y + mount.forward, baseOf(id) + mount.height);
@@ -142,7 +145,7 @@ export const groundDefs = groundTuneIds.map((id) => {
     draw(_c: unknown, inkLike: unknown, state: GroundState, p: P, sim: Firing, time: number) {
       apply(id, p);
       const ink = inkLike as GroundInk;
-      const place = placed(id, state.down);
+      const place = placed(id, state.down, state.age);
       const base = baseOf(id);
       const { gun: mount } = groundKinds[kind];
       if (mount && state.gun && state.gun.charge >= 0) {
