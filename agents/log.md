@@ -4218,3 +4218,27 @@ Edward, on the three candidates: "combine A and C."
 | Cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) | "Yes, put them live" |
 
 With `firstShot` 3 and `bladeEvery` 2, a Reaper's first attack after its cloak falls is a slow fan shot, not the blade.
+
+## 2026-12-30 · Edward's enemy tool run on c2f2f3d
+
+Edward pasted **Copy changes** from the enemy behavior tool: 61 values for raiders, carriers, frigates, stalkers, Reapers and every ground enemy. All are the defaults now; `src/shipped-values.test.ts` lists them.
+
+**Base speed is the tool's own.** It is an average along the path, and the preview holds it while other sliders change that path. So the pasted text was run through the tool as built from c2f2f3d, and the game got what the preview flew:
+
+| Enemy | In the paste | In the preview | In the game now |
+|---|---|---|---|
+| Raider | Wider reach, deeper dive, base speed untouched | The same path at 0.71 of its speed | On screen 10 s (was 7), weave pace 1.3 (was 1.8), speed 1 |
+| Frigate | Base speed 90, patrol pace 200 | Speed 0.9 | Speed 0.9 |
+| Stalkers | Base speed 344, multiplier 1 | Speed 1.97 | Speed 1.95 |
+| Reaper | Base speed 140, drift pace 2.43 | Pace 2.43: **the base speed slider did nothing** | Pace 2.43 |
+
+- **Tool fault, fixed:** on the Reaper, the patrol Warden and the Super Warden, base speed and its multiplier did nothing in the preview. Read literally, his 140 px/s would be a pace of about 1.2, half as fast. He is asked if the Reaper is too quick.
+- **The tool's copied text** now adds a line with the game's own speed or pace whenever it differs, so this need not be worked out again.
+- Ground hit points and rate of fire are still multiplied by the two Pacing sliders (0.75 and 0.5). The preview shows the slower fire but not the lower hit points.
+- The train cannon's 6 degree spread does nothing while it fires one shot at a time.
+
+**Measured** (simulated): density 1.05, 1.90 and 2.82, over the floor of 1.0, 1.65 and 2.7; scouts 45% to 51%.
+
+**Checks.** Format, lint, typecheck, unit tests (1,227), build, smoke, density and mix. No independent review: his values, and a small fix to a tool. **Not flown.**
+
+Handoff: [handoff-2026-12-30.md](handoff-2026-12-30.md).

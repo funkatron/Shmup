@@ -830,12 +830,15 @@ const defs: Def[] = [
 // Base speed is the enemy's average travel speed along its path, in playfield pixels per second,
 // before the tuning multiplier. Scouts, the carrier, roof guns and
 // ground enemies already have a literal one.
-const mode = (d: Def) =>
+const modeOf = (d: Def) =>
   d.ground || ["scout", "carrier", "guns"].includes(d.id)
     ? "none"
     : d.params.some((q) => q.key === "speed")
       ? "speed"
       : "pace";
+// Read before the base speed sliders below are added: they bring a "speed" to enemies whose path has only a pace.
+const modes = new Map(defs.map((d) => [d.id, modeOf(d)]));
+const mode = (d: Def) => modes.get(d.id)!;
 function average(d: Def, q: P) {
   const L = d.loop(q),
     n = 400;
@@ -1340,6 +1343,14 @@ $("resetAll").onclick = () => {
   gallery();
   $("status2").textContent = "Every enemy is back to the game's values.";
 };
+/** What the preview really flew, which the base speed only implies: it holds while the path's other sliders move. */
+const flownPace = (d: Def) => {
+  const key = mode(d) === "speed" ? "speed" : "pace";
+  if (mode(d) === "none") return [];
+  const now = effective(d, values(d))[key].toFixed(2);
+  const game = effective(d, Object.fromEntries(d.params.map((q) => [q.key, q.def])))[key].toFixed(2);
+  return now === game ? [] : [`- As flown in the preview, the game's own ${key}: ${now} (game ${game})`];
+};
 const summary = () => {
   const lines = [`Surrender enemy behavior, build ${BUILD}`];
   const ds = defs.filter((d) => changed(d).length);
@@ -1348,6 +1359,7 @@ const summary = () => {
     lines.push(
       d.name + ":",
       ...changed(d).map((q) => `- ${q.label}: ${show(q, values(d)[q.key])} (game ${show(q, q.def)})`),
+      ...flownPace(d),
     );
   return lines.join("\n");
 };

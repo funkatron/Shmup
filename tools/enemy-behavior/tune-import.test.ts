@@ -27,13 +27,13 @@ describe("reading a Tune panel copy", () => {
   it("reads the ground enemies' values", () => {
     const text = withChanges((tuning) => {
       tuning.enemies.flak.shotSpeed = 260;
-      tuning.enemies.sam.missiles = 3;
+      tuning.enemies.sam.missiles = 4;
       tuning.enemies.trainEngine.driving = 20;
     });
     expect(parseTuneSummary(text)).toMatchObject({
       values: [
         { enemy: "flak", key: "shotSpeed", value: 260 },
-        { enemy: "sam", key: "missiles", value: 3 },
+        { enemy: "sam", key: "missiles", value: 4 },
         { enemy: "trainEngine", key: "driving", value: 20 },
       ],
       unmatched: [],

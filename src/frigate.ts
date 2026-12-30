@@ -6,29 +6,29 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const frigateRules = {
   /** Hit points. */
-  hp: 12,
+  hp: 20,
   /** Seconds one pass lasts at speed 1, entry and retreat included. */
   duration: 12,
   /** Seconds the entry and the retreat each take at speed 1. It holds fire until its entry ends. */
   transition: 1.2,
   /** How far the patrol reaches to either side of the centre line. */
-  sweep: 70,
+  sweep: 80,
   /** How fast the patrol swings from side to side. */
-  pace: 50,
+  pace: 200,
   /** The patrol line, from the top of the playfield. */
-  height: 90,
+  height: 95,
   /** Seconds after the pass begins before its first salvo can start. */
-  firstSalvo: 5,
+  firstSalvo: 3,
   /** Seconds between salvos. */
-  interval: 6,
+  interval: 4,
   /** Seconds the launchers flare before the missiles leave. */
   ignition: 1,
   /** Missiles in a salvo. */
-  missiles: 1,
+  missiles: 3,
   /** Degrees between the outermost missiles of a salvo. */
-  spread: 45,
+  spread: 20,
   /** Missile speed in pixels per second. */
-  missileSpeed: 150,
+  missileSpeed: 230,
 };
 export type FrigateRules = typeof frigateRules;
 

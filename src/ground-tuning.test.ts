@@ -60,6 +60,6 @@ describe("tuning the ground enemies", () => {
     applyEnemyValues(read.enemies);
     expect(groundKinds.tank.gun?.rules.shotSpeed).toBe(300);
     applyEnemyValues(defaultTuning.enemies);
-    expect(tuningSummary(read, "abc")).toContain(`- ${groundTuneNames.tank}: Shot speed: 300 px/s (default 240 px/s)`);
+    expect(tuningSummary(read, "abc")).toContain(`- ${groundTuneNames.tank}: Shot speed: 300 px/s (default 170 px/s)`);
   });
 });

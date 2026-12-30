@@ -11,23 +11,23 @@ export const stalkerRules = {
   /** Stalkers in a wave. */
   count: 3,
   /** Seconds each stalker stays on screen, rise and exit included. */
-  duration: 8,
+  duration: 10,
   /** Seconds a stalker takes to rise from the street to full size. */
   approach: 2,
   /** How far a risen stalker sits beyond its inner 15 px from the centre line. */
   spread: 60,
   /** Width of the side-to-side weave once risen. */
-  weave: 40,
+  weave: 65,
   /** Vertical gap between stalkers in a wave. */
   stack: 50,
   /** Seconds after rising before the first stalker's first fan. */
-  firstShot: 2,
+  firstShot: 1,
   /** Extra seconds before each later stalker's first fan. */
-  stagger: 0.5,
+  stagger: 0.7,
   /** Seconds between fans. */
-  interval: 3,
+  interval: 6,
   /** Shots in a fan. */
-  shots: 1,
+  shots: 3,
   /** Degrees between the outermost shots of a fan. */
   fanSpread: 15,
   /** Shot speed in pixels per second. */

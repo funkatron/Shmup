@@ -28,27 +28,37 @@ const shared: GroundGunRules = {
   burst: 1,
   burstGap: 0.15,
 };
-export const flakGun: GroundGunRules = { ...shared };
+export const flakGun: GroundGunRules = { ...shared, charge: 0.65, shots: 1, shotSpeed: 160 };
 export const tankGun: GroundGunRules = {
   ...shared,
   interval: 1.8,
   charge: 0.4,
   shots: 1,
   fanSpread: 0,
-  shotSpeed: 240,
-  burst: 2,
+  shotSpeed: 170,
+  burst: 1,
   burstGap: 0.15,
 };
-export const gunboatGun: GroundGunRules = { ...shared, interval: 2 };
-export const trainGuns: GroundGunRules = { ...shared };
+export const gunboatGun: GroundGunRules = {
+  ...shared,
+  firstShot: 1.1,
+  interval: 2,
+  charge: 0.7,
+  shots: 1,
+  shotSpeed: 130,
+  burst: 2,
+};
+export const trainGuns: GroundGunRules = { ...shared, turn: 125, firstShot: 1, shots: 1, shotSpeed: 150 };
 export const trainCannon: GroundGunRules = {
   ...shared,
   turn: 90,
   interval: 2.4,
+  firstShot: 1,
   charge: 0.8,
-  shots: 5,
-  fanSpread: 44,
-  shotSpeed: 230,
+  shots: 1,
+  fanSpread: 6,
+  shotSpeed: 120,
+  burst: 2,
 };
 
 const recoilSeconds = 0.12;
