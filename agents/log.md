@@ -4083,3 +4083,9 @@ His words:
 
 **Checks.** Format, lint, typecheck, unit tests (1,217), build, smoke, density and mix; screenshots of the Super Warden at its new height. No independent review: his own values, two letters of the script and one limit with a test. **Not flown as shipped.**
 
+## 2026-12-29 · The Super Warden back to 1000 HP · PR #225
+
+**Edward**, on the 2000 HP that came with his Tune values in PR #224: "I did not intend to increase the super warden hit point". It is 1000 again; his other values stand. A bomb, at his new 125 damage, now takes 25% of it, where it was 15% before his Tune run.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. No independent review: one number.
+

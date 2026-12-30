@@ -8,7 +8,7 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const superWardenRules = {
   /** Hit points. Approved durability (agents/gameplay-specification.md). */
-  hp: 2000,
+  hp: 1000,
   /** How far it sways to each side of the middle, in pixels. */
   sway: 22,
   /** How fast it sways. */
