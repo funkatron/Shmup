@@ -27,7 +27,7 @@ export const raiderRules = {
   /** Degrees between the outermost shots when it fires more than one. */
   spread: 0,
   /** Shot speed in pixels per second. */
-  shotSpeed: 350,
+  shotSpeed: 220,
 };
 export type RaiderRules = typeof raiderRules;
 

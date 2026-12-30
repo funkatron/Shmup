@@ -119,7 +119,7 @@ describe("continuing a lost run", () => {
     run.stats.kills = 40;
     continueRun(run);
     expect(run).toMatchObject({ lives: 3, score: 0, scoreCounted: false, nextExtend: 30000, surplusChips: 0 });
-    expect(run).toMatchObject({ bombs: 1, drones: 2, continuesUsed: 1 });
+    expect(run).toMatchObject({ bombs: bombRules.start, drones: 2, continuesUsed: 1 });
     expect(run.fighter).toEqual({ cannonLevel: 3, missileLevel: 2, safeSeconds: 2.5 });
     expect(run.stats.kills).toBe(40);
   });

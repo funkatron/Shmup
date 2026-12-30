@@ -69,9 +69,11 @@ describe("the pass script", () => {
   });
 
   // Edward, 2026-12-29: "Carriers drop power-ups. I think we need to increase their numbers."
-  it("sends a carrier in twelve passes, in every district, and never with a patrol Warden", () => {
+  it("sends a carrier in fourteen passes, five of them in Neon Port, in every district, and never with a patrol Warden", () => {
     const passes = route.flatMap((section, pass) => (passRoster(pass).carrier ? [{ pass, section }] : []));
-    expect(passes).toHaveLength(12);
+    expect(passes).toHaveLength(14);
+    // "in the initial section ... we need at least 50% more carriers": there were three.
+    expect(passes.filter(({ section }) => section.id === "port")).toHaveLength(5);
     expect(new Set(passes.map(({ section }) => section.id)).size).toBe(5);
     for (const { section } of passes) expect(section.patrol).toBe(false);
   });

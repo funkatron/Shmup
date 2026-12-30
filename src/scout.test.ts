@@ -78,8 +78,8 @@ describe("scout fan", () => {
     expect(scoutFanAngles(1, { ...scoutRules, fanShots: 1 })).toEqual([1]);
   });
 
-  it("uses the numbers from Edward's 2026-12-18 Tune run", () => {
-    expect(scoutRules).toMatchObject({ rateLeft: 130, rateRight: 140, fanDelay: 2, fanShots: 1, safe: 90 });
+  it("uses the numbers from Edward's Tune runs of 2026-12-18 and 2026-12-29", () => {
+    expect(scoutRules).toMatchObject({ rateLeft: 130, rateRight: 140, fanDelay: 4, fanShots: 0, safe: 90 });
     expect(scoutRules).toMatchObject({ fanSpread: 25, shotSpeed: 200 });
   });
 

@@ -6,7 +6,7 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const patrolRules = {
   /** Hit points: 50 at first, 100 from 2026-12-15, and half as many again since 2026-12-26 (Edward; agents/log.md). */
-  hp: 150,
+  hp: 200,
   /** How far the figure of eight reaches to each side of the middle, in pixels. */
   sweep: 108,
   /** How far it reaches above and below its patrol height, in pixels. */
@@ -28,9 +28,9 @@ export const patrolRules = {
   /** Shot speed in pixels per second. */
   shotSpeed: 250,
   /** Other enemies keep at least this far from its centre, in pixels; its hull is 120 px wide (issue #57). */
-  fearRadius: 110,
+  fearRadius: 140,
   /** Other enemies nearer its centre than this hold their fire, in pixels. */
-  holdFireRadius: 160,
+  holdFireRadius: 200,
   /** Seconds the others take to start and stop keeping away as it arrives and leaves. */
   fearEase: 0.4,
 };

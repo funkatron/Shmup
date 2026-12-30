@@ -47,7 +47,8 @@ describe("ground enemies", () => {
 
   it("fire at the fighter from above it", () => {
     const { calls, fly } = street();
-    fly(5);
+    // Long enough for two volleys at the shipped rate of fire.
+    fly(6.5);
     const shots = named(calls, "enemyShot") as [string, number, number, number, number][];
     expect(shots.length).toBeGreaterThanOrEqual(2 * groundKinds.flak.gun!.rules.shots);
     for (const [, , , , vy] of shots) expect(vy).toBeGreaterThan(0);

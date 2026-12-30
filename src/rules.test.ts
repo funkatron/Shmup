@@ -5,8 +5,8 @@ import { superWardenRules } from "./super-warden";
 import { bastionGunHp, cannonRestSteps, cityRouteTime, hullHalfWidth, fixedSteps, simStepMs } from "./rules";
 
 describe("durability", () => {
-  it("gives the Super Warden 1000 HP from Edward's 2026-12-18 Tune run, and each Bastion gun 4 HP", () => {
-    expect(superWardenRules.hp).toBe(1000);
+  it("gives the Super Warden 2000 HP from Edward's 2026-12-29 Tune run, and each Bastion gun 4 HP", () => {
+    expect(superWardenRules.hp).toBe(2000);
     expect(bastionGunHp).toBe(4);
   });
 });

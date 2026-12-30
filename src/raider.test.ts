@@ -35,8 +35,8 @@ describe("the raider", () => {
     }
   });
 
-  it("uses the numbers from Edward's 2026-12-18 Tune run", () => {
-    expect(raiderRules).toMatchObject({ hp: 6, duration: 7, firstShot: 1, shotSpeed: 350 });
+  it("uses the numbers from Edward's Tune runs of 2026-12-18 and 2026-12-29", () => {
+    expect(raiderRules).toMatchObject({ hp: 6, duration: 7, firstShot: 1, shotSpeed: 220 });
     expect(raiderRules).toMatchObject({ sweep: 60, pace: 1.8, top: 45, dive: 220, interval: 2 });
   });
 

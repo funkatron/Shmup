@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { playfieldWidth } from "../resolution";
 import { scoutExitProgress, scoutPosition, scoutProgress, scoutRules } from "../scout";
 import { loopRules, scoutPathPlace, spiralRules, stationDiveTime, stationRules } from "../scout-paths";
@@ -42,6 +42,8 @@ describe("scout handler", () => {
 });
 
 describe("scout frame step", () => {
+  const shipped = { ...scoutRules };
+  afterEach(() => void Object.assign(scoutRules, shipped));
   const speed = 1;
   const course = { bend: 0, arcs: 1, depth: 0 };
   const contact = (() => undefined) as never;
@@ -145,7 +147,20 @@ describe("scout frame step", () => {
     expect(leader.visible).toBe(false);
   });
 
-  it("has the leader fire one fan as it passes its delay, with one sound", () => {
+  // Edward, 2026-12-29: "I turned off scouts firing."
+  it("fires nothing as the game ships, whenever its leader would", () => {
+    scoutRules.fanDelay = 2;
+    expect(scoutRules.fanShots).toBe(0);
+    const { handler } = formation();
+    begin(handler);
+    const { context, calls } = recordingContext({ x: 180, y: 600 });
+    handler.step(frame(scoutRules.fanDelay - 0.02, 0), context);
+    handler.step(frame(scoutRules.fanDelay, scoutRules.fanDelay - 0.02), context);
+    expect(calls.filter((c) => c[0] === "enemyShot" || c[0] === "playIncoming")).toEqual([]);
+  });
+
+  it("has the leader fire one fan as it passes its delay, with one sound, when Tune gives it shots", () => {
+    Object.assign(scoutRules, { fanDelay: 2, fanShots: 1 });
     const { handler } = formation();
     begin(handler);
     const { context, calls } = recordingContext({ x: 180, y: 600 });
@@ -160,6 +175,7 @@ describe("scout frame step", () => {
   });
 
   it("holds the fan when the fighter is too close to escape it", () => {
+    Object.assign(scoutRules, { fanDelay: 2, fanShots: 1 });
     const { handler } = formation();
     begin(handler);
     const at = scoutPosition(scoutProgress(scoutRules.fanDelay * speed, false), false, course);

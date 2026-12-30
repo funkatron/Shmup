@@ -151,12 +151,12 @@ type DistrictId = (typeof route)[number]["id"];
  * - A type new to the pilot flies a pass alone, or with scouts, before it is mixed with others.
  * - The Lower Valley's first Reaper still has its entrance to itself.
  * - No pass sends more than three types, or more than two heavy ones.
- * - A carrier flies in twelve passes; it was five. Edward, 2026-12-29: "Carriers drop power-ups. I think we
+ * - A carrier flies in fourteen passes, five of them in Neon Port; it was five in all. Edward, 2026-12-29: "Carriers drop power-ups. I think we
  *   need to increase their numbers."
  */
 export const passScript: Record<DistrictId, readonly string[]> = {
   // Scouts, then the raiders, carrier, strikers and frigate, each alone first.
-  port: ["S", "R", "S C", "K", "SS R", "F", "K R C", "S F", "C K", "R F", "SS K", "F R"],
+  port: ["S", "R", "S C", "K", "SS R C", "F", "K R C", "S F", "C K", "R F", "SS K C", "F R"],
   // Wardens on the first and fifth pass, each with one more type.
   yard: ["K", "R F", "S C K", "F R", "R", "SS F C", "K R", "S F"],
   // The descent, the Reaper alone, then the stalkers alone before the roof guns.

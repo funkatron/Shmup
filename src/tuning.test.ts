@@ -197,7 +197,7 @@ describe("the fighter's loadout and invulnerability", () => {
       thinSky: 3,
       thinSeconds: 1,
       groundHp: 100,
-      groundRate: 100,
+      groundRate: 75,
     });
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 99 } })).pacing.crowdLimit).toBe(30);
     expect(readTuning(JSON.stringify({ pacing: { crowdLimit: 7.6 } })).pacing.crowdLimit).toBe(8);
@@ -223,8 +223,8 @@ describe("the fighter's loadout and invulnerability", () => {
       lives: 3,
       safe: 2.5,
       shotSpeed: 100,
-      bombs: 1,
-      bombDamage: 75,
+      bombs: 2,
+      bombDamage: 125,
       continues: 10,
     });
     const { survival } = readTuning(

@@ -15,7 +15,7 @@ export const strikerRules = {
   /** How fast a ship moves along its entry and weave. */
   pace: 1.4,
   /** Gap between neighbouring lanes. */
-  lane: 40,
+  lane: 42,
   /** How far each lane out from the leader sits above it, making the vee. */
   vee: 36,
   /** The leader's height once the squadron has entered. */
@@ -27,7 +27,7 @@ export const strikerRules = {
   /** How fast the squadron drifts down the screen once entered, in pixels per unit of pace. */
   descent: 60,
   /** Seconds after launch before the first ship's first shot. */
-  firstShot: 1,
+  firstShot: 2,
   /** Extra seconds before each later ship's first shot. */
   stagger: 0.16,
   /** Seconds between a ship's shots. */

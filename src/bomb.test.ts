@@ -82,9 +82,9 @@ describe("the blast", () => {
 });
 
 describe("bombDamage", () => {
-  it("is 75, and 150 for the Super Warden", () => {
-    expect(bombDamage(false)).toBe(75);
-    expect(bombDamage(true)).toBe(150);
+  it("is 125, and 250 for the Super Warden", () => {
+    expect(bombDamage(false)).toBe(125);
+    expect(bombDamage(true)).toBe(250);
   });
 });
 

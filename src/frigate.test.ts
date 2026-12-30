@@ -21,6 +21,7 @@ const previousRules = {
   height: 95,
   ignition: 0.4,
   spread: 60,
+  missiles: 4,
   missileSpeed: 240,
 };
 
@@ -79,9 +80,9 @@ describe("frigate encounter path", () => {
 });
 
 describe("frigate salvo", () => {
-  it("uses the numbers from Edward's 2026-12-18 Tune run", () => {
+  it("uses the numbers from Edward's Tune runs of 2026-12-18 and 2026-12-29", () => {
     expect(frigateRules).toMatchObject({ hp: 16, firstSalvo: 1.2, interval: 2, ignition: 0.5, missileSpeed: 220 });
-    expect(frigateRules).toMatchObject({ height: 145, spread: 70 });
+    expect(frigateRules).toMatchObject({ height: 145, spread: 45, missiles: 3 });
   });
 
   it("launches four missiles from the same launchers and headings as before", () => {
