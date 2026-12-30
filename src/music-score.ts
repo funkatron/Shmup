@@ -1,7 +1,7 @@
 // The music: which loops there are, which of them each moment of a flight plays, and when a change may land.
 // The loops are cut from Edward's own stems (as Dead Agent) by scripts/cut-music-loops.py. This is the trial of
-// issue #201: one song, "Subsystem (2020 Remaster)", played as a tracker would, in layers and sections that
-// change on the bar.
+// issue #201: one song, "Subsystem (2020 Remaster)", played as a tracker would, in sections that change on
+// the bar.
 
 /** The song's tempo. Every loop is cut to it, so a bar is the same length in all of them. */
 export const musicTempo = { beatsPerMinute: 110, beatsPerBar: 4 };
@@ -15,47 +15,32 @@ export const loopSeconds = loopBars * barSeconds;
  */
 export const loopPadSeconds = 0.1;
 
-export const musicLayers = ["stage-base", "stage-drums", "boss-full"] as const;
-export type MusicLayer = (typeof musicLayers)[number];
+/** One loop for each district of the route, named as the district is (src/meridian.ts), and one for the Super Warden. */
+export const musicSections = ["port", "yard", "valley", "reactor", "crown", "boss"] as const;
+export type MusicSection = (typeof musicSections)[number];
+export type DistrictMusic = Exclude<MusicSection, "boss">;
 
 // Each URL is written out so Vite bundles the loop and applies the site base path.
-export const musicUrls: Record<MusicLayer, string> = {
-  "stage-base": new URL("./music/stage-base.mp3", import.meta.url).href,
-  "stage-drums": new URL("./music/stage-drums.mp3", import.meta.url).href,
-  "boss-full": new URL("./music/boss-full.mp3", import.meta.url).href,
+export const musicUrls: Record<MusicSection, string> = {
+  port: new URL("./music/port.mp3", import.meta.url).href,
+  yard: new URL("./music/yard.mp3", import.meta.url).href,
+  valley: new URL("./music/valley.mp3", import.meta.url).href,
+  reactor: new URL("./music/reactor.mp3", import.meta.url).href,
+  crown: new URL("./music/crown.mp3", import.meta.url).href,
+  boss: new URL("./music/boss.mp3", import.meta.url).href,
 };
 
-/** Loops cut from the same bars. They start together and stay in step, so any of them can come and go. */
-export const musicSections = {
-  stage: ["stage-base", "stage-drums"],
-  boss: ["boss-full"],
-} as const satisfies Record<string, readonly MusicLayer[]>;
-export type MusicSection = keyof typeof musicSections;
-
-/** What the music is doing: nothing, or one of the moments below. */
-export type MusicMood = "silent" | "stage" | "warden" | "boss";
-
-/** The section each moment plays, and which of its layers are heard. */
-export const musicMoods: Record<
-  Exclude<MusicMood, "silent">,
-  { section: MusicSection; heard: readonly MusicLayer[] }
-> = {
-  /** Flying a district: the bass and the synths. */
-  stage: { section: "stage", heard: ["stage-base"] },
-  /** A patrol Warden is out: the drums come in. */
-  warden: { section: "stage", heard: ["stage-base", "stage-drums"] },
-  /** The Super Warden: the heavier section. */
-  boss: { section: "boss", heard: ["boss-full"] },
-};
+/** What the music is doing: nothing, or one of its sections. */
+export type MusicMood = "silent" | MusicSection;
 
 export const musicRules = {
-  /** How loud the music is against its files, before the Sound slider. The files are near -16 LUFS with every layer in. */
-  gain: 0.5,
+  /**
+   * How loud the music is against its files, before the Sound slider. The files climb from -18 LUFS in the Neon
+   * Port to -15 for the Super Warden. Edward on the iPad, at half this: "Too quiet" (2026-12-30).
+   */
+  gain: 1,
   /** How far ahead of the audio clock anything is scheduled (seconds), so that it starts on time. */
   lead: 0.05,
-  /** Seconds a layer takes to come in on its bar, and to go out from it. */
-  layerIn: 0.02,
-  layerOut: beatSeconds,
   /** Seconds the old section takes to go once the new one starts on the bar. */
   sectionOut: 0.03,
   /** Seconds the music takes to fade away when the run ends. */
@@ -65,10 +50,9 @@ export const musicRules = {
 };
 
 /** What the music should be doing, from what is happening in the flight. */
-export function musicMoodOf(flight: { ended: boolean; superWarden: boolean; patrolWarden: boolean }): MusicMood {
+export function musicMoodOf(flight: { ended: boolean; superWarden: boolean; district: DistrictMusic }): MusicMood {
   if (flight.ended) return "silent";
-  if (flight.superWarden) return "boss";
-  return flight.patrolWarden ? "warden" : "stage";
+  return flight.superWarden ? "boss" : flight.district;
 }
 
 /** The start of the first bar at or after `earliest`, for music whose first bar started at `startedAt`. */

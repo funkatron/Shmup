@@ -1,16 +1,13 @@
-// Plays the music's loops on the audio clock: layers of one section start together and stay in step, a layer
-// comes in or goes out on the next bar, and a new section starts on the next bar as the old one stops. Nothing
-// here uses a timer; the browser's audio clock does the timing, and `play` only has to be called often.
+// Plays the music's loops on the audio clock: one section loops until another is asked for, and the new one
+// starts on the next bar as the old one stops. Nothing here uses a timer; the browser's audio clock does the
+// timing, and `play` only has to be called often.
 import {
   loopPadSeconds,
   loopSeconds,
-  musicLayers,
-  musicMoods,
   musicRules,
   musicSections,
   musicUrls,
   nextBarAt,
-  type MusicLayer,
   type MusicMood,
   type MusicSection,
 } from "./music-score";
@@ -23,12 +20,11 @@ async function fetchClip(url: string) {
   return response.arrayBuffer();
 }
 
-type Voice = { source: AudioBufferSourceNode; gain: GainNode };
-type Playing = { section: MusicSection; startsAt: number; voices: Map<MusicLayer, Voice> };
+type Playing = { section: MusicSection; startsAt: number; source: AudioBufferSourceNode; gain: GainNode };
 
 export class MusicPlayer {
-  private loops = new Map<MusicLayer, AudioBuffer>();
-  private loading = new Set<MusicLayer>();
+  private loops = new Map<MusicSection, AudioBuffer>();
+  private loading = new Set<MusicSection>();
   private mood: MusicMood = "silent";
   private current?: Playing;
   /** A section set to start on a coming bar, when `current` goes. */
@@ -42,8 +38,8 @@ export class MusicPlayer {
 
   /** Loads every loop not already loaded or loading. One that failed is tried again on the next call. */
   async preload() {
-    const missing = musicLayers.filter((layer) => !this.loops.has(layer) && !this.loading.has(layer));
-    await Promise.all(missing.map((layer) => this.loadLoop(layer)));
+    const missing = musicSections.filter((section) => !this.loops.has(section) && !this.loading.has(section));
+    await Promise.all(missing.map((section) => this.loadLoop(section)));
   }
 
   /**
@@ -58,51 +54,45 @@ export class MusicPlayer {
       this.current = this.coming;
       this.coming = undefined;
     }
-    if (mood === this.mood || this.loops.size < musicLayers.length) return;
+    if (mood === this.mood || this.loops.size < musicSections.length) return;
     this.mood = mood;
     if (this.coming) {
       this.stop(this.coming, now);
       this.coming = undefined;
     }
     if (mood === "silent") {
-      if (this.current) this.fadeAway(this.current, now);
+      if (this.current) {
+        this.turn(this.current.gain.gain, 0, now, now, musicRules.endFade);
+        this.stop(this.current, now + musicRules.endFade + musicRules.lead);
+      }
       this.current = undefined;
       return;
     }
-    const { section, heard } = musicMoods[mood];
     if (!this.current) {
-      this.current = this.start(section, heard, now + musicRules.lead);
+      this.current = this.start(mood, now + musicRules.lead);
+      return;
+    }
+    if (this.current.section === mood) {
+      // The change of section that was to silence it has been taken back.
+      this.turn(this.current.gain.gain, 1, now, now, musicRules.sectionOut);
       return;
     }
     const bar = nextBarAt(this.current.startsAt, now + musicRules.lead);
-    if (this.current.section === section) {
-      for (const [layer, { gain }] of this.current.voices) {
-        const level = Number(heard.includes(layer));
-        const rising = level > gain.gain.value;
-        this.turn(gain.gain, level, now, bar, rising ? musicRules.layerIn : musicRules.layerOut);
-      }
-      return;
-    }
-    for (const { gain } of this.current.voices.values()) this.turn(gain.gain, 0, now, bar, musicRules.sectionOut);
-    this.coming = this.start(section, heard, bar);
+    this.turn(this.current.gain.gain, 0, now, bar, musicRules.sectionOut);
+    this.coming = this.start(mood, bar);
   }
 
-  /** Every loop of `section` from its first bar at `startsAt`, with only the `heard` ones up. */
-  private start(section: MusicSection, heard: readonly MusicLayer[], startsAt: number): Playing {
-    const voices = new Map<MusicLayer, Voice>();
-    for (const layer of musicSections[section]) {
-      const source = this.context.createBufferSource();
-      const gain = this.context.createGain();
-      source.buffer = this.loops.get(layer)!;
-      source.loop = true;
-      source.loopStart = loopPadSeconds;
-      source.loopEnd = loopPadSeconds + loopSeconds;
-      gain.gain.value = Number(heard.includes(layer));
-      source.connect(gain).connect(this.output);
-      source.start(startsAt, loopPadSeconds);
-      voices.set(layer, { source, gain });
-    }
-    return { section, startsAt, voices };
+  /** `section` from its first bar at `startsAt`. */
+  private start(section: MusicSection, startsAt: number): Playing {
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = this.loops.get(section)!;
+    source.loop = true;
+    source.loopStart = loopPadSeconds;
+    source.loopEnd = loopPadSeconds + loopSeconds;
+    source.connect(gain).connect(this.output);
+    source.start(startsAt, loopPadSeconds);
+    return { section, startsAt, source, gain };
   }
 
   /** Holds `param` where it is until `at`, then takes it to `level` over `seconds`, replacing any change still to come. */
@@ -114,29 +104,22 @@ export class MusicPlayer {
     param.linearRampToValueAtTime(level, at + seconds);
   }
 
-  private fadeAway(playing: Playing, now: number) {
-    for (const { gain } of playing.voices.values()) this.turn(gain.gain, 0, now, now, musicRules.endFade);
-    this.stop(playing, now + musicRules.endFade + musicRules.lead);
+  private stop({ source, gain }: Playing, at: number) {
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.stop(at);
   }
 
-  private stop(playing: Playing, at: number) {
-    for (const { source, gain } of playing.voices.values()) {
-      source.onended = () => {
-        source.disconnect();
-        gain.disconnect();
-      };
-      source.stop(at);
-    }
-  }
-
-  private async loadLoop(layer: MusicLayer) {
-    this.loading.add(layer);
+  private async loadLoop(section: MusicSection) {
+    this.loading.add(section);
     try {
-      this.loops.set(layer, await this.context.decodeAudioData(await this.load(musicUrls[layer])));
+      this.loops.set(section, await this.context.decodeAudioData(await this.load(musicUrls[section])));
     } catch (error) {
-      console.warn(`Music loop "${layer}" did not load; it is tried again when sound is next enabled.`, error);
+      console.warn(`Music loop "${section}" did not load; it is tried again when sound is next enabled.`, error);
     } finally {
-      this.loading.delete(layer);
+      this.loading.delete(section);
     }
   }
 }

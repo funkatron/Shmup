@@ -2,15 +2,18 @@
 
     python3 scripts/cut-music-loops.py "<folder of the unpacked remix pack>"
 
-The first trial (issue #201) uses "Subsystem (2020 Remaster)", 110 bpm, from the remix pack of Fight Like A
+The trial (issue #201) uses "Subsystem (2020 Remaster)", 110 bpm, from the remix pack of Fight Like A
 Robot V2. The pack is not in this repository: it is 1.1 GB, and Edward has it. The bar numbers below are the
 ones in the pack's screenshot of the arrangement.
 
-Each loop is eight bars. All the loops of one section are cut from the same bars and turned up or down
-together, so they stay in balance when the game plays them on top of each other. Each file holds the loop
+Each loop is eight bars of the song with every instrument that plays in them. Each file holds the loop
 with a little of its own end before it and a little of its own start after it, so the player can loop the
 middle and the join is never at the edge of the file, where MP3 smears (src/music-score.ts has the same
 padding).
+
+The pack's two spoken samples and its game-audio sample (tracks 13 to 15) are left out: where they come
+from has not been checked. The two effect returns are left out of the loops that start just after one of
+those samples, since its echo would be in them.
 """
 import subprocess
 import sys
@@ -27,36 +30,37 @@ BAR_SECONDS = BEATS_PER_BAR * 60 / TEMPO
 PAD_SECONDS = 0.1
 # The last of the loop fades into what led up to its first bar in the song, so the join sounds as that bar did.
 JOIN_SECONDS = 0.02
-# Loudness of a section with all its layers playing (LUFS), and the highest peak any one file may have.
-LOUDNESS = -16.0
+# The highest peak a file may have.
 PEAK = 0.97
-BITRATE = "160k"
+BITRATE = "128k"
 
-SECTIONS = {
-    # Bars 13 to 20: the first full statement of the bass line.
-    "stage": {
-        "bar": 13,
-        "layers": {
-            "stage-base": ["9-Funk Saw Bass", "10-Cyclop", "7-LuSH-101"],
-            "stage-drums": ["1-Group", "A-Percussion Hall"],
-        },
-    },
-    # Bars 101 to 108: everything in the song at once.
-    "boss": {
-        "bar": 101,
-        "layers": {
-            "boss-full": [
-                "1-Group",
-                "6-Group",
-                "9-Funk Saw Bass",
-                "10-Cyclop",
-                "11-LuSH-101",
-                "12-Chorus & Strings Sweep Pad",
-                "A-Percussion Hall",
-                "B-Ample Space Delay",
-            ],
-        },
-    },
+INSTRUMENTS = [
+    "1-Group",
+    "5-Massive",
+    "6-Group",
+    "9-Funk Saw Bass",
+    "10-Cyclop",
+    "11-LuSH-101",
+    "12-Chorus & Strings Sweep Pad",
+]
+RETURNS = ["A-Percussion Hall", "B-Ample Space Delay"]
+
+# One loop for each district of the route and one for the Super Warden, in the order they are flown: its first
+# bar in the song, its loudness (LUFS), which climbs along the route (Edward, 2026-12-30: "A mix per district"),
+# and whether the effect returns are in it.
+LOOPS = {
+    # The song's opening: a sparse beat and a lead, then the bass and guitar arriving.
+    "port": {"bar": 5, "loudness": -18.0, "returns": False},
+    # The first full statement of the bass line, with the drums.
+    "yard": {"bar": 13, "loudness": -17.5, "returns": True},
+    # The strings come in.
+    "valley": {"bar": 37, "loudness": -17.0, "returns": False},
+    # No bass: both synth leads, strings, guitar and the busiest drums.
+    "reactor": {"bar": 45, "loudness": -16.5, "returns": True},
+    # The second full pass, with everything but the strings.
+    "crown": {"bar": 69, "loudness": -16.0, "returns": True},
+    # Everything in the song at once.
+    "boss": {"bar": 101, "loudness": -15.0, "returns": True},
 }
 
 
@@ -98,24 +102,15 @@ def main():
     folder = Path(sys.argv[1])
     out = Path(__file__).resolve().parent.parent / "src" / "music"
     out.mkdir(exist_ok=True)
-    stems = {}
-    for section, plan in SECTIONS.items():
-        loops = {}
-        for name, parts in plan["layers"].items():
-            for part in parts:
-                if part not in stems:
-                    stems[part] = read_stem(folder, part)
-            loops[name] = cut_loop(sum(stems[part] for part in parts), plan["bar"])
-        together = sum(loops.values())
-        gain = 10 ** ((LOUDNESS - loudness(together)) / 20)
-        highest = max(np.abs(loop).max() for loop in loops.values()) * gain
-        if highest > PEAK:
-            gain *= PEAK / highest
-        print(f"{section}: all layers at {loudness(together * gain):.1f} LUFS, gain {20 * np.log10(gain):+.1f} dB")
-        for name, loop in loops.items():
-            write_mp3(out / f"{name}.mp3", loop * gain)
-            size = (out / f"{name}.mp3").stat().st_size
-            print(f"  {name}: {loudness(loop * gain):.1f} LUFS, peak {np.abs(loop * gain).max():.2f}, {size // 1024} KB")
+    stems = {name: read_stem(folder, name) for name in INSTRUMENTS + RETURNS}
+    for name, plan in LOOPS.items():
+        parts = INSTRUMENTS + (RETURNS if plan["returns"] else [])
+        loop = cut_loop(sum(stems[part] for part in parts), plan["bar"])
+        gain = 10 ** ((plan["loudness"] - loudness(loop)) / 20)
+        gain = min(gain, PEAK / np.abs(loop).max())
+        write_mp3(out / f"{name}.mp3", loop * gain)
+        size = (out / f"{name}.mp3").stat().st_size // 1024
+        print(f"{name}: {loudness(loop * gain):.1f} LUFS, peak {np.abs(loop * gain).max():.2f}, {size} KB")
 
 
 if __name__ == "__main__":

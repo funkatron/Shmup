@@ -803,7 +803,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       musicMoodOf({
         ended: Boolean(this.ending),
         superWarden: this.untilBoss <= 0,
-        patrolWarden: this.patrolHandler.sprite.visible && this.patrolHandler.hp > 0,
+        district: routeSection(routeSeconds - this.untilBoss).id,
       }),
     );
     const pads = navigator.getGamepads?.() ?? [];

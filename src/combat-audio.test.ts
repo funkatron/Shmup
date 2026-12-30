@@ -376,22 +376,22 @@ describe("the recorded cannon and hits on the fighter", () => {
 });
 
 describe("the music among the other sounds", () => {
-  /** Sound on with the music's loops loaded, and the stage's bass and synths playing. */
+  /** Sound on with the music's loops loaded, and the first district's playing. */
   async function withMusic() {
     vi.stubGlobal("fetch", (url: string) => Promise.resolve({ ok: true, arrayBuffer: () => ({ url }) }));
     const audio = startAudio();
     await vi.waitFor(() => {
-      audio.music("stage");
-      expect(played.some((node) => node.buffer?.url === musicUrls["stage-base"])).toBe(true);
+      audio.music("port");
+      expect(played.some((node) => node.buffer?.url === musicUrls.port)).toBe(true);
     });
-    return { audio, base: played.find((node) => node.buffer?.url === musicUrls["stage-base"])! };
+    return { audio, base: played.find((node) => node.buffer?.url === musicUrls.port)! };
   }
 
   it("plays at its own level, which the Music slider scales", async () => {
     const { audio, base } = await withMusic();
     expect(base.levelAt(0)).toBeCloseTo(musicRules.gain);
     applySoundValues({ ...recorded, music: 50 });
-    audio.music("stage");
+    audio.music("port");
     expect(base.levelAt(0)).toBeCloseTo(musicRules.gain / 2);
   });
 

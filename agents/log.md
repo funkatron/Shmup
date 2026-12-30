@@ -4286,3 +4286,33 @@ Edward sent the remix pack of "Subsystem (2020 Remaster)" (Dead Agent, *Fight Li
 
 **Next: his ears.** Does it loop without a bump? Is it too loud or too quiet against the cannon? Do the drums arriving with a Warden feel right, and is the Super Warden's section heavy enough? Then the other three pieces the issue lists: clear, warning, and a second stage.
 
+## 2026-12-30 · Edward on the music trial, and a section for each district
+
+**His flight** (iPad, build `c8daee3`): the whole route cleared, 212,400 points, one hit taken (Lower Valley), six patrol Wardens and the Super Warden shot down. "I wasn't able to hear changes in the music between areas."
+
+**Checked first** (simulated, headless Chromium, the built game flown invulnerable with the cannon held): the changes did fire. In the Switchyard the drums came in on the bar when the Warden launched and went out seven seconds later, once it was shot down. In Crown Gate the Super Warden's section started on the bar as the district's loops stopped. So the trial did what it was built to do, and that was not enough to hear: nothing changed between districts, a Warden lasts about three bars against full weapons, and the music was quiet.
+
+**Asked** (question tool):
+
+| Question | Edward |
+|---|---|
+| What to build next: a mix per district, a stronger Warden change, or both | "A mix per district" |
+| Did the music sound different when the Super Warden arrived | "Didn't notice" |
+| The music's level against the cannon and explosions on the iPad | "Too quiet" |
+
+**Built.**
+
+- **Each district has its own eight bars of the song**, with every instrument that plays in them, and the Super Warden has the bars with everything. `src/music/README.md` has the table. Crossing into a district starts its part on the next bar.
+- **Louder:** the music plays at twice the level (`musicRules.gain` 1, was 0.5), and the files climb from -18 LUFS in the Neon Port to -15 for the Super Warden.
+- **Why it was quieter than its numbers:** only about a quarter to a third of these loops' energy is above 300 Hz, and a tablet's speaker plays little below that. The first trial's district loop was bass and bass synth alone.
+- **The drums for a patrol Warden are gone.** The district loops have their drums in already, and he chose the mix per district without the stronger Warden change. The player no longer has layers; they come back with that change if he asks for it.
+- Six loops at 128 kbit/s, 276 KB each, 1.7 MB in all (was three at 160 kbit/s, 1 MB).
+
+**Choices made by the agent, for his ear.** Which bars go with which district; that the level climbs along the route; that the two effect returns are left out of the Neon Port's and the Lower Valley's loops, because those bars follow the spoken samples and would carry their echo.
+
+**Risk.** The game's output has no limiter. Music near full level under a large explosion can now pass full scale for a moment and clip.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. Measured: every loop's join is no rougher than 2.6 times the usual step between samples. **Not heard by anyone yet.**
+
+**Next: his ears again.** Can he hear each district change, and the Super Warden's? Is the level right now? Do any of the six loops bump where they repeat?
+
