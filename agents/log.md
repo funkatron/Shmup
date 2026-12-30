@@ -4245,4 +4245,4 @@ Handoff: [handoff-2026-12-30.md](handoff-2026-12-30.md).
 
 ## 2026-12-30 · Edward on the tuned build
 
-After the tuning of PR #231 went live (`6d2e291`), Edward: "It plays great." He did not say which districts he flew, or speak to the cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)) or the new explosions by name.
+After the tuning of PR #231 went live (`6d2e291`), Edward: "It plays great." Asked next (question tool), he called the cloaked Reapers "Just right", so [#200](https://github.com/funkatron/Shmup/issues/200) is closed and their drift pace stays at 2.43. The new explosions are "Good as they are".
