@@ -27,7 +27,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build -- --base=/Shmup/
+      - run: npm run build -- --base=/surrender/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

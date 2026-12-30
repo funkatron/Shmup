@@ -4327,3 +4327,13 @@ Edward bought surrendergame.app and asked for the web apps to move to Cloudflare
 **Checks.** Format, lint, typecheck, unit tests, build; `wrangler deploy --dry-run`; the pages served locally by `wrangler dev`. **Not checked:** a real deploy, and the iPad at the new address, where the high score and Tune values start empty.
 
 **Next.** Edward adds the token and the switch. Then playtest links move to the new address.
+
+## 2026-12-30 · Live at app.surrendergame.app; the repository is now meadestreet/surrender
+
+Edward added the Cloudflare token and asked for the move. The game deploys to https://app.surrendergame.app/ on every merge to `main`. The repository moved from `funkatron/Shmup` to `meadestreet/surrender`; its secrets and the deploy switch came with it.
+
+- **Playtest links** in the README, AGENTS.md, `agents/project.md` and the latest handoff now use the new address. Older log entries, plans and handoffs keep the links they had: the `funkatron.github.io/Shmup` ones no longer work, and GitHub forwards the repository ones.
+- **`dev-preview` playtests** build for `/surrender/` and publish to https://meadestreet.github.io/surrender/ ([agents/pages.md](pages.md)).
+- **Saved values** (high score, sound, Tune) start empty at the new address.
+
+**Checks.** The first deploy, run 1056: the game opened at the new address in Chrome on the Mac and showed commit `37bb0a6`. Build with `--base=/surrender/`. **Not checked:** the iPad with a controller at the new address, and a `dev-preview` playtest after the move.
