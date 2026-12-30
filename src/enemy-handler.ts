@@ -49,6 +49,8 @@ export type EnemyHandler<Context extends FlightContext = FlightContext> = {
    * for ground guns; undefined while the actor cannot be touched yet.
    */
   contactArea?(actor: Phaser.GameObjects.Image): HitArea | undefined;
+  /** Whether an actor this handler owns is hidden: no missile locks on to it and no drone goes after it. */
+  hidden?(actor: Phaser.GameObjects.Image): boolean;
   /** Applies a hit to an actor this handler owns. The scene has already counted the hit. */
   hit(actor: Phaser.GameObjects.Image, damage: number, context: Context): void;
 };

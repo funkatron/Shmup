@@ -10,6 +10,7 @@ import {
   reaperFirstCooldown,
   reaperMuzzleDrop,
   reaperRules,
+  reaperShown,
   reaperStriking,
   stepReaper,
   type ReaperState,
@@ -95,20 +96,23 @@ export class ReaperHandler implements EnemyHandler {
       reaper.spawned = true;
       reaper.hp = reaperRules.hp;
       reaper.age = reaper.phase = reaper.attack = reaper.attackAge = reaper.volley = 0;
+      reaper.unveiled = undefined;
       reaper.cooldown = reaper.firstCooldown;
       const { x } = reaperDrift(reaper.lane, 0);
       r.setTexture("warden")
         .setScale(reaperWidth / r.width)
         .setPosition(x, -100)
         .setVisible(true);
-      // Twins arrive together; one growl announces both.
-      if (reaper.lane !== 1) context.cue("wardenGrowl");
+      // Twins that drop in in full view come together; one growl announces both.
+      if (reaperRules.cloak <= 0 && reaper.lane !== 1) context.cue("wardenGrowl");
     }
     if (!r.visible) return;
     // One Reaper strikes at a time (Edward, 2026-12-28); a downed one holds nobody back.
     const waits = this.reapers.some((other) => other !== reaper && other.sprite.visible && reaperStriking(other));
     const hpShare = reaper.hp / reaperRules.hp;
     const step = stepReaper(reaper, r, seconds, reaper.lane, hpShare, context.ship, reaperRules, waits);
+    // Nothing announces a cloaked Reaper; the growl comes as its cloak falls.
+    if (step.unveils) context.cue("wardenGrowl");
     // It closes on its target from where it was drawn, so a pushed Reaper eases back once clear.
     const kept = context.fearPush(r);
     r.setPosition(kept.x, kept.y);
@@ -157,17 +161,27 @@ export class ReaperHandler implements EnemyHandler {
         context.fighterStruck("blade");
       }
     }
+    // The bar would give a cloaked Reaper away, so it comes with the hull.
+    const shown = reaperShown(reaper);
+    if (shown <= 0) return;
     const { left, top, width, height, back, fill } = healthBar;
-    ink.fillStyle(back, 1).fillRect(r.x + left, r.y + top, width, height);
-    ink.fillStyle(fill, 1).fillRect(r.x + left, r.y + top, (width * reaper.hp) / reaperRules.hp, height);
+    ink.fillStyle(back, shown).fillRect(r.x + left, r.y + top, width, height);
+    ink.fillStyle(fill, shown).fillRect(r.x + left, r.y + top, (width * reaper.hp) / reaperRules.hp, height);
   }
 
   hitArea() {
     return reaperHit;
   }
 
-  contactArea() {
-    return coreArea(this.hitArea());
+  /** A cloaked Reaper passes over the fighter: nobody should lose a ship to a hull they could not see. */
+  contactArea(actor: Phaser.GameObjects.Image) {
+    return this.hidden(actor) ? undefined : coreArea(this.hitArea());
+  }
+
+  /** Hidden until its cloak has quite fallen. Shots still strike it, for a pilot who spots the shimmer. */
+  hidden(actor: Phaser.GameObjects.Image) {
+    const reaper = this.reapers.find((r) => r.sprite === actor);
+    return reaper !== undefined && reaperShown(reaper) < 1;
   }
 
   owns(actor: Phaser.GameObjects.Image) {

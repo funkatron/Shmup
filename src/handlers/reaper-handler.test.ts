@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { ReaperArrival } from "../encounters";
-import { reaperCrackedShare, reaperRules, reaperStriking } from "../reaper";
+import type { FlightContext } from "../flight-context";
+import { reaperCrackedShare, reaperRules, reaperStriking, reaperUnveilShare } from "../reaper";
 import { ReaperHandler, reaperKillScore } from "./reaper-handler";
 import { fakeSprite, recordingContext } from "./test-context";
 import type { WardenFear } from "../warden-fear";
@@ -77,6 +78,8 @@ describe("reaper handler", () => {
 });
 
 describe("Reaper flight", () => {
+  const { cloak } = reaperRules;
+  afterEach(() => void (reaperRules.cloak = cloak));
   const frame = 1 / 60;
 
   function route(arrivals: ReaperArrival[] = [{ time: 10, lane: 0 }]) {
@@ -96,7 +99,52 @@ describe("Reaper flight", () => {
     ]);
   });
 
-  it("waits for its arrival time, then drops in with a growl and its health bar", () => {
+  /** Flies the route until `done`, or for `seconds`. */
+  function fly(handler: ReaperHandler, context: FlightContext, seconds: number, done = () => false) {
+    for (let t = 0; t < seconds && !done(); t += frame)
+      handler.step(frame, { elapsed: 10 + t, untilBoss: 100 }, context);
+  }
+
+  // Edward, 2026-12-28: "be cloaked, sort of like in the movie Predator, and then they reveal themselves and attack."
+  it("slides in cloaked: no growl, no health bar, no lock, no contact, until its cloak falls", () => {
+    const handler = route();
+    const { context, calls } = recordingContext();
+    fly(handler, context, 3);
+    const { sprite } = handler.reapers[0];
+    expect(sprite.visible).toBe(true);
+    expect(calls).toEqual([]);
+    expect(handler.hidden(sprite)).toBe(true);
+    expect(handler.contactArea(sprite)).toBeUndefined();
+    fly(handler, context, 3, () => calls.some(([name]) => name === "cue"));
+    expect(calls[0]).toEqual(["cue", "wardenGrowl"]);
+    fly(handler, context, 1);
+    expect(handler.hidden(sprite)).toBe(false);
+    expect(handler.contactArea(sprite)).toBeDefined();
+    expect(calls.some(([name]) => name === "ink.fillRect")).toBe(true);
+  });
+
+  it("can be shot while cloaked, and drops its cloak once badly hit", () => {
+    const handler = route();
+    const { context, calls } = recordingContext();
+    fly(handler, context, 2);
+    handler.hit(handler.reapers[0].sprite, reaperRules.hp * (1 - reaperUnveilShare) + 1, context);
+    expect(calls.map(([name]) => name)).toEqual(["flashHull"]);
+    fly(handler, context, frame);
+    expect(calls.filter(([name]) => name === "cue")).toHaveLength(1);
+  });
+
+  it("growls for each twin as its own cloak falls", () => {
+    const handler = route([
+      { time: 10, lane: -1 },
+      { time: 10, lane: 1 },
+    ]);
+    const { context, calls } = recordingContext();
+    fly(handler, context, 12);
+    expect(calls.filter(([name]) => name === "cue")).toHaveLength(2);
+  });
+
+  it("waits for its arrival time, then, tuned to no cloak, drops in with a growl and its health bar", () => {
+    reaperRules.cloak = 0;
     const handler = route();
     const { context, calls } = recordingContext();
     handler.step(frame, { elapsed: 9, untilBoss: 100 }, context);
@@ -110,7 +158,8 @@ describe("Reaper flight", () => {
     expect(calls.filter(([name]) => name === "ink.fillRect")).toHaveLength(2);
   });
 
-  it("lets only one twin growl, since they arrive together", () => {
+  it("lets only one uncloaked twin growl, since they arrive together", () => {
+    reaperRules.cloak = 0;
     const handler = route([
       { time: 10, lane: -1 },
       { time: 10, lane: 1 },

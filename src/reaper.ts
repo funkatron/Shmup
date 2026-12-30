@@ -22,7 +22,13 @@ export const reaperRules = {
   closing: 85,
   /** Percent faster it drifts and attacks when nearly destroyed. */
   rage: 25,
-  /** Seconds after arrival before its first attack; the right twin waits `reaperTwinStagger` longer. */
+  /** Seconds it takes to slide in cloaked, up to its first attack; 0 to drop in in full view (Edward, 2026-12-28). */
+  cloak: 4,
+  /** Seconds its cloak takes to fall, just before that attack. */
+  reveal: 0.5,
+  /** How plain the cloak's shimmer is, as a percentage of its first design. */
+  shimmer: 100,
+  /** Seconds after arrival before its first attack, when it is not cloaked; the right twin waits `reaperTwinStagger` longer. */
   firstShot: 1.3,
   /** Seconds between fans. */
   interval: 1.2,
@@ -56,12 +62,16 @@ export type ReaperState = {
   attackAge: number;
   volley: number;
   aim: number;
+  /** Seconds since its cloak began to fall; undefined while it is cloaked. */
+  unveiled?: number;
 };
 
-/** Seconds a Reaper takes to drop in from above; it holds its first attack until then. */
+/** Seconds an uncloaked Reaper takes to drop in from above; it holds its first attack until then. */
 export const reaperEntrySeconds = 1.5;
 /** How far above its drift a Reaper starts its drop. */
 const entryDrop = 190;
+/** The same for a cloaked one, which slides in slowly and is on the screen for most of it. */
+const cloakedDrop = 130;
 /**
  * Extra seconds the right twin waits before its first attack: half of one blade's cycle, so the
  * twins take turns (Edward, 2026-12-28). `waits` in `stepReaper` keeps them apart after that.
@@ -112,8 +122,21 @@ export function reaperAttackX(lane: ReaperLane, shipX: number) {
   return Math.min(max, Math.max(min, shipX));
 }
 
+/** Seconds a Reaper takes to come in from above. */
+const reaperEntry = (rules: ReaperRules) => (rules.cloak > 0 ? rules.cloak : reaperEntrySeconds);
+
+/** A cloaked Reaper drifts at this share of its pace. */
+const cloakedPace = 0.5;
+/** Below this share of its hit points its cloak falls early, so none is destroyed without being seen. */
+export const reaperUnveilShare = 0.8;
+
+/** How much of a Reaper shows: 0 cloaked, 1 in full view. */
+export const reaperShown = (state: ReaperState, rules: ReaperRules = reaperRules) =>
+  rules.cloak <= 0 ? 1 : state.unveiled === undefined ? 0 : Math.min(1, state.unveiled / rules.reveal);
+
 /** How far above its drift a Reaper still is `age` seconds after arriving. */
-export const reaperEntryOffset = (age: number) => entryDrop * (1 - Math.min(1, age / reaperEntrySeconds));
+export const reaperEntryOffset = (age: number, rules: ReaperRules = reaperRules) =>
+  (rules.cloak > 0 ? cloakedDrop : entryDrop) * (1 - Math.min(1, age / reaperEntry(rules)));
 
 /** Seconds before a newly arrived Reaper's first attack. */
 export const reaperFirstCooldown = (lane: ReaperLane, rules: ReaperRules = reaperRules) =>
@@ -152,6 +175,8 @@ export const reaperStriking = (state: ReaperState) => state.attack === 1 || stat
 
 /** What a Reaper did in one step, for the caller to draw, sound and test against the fighter. */
 export type ReaperStep = {
+  /** Set on the step its cloak begins to fall. */
+  unveils?: boolean;
   /** Headings of a fan fired from below the hull this step. */
   fan?: number[];
   /** Set on the step it starts aiming a new blade attack. */
@@ -179,8 +204,9 @@ export function stepReaper(
 ): ReaperStep {
   const boost = reaperBoost(hpShare, rules);
   state.age += seconds;
-  state.phase += seconds * rules.pace * boost;
-  const entry = reaperEntryOffset(state.age);
+  const cloaked = rules.cloak > 0 && state.unveiled === undefined;
+  state.phase += seconds * rules.pace * boost * (cloaked ? cloakedPace : 1);
+  const entry = reaperEntryOffset(state.age, rules);
   let { x: tx, y: ty } = reaperDrift(lane, state.phase, rules);
   if (reaperStriking(state)) {
     tx = reaperAttackX(lane, ship.x);
@@ -190,9 +216,16 @@ export function stepReaper(
   body.x += (tx - body.x) * Math.min(1, closing * (state.attack === 1 ? aimCatchUp : driftCatchUp));
   body.y += (ty - entry - body.y) * Math.min(1, closing * verticalCatchUp);
   const step: ReaperStep = {};
+  if (state.unveiled !== undefined) state.unveiled += seconds;
   if (state.attack === 0) {
-    state.cooldown -= seconds * boost;
-    if (state.cooldown <= 0 && state.age >= reaperEntrySeconds && !waits) {
+    // A cloaked Reaper's wait is timed to run out as it finishes sliding in.
+    if (!cloaked || state.age >= rules.cloak - rules.firstShot) state.cooldown -= seconds * boost;
+    if (cloaked && ((state.cooldown <= rules.reveal && !waits) || hpShare < reaperUnveilShare)) {
+      state.unveiled = 0;
+      step.unveils = true;
+    }
+    const ready = rules.cloak > 0 ? reaperShown(state, rules) >= 1 : state.age >= reaperEntrySeconds;
+    if (state.cooldown <= 0 && ready && !waits) {
       const aim = Math.atan2(ship.y - body.y, ship.x - body.x);
       if (rules.bladeEvery > 0 && state.volley++ % rules.bladeEvery === rules.bladeEvery - 1) {
         state.attack = 1;
@@ -254,7 +287,19 @@ export const reaperParams: SliderParam[] = [
   sliderParam("pace", "Drift pace", "Flight", reaperRules.pace, 0.2, 3, 0.01),
   sliderParam("closing", "How quickly it closes on its target", "Flight", reaperRules.closing, 20, 200, 5, "%"),
   sliderParam("rage", "Extra speed when nearly destroyed", "Flight", reaperRules.rage, 0, 200, 5, "%"),
-  sliderParam("firstShot", "First attack after", "Attack", reaperRules.firstShot, 0.3, 5, 0.1, "s"),
+  sliderParam(
+    "cloak",
+    "Slides in cloaked for (0 to drop in in full view)",
+    "Cloak",
+    reaperRules.cloak,
+    0,
+    8,
+    0.25,
+    "s",
+  ),
+  sliderParam("reveal", "Time its cloak takes to fall", "Cloak", reaperRules.reveal, 0.1, 2, 0.05, "s"),
+  sliderParam("shimmer", "How plain the shimmer is", "Cloak", reaperRules.shimmer, 0, 300, 10, "%"),
+  sliderParam("firstShot", "First attack after (when not cloaked)", "Attack", reaperRules.firstShot, 0.3, 5, 0.1, "s"),
   sliderParam("interval", "Time between fans", "Attack", reaperRules.interval, 0.3, 5, 0.1, "s"),
   sliderParam("shots", "Shots in a fan", "Attack", reaperRules.shots, 1, 13, 1),
   sliderParam("fanSpread", "Fan spread, between the outermost shots", "Attack", reaperRules.fanSpread, 0, 180, 5, "°"),

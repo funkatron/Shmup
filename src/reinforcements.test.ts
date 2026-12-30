@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { reaperRules } from "./reaper";
 import { firstPassWith, flightSetSeconds, twinReaperLead, reaperTime } from "./encounters";
 import { passSeconds, routeSeconds, valleyStart } from "./meridian";
 import { pacingRules } from "./pacing";
@@ -175,7 +176,9 @@ describe("when reinforcements may come", () => {
   it("is not in the valley's descent, nor as a Reaper arrives", () => {
     expect(mayReinforce(valleyStart + 5, false)).toBe(false);
     expect(mayReinforce(reaperTime() + 1, false)).toBe(false);
-    expect(mayReinforce(reaperTime() + 5, false)).toBe(true);
+    // It slides in cloaked for four seconds; the sky stays clear until it has shown itself and struck.
+    expect(mayReinforce(reaperTime() + reaperRules.cloak + 1, false)).toBe(false);
+    expect(mayReinforce(reaperTime() + reaperRules.cloak + 2.1, false)).toBe(true);
     expect(mayReinforce(routeSeconds - twinReaperLead, false)).toBe(false);
   });
 
