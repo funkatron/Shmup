@@ -3,6 +3,9 @@ import { valleyStart } from "../meridian";
 import { stalkerRules } from "../stalker";
 import { StalkerHandler, stalkerKillScore } from "./stalker-handler";
 import { fakeSprite, recordingContext } from "./test-context";
+import { pinRules } from "../test-rules";
+
+pinRules();
 
 function wave(hp: number, ready = true) {
   const handler = new StalkerHandler();

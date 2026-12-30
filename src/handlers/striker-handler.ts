@@ -5,6 +5,7 @@ import type { FlightContext } from "../flight-context";
 import {
   strikerFireFloor,
   strikerFirstCooldown,
+  strikerGoneY,
   strikerLane,
   strikerLaunchDelay,
   strikerMuzzleDrop,
@@ -72,18 +73,18 @@ export class StrikerHandler implements EnemyHandler {
     if (age < 0) return;
     for (const [i, s] of this.strikers.entries()) {
       if (!s.sprite.visible) continue;
-      if (age >= strikerRules.duration) {
+      const flown = strikerPosition(age, strikerLane(i), this.mirror);
+      if (flown.y >= strikerGoneY) {
         s.sprite.setVisible(false);
         context.invalidateTarget(s.sprite);
         continue;
       }
-      const flown = strikerPosition(age, strikerLane(i), this.mirror);
-      const { entry, exit } = flown;
+      const { entry } = flown;
       const { x, y } = context.fearPush(flown);
       const bank = Math.max(-maxBank, Math.min(maxBank, (x - s.sprite.x) * bankPerPixel));
       s.sprite.setRotation(bank).setPosition(x, y);
       s.cooldown -= seconds;
-      if (s.cooldown <= 0 && entry >= 1 && x > 0 && x < 360 && y > 0 && y < strikerFireFloor && exit === 0) {
+      if (s.cooldown <= 0 && entry >= 1 && x > 0 && x < 360 && y > 0 && y < strikerFireFloor) {
         s.cooldown = strikerRules.interval;
         if (context.holdsFire({ x, y })) continue;
         const aim = Math.atan2(context.ship.y - y, context.ship.x - x);

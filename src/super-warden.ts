@@ -8,11 +8,11 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const superWardenRules = {
   /** Hit points. Approved durability (agents/gameplay-specification.md). */
-  hp: 1000,
+  hp: 2000,
   /** How far it sways to each side of the middle, in pixels. */
-  sway: 22,
+  sway: 36,
   /** How fast it sways. */
-  pace: 40,
+  pace: 50,
   /** Its height on screen once it has dropped in, in pixels from the top: its whole hull clears the score and its meter (Edward, 2026-12-26). */
   height: 140,
   /** Curtains join the fans once its health falls to this percentage or below. */
@@ -26,23 +26,23 @@ export const superWardenRules = {
   /** Seconds between attacks at full health; at no health left they come twice as often, but never under a second apart. */
   interval: 1.6,
   /** Shots in a fan or curtain. */
-  shots: 6,
+  shots: 10,
   /** Degrees between the outermost shots of a fan. */
   fanSpread: 130,
   /** Pixels between the outermost shots of a curtain. */
-  curtainWidth: 270,
+  curtainWidth: 220,
   /** Shot speed in pixels per second. */
   shotSpeed: 250,
   /** Seconds the beam's warning band follows the fighter before it fires. */
   beamAim: 2,
   /** Seconds the beam sweeps. */
-  beamSweep: 3.5,
+  beamSweep: 3,
   /** Degrees the beam sweeps through, centred on where it last aimed. */
   beamArc: 40,
   /** Beam width in pixels. */
-  beamWidth: 60,
+  beamWidth: 70,
   /** Seconds it rests after the beam before warning of its next attack. */
-  beamRest: 3,
+  beamRest: 2.5,
   /** Its damage is multiplied by this while its nose is open: "Open means weak" (Edward, 2026-12-28). */
   openDamage: 1.5,
 };

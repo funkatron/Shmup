@@ -6,15 +6,15 @@ import { sliderParam, type SliderParam, type SliderValues } from "./slider-param
 
 export const patrolRules = {
   /** Hit points: 50 at first, 100 from 2026-12-15, and half as many again since 2026-12-26 (Edward; agents/log.md). */
-  hp: 200,
+  hp: 300,
   /** How far the figure of eight reaches to each side of the middle, in pixels. */
   sweep: 108,
   /** How far it reaches above and below its patrol height, in pixels. */
   bob: 80,
   /** Height of the middle of the figure of eight, in pixels from the top. */
-  height: 170,
+  height: 105,
   /** How fast it flies the figure of eight. */
-  pace: 110,
+  pace: 170,
   /** Extra speed at no hit points left, in percent; it grows evenly as the Warden takes damage. */
   rage: 25,
   /** Seconds after it appears before its first fan, counted faster as it rages. */
@@ -22,17 +22,17 @@ export const patrolRules = {
   /** Seconds between fans, counted faster as it rages. */
   interval: 2.01,
   /** Shots in a fan. */
-  shots: 3,
+  shots: 2,
   /** Degrees between the outermost shots of a fan. */
-  fanSpread: 20,
+  fanSpread: 60,
   /** Shot speed in pixels per second. */
-  shotSpeed: 250,
+  shotSpeed: 220,
   /** Other enemies keep at least this far from its centre, in pixels; its hull is 120 px wide (issue #57). */
-  fearRadius: 140,
+  fearRadius: 100,
   /** Other enemies nearer its centre than this hold their fire, in pixels. */
   holdFireRadius: 200,
   /** Seconds the others take to start and stop keeping away as it arrives and leaves. */
-  fearEase: 0.4,
+  fearEase: 0.5,
 };
 export type PatrolRules = typeof patrolRules;
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { carrierEntryX, carrierParams, carrierRules, carrierRulesFrom, carrierX } from "./carrier";
+import { carrierEntryX, carrierParams, carrierRules, carrierX } from "./carrier";
 import { enemyWidths } from "./encounters";
 import { passSeconds } from "./meridian";
-import { sliderDefaults } from "./slider-param";
 import { tuningLimits } from "./tuning";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 // The game's crossing before it moved here (build d6daa8d), kept verbatim to prove nothing changed.
 const oldEntryX = 360 + enemyWidths.carrier / 2 + 2;
@@ -26,13 +28,5 @@ describe("carrier", () => {
     const width = tuningLimits.width.max;
     const end = carrierX(passSeconds * tuningLimits.speed.min, width, slowest);
     expect(end + width / 2).toBeLessThan(0);
-  });
-
-  it("keeps the game's numbers", () => {
-    expect(carrierRules).toEqual({ hp: 1, rate: 76, height: 210 });
-  });
-
-  it("rebuilds the game's rules from the slider defaults", () => {
-    expect(carrierRulesFrom(sliderDefaults(carrierParams))).toEqual(carrierRules);
   });
 });

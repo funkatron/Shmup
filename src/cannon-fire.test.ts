@@ -8,6 +8,9 @@ import {
   restedCannon,
   type CannonTrigger,
 } from "./cannon-fire";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 const ship = { x: 180, y: 400 };
 const volley = (level: number) => cannonVolley(level, ship, cannonPods(level, ship));

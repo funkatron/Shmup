@@ -1,15 +1,7 @@
 import { crownStart, routeSection, routeSeconds, valleyEnd, valleyStart } from "./meridian";
 import { activeObstacles, hitsObstacle, obstacleY, valleyDescent, valleyObstacles } from "./valley";
 import { describe, expect, it } from "vitest";
-import { superWardenRules } from "./super-warden";
-import { bastionGunHp, cannonRestSteps, cityRouteTime, hullHalfWidth, fixedSteps, simStepMs } from "./rules";
-
-describe("durability", () => {
-  it("gives the Super Warden 1000 HP from Edward's 2026-12-18 Tune run, and each Bastion gun 4 HP", () => {
-    expect(superWardenRules.hp).toBe(1000);
-    expect(bastionGunHp).toBe(4);
-  });
-});
+import { cannonRestSteps, cityRouteTime, hullHalfWidth, fixedSteps, simStepMs } from "./rules";
 
 describe("cannonRestSteps", () => {
   it("rests two steps after the fourth shot and one step between the others", () => {

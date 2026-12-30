@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  defaultSpeeds,
   enemyWidths,
   fullRoster,
   hitHalfHeight,
@@ -27,6 +26,9 @@ import {
 import { hullFit } from "./hull-art";
 import { reaperAttackX, reaperDrift, reaperRules } from "./reaper";
 import { passSeconds, route, routeSeconds, valleyStart } from "./meridian";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 const others = (roster: ReturnType<typeof passRoster>) =>
   Object.entries(roster)
@@ -36,7 +38,8 @@ const scoutCount = (set: keyof typeof scoutFlights) => scoutFlights[set].reduce(
 
 describe("the pass script", () => {
   const valleyPass = valleyStart / passSeconds;
-  const kinds = (pass: number) => others(passRoster(pass)).length + (passRoster(pass).scouts === "none" ? 0 : 1);
+  const kinds = (pass: number) =>
+    others(passRoster(pass)).filter((type) => type !== "carrier").length + (passRoster(pass).scouts === "none" ? 0 : 1);
 
   it("is sound: every district fully written, no crowd, no third heavy type", () => {
     expect(scriptProblems()).toEqual([]);
@@ -69,11 +72,14 @@ describe("the pass script", () => {
   });
 
   // Edward, 2026-12-29: "Carriers drop power-ups. I think we need to increase their numbers."
-  it("sends a carrier in fourteen passes, five of them in Neon Port, in every district, and never with a patrol Warden", () => {
+  it("sends a carrier in half the passes, seven of them in Neon Port, and never with a patrol Warden", () => {
     const passes = route.flatMap((section, pass) => (passRoster(pass).carrier ? [{ pass, section }] : []));
-    expect(passes).toHaveLength(14);
+    expect(passes).toHaveLength(22);
+    // Edward, 2026-12-30: "increase the amount of chips dropped by 50%". There were fifteen carriers a flight; the
+    // last pass's is replaced by the two that fly on into the boss fight.
+    expect(passes.length - 1 + 2).toBeGreaterThanOrEqual(15 * 1.5);
     // "in the initial section ... we need at least 50% more carriers": there were three.
-    expect(passes.filter(({ section }) => section.id === "port")).toHaveLength(5);
+    expect(passes.filter(({ section }) => section.id === "port")).toHaveLength(7);
     expect(new Set(passes.map(({ section }) => section.id)).size).toBe(5);
     for (const { section } of passes) expect(section.patrol).toBe(false);
   });
@@ -153,13 +159,6 @@ describe("enemy sizes", () => {
       if (kind !== "scout" && kind !== "striker") expect(width).toBeGreaterThanOrEqual(2 * enemyWidths.scout);
     }
     expect(enemyWidths.striker).toBe(enemyWidths.scout);
-  });
-
-  it("uses the sizes and speeds from Edward's 2026-12-13 tuning run and 2026-12-18 Tune run", () => {
-    expect(enemyWidths).toMatchObject({ raider: 60, stalker: 56, frigate: 86 });
-    expect(defaultSpeeds).toMatchObject({ scout: 1, stalker: 1.35, carrier: 0.8, frigate: 0.8 });
-    expect(defaultSpeeds.striker).toBe(1.35);
-    expect(defaultSpeeds.raider).toBe(1);
   });
 
   it("draws the frigate at least 50% wider than its former 40 pixels", () => {

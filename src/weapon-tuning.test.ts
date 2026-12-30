@@ -93,7 +93,7 @@ describe("weapon tuning", () => {
   it("lists only the values that differ from the game's", () => {
     const values = defaultWeaponValues();
     expect(changedWeaponParams("cannon", values.cannon)).toEqual([]);
-    values.cannon.fan = 10;
+    values.cannon.fan += 1;
     expect(changedWeaponParams("cannon", values.cannon).map((q) => q.key)).toEqual(["fan"]);
   });
 

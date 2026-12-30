@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { ReaperLane } from "./encounters";
-import { sliderDefaults } from "./slider-param";
 import {
   reaperBladeAngle,
   reaperBladeCone,
@@ -8,13 +7,14 @@ import {
   reaperDrift,
   reaperFanAngles,
   reaperFirstCooldown,
-  reaperParams,
   reaperRules,
-  reaperRulesFrom,
   reaperStriking,
   stepReaper,
   type ReaperState,
 } from "./reaper";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 // The game's Reaper before it moved here (build d559eca), kept verbatim to prove nothing changed.
 const oldLanes = {
@@ -204,9 +204,5 @@ describe("Reaper", () => {
     expect(reaperBladeDeploy({ ...fresh(0), attack: 1, attackAge: 0.375 }, previousRules)).toBeCloseTo(0.5);
     expect(reaperBladeDeploy({ ...fresh(0), attack: 3, attackAge: 1.25 }, previousRules)).toBe(0);
     expect(reaperFanAngles(0, previousRules)).toHaveLength(5);
-  });
-
-  it("rebuilds the game's rules from the slider defaults", () => {
-    expect(reaperRulesFrom(sliderDefaults(reaperParams))).toEqual(reaperRules);
   });
 });

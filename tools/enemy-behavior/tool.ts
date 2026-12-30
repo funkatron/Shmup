@@ -19,6 +19,7 @@ import {
   firstStrikerDirection,
   strikerFireFloor,
   strikerFirstCooldown,
+  strikerGoneY,
   strikerLane,
   strikerMuzzleDrop,
   strikerParams,
@@ -485,7 +486,7 @@ const defs: Def[] = [
   {
     id: "striker",
     name: "Striker squadron",
-    blurb: "A fast vee of interceptors that weaves, fires single shots and exits to one side.",
+    blurb: "A fast vee of interceptors that weaves down the screen, fires single shots and leaves by the foot of it.",
     // The game's own squadron timing, so the preview matches the game's pace.
     loop: (p) => strikerWaveSeconds(p.speed, strikerRulesFrom(p)),
     params: [
@@ -500,7 +501,7 @@ const defs: Def[] = [
       const direction = (s.loops ?? 0) % 2 ? -firstStrikerDirection : firstStrikerDirection;
       return Array.from({ length: rules.count }, (_, i) =>
         strikerPosition(age * p.speed, strikerLane(i, rules), direction, rules),
-      ).filter(() => age * p.speed < rules.duration);
+      ).filter(({ y }) => y < strikerGoneY);
     },
     step(s, dt, p, sim) {
       const rules = strikerRulesFrom(p);

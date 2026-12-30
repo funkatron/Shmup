@@ -4,6 +4,9 @@ import { reaperCrackedShare, reaperRules, reaperStriking } from "../reaper";
 import { ReaperHandler, reaperKillScore } from "./reaper-handler";
 import { fakeSprite, recordingContext } from "./test-context";
 import type { WardenFear } from "../warden-fear";
+import { pinRules } from "../test-rules";
+
+pinRules();
 
 function reaperWith(hp: number) {
   const handler = new ReaperHandler();

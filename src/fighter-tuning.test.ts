@@ -14,8 +14,8 @@ describe("fighter tuning", () => {
     Object.assign(fighterRules, shipped);
   });
 
-  it("ships a 16 px hit radius and Edward's gear speeds", () => {
-    expect(fighterRules).toEqual({ shotRadius: 16, gearLow: 170, gearHigh: 280 });
+  it("ships Edward's 8 px hit radius and gear speeds", () => {
+    expect(fighterRules).toEqual({ shotRadius: 8, gearLow: 200, gearHigh: 360 });
   });
 
   it("leaves the game's rules as they are when every value is the default", () => {
@@ -23,8 +23,8 @@ describe("fighter tuning", () => {
   });
 
   it("writes changed values onto the rules the game reads", () => {
-    applyFighterValues({ ...defaultFighterValues(), shotRadius: 8, gearHigh: 300 });
-    expect(fighterRules).toMatchObject({ shotRadius: 8, gearHigh: 300, gearLow: shipped.gearLow });
+    applyFighterValues({ ...defaultFighterValues(), shotRadius: 9, gearHigh: 300 });
+    expect(fighterRules).toMatchObject({ shotRadius: 9, gearHigh: 300, gearLow: shipped.gearLow });
   });
 
   it("lists only the values that differ from the game's", () => {

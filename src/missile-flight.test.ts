@@ -9,6 +9,9 @@ import {
   missileVolley,
   type MissileRules,
 } from "./missile-flight";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 const quarterTurn = Math.PI / 2;
 const degrees = (value: number) => (value * Math.PI) / 180;

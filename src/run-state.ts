@@ -37,7 +37,7 @@ export type RunState = {
   surplusChips: number;
   /** Super bombs held. Losing a ship keeps them. */
   bombs: number;
-  /** Chips the carriers have dropped; every fourth is a bomb (src/bomb.ts). */
+  /** Chips the carriers have dropped; every fourth is a bomb if none is held (src/bomb.ts). */
   carrierDrops: number;
   /** How many times the run has been continued after its last life. */
   continuesUsed: number;

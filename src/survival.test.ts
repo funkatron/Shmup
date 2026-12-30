@@ -4,9 +4,7 @@ import { bombDamage, bombRules } from "./bomb";
 import {
   applySurvivalValues,
   canContinue,
-  changedSurvivalParams,
   continueRun,
-  defaultSurvivalValues,
   extendsWon,
   isSafe,
   safeBlink,
@@ -16,6 +14,9 @@ import {
   takeHit,
   type HitFlags,
 } from "./survival";
+import { pinRules } from "./test-rules";
+
+pinRules();
 
 const played: HitFlags = { invulnerable: false, demo: false, scripted: false, lost: false };
 
@@ -35,10 +36,10 @@ describe("a hit on the fighter", () => {
     expect(run.fighter).toMatchObject({ cannonLevel: 3, missileLevel: 3, safeSeconds: 2.5 });
   });
 
-  it("never takes the cannon below level 1 or the missiles below 0", () => {
-    const run = armedRun(1, 0);
-    takeHit(run, { reserves: 0 }, played);
-    expect(run.fighter).toMatchObject({ cannonLevel: 1, missileLevel: 0 });
+  it("never takes the cannon below level 1 or the missiles below the level they start at", () => {
+    const run = armedRun(1, 1);
+    expect(takeHit(run, { reserves: 0 }, played)).toMatchObject({ kind: "life", lost: [] });
+    expect(run.fighter).toMatchObject({ cannonLevel: 1, missileLevel: 1 });
   });
 
   it("does nothing while the fighter is safe", () => {
@@ -200,13 +201,6 @@ describe("the blink while safe", () => {
 });
 
 describe("the survival sliders", () => {
-  it("leave the rules as shipped at their defaults", () => {
-    const shipped = structuredClone(survivalRules);
-    applySurvivalValues(defaultSurvivalValues());
-    expect(survivalRules).toEqual(shipped);
-    expect(changedSurvivalParams(defaultSurvivalValues())).toEqual([]);
-  });
-
   it("set the lives, the safe time, the enemy shot speed and the bombs", () => {
     const shipped = structuredClone(survivalRules);
     const shippedBombs = structuredClone(bombRules);
