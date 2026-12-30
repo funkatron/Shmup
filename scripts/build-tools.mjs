@@ -122,7 +122,7 @@ async function levelEvents() {
 
 const timing = readFileSync("tools/level-timing/page.html", "utf8");
 const level = inline(JSON.stringify(await levelEvents()));
-write("level-timing", timing.replace("/*DATA*/", () => level).replace("/*BUILD*/", commit));
+write("level-timing", timing.replace("/*DATA*/", () => level).replaceAll("/*BUILD*/", commit));
 
 /** Bundles a tool's script and inlines it into its page. */
 async function scriptedTool(tool) {
@@ -143,4 +143,4 @@ async function scriptedTool(tool) {
 }
 await scriptedTool("enemy-behavior");
 await scriptedTool("weapons");
-save(workshop, "index.html", readFileSync("tools/workshop/page.html", "utf8").replace("/*BUILD*/", commit));
+save(workshop, "index.html", readFileSync("tools/workshop/page.html", "utf8").replaceAll("/*BUILD*/", commit));

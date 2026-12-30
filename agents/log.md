@@ -4178,3 +4178,5 @@ Edward, on the three candidates: "combine A and C."
 - **Where:** `explosion()` in `scripts/generate-combat-sounds.py`, `explosionSound` in `src/sound-levels.ts`. The older sound, made on the spot, still plays until the files have loaded.
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke; levels measured from the files. The older clips came out of the script unchanged. **Not heard in the game by anyone yet.**
+
+**Also:** the level timing tool saves its whole list in the browser, so an edit made on an old build would have hidden the new stage. Saved edits now belong to the build they were made on.
