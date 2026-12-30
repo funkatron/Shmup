@@ -88,9 +88,11 @@ describe("raider frame step", () => {
     const { handler, sprite } = flying();
     const { context } = recordingContext();
     handler.passBegins();
-    handler.step(lifetime, frame(), context);
+    // It reports the one that sets out, which is what brings its wingman after it.
+    expect(handler.step(lifetime, frame(), context)).toBe(true);
     expect(sprite.visible).toBe(true);
-    handler.step(lifetime, frame(), context);
+    expect(handler.step(0.1, frame(), context)).toBe(false);
+    expect(handler.step(lifetime, frame(), context)).toBe(false);
     expect(sprite.visible).toBe(false);
   });
 

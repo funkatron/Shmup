@@ -58,7 +58,15 @@ import { hullScale, superWardenStages } from "./hull-art";
 
 import { hitSizeOf, type EnemyHitSize } from "./combat-clips";
 import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
-import { applyPacingValues, heavyMayJoin, heldRoster, pacingRules, wardenMayLaunch, type HeavyType } from "./pacing";
+import {
+  applyPacingValues,
+  heavyMayJoin,
+  heldRoster,
+  pacingRules,
+  rosterHeavies,
+  wardenMayLaunch,
+  type HeavyType,
+} from "./pacing";
 import { applySoundValues } from "./sound-levels";
 import { cityRouteTime, fixedSteps, maxWeaponLevel, segmentBoxEntry, simStepMs } from "./rules";
 import { formationVoice } from "./voice";
@@ -1731,7 +1739,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** Whether a thin sky may call for `type` now: the pilot has met it, none is flying, and a heavy has room. */
   private reserveReady(type: ReserveType, elapsed: number) {
     if (this.called[type] || !reserveMet(type, elapsed)) return false;
-    const sky = this.heavySky(elapsed);
+    // What the pass's own roster sends is on its way too, though it may not have set out yet.
+    const sky = new Set([...this.heavySky(elapsed), ...rosterHeavies(this.roster())]);
     if (type === "strikers") return !this.strikerHandler.strikers.some((striker) => striker.sprite.visible);
     if (type === "raider")
       return !this.raiderHandler.sprite.visible && !this.raiderWing.sprite.visible && heavyMayJoin("raider", sky);
@@ -1762,9 +1771,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private stepRaiders(seconds: number, rostered: boolean, elapsed: number, contact: TerrainContact) {
     const lead = this.raiderHandler;
     const wing = this.raiderWing;
-    const wasOut = lead.sprite.visible;
-    lead.step(seconds, { roster: rostered || this.called.raider, mirrored: this.mirrored, contact }, this);
-    if (lead.sprite.visible && !wasOut) {
+    const frame = { roster: rostered || this.called.raider, mirrored: this.mirrored, contact };
+    if (lead.step(seconds, frame, this)) {
       this.called.raider = false;
       if (elapsed >= raiderPairStart) this.wingFollows = raiderWingSeconds;
     }

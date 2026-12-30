@@ -55,8 +55,9 @@ export class RaiderHandler implements EnemyHandler {
     if (!this.sprite.visible) this.age = this.lifetime;
   }
 
-  /** Advances the pass, relaunching fresh and unflashed when it ends, and flies the raider. */
+  /** Advances the pass, relaunching fresh and unflashed when it ends, and flies the raider. Returns whether a raider set out. */
   step(seconds: number, frame: RaiderFrame, context: FlightContext) {
+    let setOut = false;
     this.age += seconds;
     const relaunched = this.age >= this.lifetime;
     if (relaunched) {
@@ -68,10 +69,12 @@ export class RaiderHandler implements EnemyHandler {
       context.clearFlash(this.sprite);
       const sets = frame.roster && this.due;
       if (sets) this.due = false;
+      setOut = sets;
       this.sprite.setTexture("raider").setVisible(sets);
     }
     const flown = raiderPosition(this.age * this.speed, this.mirror);
     context.moveEnemy(this.sprite, context.fearPush(flown), relaunched, frame.contact);
+    return setOut;
   }
 
   /**

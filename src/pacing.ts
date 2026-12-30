@@ -33,7 +33,7 @@ export const heavyMayJoin = (type: HeavyType, flying: ReadonlySet<HeavyType>) =>
   flying.has(type) || flying.size < mostHeavyTypes;
 
 /** The heavy types a roster can send, in the order they are let in when there is not room for all. */
-const rosterHeavies = ["stalkers", "frigate", "raider"] as const satisfies readonly (HeavyType & keyof Roster)[];
+const heavyKeys = ["stalkers", "frigate", "raider"] as const satisfies readonly (HeavyType & keyof Roster)[];
 
 /**
  * What a pass really sends: nothing when `ships` are still flying, and otherwise the script's roster without
@@ -49,7 +49,7 @@ export function heldRoster(
   if (ships >= rules.crowdLimit) return quiet;
   const sky = new Set(flying);
   const roster = { ...script };
-  for (const type of rosterHeavies) {
+  for (const type of heavyKeys) {
     if (!roster[type]) continue;
     if (heavyMayJoin(type, sky)) sky.add(type);
     else roster[type] = false;
@@ -57,7 +57,13 @@ export function heldRoster(
   return roster;
 }
 
-/** Whether a patrol Warden's hangar may open: not while another Warden is out. */
+/** The heavy types `roster` sends: on their way from the pass's start, though some set out later in it. */
+export const rosterHeavies = (roster: Roster): HeavyType[] => heavyKeys.filter((type) => roster[type]);
+
+/**
+ * Whether a patrol Warden's hangar may open: not while another Warden is out. Wardens and Reapers are the route's set
+ * pieces and always come; it is the other heavy types that wait for room.
+ */
 export const wardenMayLaunch = (wardenOut: boolean) => !wardenOut;
 
 export const pacingGroup = "Pacing";

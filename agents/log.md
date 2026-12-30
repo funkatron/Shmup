@@ -4027,20 +4027,22 @@ His words:
 
 | | His flight, f278d91 | Level 4 | Level 2 | Level 1 |
 |---|---|---|---|---|
-| scout | 1,034 | 461 | 393 | 275 |
-| striker | 80 | 299 | 198 | 146 |
-| raider | 10 | 76 | 58 | 37 |
-| stalker | 18 | 71 | 29 | 13 |
-| frigate | 8 | 18 | 15 | 9 |
-| carrier | 7 | 5 | 5 | 5 |
-| Scouts' share of flying kills | 89% | 49% | 55% | 56% |
-| Density, against the floor | | 2.04, 1.79 | 3.29, 3.04 | 4.83, 4.37 |
+| scout | 1,034 | 466 | 377 | 253 |
+| striker | 80 | 327 | 200 | 144 |
+| raider | 10 | 75 | 51 | 37 |
+| stalker | 18 | 66 | 22 | 13 |
+| frigate | 8 | 30 | 20 | 12 |
+| carrier | 7 | 6 | 5 | 5 |
+| Scouts' share of flying kills | 89% | 48% | 55% | 53% |
+| Density, against the floor | | 2.08, 1.79 | 3.36, 3.04 | 4.78, 4.37 |
 
-**It is harder.** The same pilot, which never dodges, is struck 65, 150 and 205 times at levels 4, 2 and 1; on the build before it was 13, 76 and 126 by the same count. Nearly all of it is shots: strikers, raiders and stalkers fire far more than scouts do. Two things were eased for this: the Neon Port's turns keep half scouts, and raider pairs start at Arc Reactor, not the Switchyard. The enemies' own rates of fire are Edward's Tune values and were left alone.
+**It is harder.** The same pilot, which never dodges, is struck 61, 147 and 200 times at levels 4, 2 and 1; on the build before it was 13, 76 and 126 by the same count. Nearly all of it is shots: strikers, raiders and stalkers fire far more than scouts do. Two things were eased for this: the Neon Port's turns keep half scouts, and raider pairs start at Arc Reactor, not the Switchyard. The enemies' own rates of fire are Edward's Tune values and were left alone.
 
 **Not done.** Missiles did not get a path of their own in the Galaga or Gyruss manner: a curtain's gap must stay readable from its silos, so the two new shapes sway the wall and nothing more.
 
-**Checks.** Format, lint, typecheck, unit tests (1,214), build, smoke, density and mix. Simulated: screenshots of each scout path, the liveries and the skins; no page error. **Not flown by anyone yet.**
+**Checks.** Format, lint, typecheck, unit tests (1,215), build, smoke, density and mix. Simulated: screenshots of each scout path, the liveries and the skins; no page error. **Not flown by anyone yet.**
 
 **Next: his flight.** Is the mix right, or still too many scouts; is it too hard now, and where; do the divers read as a threat in time; do the new curtain shapes show their gap?
+
+**Review** (separate agent, smaller model). One fault fixed: a top-up did not count the heavy types its pass was still to send, so a raider called in the first seconds of a pass with stalkers and a frigate made three. Also taken: a raider that sets out while the last is still leaving now brings its wingman, and a frigate shot down frees the next one at once, where it held its place for twelve seconds. Left as it is, by choice: Wardens and Reapers always come, so a Warden that launches beside a Reaper and a lingering frigate makes three for a while. No test flies the scene's own wiring of the calls; the simulated flights cover it.
 

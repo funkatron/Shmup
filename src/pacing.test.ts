@@ -7,6 +7,7 @@ import {
   heavyMayJoin,
   heldRoster,
   mostHeavyTypes,
+  rosterHeavies,
   pacingParams,
   pacingRules,
   wardenMayLaunch,
@@ -74,6 +75,15 @@ describe("two heavy types at a time", () => {
       frigate: false,
     });
     expect(heldRoster({ ...quiet, raider: true, frigate: true }, 0)).toEqual({ ...quiet, raider: true, frigate: true });
+  });
+
+  // A top-up must count what the pass is still to send: a frigate arrives four seconds into its pass.
+  it("counts the heavy types a pass's roster sends as on their way", () => {
+    expect(rosterHeavies(quiet)).toEqual([]);
+    expect(rosterHeavies({ ...quiet, scouts: "sweep", strikers: true, carrier: true })).toEqual([]);
+    const coming = new Set(rosterHeavies({ ...quiet, stalkers: true, frigate: true }));
+    expect([...coming].sort()).toEqual(["frigate", "stalkers"]);
+    expect(heavyMayJoin("raider", coming)).toBe(false);
   });
 
   it("opens a Warden's hangar beside any other heavy, but not while another Warden is out", () => {
