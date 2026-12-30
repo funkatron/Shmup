@@ -4089,3 +4089,9 @@ His words:
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. No independent review: one number.
 
+## 2026-12-29 · The Super Warden as it was before the Tune run · PR #226
+
+**Edward:** "I didn't mean to change anything about the super Morgan", read as the Super Warden. Its sway pace (40), height (140 px), shots (6) and beam (2 s warning, 3.5 s sweep, 40°) are back; `src/super-warden.ts` is the same file as in build d470400. A bomb does 150 to it again, 15%, though it does 125 to everything else: its factor is 1.2 where it was 2.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. No independent review: a return to shipped values.
+
