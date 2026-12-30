@@ -4046,3 +4046,11 @@ His words:
 
 **Review** (separate agent, smaller model). One fault fixed: a top-up did not count the heavy types its pass was still to send, so a raider called in the first seconds of a pass with stalkers and a frigate made three. Also taken: a raider that sets out while the last is still leaving now brings its wingman, and a frigate shot down frees the next one at once, where it held its place for twelve seconds. Left as it is, by choice: Wardens and Reapers always come, so a Warden that launches beside a Reaper and a lingering frigate makes three for a while. No test flies the scene's own wiring of the calls; the simulated flights cover it.
 
+## 2026-12-29 · More carriers · PR #223
+
+**Edward:** "Carriers drop power-ups. I think we need to increase their numbers."
+
+**What.** The pass script sends a carrier in 12 passes where it was 5, in every district, never on a Warden's pass. With the two last carriers that is 13 a flight, against 6. The mix check's minimum for carriers is 10 at full weapons.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke, density and mix. No independent review: seven letters of the script and a test. **Not flown.**
+

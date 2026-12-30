@@ -17,7 +17,7 @@ const floors = { 4: 1.79, 2: 3.04, 1: 4.37 };
 // the air, scouts may be no more than this share, and each other type must be shot down at least this often
 // over the route, at every weapon level.
 const mostScoutShare = 0.6;
-const fewest = { raider: 30, frigate: 12, striker: 100, stalker: 30, carrier: 4 };
+const fewest = { raider: 30, frigate: 12, striker: 100, stalker: 30, carrier: 10 };
 // A pilot with weaker weapons shoots down fewer of everything.
 const reach = { 4: 1, 2: 0.6, 1: 0.3 };
 const flyingKinds = ["scout", "raider", "frigate", "carrier", "striker", "stalker", "patrol", "reaper"];
