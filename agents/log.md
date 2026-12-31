@@ -4497,3 +4497,13 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 **He has not said go.** Twice the go-ahead question drew a design answer, so it is asked again alone.
 
 **Checks.** The board was looked at as rendered after the menu change (simulated), and not again after the bolts were shortened. Nothing in the game changed.
+
+## 2026-12-31 · M3 begins: Edward's go, and piece 1, four marks for the lettering
+
+**Edward** (question tool), asked alone whether to start building M3: "Go: pieces 1 to 5". That is the lettering, the menu logic, the two scenes, saved options and the title, stopping with a playtest link to the title.
+
+**Piece 1.** `src/vector-font.ts` gains `.` `/` `%` and `<`, for the menus' values. Nothing draws them yet, so the game looks and plays as before.
+
+**Checks.** The new test failed first ("`.`: expected false to be true"), then passed. Format, lint, typecheck, unit tests (1,251). Traces: all 17 identical to `main` at `09eceaf`, recorded with pieces 1 and 2 together. **Not run here:** build, smoke and density, which CI's build and smoke cover; no flight code changed. No review: one module's data.
+
+**For later pieces:** the traces must be recorded one at a time in this workspace. Four at once, the tool's own setting, ran out of memory.
