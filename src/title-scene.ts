@@ -3,6 +3,7 @@
 import Phaser from "phaser";
 import { combatAudio } from "./game-audio";
 import { HeldKeys } from "./held-keys";
+import { keyBelongsToPage } from "./keyboard";
 import { menuHeld, menuKeys, newMenuInput, stepMenuInput } from "./menu";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import { sceneKeys } from "./start-mode";
@@ -40,9 +41,11 @@ export class TitleScene extends Phaser.Scene {
     window.addEventListener(
       "keydown",
       (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
-        // A focused page button keeps its own keys.
-        if (event.target instanceof HTMLElement && event.target.closest("button, a, input, textarea, select")) return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        // The same rule as in a flight: a focused page button keeps Space and Enter, and an open dialog every key.
+        const focused = event.target instanceof HTMLElement ? event.target : undefined;
+        const dialogOpen = Boolean(document.querySelector("dialog[open]"));
+        if (keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen)) return;
         // Space would otherwise scroll the page.
         if (menuCodes.includes(event.code)) event.preventDefault();
         this.keys.down(event.code);
