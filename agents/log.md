@@ -4480,3 +4480,20 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 **The plan** ([m3-plan.md](m3-plan.md)) now has his title and debrief decisions, and piece 10 is rewritten as his pause. Its pause menu (P8) is withdrawn, which leaves one thing open: how a player reaches Options or the title from a flight.
 
 **Checks.** Both boards were looked at as rendered (simulated); the moving one was caught in its cannon phase. Nothing in the game changed.
+
+## 2026-12-31 · Edward approves the title, with B's menu; hold Start for a menu
+
+**Edward** (question tool):
+
+| Question | Edward |
+|---|---|
+| Is the moving board the title he meant | "Yes, build this" |
+| The detailed fighter in the game | "On the title only, for now" |
+| Leaving a flight with no pause menu | "Hold start for 2 seconds and a menu opens." |
+| Start building? | "I like the style of the menu from B. Let's use that in A." |
+
+**Done.** The [art board](https://claude.ai/artifact/TmGQZ8G7PJ6WeNJXoARm4f)'s moving title now has B's menu: a list at the lower left with a box round the chosen row. Its cannon bolts were also shortened: as first drawn they ran over the words GLASS MERIDIAN. [m3-plan.md](m3-plan.md) has all four answers; piece 10 gains the 2-second hold, with the menu's rows (Resume, Options, Quit to title) still the agent's proposal.
+
+**He has not said go.** Twice the go-ahead question drew a design answer, so it is asked again alone.
+
+**Checks.** The board was looked at as rendered after the menu change (simulated), and not again after the bolts were shortened. Nothing in the game changed.
