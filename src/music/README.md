@@ -4,11 +4,11 @@ Cut by `scripts/cut-music-loops.py` from the stems of **"Subsystem (2020 Remaste
 
 Copyright 2016, 2020 Edward Finkler. The remix pack is offered under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/). Edward is its author and Surrender is his game.
 
-Each loop is eight bars of the song with every instrument that plays in them.
+Each loop is eight bars of the song with every instrument that plays in them. The Neon Port's is put together from several bars, since the song never plays that riff over steady drums.
 
 | File | Plays in | Bars of the song | What is in those bars |
 |---|---|---|---|
-| `port.mp3` | Neon Port | 5 to 12 | The opening: a sparse beat and a lead, then bass and guitar |
+| `port.mp3` | Neon Port | 5 to 8 once, then 9, 10, 11, 10 twice over, with the drums of 13 to 20 | The opening, whose drums play a bar and rest a bar; then its riff with bass, guitar and drums that do not stop |
 | `yard.mp3` | Switchyard | 13 to 20 | The bass line in full, with the drums |
 | `valley.mp3` | Lower Valley | 37 to 44 | The strings come in |
 | `reactor.mp3` | Arc Reactor | 45 to 52 | No bass: both synth leads, strings, guitar, the busiest drums |

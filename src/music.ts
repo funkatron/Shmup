@@ -2,12 +2,11 @@
 // starts on the next bar as the old one stops. Nothing here uses a timer; the browser's audio clock does the
 // timing, and `play` only has to be called often.
 import {
-  loopPadSeconds,
-  loopSeconds,
   musicRules,
   musicSections,
   musicUrls,
   nextBarAt,
+  sectionTimes,
   type MusicMood,
   type MusicSection,
 } from "./music-score";
@@ -82,16 +81,17 @@ export class MusicPlayer {
     this.coming = this.start(mood, bar);
   }
 
-  /** `section` from its first bar at `startsAt`. */
+  /** `section` from its first bar at `startsAt`: its intro once, if it has one, and then its loop. */
   private start(section: MusicSection, startsAt: number): Playing {
     const source = this.context.createBufferSource();
     const gain = this.context.createGain();
+    const times = sectionTimes(section);
     source.buffer = this.loops.get(section)!;
     source.loop = true;
-    source.loopStart = loopPadSeconds;
-    source.loopEnd = loopPadSeconds + loopSeconds;
+    source.loopStart = times.loopStart;
+    source.loopEnd = times.loopEnd;
     source.connect(gain).connect(this.output);
-    source.start(startsAt, loopPadSeconds);
+    source.start(startsAt, times.start);
     return { section, startsAt, source, gain };
   }
 

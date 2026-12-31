@@ -14,6 +14,18 @@ export const loopSeconds = loopBars * barSeconds;
  * joins inside the file and not at its edge. Keep in step with scripts/cut-music-loops.py.
  */
 export const loopPadSeconds = 0.1;
+/**
+ * Bars at the start of a section's file that are played once, before its loop. The Neon Port opens with the
+ * song's own opening, whose drums play a bar and rest a bar, and then its loop has drums that do not stop
+ * (Edward, 2026-12-31). Keep in step with scripts/cut-music-loops.py.
+ */
+const introBars: Partial<Record<MusicSection, number>> = { port: 4 };
+
+/** Where in a section's file (seconds) it starts, and which part of the file then repeats. */
+export function sectionTimes(section: MusicSection) {
+  const loopStart = loopPadSeconds + (introBars[section] ?? 0) * barSeconds;
+  return { start: loopPadSeconds, loopStart, loopEnd: loopStart + loopSeconds };
+}
 
 /** One loop for each district of the route, named as the district is (src/meridian.ts), and one for the Super Warden. */
 export const musicSections = ["port", "yard", "valley", "reactor", "crown", "boss"] as const;

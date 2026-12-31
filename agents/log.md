@@ -4356,3 +4356,23 @@ Enemy fire stays at 70%. They are the defaults in `src/sound-levels.ts`, pinned 
 **Speed, from his export:** the opening fly-in as low as 33 fps, slowest frame 141 ms, and no slow moment after it. An earlier export had 40 fps and a 341 ms frame there, so the hitch is older than the music. Not looked into.
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. The levels are ones he heard; the build with them as defaults has not been played.
+
+## 2026-12-31 · The Neon Port kicks in after four bars
+
+**Edward**: "after the intro music plays 4 bars, it kicks into a version without start-stop drums."
+
+**Found** by measuring the stems: in bars 5 to 12, which the Neon Port looped, the drums play a bar and rest a bar all the way through. They run without a stop from bar 13.
+
+**Built.** The Neon Port now plays bars 5 to 8 once and then loops eight bars with steady drums. The song has no such bars, so they are put together: the drums of 13 to 20 under the opening's own riff, bass and guitar from bars 9, 10, 11 and 10 again. The riff is two bars long, and bar 12, where the band stops, is the one replaced. The Switchyard still has the song's next riff, so the two districts stay different.
+
+- A section can now have an intro: `introBars` in `src/music-score.ts`, "intro" in `scripts/cut-music-loops.py`. It is in the same file as the loop, so the audio clock runs from one into the other with nothing to schedule.
+- The intro is heard at the start of every flight and on the Neon Port practice link.
+- `port.mp3` is 413 KB (was 276 KB). The other five files are as they were.
+
+**Measured.** The loop's bars are within 1 dB of each other, where the opening's rests are about 11 dB under its played bars. The intro is 4 dB quieter than the loop, so the entry is a real step up. No join has a larger step than the music itself has.
+
+**Noticed, not changed:** the Lower Valley's loop has one drum stop, in its last bar (44).
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. No separate review: one small module and its data. **Not heard by anyone yet.**
+
+**Playtest links:** merges to `main` are played at https://app.surrendergame.app/. The `meadestreet.github.io/surrender` address is for `dev-preview` builds.
