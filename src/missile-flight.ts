@@ -139,3 +139,37 @@ export function missileExhaustPower(age: number, rules: MissileRules = missileRu
   if (rules.boostFadeSeconds <= 0) return 1;
   return 1 + rules.ignitionBoost * Math.max(0, 1 - (age - rules.ignitionSeconds) / rules.boostFadeSeconds);
 }
+
+/** A missile's launch: its age, its rail from the fighter's centre, and the heading it leaves on. */
+export type MissileLaunch = { age: number; rail: { x: number; y: number }; heading: number };
+
+/**
+ * Flies one missile for one step. It rides its rail on the fighter while its motor lights, then leaves on its
+ * heading, and homes on what `aim` gives or, with nothing to aim at, straightens. `aim` is asked only once the
+ * missile has left. Returns whether it has.
+ */
+export function flyMissile(
+  shot: { x: number; y: number; rotation: number },
+  missile: MissileLaunch,
+  ship: { x: number; y: number },
+  seconds: number,
+  aim: () => { x: number; y: number } | undefined = () => undefined,
+) {
+  missile.age += seconds;
+  const flightAge = missile.age - missileRules.ignitionSeconds;
+  const riding = missile.age < missileRules.ignitionSeconds;
+  if (riding || flightAge <= seconds) {
+    shot.x = ship.x + missile.rail.x;
+    shot.y = ship.y + missile.rail.y;
+    shot.rotation = riding ? 0 : missile.heading;
+  }
+  if (riding) return false;
+  const target = aim();
+  if (!target) shot.rotation = missileStraighten(shot.rotation, flightAge, seconds);
+  else if (flightAge >= missileRules.homingDelaySeconds)
+    shot.rotation = missileTurn(shot.rotation, missileBearing(shot, target), seconds);
+  const travel = missileSpeed(flightAge) * seconds;
+  shot.x += Math.sin(shot.rotation) * travel;
+  shot.y -= Math.cos(shot.rotation) * travel;
+  return true;
+}
