@@ -4534,3 +4534,7 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 **Review** (separate agent, smaller model): no must-fix. Taken: the title now uses the flight's own rule for keys that belong to a focused page button, so Z starts the game after a click on Enable sound. Noted: the Fly again change above.
 
 **Not established:** a second flight in one page load. Nothing leads back to the title without a reload until piece 9, where it is checked.
+
+## 2026-12-31 · A new handoff for M3
+
+The chat that built pieces 1 to 3 had grown long, so the work is handed on in [handoff-2026-12-31-m3.md](handoff-2026-12-31-m3.md): pieces 4 and 5 are next and have Edward's go. Piece 3 is live: merge `9be7e80`.

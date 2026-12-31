@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: draft. No game code changes until Edward says go.** Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1, 2 and 3 are built; 4 is next. Pieces 6 to 12 wait for his word after piece 5's playtest.** The newest handoff is [handoff-2026-12-31-m3.md](handoff-2026-12-31-m3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -47,7 +47,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | Leaving a flight | "Hold start for 2 seconds and a menu opens." | 2026-12-31 |
 | Told to him, no objection | Links with an encounter or loadout skip the title; screens are drawn in the playfield; the title asks for a tap or key while sound is locked | 2026-12-31 |
 
-**Still his to decide:** the go-ahead to build. **He has not said go.** He has approved the title's design; that is not permission to start.
+**Still his to decide:** the go-ahead for pieces 6 to 12.
 
 ## Proposals in this plan (the agent's, for Edward to change)
 
@@ -94,9 +94,9 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 
 | Piece | What | Changes play | Size |
 |---|---|---|---|
-| 1 | Lettering: `.` `/` `%` `<` | No | S |
-| 2 | `src/menu.ts`: a menu as pure functions, and its buttons | No | M |
-| 3 | Two scenes, and which one starts | No | M |
+| 1 | Built. Lettering: `.` `/` `%` `<` | No | S |
+| 2 | Built. `src/menu.ts`: a menu as pure functions, and its buttons | No | M |
+| 3 | Built. Two scenes, and which one starts | No | M |
 | 4 | Options: saved values that apply in normal play | Yes | M |
 | 5 | The title screen and its sound gate | Yes | M |
 | 6 | Options screen and Controls screen | Yes | M |
