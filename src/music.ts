@@ -19,7 +19,14 @@ async function fetchClip(url: string) {
   return response.arrayBuffer();
 }
 
-type Playing = { section: MusicSection; startsAt: number; source: AudioBufferSourceNode; gain: GainNode };
+/** `endsAt` is set on a section that is played once. */
+type Playing = {
+  section: MusicSection;
+  startsAt: number;
+  endsAt?: number;
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+};
 
 export class MusicPlayer {
   private loops = new Map<MusicSection, AudioBuffer>();
@@ -53,6 +60,7 @@ export class MusicPlayer {
       this.current = this.coming;
       this.coming = undefined;
     }
+    if (this.current?.endsAt !== undefined && now >= this.current.endsAt) this.current = undefined;
     if (mood === this.mood || this.loops.size < musicSections.length) return;
     this.mood = mood;
     if (this.coming) {
@@ -81,18 +89,24 @@ export class MusicPlayer {
     this.coming = this.start(mood, bar);
   }
 
-  /** `section` from its first bar at `startsAt`: its intro once, if it has one, and then its loop. */
+  /** `section` from its first bar at `startsAt`: its intro once, if it has one, and then its loop; or the whole of it once. */
   private start(section: MusicSection, startsAt: number): Playing {
     const source = this.context.createBufferSource();
     const gain = this.context.createGain();
     const times = sectionTimes(section);
     source.buffer = this.loops.get(section)!;
-    source.loop = true;
-    source.loopStart = times.loopStart;
-    source.loopEnd = times.loopEnd;
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+    };
+    if (times.loop) {
+      source.loop = true;
+      source.loopStart = times.loop.start;
+      source.loopEnd = times.loop.end;
+    }
     source.connect(gain).connect(this.output);
     source.start(startsAt, times.start);
-    return { section, startsAt, source, gain };
+    return { section, startsAt, endsAt: times.seconds && startsAt + times.seconds, source, gain };
   }
 
   /** Holds `param` where it is until `at`, then takes it to `level` over `seconds`, replacing any change still to come. */
@@ -104,11 +118,7 @@ export class MusicPlayer {
     param.linearRampToValueAtTime(level, at + seconds);
   }
 
-  private stop({ source, gain }: Playing, at: number) {
-    source.onended = () => {
-      source.disconnect();
-      gain.disconnect();
-    };
+  private stop({ source }: Playing, at: number) {
     source.stop(at);
   }
 
