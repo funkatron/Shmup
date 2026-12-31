@@ -4444,3 +4444,15 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 **The agent's assumptions, told to him and not objected to:** a playtest link with an encounter or loadout skips the title; the screens are drawn in the playfield in the vector lettering; the title asks for a tap or key first while sound is locked.
 
 **Next.** Title options on an art board for him to choose from, then [m3-plan.md](m3-plan.md).
+
+## 2026-12-31 · M3: title options and a plan
+
+**Title options.** Three designs are on a private [art board](https://claude.ai/artifact/TmGQZ8G7PJ6WeNJXoARm4f), each at the playfield's 360 × 480 in the game's own lettering and colours: **A Marquee** (the title across the top, the fighter over a perspective grid, the menu centred), **B Blueprint** (a technical drawing of the fighter with callouts, title and menu at the left) and **C Stacked** (SUR / REN / DER in very large letters, the menu in one row). The high score shown, 228,050, is his flight of this morning. **He has not chosen yet.**
+
+**The plan** is [m3-plan.md](m3-plan.md): twelve pieces, from four new glyphs to his exit check. It is a draft: no game code changes until he says go. Nine choices in it are the agent's (P1 to P9 in its table), among them two sound sliders in Options, B or Start to choose and A to go back, and a flight started with more than three lives setting no high score.
+
+**Read for it, at `31cf7c0`:** the tools find the flight as the first scene and only ever open addresses with `encounter=` or `mode=demo`, so a title that starts only on a bare address leaves them alone.
+
+**Checks.** The art board was looked at as rendered (simulated); nothing in the game changed.
+
+**Next.** His title pick, and whether the long debrief and the pause statistics stay as page panels.

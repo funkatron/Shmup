@@ -1,0 +1,357 @@
+# M3: shell and session flow
+
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: draft. No game code changes until Edward says go.** Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+
+M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
+
+## Goal
+
+With only the Lite 2: title, play, lose or clear, tally, title, play again, without the page reloading. The title has Options and a Test menu, and left alone it runs attract mode. Playtest links still open the encounter they name.
+
+```
+          idle 20 s                     Start
+ TITLE ─────────────▶ ATTRACT ◀──┐   ┌────────▶ STAGE CARD ─▶ FLIGHT ◀─▶ PAUSE MENU
+   ▲  ◀── any press ── (demo,    │   │                          │
+   │                    hi score)┘   │                  lost or cleared
+   ├── OPTIONS ── CONTROLS           │                          ▼
+   ├── TEST (practice, tools)        └──── play again ──────  TALLY
+   └────────────────────── title ◀──────────────────────────────┘
+```
+
+## Out of scope
+
+- New gameplay, enemies, waves, scores or tuning (M4).
+- A second stage, a stage-select screen, difficulty levels, an ending or credits (M5, M6).
+- A localization mechanism. Strings stay together per module (AGENTS.md section 9).
+- Agreeing the keyboard map (issue #49). New menu keys are added beside today's.
+- Redesigning the touch deck (roadmap phase 8). Menus only gain taps.
+- A table of several high scores with initials. One score is kept, as now.
+- The marketing site.
+
+## What Edward has decided
+
+| Subject | Decision | When |
+|---|---|---|
+| Title screen, menus, attract mode | Wanted, as planned work | 2026-12-25 |
+| Continues | Unlimited by default; "Options screen would let us change that" | 2026-12-26 |
+| Controls screen | "Building in the controller maps so that you can see what keys to hit" | 2026-12-28 |
+| Options menu | Sound levels, continues, lives at the start, a controls screen | 2026-12-31 |
+| Test modes | "All in one Test menu on the title" | 2026-12-31 |
+| Attract mode | Title, demo flight and high score in turn; the demo keeps its lessons | 2026-12-31 |
+| Told to him, no objection | Links with an encounter or loadout skip the title; screens are drawn in the playfield; the title asks for a tap or key while sound is locked | 2026-12-31 |
+
+**Still his to decide** (asked with this plan): which title design, from the [art board](https://claude.ai/artifact/TmGQZ8G7PJ6WeNJXoARm4f) (A Marquee, B Blueprint, C Stacked); and what becomes of the long debrief and the pause statistics, which are page panels today.
+
+## Proposals in this plan (the agent's, for Edward to change)
+
+| # | Proposal |
+|---|---|
+| P1 | Options has two sound sliders, **Music** and **Effects**, each 0 to 200% in steps of 10, and **Sound** on or off. Effects scales every sound but the music together. The five separate levels stay in Tune. |
+| P2 | In a menu, the cannon button (B on the Lite 2) or Start chooses, and the bomb button (A) goes back. The debrief already chooses with B and Start. Keys: Enter, Space or Z choose; Escape or Backspace go back. |
+| P3 | **Lives at the start** runs 1 to 5, default 3. A flight started with more than 3 does not set the high score. **Continues** runs 0 to 9 or unlimited, default unlimited. |
+| P4 | With `?tune`, the Tune panel's Survival and Sound values win over Options, as they do over the defaults today. |
+| P5 | Test menu items: **Practice** (pick a district or the Super Warden, and the starting or full loadout), **Watch demo**, **Controller test**, **Tune**, **Route timeline**. Practice, Tune and the two tool pages open by address, so they reload the page exactly as today's links do. |
+| P6 | Attract timing: the title waits 20 s, the demo flies 45 s, the high score shows 8 s. Any button, key or tap returns to the title. It is silent until sound is unlocked. |
+| P7 | The stage card reads **STAGE 1** and **GLASS MERIDIAN** during the 2.6 s fly-in. A continued run's card names its district. The demo and practice links show none. |
+| P8 | The pause menu is **Resume**, **Options**, **Quit to title**. Quit asks **Quit - No / Yes**, with No first. The flight also pauses itself when the controller disconnects or the page is hidden. |
+| P9 | After a title-started flight the choices are **Continue** (lost only), **Play again** and **Title**. A flight from a playtest link keeps today's **Fly again**, which reloads the same link. |
+
+## What the code does today (read at `31cf7c0`)
+
+| Fact | Where |
+|---|---|
+| One Phaser scene, `FlightScene`, given to `new Phaser.Game({ scene: FlightScene })`. Phaser auto-starts the first scene in the list (`autoStart: i === 0`). | `src/main.ts` 2652; `node_modules/phaser/src/scene/SceneManager.js` 170 |
+| The trace, density and smoke tools reach the flight as `window.__game.scene.scenes[0]` and open addresses with `encounter=` or `mode=demo`. | `tools/trace/trace.mjs` 57-74, 120-145; `tools/trace/density.mjs` 46-53; `tools/smoke/smoke.mjs` 44-49 |
+| A continue restarts the scene with `this.scene.restart({ run, from })`; `init(data)` makes a new run when none is handed over. | `src/main.ts` 558-561, 1541-1549 |
+| **Fly again** and **Start over** are a link, `#again`, to `flyAgainHref(location.search)`: the page reloads. The demo ends with `location.reload()`. | `src/handlers/boss-handler.ts` 427-429; `src/fly-again.ts`; `src/main.ts` 1523-1526 |
+| The demo is chosen once, from the address: `demo = ...get("mode") === "demo"`. | `src/main.ts` 301 |
+| The debrief (`#result`) and the pause statistics (`#stats`) are page elements. | `index.html`; `showDebrief` in `src/handlers/boss-handler.ts` 422; `showStats` in `src/main.ts` 2078 |
+| Sound, survival and other tuned values apply only with `?tune`. | `src/main.ts` 205-212 |
+| Sound unlocks on `pointerdown`, `pointerup`, `touchend`, `click` or `keydown`, never on a controller press. Each `FlightScene` owns its `CombatAudio`. | `src/impact.ts` `attach`; `src/main.ts` 527 |
+| The lettering has A-Z, 0-9, `+ - >` and five marks. `:` `'` `*` `^` `@` are already the drone pips, a life and a bomb. | `src/vector-font.ts` |
+| Saved keys live in `saveKeys`; new ones are `surrender.<name>.v1`. | `src/save.ts` |
+| Button numbers by controller, and `padHolds(pad, action)`. `flyAgain` is `pad: [0, 9]`. | `src/actions.ts` |
+
+## Ground rules for every piece
+
+1. One piece is one PR. `npm run format:check`, `lint`, `typecheck`, `test`, `build`, `smoke` and `density` pass.
+2. **Traces.** Every piece but 8 must leave all recordings identical: `npm run trace -- compare` against a clean worktree of `main`. `FlightScene` stays `scenes[0]` on every address the tools open (piece 3).
+3. A new test fails first, for the intended reason. Mock only the browser: storage, the clock, the gamepad.
+4. Screens are checked in headless Chromium at 834 × 1112 with screenshots, and reported as simulated, apart from anything Edward played.
+5. Significant pieces (3, 4, 5, 8, 9, 10) get an independent review agent before merging. Merge when CI is green; confirm the deployed commit.
+6. Each piece ends with a clickable playtest link and a multiple-choice question. Edward's notes take priority over the next piece.
+7. Every string a player reads sits in one `strings` object per module, whole, never joined from parts.
+8. Every menu works three ways: controller, keyboard and touch. A row's touch area is at least 22 playfield px high, about 44 CSS px on the iPad, where a playfield pixel is about 2 CSS px (read off a screenshot at 834 × 1112 with the touch deck showing, where the playfield is about 720 CSS px wide; measure it in piece 5).
+
+## Order
+
+| Piece | What | Changes play | Size |
+|---|---|---|---|
+| 1 | Lettering: `.` `/` `%` `<` | No | S |
+| 2 | `src/menu.ts`: a menu as pure functions, and its buttons | No | M |
+| 3 | Two scenes, and which one starts | No | M |
+| 4 | Options: saved values that apply in normal play | Yes | M |
+| 5 | The title screen and its sound gate | Yes | M |
+| 6 | Options screen and Controls screen | Yes | M |
+| 7 | Test menu | Yes | S |
+| 8 | Stage card | Yes (draws only) | S |
+| 9 | Tally, and leaving a flight without a reload | Yes | L |
+| 10 | Pause menu | Yes | M |
+| 11 | Attract mode | Yes | M |
+| 12 | Edward's exit check, README, CHANGELOG | No | S |
+
+---
+
+### Piece 1. Lettering
+
+**Files.** `src/vector-font.ts` (changed), `src/vector-font.test.ts` (changed).
+
+**Change.** Add four entries to `glyphs`, each on the 6 × 10 grid:
+
+- `"."`: `[[2.5, 9, 3.5, 9, 3.5, 10, 2.5, 10, 2.5, 9]]`
+- `"/"`: `[[6, 0, 0, 10]]`
+- `"%"`: `[[6, 0, 0, 10], [0, 0, 2, 0, 2, 2, 0, 2, 0, 0], [4, 8, 6, 8, 6, 10, 4, 10, 4, 8]]`
+- `"<"`: `[[5, 0, 1, 5, 5, 10]]`
+
+Do not reuse `:` `'` `*` `^` `@`: `src/arcade-display.ts` draws them as pips and marks.
+
+**Tests.** `hasGlyph` is true for each new character. Every stroke of every glyph stays inside x 0 to 6 and y 0 to 10, except the documented `@` (its bar runs -0.5 to 6.5).
+
+**Done when.** `npm test -- vector-font` passes, and the traces are identical.
+
+### Piece 2. A menu as pure functions
+
+**Files.** `src/menu.ts` (new), `src/menu.test.ts` (new), `src/actions.ts` (changed), `src/actions.test.ts` (changed).
+
+**`src/actions.ts`.** Add to `actionMap` (*P2*):
+
+```ts
+menuConfirm: { pad: [0, 9], keys: ["Enter", "Space", "KeyZ"] },
+menuBack: { pad: [1], keys: ["Escape", "Backspace"] },
+```
+
+`padButtons` already maps these by controller. Nothing in the flight reads them.
+
+**`src/menu.ts`.** No Phaser, page or storage.
+
+```ts
+export type MenuRow =
+  | { id: string; label: string; kind: "action" }
+  | { id: string; label: string; kind: "value"; value: string; atMin: boolean; atMax: boolean };
+export type MenuPress = { up: boolean; down: boolean; left: boolean; right: boolean; confirm: boolean; back: boolean };
+export type MenuEvent =
+  | { kind: "move"; index: number }
+  | { kind: "choose"; id: string }
+  | { kind: "change"; id: string; step: -1 | 1 }
+  | { kind: "back" };
+
+/** What is held now, from the controller, the held keys and a touch on a row. */
+export function menuHeld(pad: PadInput | null | undefined, keys: ReadonlySet<string>): MenuPress;
+/** Turns held buttons into presses: a fresh press at once, then a repeat after 0.4 s and every 0.12 s for directions only. */
+export function stepMenuInput(state: MenuInputState, held: MenuPress, seconds: number): MenuPress;
+/** Applies one frame's presses. Up and down stop at the ends, as `moveChoice` does. */
+export function stepMenu(rows: readonly MenuRow[], index: number, press: MenuPress): { index: number; events: MenuEvent[] };
+/** The row under a point, from the rows' layout, or undefined. */
+export function rowAt(layout: readonly { y: number; height: number }[], y: number): number | undefined;
+```
+
+- `menuHeld` uses `padHolds` and `padDirection` (`src/steering.ts`) for the controller, and `actionMap[...].keys` for the keyboard.
+- A new `MenuInputState` starts with every button counted as held, so the press that opened a menu chooses nothing in it. This is the rule `flyAgainHeld` follows today.
+- Left and right on an `action` row do nothing. Confirm on a `value` row does nothing.
+
+**Tests.** Stops at both ends; a held direction repeats at 0.4 s and then each 0.12 s; confirm and back never repeat; a button held when the menu opens is ignored until released; `change` is not sent past `atMin` or `atMax`; `rowAt` returns undefined between and outside rows.
+
+**Done when.** `npm test -- menu actions` passes; traces identical.
+
+### Piece 3. Two scenes, and which one starts
+
+**Files.** `src/start-mode.ts` (new), `src/start-mode.test.ts` (new), `src/title-scene.ts` (new, a stub here), `src/main.ts` (changed).
+
+**`src/start-mode.ts`.**
+
+```ts
+export type StartMode = "title" | "flight" | "demo";
+/** Which screen an address opens. Any of `encounter`, `loadout` or `tune` opens the flight; `mode=demo` opens the demo. */
+export function startMode(search: string): StartMode;
+export const sceneKeys = { flight: "flight", title: "title" } as const;
+```
+
+**`src/main.ts`.**
+
+- `FlightScene` gets `constructor() { super(sceneKeys.flight); }`.
+- `init(data: { run?: RunState; from?: ContinuePoint; demo?: boolean })` sets `this.demo = data.demo ?? startMode(location.search) === "demo"`. The field initialiser at line 301 goes.
+- The game's scene list is `startMode(location.search) === "title" ? [TitleScene, FlightScene] : [FlightScene, TitleScene]`. Phaser starts the first. So the tools, whose addresses all carry `encounter=` or `mode=demo`, still find the flight at `scenes[0]`.
+- `CombatAudio` becomes one instance for the page: `const combatAudio = new CombatAudio()` at module level in `src/main.ts`, handed to both scenes. `FlightScene.combatAudio` reads it. `attach` is still called from each scene's `create()` and detached on its shutdown, as now.
+
+**`src/title-scene.ts`, stub.** `create()` draws the word SURRENDER with `textSegments` and starts the flight on any `menuConfirm` press: `this.scene.start(sceneKeys.flight)`.
+
+**Risk, check first.** Module-level state in `src/main.ts` that a second flight in one page load would inherit: `playtest`, `applyPlaytest`, `redrawHitAreas`, `frameMeter`, `tunePanel`. List each with what resets it. A continued run already restarts the scene, so most are safe; record the list in the PR.
+
+**Tests.** `startMode`: empty search is title; `?encounter=yard`, `?loadout=max`, `?tune`, `?tune=open` are flight; `?mode=demo` is demo; `?res=1` alone is title; `?mode=demo&encounter=port` is demo.
+
+**Done when.** Traces identical. In headless Chromium, `/` shows the stub and Enter starts a flight with no page load (`performance.getEntriesByType("navigation").length === 1`); `/?encounter=yard` opens the flight directly. `npm run smoke` gains a third flight: `/` then Enter, 30 frames, no error.
+
+### Piece 4. Options that apply in normal play
+
+**Files.** `src/options.ts` (new), `src/options.test.ts` (new), `src/save.ts`, `src/sound-levels.ts`, `src/impact.ts`, `src/survival.ts`, `src/high-score.ts`, `src/run-state.ts`, `src/main.ts` (changed), with their tests.
+
+**Saved key.** `saveKeys.options = "surrender.options.v1"`: JSON `{ "music": 100, "effects": 100, "lives": 3, "continues": 10 }`. All whole numbers. `continues: 10` means unlimited, as the Tune slider's top does. The mute key `shmup.muted` is unchanged and is what **Sound** on or off sets.
+
+**`src/options.ts`.**
+
+```ts
+export type Options = { music: number; effects: number; lives: number; continues: number };
+export const optionLimits = {
+  music: { min: 0, max: 200, step: 10 }, effects: { min: 0, max: 200, step: 10 },
+  lives: { min: 1, max: 5, step: 1 }, continues: { min: 0, max: 10, step: 1 },
+};
+export const defaultOptions: Options = { music: 100, effects: 100, lives: 3, continues: 10 };
+/** Reads saved text. Anything missing, not a number or out of range becomes its default; unknown keys are dropped. */
+export function readOptions(text: string | null): Options;
+export function saveOptions(storage: SaveStorage | undefined, options: Options): boolean;
+export function stepOption(options: Options, key: keyof Options, step: -1 | 1): Options;
+/** Makes the running game use them. */
+export function applyOptions(options: Options): void;
+```
+
+**Data flow.**
+
+- **Music:** `applyOptions` sets a new `soundLevels.musicMaster = music / 100`. `CombatAudio.music()` sets `musicLevel.gain.value = musicRules.gain * soundLevels.musicShare * soundLevels.musicMaster`.
+- **Effects:** a new `GainNode`, `effects`, made in `unlock()` beside `mix`, feeding `mix`. `battle` and the `VoicePlayer` connect to `effects` in place of `mix`, and `playBuffer`'s default `into` becomes `effects`. `musicDip` still feeds `mix`. The super bomb goes through a second new node, `bombLevel`, into `output`. Both gains are set to `soundLevels.effectsMaster` in `music()`'s neighbour, a new `CombatAudio.levels()` called once a frame.
+- **Lives, continues:** `applyOptions` sets `survivalRules.lives` and `survivalRules.continues` (10 becomes `Infinity`). `newRun()` already reads `survivalRules.lives`.
+- **High score (*P3*):** `RunState` gains `extraLives: boolean`, set in `newRun()` when `survivalRules.lives > 3`. `addPoints` passes it on, and `scoreCounts` returns false for it.
+- **Order at start-up (*P4*):** `applyOptions(readOptions(...))` runs first; the existing `if (tuneMode) apply...` lines run after it and win.
+
+**Tests.** `readOptions` on null, on bad JSON, on a string in place of a number, on 205 (clamped to 200), on 15 (not on a step: rounded to 20), on an unknown key. `stepOption` stops at both limits. `applyOptions` with `continues: 10` gives `Infinity`. A run started at 4 lives never sets the high score, even after losing one. `src/impact.test.ts`: with `effectsMaster` 0.5 an explosion reaches the destination at half its level and the music does not change.
+
+**Done when.** Tests pass; traces identical (defaults change nothing). With `localStorage["surrender.options.v1"]` set by hand to 5 lives, a flight from `/` starts with five marks and one from `/?tune` starts with the Tune panel's number.
+
+### Piece 5. The title screen and its sound gate
+
+**Needs first.** Edward's pick from the art board. The numbers below are filled in from that board's file for the option he chooses.
+
+**Files.** `src/title-art.ts` (new), `src/title-art.test.ts` (new), `src/title-scene.ts` (changed), `src/arcade-display.ts` (changed), `src/impact.ts` (changed).
+
+**`src/arcade-display.ts`.** Export the loop that draws lines with a glow and a core as `drawTexts(graphics, texts: DisplayText[], weights?)`. `drawDisplay` calls it. No change to what it draws.
+
+**`src/title-art.ts`.** Pure: `titleTexts(state: { high: number; index: number; soundLocked: boolean }): DisplayText[]`, `titleLines(): Segment[]` for the rules, grid and fighter (`fighterTraces` from `src/fighter-shape.ts`), and `titleRows: { id: "start" | "options" | "test"; y: number; height: number }[]`. Its `strings`: `SURRENDER`, `START`, `OPTIONS`, `TEST`, `HI SCORE`, `MEADE STREET 2026`, `TAP OR PRESS A KEY FOR SOUND`.
+
+**`src/impact.ts`.** `CombatAudio.locked()`: true while sound is switched on and the context is not running.
+
+**`src/title-scene.ts`.** `create()`: set the camera zoom as `FlightScene.create()` does, attach the audio, make one `Graphics`. `update()`: read `menuHeld` and `stepMenuInput`, then `stepMenu`; redraw only when the state's key changes, as `drawArcadeDisplay` does. A pointer on a row chooses it (`rowAt`). Start runs `this.scene.start(sceneKeys.flight)`; Options and Test open their screens (pieces 6 and 7; until then the rows are drawn dim and do nothing).
+
+**The sound gate.** While `locked()`, the sound line shows under the menu. A controller press still starts the game: Edward must not be stopped by it. The line goes when a tap or key unlocks the sound.
+
+**Tests.** `titleTexts`: every character has a glyph; no line runs outside 8 to 352 px; the chosen row is the only one in the bright ink; the sound line is present only when locked. `titleRows` are each at least 22 px high and do not overlap.
+
+**Done when.** Screenshots at 834 × 1112 of the title with each row chosen, locked and unlocked, match the art board's layout. Controller (simulated `navigator.getGamepads`), keyboard and tap each start a flight. Playtest: https://app.surrendergame.app/ on the iPad with the Lite 2.
+
+### Piece 6. Options screen and Controls screen
+
+**Files.** `src/options-screen.ts` (new), `src/controls-art.ts` (new), their tests, `src/title-scene.ts` (changed).
+
+**Options.** Rows, each a `MenuRow` of kind `value` unless noted: **MUSIC** `< 100% >`, **EFFECTS** `< 100% >`, **SOUND** `ON` or `OFF`, **LIVES** `< 3 >`, **CONTINUES** `< UNLIMITED >`, **CONTROLS** (action), **BACK** (action). A `change` event calls `stepOption`, `saveOptions` and `applyOptions` at once, so the level is heard while it is set. Changing **EFFECTS** plays the `pickup` cue; **MUSIC** is heard only once piece 11 or a flight has music playing, so say so in the PR. If saving fails, one line reads `NOT SAVED ON THIS DEVICE`.
+
+**Controls.** `controlsArt(id: string | undefined, kind: "pad" | "keys" | "touch")` returns lines and texts. For a controller: an outline of a Super Nintendo-style pad with each button labelled by its action. The letter on each face button comes from `padLayout(id)`: on the `letters` and `sn30Mac` layouts the bottom button is B, right A, left Y, top X. Labels: `CANNON`, `BOMB`, `MISSILES`, `FORMATION`, `SELECT - SPEED`, `START - PAUSE`. With no controller: the key list from `actionMap`, or for touch a line each for drag, hold and the deck's buttons. The screen follows the controller as it connects or disconnects.
+
+**Tests.** Each value row shows its limit by dropping the `<` or `>`. Every label has glyphs and fits 8 to 352 px. `controlsArt` puts `CANNON` on the bottom button for all three layouts. A changed option is in storage after one event.
+
+**Done when.** Screenshots of both screens; changing Lives to 5, going back and pressing Start gives five marks. Playtest link to the title.
+
+### Piece 7. Test menu
+
+**Files.** `src/test-menu.ts` (new), its test, `src/title-scene.ts` (changed).
+
+**Rows (*P5*).** **PRACTICE**, **WATCH DEMO**, **CONTROLLER TEST**, **TUNE**, **ROUTE TIMELINE**, **BACK**. Practice opens a second list: **DISTRICT** `< NEON PORT >` (from `districtStarts`, then `SUPER WARDEN`), **WEAPONS** `< START >` or `< FULL >`, **FLY**, **BACK**.
+
+`practiceHref(district, full)` returns `?encounter=<id>` with `&loadout=max` when full. **FLY** runs `location.assign(practiceHref(...))`. **TUNE** assigns `tuneOpenUrl(location.href)`. The two tools assign `controller.html` and `timeline.html`. **WATCH DEMO** runs `this.scene.start(sceneKeys.flight, { demo: true })`.
+
+**Tests.** `practiceHref` for the first district, the Super Warden (`encounter=boss`) and full weapons. The district list has six entries in route order.
+
+**Done when.** From the title with a simulated controller: Test, Practice, Switchyard, Full, Fly lands on `/?encounter=yard&loadout=max` in the Switchyard.
+
+### Piece 8. Stage card
+
+**Files.** `src/stage-card.ts` (new), its test, `src/main.ts` (changed).
+
+`stageCard(flight: { demo: boolean; fromLink: boolean; continued?: string }): { top: string; name: string } | undefined` (*P7*). `FlightScene.update()` draws it with `drawTexts` on its own `Graphics` at depth 11, over the arrival, while `this.arrival` is set, fading over the last 0.4 s. It is drawn in `update()`, so no trace can change.
+
+**Tests.** Title-started: `STAGE 1`, `GLASS MERIDIAN`. Continued in the Switchyard: `SWITCHYARD`. Demo and link flights: undefined.
+
+**Done when.** Traces identical. Screenshot at 1 s into a title-started flight shows the card clear of the fighter's close-up.
+
+### Piece 9. Tally, and leaving a flight without a reload
+
+**Needs first.** Edward's answer on the long debrief.
+
+**Files.** `src/tally.ts` (new), its test, `src/handlers/boss-handler.ts`, `src/main.ts`, `src/fly-again.ts`, `index.html` (changed).
+
+**`src/tally.ts`.** Pure: `tallyLines(run, end: RunEnd, lifeBonus): { label: string; value: string }[]`: `SCORE`, `LIFE BONUS` (cleared only), `DESTROYED`, `ACCURACY`, `CONTINUES` (when used), and `NEW HI SCORE` when it is one. `tallyChoices(end, mayContinue, fromLink)` (*P9*): `CONTINUE`, `PLAY AGAIN`, `TITLE`; or for a link flight `CONTINUE`, `FLY AGAIN`.
+
+**`src/main.ts`.** `stepEnding` shows the tally in the playfield in place of `showDebrief`: lines appear one each 0.25 s, then the choices become a menu (`stepMenu`). `followDebrief` goes; its rule that a held button chooses nothing lives on in `MenuInputState`.
+
+- `CONTINUE`: `continueFlight()`, unchanged.
+- `PLAY AGAIN`: `this.scene.restart({})`, a new run from the route's start.
+- `TITLE`: `this.scene.start(sceneKeys.title)`.
+- `FLY AGAIN`: `location.assign(flyAgainHref(location.search))`, as now.
+- An attract or demo flight goes to the title where it reloaded the page; `?mode=demo` by link still reloads.
+
+**The long debrief.** As Edward decides. The plan's default: the playfield shows the short tally, and a **DETAILS** choice opens today's `#result` panel with its full report, since he pastes that into chat.
+
+**Risk, check first.** `scene.restart({})` after a cleared run: everything `create()` does not reset. `crossing-crown-boss` is the trace to read first.
+
+**Tests.** `tallyLines` for a cleared run with two lives (10,000 bonus), a lost run with one continue, and a new high score. `tallyChoices` for each of the five cases.
+
+**Done when.** With a simulated controller, from `/`: start, lose (lives set to 1 in Options), tally, Title, start, and the navigation count is still 1. From `/?encounter=crown`: lose, Fly again reloads the same address. Smoke gains: title, start, quit path. Playtest: M3's exit check, first attempt.
+
+### Piece 10. Pause menu
+
+**Files.** `src/pause-menu.ts` (new), its test, `src/main.ts`, `index.html` (changed).
+
+Start, P, Escape or the deck's Pause opens the menu (*P8*) in the playfield: **RESUME**, **OPTIONS**, **QUIT TO TITLE**. Options opens piece 6's screen over the frozen flight and returns to the menu. Quit shows **QUIT - NO / YES** and, on Yes, `this.scene.start(sceneKeys.title)`. A link flight has no Quit row. The statistics panel follows Edward's answer for piece 9.
+
+`shouldAutoPause(event: "hidden" | "padLost", state: { paused; ending; demo; arrival })`: true only in a live flight. `FlightScene` listens for `visibilitychange` and compares the connected controller each frame, as `lastPadConnected` already does.
+
+**Sound.** Pause leaves the music playing, a known limit Edward has not ruled on. Ask him with this piece: keep it, or drop it to a third while paused.
+
+**Tests.** `shouldAutoPause` in each state. The press that opens the menu does not also choose Resume. Back (A) resumes.
+
+**Done when.** Traces identical (pause is outside them). Simulated controller: pause, Options, change Music, back, Resume, and the flight goes on from the same frame count.
+
+### Piece 11. Attract mode
+
+**Files.** `src/attract.ts` (new), its test, `src/title-scene.ts`, `src/main.ts` (changed).
+
+`stepAttract(state: { phase: "title" | "demo" | "score"; seconds: number }, seconds: number, anyInput: boolean)` returns the next state (*P6*). The title counts only while no menu but the top one is open. `demo` starts the flight with `{ demo: true, attract: true }`; in an attract demo `FlightScene` ends after 45 s or at the demo's own end, and any button, key or tap returns to the title. `score` is a title-scene screen: `HI SCORE` and the number, large.
+
+**Tests.** 19.9 s of no input stays on the title, 20 s moves on; any input in any phase returns to the title with the clock at 0; demo to score to title in order.
+
+**Done when.** Left alone in headless Chromium for 80 s of game time, the page shows title, demo, score, title, with no page load and no error. A simulated press during the demo returns to the title.
+
+### Piece 12. Exit check and records
+
+- **Edward's check**, on the iPad with only the Lite 2, from https://app.surrendergame.app/ : title, play, lose or clear, tally, title, play again. Then one playtest link, to see it still opens its encounter.
+- `README.md`: the title, Options, the Test menu, and that links skip the title. `agents/project.md`: any rule his answers changed. `CHANGELOG.md` and the version only when he authorises a release.
+- Close M3 in the log with his words.
+
+---
+
+## Risks, and what to check first
+
+| Risk | First check |
+|---|---|
+| A second flight in one page load inherits state from the first. | Piece 3's list of module-level state; fly twice from the title and compare the first 600 frames with a fresh load. |
+| The tools lose the flight at `scenes[0]`. | `npm run trace -- compare` and `npm run density` in piece 3, before anything else is built on it. |
+| Safari does not count a controller press as a gesture, so a controller-only player hears nothing. | The sound line in piece 5, on Edward's iPad. If it is missed, make it larger before changing the rule. |
+| Menu text too small on the iPad. | Piece 5's playtest. Row height is a constant in each layout module. |
+| Options and Tune disagree and confuse a playtest. | *P4*; the Tune panel's intro gains a line saying its values win. |
+| The canvas menus are invisible to a screen reader. | Edward ruled screen-reader support out for the game on 2026-12-19. The touch deck and any remaining page panels keep WCAG 2.2 AA. |
+| `Infinity` in JSON. | `continues` is saved as 10, never as `Infinity`; piece 4's test. |
+
+## Still to ask Edward
+
+1. The title design, and the long debrief and pause statistics (asked with this plan).
+2. P1 to P9, where he would change one.
+3. With piece 10: the music while paused.
+4. Before a release: the version number. M2 and M3 together would be 0.2.0 by the project's rule.
+5. Defects 6 and 9 of the review, which M3's row lists "if Edward agrees": the patrol Warden's exit, and the boss meter inside the HUD band. Check each against today's code first; several were fixed in M2.
