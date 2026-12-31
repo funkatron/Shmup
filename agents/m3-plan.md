@@ -81,7 +81,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 5. Significant pieces (3, 4, 5, 8, 9, 10) get an independent review agent before merging. Merge when CI is green; confirm the deployed commit.
 6. Each piece ends with a clickable playtest link and a multiple-choice question. Edward's notes take priority over the next piece.
 7. Every string a player reads sits in one `strings` object per module, whole, never joined from parts.
-8. Every menu works three ways: controller, keyboard and touch. A row's touch area is at least 22 playfield px high, about 44 CSS px on the iPad, where a playfield pixel is about 2 CSS px (the playfield was 417 CSS px wide per 360 at 834 × 1112 in the smoke test's viewport; measure it again in piece 5).
+8. Every menu works three ways: controller, keyboard and touch. A row's touch area is at least 22 playfield px high, about 44 CSS px on the iPad, where a playfield pixel is about 2 CSS px (read off a screenshot at 834 × 1112 with the touch deck showing, where the playfield is about 720 CSS px wide; measure it in piece 5).
 
 ## Order
 
