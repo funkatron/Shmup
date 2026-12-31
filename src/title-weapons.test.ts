@@ -94,7 +94,8 @@ describe("the title's weapons", () => {
 
   it("bring the drones back beside the fighter, nose up, when their turn is over", () => {
     const { weapons, run } = show();
-    const places = () => weapons.wing.drones.map(({ x, y, rotation }) => [x, y, Math.sin(rotation), Math.cos(rotation)]);
+    const places = () =>
+      weapons.wing.drones.map(({ x, y, rotation }) => [x, y, Math.sin(rotation), Math.cos(rotation)]);
     const start = places();
     run(titleFeatures.length * turnFrames + Math.round(1.5 / frame));
     places().forEach((place, i) => place.forEach((value, j) => expect(value).toBeCloseTo(start[i][j])));
