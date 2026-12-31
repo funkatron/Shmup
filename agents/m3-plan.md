@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 4 are built; 5 is next. Pieces 6 to 12 wait for his word after piece 5's playtest.** The newest handoff is [handoff-2026-12-31-m3.md](handoff-2026-12-31-m3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 5 are built. Pieces 6 to 12 wait for his word after piece 5's playtest.** The newest handoff is [handoff-2026-12-31-m3.md](handoff-2026-12-31-m3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -98,7 +98,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 2 | Built. `src/menu.ts`: a menu as pure functions, and its buttons | No | M |
 | 3 | Built. Two scenes, and which one starts | No | M |
 | 4 | Built. Options: saved values that apply in normal play | Yes | M |
-| 5 | The title screen and its sound gate | Yes | M |
+| 5 | Built. The title screen and its sound gate | Yes | M |
 | 6 | Options screen and Controls screen | Yes | M |
 | 7 | Test menu | Yes | S |
 | 8 | Stage card | Yes (draws only) | S |
@@ -257,6 +257,14 @@ export function applyOptions(options: Options): void;
 **Tests.** `titleTexts`: every character has a glyph; no line runs outside 8 to 352 px; the chosen row is the only one in the bright ink; the sound line is present only when locked. `titleRows` are each at least 22 px high and do not overlap.
 
 **Done when.** Screenshots at 834 × 1112 of the title with each row chosen, locked and unlocked, match the art board's layout. Controller (simulated `navigator.getGamepads`), keyboard and tap each start a flight. Playtest: https://app.surrendergame.app/ on the iPad with the Lite 2.
+
+**As built.**
+
+- `src/title-art.ts` gives plain strokes with their own colours and widths, so `src/arcade-display.ts` did not change. Piece 8 or 10, whichever is first to draw words over a flight, exports `drawTexts` then.
+- `titleScene(seconds)` holds what moves, `titleBackdrop()` what does not, and `titleTexts(state, seconds)` every word. The drones fire from about 0.8 s into their turn, so the test asks for 7.5 s, not 6.5 s.
+- `textLines` in `src/vector-font.ts` gives whole lines of lettering. `textSegments` is made from it. Single strokes left gaps at the corners of the large letters.
+- **The touch deck on the title:** its dead controls (the D-pad, the four buttons, Pause, Speed, Hide controls and the status hint) are hidden but keep their space, so the playfield does not resize when a flight starts. Sound, Tune, Full screen and Watch demo stay. A controller hides the whole deck, as in a flight.
+- A tap counts only on the left half of the playfield, over a row. A tap elsewhere unlocks the sound and starts nothing.
 
 ### Piece 6. Options screen and Controls screen
 

@@ -452,6 +452,11 @@ export class CombatAudio {
     };
   }
 
+  /** Whether sound is switched on but the browser is still waiting for a tap or a key before it plays any. */
+  locked() {
+    return this.enabled && this.context?.state !== "running";
+  }
+
   projectile(kind: Projectile) {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;

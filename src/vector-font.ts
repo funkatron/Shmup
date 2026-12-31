@@ -149,23 +149,22 @@ export function textWidth(text: string, height: number) {
   return count ? count * advanceFor(height) - spacing * height : 0;
 }
 
-/** The strokes that draw `text` as set, in playfield pixels. Lowercase is drawn as capitals. */
-export function textSegments(text: string, { x, y, height, align = "left" }: TextSetting): Segment[] {
+/** The lines that draw `text` as set, each as x, y pairs in playfield pixels. Lowercase is drawn as capitals. */
+export function textLines(text: string, { x, y, height, align = "left" }: TextSetting): number[][] {
   const scale = height / glyphCell.height,
     advance = advanceFor(height),
     width = textWidth(text, height);
   const left = align === "left" ? x : align === "center" ? x - width / 2 : x - width;
-  const segments: Segment[] = [];
-  for (const [index, char] of [...text.toUpperCase()].entries()) {
+  return [...text.toUpperCase()].flatMap((char, index) => {
     const origin = left + index * advance;
-    for (const line of glyphs[char] ?? [])
-      for (let i = 2; i < line.length; i += 2)
-        segments.push([
-          origin + line[i - 2] * scale,
-          y + line[i - 1] * scale,
-          origin + line[i] * scale,
-          y + line[i + 1] * scale,
-        ]);
-  }
+    return (glyphs[char] ?? []).map((line) => line.map((v, i) => (i % 2 ? y : origin) + v * scale));
+  });
+}
+
+/** The same lettering as single straight strokes. */
+export function textSegments(text: string, setting: TextSetting): Segment[] {
+  const segments: Segment[] = [];
+  for (const line of textLines(text, setting))
+    for (let i = 2; i < line.length; i += 2) segments.push([line[i - 2], line[i - 1], line[i], line[i + 1]]);
   return segments;
 }

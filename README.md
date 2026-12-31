@@ -42,6 +42,8 @@ The touch deck has the D-pad on the left and Y, B, X and A (the bomb) on the rig
 
 Press **Full screen** in the deck to give the game the whole screen without the browser's bars. The button then reads **Exit full screen**, and Esc also leaves full screen. On iPhone, Safari cannot make a page full screen, so the button does not appear there.
 
+The game's bare address opens the **title**. Move through its menu with the stick, the D-pad, the arrow keys or WASD, and choose with B or Start, or with Enter, Space or Z; or tap a row. **Start** begins a flight. **Options** and **Test** are drawn dim: their screens are not built yet. While the browser is holding the sound back, the title asks for a tap or a key, but a controller can start the flight without one. A link that names an encounter, a loadout or tune mode opens its flight at once.
+
 Every other carrier pass mirrors the raider and both scout flights too. Sound starts enabled. If Safari waits for interaction, tap the playfield or **Enable sound** once. The sound button remembers your mute choice on this browser. Scouts crack quickly and the carrier breaks up with a longer, lower thud. A red-orange and blue fringe briefly splits around each wreck. Tap **Sound on** to mute.
 
 To try the dodge, let the target fire first. Move across the diamond’s path, then hold fire and sweep back into position. A hit on your ship flashes and makes a short, crunchy low strike. Play continues. A cockpit voice says “Lock” when the missile radar acquires its first target and names the drone formation when you change it. A rising four-note chime marks chip collection, held fire gives a rapid cannon report, each missile volley launches with a rising exhaust roar, and the Warden winds up audibly as its aim traces appear.

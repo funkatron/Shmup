@@ -376,6 +376,32 @@ describe("the recorded cannon and hits on the fighter", () => {
   });
 });
 
+describe("sound the browser is holding back", () => {
+  it("is locked until the browser lets it run, and not while it is switched off", () => {
+    vi.stubGlobal(
+      "AudioContext",
+      class extends FakeContext {
+        state = "suspended";
+        resume() {
+          return Promise.resolve();
+        }
+      },
+    );
+    const button = { setAttribute: () => {} } as unknown as HTMLButtonElement;
+    const held = new CombatAudio();
+    held.attach(button);
+    expect(held.locked()).toBe(true);
+    // Off is the player's choice, so nothing asks for a tap.
+    vi.stubGlobal("window", { ...window, localStorage: { getItem: () => "true" } });
+    held.attach(button);
+    expect(held.locked()).toBe(false);
+  });
+
+  it("is not locked once it runs", () => {
+    expect(startAudio().locked()).toBe(false);
+  });
+});
+
 describe("the music among the other sounds", () => {
   /** Sound on with the music's loops loaded, and the first district's playing. */
   async function withMusic() {

@@ -1,28 +1,41 @@
-// The title: what the game's bare address opens. For now it shows the game's name and starts a flight; the
-// title's own picture, its menu and its sound line come with M3 piece 5 (agents/m3-plan.md).
+// The title: what the game's bare address opens. It draws the picture and menu of src/title-art.ts, moves
+// through the menu by controller, keys or taps, and starts the flight.
 import Phaser from "phaser";
 import { combatAudio } from "./game-audio";
 import { HeldKeys } from "./held-keys";
+import { readHighScore } from "./high-score";
 import { keyBelongsToPage } from "./keyboard";
-import { menuHeld, menuKeys, newMenuInput, stepMenuInput } from "./menu";
+import { menuHeld, menuKeys, newMenuInput, stepMenu, stepMenuInput } from "./menu";
 import { playfieldHeight, playfieldWidth } from "./resolution";
+import { controlsVisible } from "./restoration";
+import { browserStorage } from "./save";
 import { sceneKeys } from "./start-mode";
-import { textSegments } from "./vector-font";
+import {
+  titleBackdrop,
+  titleMenuRows,
+  titleMenuStrokes,
+  titleRowAt,
+  titleScene,
+  titleTexts,
+  type TitleState,
+  type TitleStroke,
+  type TitleText,
+} from "./title-art";
+import { textLines } from "./vector-font";
 
-const strings = {
-  title: "SURRENDER",
-  start: "PRESS START",
-};
-const ink = { color: 0x79fff3, glow: { width: 5, alpha: 0.22 }, core: { width: 2, alpha: 1 } };
-const layout = {
-  title: { x: playfieldWidth / 2, y: 180, height: 36, align: "center" },
-  start: { x: playfieldWidth / 2, y: 270, height: 12, align: "center" },
-} as const;
+const glowAlpha = 0.22;
+const deckClasses = { onTitle: "on-title", hidden: "controls-hidden" };
 
 export class TitleScene extends Phaser.Scene {
   private keys = new HeldKeys();
   private menuInput = newMenuInput();
-  private tapped = false;
+  private picture!: Phaser.GameObjects.Graphics;
+  /** Seconds since the title opened, which the picture moves by. */
+  private seconds = 0;
+  private high = 0;
+  private index = 0;
+  /** Where a finger or the mouse went down since the last frame, in playfield pixels. */
+  private tap?: { x: number; y: number };
 
   constructor() {
     super(sceneKeys.title);
@@ -32,8 +45,46 @@ export class TitleScene extends Phaser.Scene {
     // The canvas is a whole multiple of the playfield; zoom so title coordinates stay 360 × 480.
     this.cameras.main.setZoom(this.scale.width / playfieldWidth).centerOn(playfieldWidth / 2, playfieldHeight / 2);
     this.menuInput = newMenuInput();
-    this.tapped = false;
+    this.seconds = 0;
+    this.index = 0;
+    this.tap = undefined;
     this.keys.clear();
+    this.high = readHighScore(browserStorage());
+    this.listen();
+    drawStrokes(this.add.graphics(), titleBackdrop(), []);
+    this.picture = this.add.graphics();
+  }
+
+  update(_time: number, delta: number) {
+    const pads = navigator.getGamepads?.() ?? [];
+    const pad = Array.from(pads).find((controller) => controller?.connected);
+    // As in a flight, a controller hides the touch deck.
+    deck().classList.toggle(deckClasses.hidden, !controlsVisible(Boolean(pad)));
+    this.seconds += delta / 1000;
+    const press = stepMenuInput(this.menuInput, menuHeld(pad, this.keys.codes()), delta / 1000);
+    this.keys.endFrame();
+    const tapped = this.tap && titleRowAt(this.tap.x, this.tap.y);
+    this.tap = undefined;
+    if (tapped !== undefined) this.index = tapped;
+    // A tap on a row chooses it, as the button does on the row in focus.
+    const step = stepMenu(titleMenuRows, this.index, { ...press, confirm: press.confirm || tapped !== undefined });
+    this.index = step.index;
+    // Options and Test have no screens yet (M3 pieces 6 and 7), so choosing them does nothing.
+    if (step.events.some((event) => event.kind === "choose" && event.id === "start")) {
+      this.scene.start(sceneKeys.flight);
+      return;
+    }
+    this.draw({ high: this.high, index: this.index, soundLocked: combatAudio.locked() });
+  }
+
+  private draw(state: TitleState) {
+    this.picture.clear();
+    const strokes = [...titleScene(this.seconds), ...titleMenuStrokes(state)];
+    drawStrokes(this.picture, strokes, titleTexts(state, this.seconds));
+  }
+
+  /** Follows the keys and taps, and lets the sound button and any gesture unlock the sound, until the title closes. */
+  private listen() {
     const detachAudio = combatAudio.attach(document.querySelector<HTMLButtonElement>("#sound")!);
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -48,30 +99,52 @@ export class TitleScene extends Phaser.Scene {
         if (keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen)) return;
         // Space would otherwise scroll the page.
         if (menuCodes.includes(event.code)) event.preventDefault();
-        this.keys.down(event.code);
+        // A key held since the last screen goes on repeating, and must not choose here.
+        if (!event.repeat) this.keys.down(event.code);
       },
       { signal },
     );
     window.addEventListener("keyup", (event) => this.keys.up(event.code), { signal });
     window.addEventListener("blur", () => this.keys.clear(), { signal });
-    this.game.canvas.addEventListener("pointerdown", () => (this.tapped = true), { signal });
+    const { canvas } = this.game;
+    canvas.addEventListener(
+      "pointerdown",
+      ({ clientX, clientY, button }) => {
+        // A finger or the main mouse button.
+        if (button !== 0) return;
+        const box = canvas.getBoundingClientRect();
+        this.tap = {
+          x: ((clientX - box.left) / box.width) * playfieldWidth,
+          y: ((clientY - box.top) / box.height) * playfieldHeight,
+        };
+      },
+      { signal },
+    );
+    deck().classList.add(deckClasses.onTitle);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       listeners.abort();
       detachAudio();
+      deck().classList.remove(deckClasses.onTitle);
     });
-    const graphics = this.add.graphics();
-    const lines = [...textSegments(strings.title, layout.title), ...textSegments(strings.start, layout.start)];
-    for (const stroke of [ink.glow, ink.core]) {
-      graphics.lineStyle(stroke.width, ink.color, stroke.alpha);
-      for (const [x1, y1, x2, y2] of lines) graphics.lineBetween(x1, y1, x2, y2);
-    }
   }
+}
 
-  update(_time: number, delta: number) {
-    const pads = navigator.getGamepads?.() ?? [];
-    const pad = Array.from(pads).find((controller) => controller?.connected);
-    const press = stepMenuInput(this.menuInput, menuHeld(pad, this.keys.codes()), delta / 1000);
-    this.keys.endFrame();
-    if (press.confirm || this.tapped) this.scene.start(sceneKeys.flight);
-  }
+const deck = () => document.getElementById("deck")!;
+
+/** Draws every line's glow and then every line, so no glow dims a line beside it. */
+function drawStrokes(graphics: Phaser.GameObjects.Graphics, strokes: TitleStroke[], texts: TitleText[]) {
+  const lines = [
+    ...strokes.map((stroke) => ({ ink: stroke, points: stroke.points })),
+    // Whole lines, not single strokes, or the corners of the large letters show gaps.
+    ...texts.flatMap((text) => textLines(text.text, text).map((points) => ({ ink: text, points }))),
+  ];
+  const trace = (points: number[], width: number, color: number, alpha: number) => {
+    graphics.lineStyle(width, color, alpha);
+    graphics.beginPath();
+    graphics.moveTo(points[0], points[1]);
+    for (let i = 2; i < points.length; i += 2) graphics.lineTo(points[i], points[i + 1]);
+    graphics.strokePath();
+  };
+  for (const { ink, points } of lines) if (ink.glow) trace(points, ink.glow, ink.color, glowAlpha);
+  for (const { ink, points } of lines) trace(points, ink.width, ink.color, ink.opacity);
 }

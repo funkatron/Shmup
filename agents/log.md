@@ -4552,3 +4552,20 @@ The chat that built pieces 1 to 3 had grown long, so the work is handed on in [h
 **Checks.** Format, lint, typecheck, build, unit tests (1,297). Traces: all 17 identical to `main` at `e741d9a`. Smoke, density and mix pass. The new tests failed first for want of the module and the key; the check that Effects reaches the voices was also seen to fail with the voices wired the old way. **Simulated:** with five lives saved, a flight from the title starts with five marks and one from `?tune` with the panel's three. **Not checked by ear. Not played on the iPad.**
 
 **Review** (separate agent, smaller model): no must-fix. Taken: the Effects test now covers a hit on the fighter and a voice, and the plan says a screen with no music running must call `combatAudio.levels()` itself.
+
+## 2026-12-31 · M3 piece 5: the title
+
+**What.** The bare address now opens the title Edward approved on the art board: SURRENDER over a detailed fighter with four drones, the CANNON, MISSILES and DRONES callouts blinking for 3 s in turn while each is shown in action, and a menu at the lower left with a box round the chosen row. **Start** begins a flight. **Options** and **Test** are dim and do nothing until pieces 6 and 7. While the browser holds the sound back, a line asks for a tap or a key; a controller press starts the game regardless.
+
+- `src/title-art.ts` holds the picture as plain strokes, with the art board's numbers. `src/title-scene.ts` draws it and runs the menu. The fighter flown in the game is unchanged.
+- **Decided here (the agent's, for Edward to change):** on the title the touch deck hides the controls that do nothing there and keeps Sound, Tune, Full screen and Watch demo. The high score shows six digits, as in a flight. A tap starts a flight only on the START row; before, a tap anywhere did.
+
+**Edward, during this work:** "after we finish step 5, we should update from the template." That is the next change, before any M3 piece.
+
+**Simulated** (headless Chromium, 834 × 1112): keys, a tap on START and a simulated controller's Start each begin a flight with one page load and no error. Choosing OPTIONS, and a tap beside the menu, start nothing. The playfield is the same size before and after the start. Screenshots show each row chosen, the sound line on and off, and all three callouts' turns; a row is about 63 CSS px high. Also looked at 390 × 844. **Not played on the iPad.**
+
+**Checks.** Format, lint, typecheck, build, unit tests (1,313). Traces: all 17 identical to `main` at `e741d9a`. Smoke, density and mix pass. After the review's small changes to the title alone, the unit tests, lint, typecheck and the simulated starts were run again, and not the traces.
+
+**Review** (separate agent, smaller model): no must-fix. Taken: a key held from the last screen chooses nothing here, only a finger or the main mouse button counts as a tap, and the menu's tests check the colours drawn. **Left as they are:** the first press of a controller the browser had not yet shown the page starts the flight when that press is B or Start, which saves a press; and the sound line would stay up in a browser with no Web Audio at all.
+
+**Not established:** how smoothly the title draws on the iPad, and a second visit to the title, which nothing leads to until piece 9.
