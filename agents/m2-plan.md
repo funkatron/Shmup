@@ -1,5 +1,7 @@
 # M2: survival and the core loop
 
+**Status: closed by Edward on 2026-12-31** ("Yes, and keep the numbers"); see the log. Still open, neither blocking: piece 4b's Select report from the Lite 2, and proposal P13.
+
 Written 2026-12-26, for `main` at `e4ae1c9`. Pieces 0 to 3, 2b and 2c are built, and the reserve cap from piece 4.
 
 **Changed 2026-12-27** for Edward's newest requests: pieces 2b (the ship is destroyed), 2c (chips from the wreck), 4b (measure Select) and 4c (the super bomb) are new, piece 9 moves up, and piece 6 follows from 2b. Edward approved 2b and 2c the same evening.
@@ -93,7 +95,7 @@ Built in this order from top to bottom. The numbers are names, not the order.
 | 7 | Built. Extra lives and the clear bonus | Yes | S |
 | 8 | Built. Super Warden: fan and entry (defect 5) | Yes | S |
 | 10 | Built; **waiting for Edward's ears.** Sound levels | Yes | S |
-| 11 | Tuning pass with Edward, and the touch check | Yes | M |
+| 11 | Done, 2026-12-31. Tuning pass with Edward, and the touch check | Yes | M |
 
 ---
 
