@@ -416,6 +416,8 @@ describe("the music among the other sounds", () => {
       () => audio.projectile("bolt"),
       () => audio.projectile("incoming"),
       () => audio.cue("pickup"),
+      () => audio.cue("playerHit"),
+      () => audio.voice("lock"),
       () => audio.explosion("raider"),
       () => audio.bomb(),
     ];

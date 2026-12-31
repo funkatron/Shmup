@@ -53,7 +53,10 @@ export const stepOption = (options: Options, key: keyof Options, step: -1 | 1): 
   [key]: settle(key, options[key] + step * optionLimits[key].step),
 });
 
-/** Makes the running game use them: the sound at once, the lives from the next flight. */
+/**
+ * Makes the running game use them, the lives from the next flight. A flight takes up the sound levels on its next
+ * frame; a screen with no music running calls `combatAudio.levels()` itself.
+ */
 export function applyOptions(options: Options) {
   soundLevels.musicMaster = options.music / 100;
   soundLevels.effectsMaster = options.effects / 100;
