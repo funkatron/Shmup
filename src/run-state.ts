@@ -2,7 +2,7 @@
 // records with no Phaser, page, storage or audio, so a run can outlive the scene that flies it.
 import { bombRules } from "./bomb";
 import { newFighter, type FighterState } from "./fighter-state";
-import { scoreCounts, stillCounts } from "./high-score";
+import { mostLivesForHighScore, scoreCounts, stillCounts } from "./high-score";
 import { extendsWon, survivalRules } from "./survival";
 
 /** The counters behind the debrief. The scene and its handlers add to them in place. */
@@ -47,7 +47,7 @@ export type RunState = {
 
 export const newRun = (): RunState => ({
   score: 0,
-  scoreCounted: true,
+  scoreCounted: survivalRules.lives <= mostLivesForHighScore,
   stats: newFlightStats(),
   fighter: newFighter(),
   lives: survivalRules.lives,

@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1, 2 and 3 are built; 4 is next. Pieces 6 to 12 wait for his word after piece 5's playtest.** The newest handoff is [handoff-2026-12-31-m3.md](handoff-2026-12-31-m3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 4 are built; 5 is next. Pieces 6 to 12 wait for his word after piece 5's playtest.** The newest handoff is [handoff-2026-12-31-m3.md](handoff-2026-12-31-m3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -97,7 +97,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 1 | Built. Lettering: `.` `/` `%` `<` | No | S |
 | 2 | Built. `src/menu.ts`: a menu as pure functions, and its buttons | No | M |
 | 3 | Built. Two scenes, and which one starts | No | M |
-| 4 | Options: saved values that apply in normal play | Yes | M |
+| 4 | Built. Options: saved values that apply in normal play | Yes | M |
 | 5 | The title screen and its sound gate | Yes | M |
 | 6 | Options screen and Controls screen | Yes | M |
 | 7 | Test menu | Yes | S |
@@ -228,6 +228,8 @@ export function applyOptions(options: Options): void;
 - **Effects:** a new `GainNode`, `effects`, made in `unlock()` beside `mix`, feeding `mix`. `battle` and the `VoicePlayer` connect to `effects` in place of `mix`, and `playBuffer`'s default `into` becomes `effects`. `musicDip` still feeds `mix`. The super bomb goes through a second new node, `bombLevel`, into `output`. Both gains are set to `soundLevels.effectsMaster` in `music()`'s neighbour, a new `CombatAudio.levels()` called once a frame.
 - **Lives, continues:** `applyOptions` sets `survivalRules.lives` and `survivalRules.continues` (10 becomes `Infinity`). `newRun()` already reads `survivalRules.lives`.
 - **High score (*P3*):** `RunState` gains `extraLives: boolean`, set in `newRun()` when `survivalRules.lives > 3`. `addPoints` passes it on, and `scoreCounts` returns false for it.
+- **As built:** no `extraLives` field. `newRun()` sets the existing `scoreCounted` to false when `survivalRules.lives` is over `mostLivesForHighScore` (3, in `src/high-score.ts`), and nothing ever sets it back. `winLives` does not read it, so such a run still wins extra lives.
+- **As built:** `applySoundValues`, which only tune mode calls, sets `musicMaster` and `effectsMaster` back to 1. Otherwise the panel's Sound values would be scaled by Options and not win.
 - **Order at start-up (*P4*):** `applyOptions(readOptions(...))` runs first; the existing `if (tuneMode) apply...` lines run after it and win.
 
 **Tests.** `readOptions` on null, on bad JSON, on a string in place of a number, on 205 (clamped to 200), on 15 (not on a step: rounded to 20), on an unknown key. `stepOption` stops at both limits. `applyOptions` with `continues: 10` gives `Infinity`. A run started at 4 lives never sets the high score, even after losing one. `src/impact.test.ts`: with `effectsMaster` 0.5 an explosion reaches the destination at half its level and the music does not change.
@@ -260,7 +262,7 @@ export function applyOptions(options: Options): void;
 
 **Files.** `src/options-screen.ts` (new), `src/controls-art.ts` (new), their tests, `src/title-scene.ts` (changed).
 
-**Options.** Rows, each a `MenuRow` of kind `value` unless noted: **MUSIC** `< 100% >`, **EFFECTS** `< 100% >`, **SOUND** `ON` or `OFF`, **LIVES** `< 3 >`, **CONTINUES** `< UNLIMITED >`, **CONTROLS** (action), **BACK** (action). A `change` event calls `stepOption`, `saveOptions` and `applyOptions` at once, so the level is heard while it is set. Changing **EFFECTS** plays the `pickup` cue; **MUSIC** is heard only once piece 11 or a flight has music playing, so say so in the PR. If saving fails, one line reads `NOT SAVED ON THIS DEVICE`.
+**Options.** Rows, each a `MenuRow` of kind `value` unless noted: **MUSIC** `< 100% >`, **EFFECTS** `< 100% >`, **SOUND** `ON` or `OFF`, **LIVES** `< 3 >`, **CONTINUES** `< UNLIMITED >`, **CONTROLS** (action), **BACK** (action). A `change` event calls `stepOption`, `saveOptions`, `applyOptions` and `combatAudio.levels()` at once (only a flight calls `levels` for itself), so the level is heard while it is set. Changing **EFFECTS** plays the `pickup` cue; **MUSIC** is heard only once piece 11 or a flight has music playing, so say so in the PR. If saving fails, one line reads `NOT SAVED ON THIS DEVICE`.
 
 **Controls.** `controlsArt(id: string | undefined, kind: "pad" | "keys" | "touch")` returns lines and texts. For a controller: an outline of a Super Nintendo-style pad with each button labelled by its action. The letter on each face button comes from `padLayout(id)`: on the `letters` and `sn30Mac` layouts the bottom button is B, right A, left Y, top X. Labels: `CANNON`, `BOMB`, `MISSILES`, `FORMATION`, `SELECT - SPEED`, `START - PAUSE`. With no controller: the key list from `actionMap`, or for touch a line each for drag, hold and the deck's buttons. The screen follows the controller as it connects or disconnects.
 

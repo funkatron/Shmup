@@ -10,6 +10,8 @@ export const saveKeys = {
   tuning: "shmup.tuning",
   /** "true" or "false". */
   muted: "shmup.muted",
+  /** JSON of the player's options (`Options` in src/options.ts). */
+  options: "surrender.options.v1",
 } as const;
 
 export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;

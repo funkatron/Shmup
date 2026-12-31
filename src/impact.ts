@@ -353,7 +353,11 @@ export class CombatAudio {
   private output?: GainNode;
   /** Every sound but the super bomb passes through here, so they all drop under it. */
   private mix?: GainNode;
-  /** The fighter's weapons and the explosions, which also drop under a hit on the fighter. It feeds the mix. */
+  /** Every sound but the music and the super bomb, at the level the Effects option sets. It feeds the mix. */
+  private effects?: GainNode;
+  /** The super bomb at that same level. It goes to the output, past the mix that drops under it. */
+  private bombLevel?: GainNode;
+  /** The fighter's weapons and the explosions, which also drop under a hit on the fighter. It feeds the effects. */
   private battle?: GainNode;
   private bombBuffer?: AudioBuffer;
   private clips?: CombatClips;
@@ -389,15 +393,20 @@ export class CombatAudio {
           this.output.connect(this.context.destination);
           this.mix = this.context.createGain();
           this.mix.connect(this.output);
+          this.effects = this.context.createGain();
+          this.effects.connect(this.mix);
+          this.bombLevel = this.context.createGain();
+          this.bombLevel.connect(this.output);
           this.battle = this.context.createGain();
-          this.battle.connect(this.mix);
+          this.battle.connect(this.effects);
           this.musicDip = this.context.createGain();
           this.musicDip.connect(this.mix);
           this.musicLevel = this.context.createGain();
           this.musicLevel.connect(this.musicDip);
+          this.levels();
         }
         const context = this.context;
-        this.voices ??= new VoicePlayer(context, this.mix!);
+        this.voices ??= new VoicePlayer(context, this.effects!);
         void this.voices.preload();
         this.clips ??= new CombatClips(context);
         void this.clips.preload();
@@ -459,7 +468,7 @@ export class CombatAudio {
       this.projectileBuffers.set(kind, buffer);
     }
     if (kind === "incoming") {
-      this.playBuffer(context, buffer, 1, this.mix, enemyFireGain * soundLevels.enemyFireShare);
+      this.playBuffer(context, buffer, 1, this.effects, enemyFireGain * soundLevels.enemyFireShare);
     } else this.playBuffer(context, buffer, 1, this.battle);
   }
 
@@ -474,7 +483,7 @@ export class CombatAudio {
       const { sound, gain } = fighterHitClips[kind];
       const clip = this.clips?.next(sound);
       if (clip) {
-        this.playBuffer(context, clip, 1, this.mix, gain * soundLevels.fighterHitShare);
+        this.playBuffer(context, clip, 1, this.effects, gain * soundLevels.fighterHitShare);
         return;
       }
     }
@@ -485,7 +494,7 @@ export class CombatAudio {
       this.cues.set(kind, buffer);
     }
     if (isFighterHit(kind)) {
-      this.playBuffer(context, buffer, 1, this.mix, fighterHitGains[kind] * soundLevels.fighterHitShare);
+      this.playBuffer(context, buffer, 1, this.effects, fighterHitGains[kind] * soundLevels.fighterHitShare);
     } else this.playBuffer(context, buffer, 1);
   }
 
@@ -530,23 +539,31 @@ export class CombatAudio {
     this.playBuffer(context, buffer, turned, this.battle, soundLevels.explosionShare);
   }
 
+  /** Puts the music and the other sounds at the levels now set. `music` calls it every frame of a flight. */
+  levels() {
+    if (!this.context) return;
+    this.musicLevel!.gain.value = musicRules.gain * soundLevels.musicShare * soundLevels.musicMaster;
+    this.effects!.gain.value = soundLevels.effectsMaster;
+    this.bombLevel!.gain.value = soundLevels.effectsMaster;
+  }
+
   /** What the music should be doing now. The flight calls this every frame; a change lands on the next bar. */
   music(mood: MusicMood) {
     if (this.context?.state !== "running" || !this.musicPlayer) return;
-    this.musicLevel!.gain.value = musicRules.gain * soundLevels.musicShare;
+    this.levels();
     this.musicPlayer.play(mood);
   }
 
-  /** The super bomb. It goes straight to the output while everything else ducks under it. */
+  /** The super bomb. It goes past the mix while everything else ducks under it. */
   bomb() {
     const context = this.context;
     if (!this.enabled || context?.state !== "running") return;
     this.bombBuffer ??= bufferOf(context, bombSamples(context.sampleRate));
     duck(context, this.mix!.gain, bombSound.duck);
-    this.playBuffer(context, this.bombBuffer, 1, this.output);
+    this.playBuffer(context, this.bombBuffer, 1, this.bombLevel);
   }
 
-  private playBuffer(context: AudioContext, buffer: AudioBuffer, speed: number, into = this.mix, level = 1) {
+  private playBuffer(context: AudioContext, buffer: AudioBuffer, speed: number, into = this.effects, level = 1) {
     const hit = context.createBufferSource();
     const volume = context.createGain();
     volume.gain.value = level;

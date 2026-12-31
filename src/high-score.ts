@@ -18,6 +18,9 @@ export function readHighScore(storage: ScoreStorage | undefined) {
 export const saveHighScore = (storage: ScoreStorage | undefined, score: number) =>
   writeSaved(storage, highScoreKey, String(score));
 
+/** A run begun with more lives than this never sets the high score (proposal P3 in agents/m3-plan.md). */
+export const mostLivesForHighScore = 3;
+
 /** Whether a flight's score can set the high score: not in the demo, and not while invulnerable. */
 export const scoreCounts = (flight: { demo: boolean; invulnerable: boolean }) => !flight.demo && !flight.invulnerable;
 

@@ -35,7 +35,7 @@ export const survivalRules = {
   lifeBonus: 5000,
   /** Points for a chip that cannot bank another reserve: the first, the rise for each one after, and the most. */
   surplusBonus: { first: 500, step: 500, most: 5000 },
-  /** How many times a lost run can be continued. Unlimited until the options screen (Edward, 2026-12-26). */
+  /** How many times a lost run can be continued: unlimited unless Options says otherwise (Edward, 2026-12-26). */
   continues: Infinity,
   /** Seconds from the end of a run to its debrief: the Super Warden's last explosion finishes first. */
   endSeconds: { cleared: 5.22, lost: 2.5 },
@@ -157,8 +157,8 @@ export const safeBlink = (safeSeconds: number) =>
   safeSeconds > 0 && Math.floor(safeSeconds * blinksPerSecond) % 2 === 0 ? blinkDim : 1;
 
 const d = survivalRules;
-/** The Continues slider's top, which stands for no limit. */
-const unlimitedContinues = 10;
+/** The top of the Continues slider and option, which stands for no limit. */
+export const unlimitedContinues = 10;
 export const survivalGroup = "Survival";
 /** The survival values Edward can set in the ?tune panel while M2 is tuned. */
 export const survivalParams: SliderParam[] = [

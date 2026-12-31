@@ -3,6 +3,7 @@ import { combatClipUrls, CombatClips, combatSounds, hitSizeOf } from "./combat-c
 import { cannonRules } from "./cannon-fire";
 import { CombatAudio } from "./impact";
 import { musicRules, musicUrls } from "./music-score";
+import { applyOptions, defaultOptions } from "./options";
 import { cannonClip, applySoundValues, enemyHitSound } from "./sound-levels";
 
 // A stand-in for the browser's audio graph that can say how loud each sound comes out, and when.
@@ -407,5 +408,40 @@ describe("the music among the other sounds", () => {
     audio.bomb();
     expect(base.levelAt(0.5)).toBeLessThan(musicRules.gain / 2);
     expect(base.levelAt(5)).toBeCloseTo(musicRules.gain);
+  });
+
+  it("keeps its level when Effects is turned down, and every other sound drops with it", async () => {
+    const { audio, base } = await withMusic();
+    const plays = [
+      () => audio.projectile("bolt"),
+      () => audio.projectile("incoming"),
+      () => audio.cue("pickup"),
+      () => audio.cue("playerHit"),
+      () => audio.voice("lock"),
+      () => audio.explosion("raider"),
+      () => audio.bomb(),
+    ];
+    const levels = () =>
+      plays.map((play) => {
+        // Long enough for the super bomb's drop to have passed.
+        now += 10;
+        return sounded(play).levelAt(now);
+      });
+    const full = levels();
+    applyOptions({ ...defaultOptions, effects: 50 });
+    audio.levels();
+    levels().forEach((level, i) => expect(level).toBeCloseTo(full[i] / 2));
+    now += 10;
+    expect(base.levelAt(now)).toBeCloseTo(musicRules.gain);
+  });
+
+  it("follows the Music option without changing the other sounds", async () => {
+    const { audio, base } = await withMusic();
+    const cannon = sounded(() => audio.projectile("bolt"));
+    const before = cannon.levelAt(0);
+    applyOptions({ ...defaultOptions, music: 50 });
+    audio.levels();
+    expect(base.levelAt(0)).toBeCloseTo(musicRules.gain / 2);
+    expect(cannon.levelAt(0)).toBeCloseTo(before);
   });
 });
