@@ -186,7 +186,7 @@ const pinned: readonly (readonly [object, object])[] = [
     },
   ],
   [scoutRules, { rateLeft: 130, rateRight: 140, fanDelay: 4, fanShots: 0, fanSpread: 25, shotSpeed: 200, safe: 90 }],
-  [soundLevels, { enemyFireShare: 1, fighterHitShare: 1, enemyHitShare: 1 }],
+  [soundLevels, { enemyFireShare: 1, fighterHitShare: 1, enemyHitShare: 1, explosionShare: 1, musicShare: 1 }],
   [
     stalkerRules,
     {

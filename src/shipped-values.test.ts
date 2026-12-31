@@ -123,6 +123,11 @@ describe("the shipped values", () => {
     expect(pacingRules).toEqual({ crowdLimit: 8, thinSky: 2, thinSeconds: 1.4, groundHp: 0.75, groundRate: 0.5 });
   });
 
+  // From the Tune panel on build 4ebad32, 2026-12-31.
+  it("are Edward's for the sound", () => {
+    expect(defaultSoundValues()).toEqual({ enemyFire: 70, fighterHit: 110, enemyHit: 70, explosion: 130, music: 130 });
+  });
+
   it("have a bomb take 15% of the Super Warden, the share Edward settled on 2026-12-28", () => {
     expect(bombDamage(false)).toBe(200);
     expect(bombDamage(true) / superWardenRules.hp).toBeCloseTo(0.15);

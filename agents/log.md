@@ -4337,3 +4337,22 @@ Edward added the Cloudflare token and asked for the move. The game deploys to ht
 - **Saved values** (high score, sound, Tune) start empty at the new address.
 
 **Checks.** The first deploy, run 1056: the game opened at the new address in Chrome on the Mac and showed commit `37bb0a6`. Build with `--base=/surrender/`. **Not checked:** the iPad with a controller at the new address, and a `dev-preview` playtest after the move.
+
+## 2026-12-31 · His sound levels from build 4ebad32
+
+**His flights** (iPad, at the `meadestreet.github.io/surrender` address): the route cleared twice, 228,050 points with one hit taken (Lower Valley) and 224,350 with none. He then pasted his Tune changes. He has not yet said whether he hears the music change between districts.
+
+| Sound | Was | Now |
+|---|---|---|
+| Hits on your fighter | 120% | **110%** |
+| Your hits on enemies | 130% | **70%** |
+| Explosions | 100% | **130%** |
+| Music | 100% | **130%** |
+
+Enemy fire stays at 70%. They are the defaults in `src/sound-levels.ts`, pinned in `src/shipped-values.test.ts`; `src/test-rules.ts` now pins the explosion and music shares too.
+
+**Clipping, measured** from the files at these levels, one explosion over the music: none under a small explosion; under a large one with the Super Warden's music, half a millisecond is usual and 1.8 ms the most. Several explosions at once were not measured. The game still has no limiter.
+
+**Speed, from his export:** the opening fly-in as low as 33 fps, slowest frame 141 ms, and no slow moment after it. An earlier export had 40 fps and a 341 ms frame there, so the hitch is older than the music. Not looked into.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. The levels are ones he heard; the build with them as defaults has not been played.
