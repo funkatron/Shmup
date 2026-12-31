@@ -1,6 +1,7 @@
-// The title: what the game's bare address opens. It draws the picture and menu of src/title-art.ts, moves
-// through the menu by controller, keys or taps, and starts the flight.
+// The title: what the game's bare address opens. It draws the picture and menu of src/title-art.ts and the
+// weapons of src/title-weapons.ts, moves through the menu by controller, keys or taps, and starts the flight.
 import Phaser from "phaser";
+import { beam, prepareTraces } from "./beam";
 import { combatAudio } from "./game-audio";
 import { HeldKeys } from "./held-keys";
 import { readHighScore } from "./high-score";
@@ -8,19 +9,26 @@ import { keyBelongsToPage } from "./keyboard";
 import { menuHeld, menuKeys, newMenuInput, stepMenu, stepMenuInput } from "./menu";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import { controlsVisible } from "./restoration";
+import { fixedSteps, simStepMs } from "./rules";
 import { browserStorage } from "./save";
 import { sceneKeys } from "./start-mode";
 import {
   titleBackdrop,
+  titleCallouts,
+  titleFighter,
+  titleGround,
   titleMenuRows,
   titleMenuStrokes,
   titleRowAt,
-  titleScene,
+  titleShip,
   titleTexts,
+  titleTurn,
+  titleZoom,
   type TitleState,
   type TitleStroke,
   type TitleText,
 } from "./title-art";
+import { TitleWeapons } from "./title-weapons";
 import { textLines } from "./vector-font";
 
 const glowAlpha = 0.22;
@@ -29,8 +37,14 @@ const deckClasses = { onTitle: "on-title", hidden: "controls-hidden" };
 export class TitleScene extends Phaser.Scene {
   private keys = new HeldKeys();
   private menuInput = newMenuInput();
-  private picture!: Phaser.GameObjects.Graphics;
-  /** Seconds since the title opened, which the picture moves by. */
+  /** The ground's moving lines, the fire behind the fighter, the flashes over it, and the words over everything. */
+  private ground!: Phaser.GameObjects.Graphics;
+  private fire!: Phaser.GameObjects.Graphics;
+  private flashes!: Phaser.GameObjects.Graphics;
+  private words!: Phaser.GameObjects.Graphics;
+  private weapons!: TitleWeapons;
+  private remainderMs = 0;
+  /** Seconds of the title shown so far, which the picture moves by. */
   private seconds = 0;
   private high = 0;
   private index = 0;
@@ -46,13 +60,45 @@ export class TitleScene extends Phaser.Scene {
     this.cameras.main.setZoom(this.scale.width / playfieldWidth).centerOn(playfieldWidth / 2, playfieldHeight / 2);
     this.menuInput = newMenuInput();
     this.seconds = 0;
+    this.remainderMs = 0;
     this.index = 0;
     this.tap = undefined;
     this.keys.clear();
     this.high = readHighScore(browserStorage());
     this.listen();
-    drawStrokes(this.add.graphics(), titleBackdrop(), []);
-    this.picture = this.add.graphics();
+    this.buildPicture();
+  }
+
+  /** The layers, back to front. The weapons fly in the flight's own pixels, shown larger about the fighter. */
+  private buildPicture() {
+    prepareTraces(this);
+    drawStrokes(this.add.graphics(), titleBackdrop());
+    this.ground = this.add.graphics();
+    const closeUp = () =>
+      this.add.container(titleShip.x * (1 - titleZoom), titleShip.y * (1 - titleZoom)).setScale(titleZoom);
+    const under = closeUp();
+    drawStrokes(this.add.graphics(), titleFighter);
+    const over = closeUp();
+    this.words = this.add.graphics();
+    const placed = (layer: Phaser.GameObjects.Container, key: string) => (x: number, y: number) => {
+      const image = beam(this, x, y, key);
+      layer.add(image);
+      return image;
+    };
+    this.fire = this.add.graphics();
+    under.add(this.fire);
+    this.weapons = new TitleWeapons({
+      addInk: () => {
+        const ink = this.add.graphics();
+        under.add(ink);
+        return ink;
+      },
+      addMissile: placed(under, "missile"),
+      addDrone: placed(over, "double"),
+    });
+    for (const { x, y } of this.weapons.pods) placed(over, "wing-pod")(x, y);
+    this.flashes = this.add.graphics();
+    over.add(this.flashes);
   }
 
   update(_time: number, delta: number) {
@@ -60,7 +106,13 @@ export class TitleScene extends Phaser.Scene {
     const pad = Array.from(pads).find((controller) => controller?.connected);
     // As in a flight, a controller hides the touch deck.
     deck().classList.toggle(deckClasses.hidden, !controlsVisible(Boolean(pad)));
-    this.seconds += delta / 1000;
+    // The flight's own fixed steps, so the weapons move here exactly as they do there.
+    const { steps, remainderMs } = fixedSteps(delta, this.remainderMs);
+    this.remainderMs = remainderMs;
+    for (let i = 0; i < steps; i++) {
+      this.weapons.step(simStepMs / 1000, titleTurn(this.seconds));
+      this.seconds += simStepMs / 1000;
+    }
     const press = stepMenuInput(this.menuInput, menuHeld(pad, this.keys.codes()), delta / 1000);
     this.keys.endFrame();
     const tapped = this.tap && titleRowAt(this.tap.x, this.tap.y);
@@ -78,9 +130,11 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private draw(state: TitleState) {
-    this.picture.clear();
-    const strokes = [...titleScene(this.seconds), ...titleMenuStrokes(state)];
-    drawStrokes(this.picture, strokes, titleTexts(state, this.seconds));
+    for (const layer of [this.ground, this.fire, this.flashes, this.words]) layer.clear();
+    drawStrokes(this.ground, titleGround(this.seconds));
+    this.weapons.draw(this.fire, this.flashes, this.time.now);
+    const strokes = [...titleCallouts(this.seconds), ...titleMenuStrokes(state)];
+    drawStrokes(this.words, strokes, titleTexts(state, this.seconds));
   }
 
   /** Follows the keys and taps, and lets the sound button and any gesture unlock the sound, until the title closes. */
@@ -132,7 +186,7 @@ export class TitleScene extends Phaser.Scene {
 const deck = () => document.getElementById("deck")!;
 
 /** Draws every line's glow and then every line, so no glow dims a line beside it. */
-function drawStrokes(graphics: Phaser.GameObjects.Graphics, strokes: TitleStroke[], texts: TitleText[]) {
+function drawStrokes(graphics: Phaser.GameObjects.Graphics, strokes: readonly TitleStroke[], texts: TitleText[] = []) {
   const lines = [
     ...strokes.map((stroke) => ({ ink: stroke, points: stroke.points })),
     // Whole lines, not single strokes, or the corners of the large letters show gaps.

@@ -1,9 +1,10 @@
 // The title's picture and lettering, as plain strokes in playfield pixels: the game's name over a detailed
 // fighter with four drones, three callouts, and the menu at the lower left. Each callout blinks for three
-// seconds in turn while its feature is shown in action (Edward, 2026-12-31). The numbers are those of the art
-// board he approved, https://claude.ai/artifact/TmGQZ8G7PJ6WeNJXoARm4f. Drawing is src/title-scene.ts.
+// seconds in turn while its feature is shown in action (Edward, 2026-12-31). The layout is that of the art board
+// he approved, https://claude.ai/artifact/TmGQZ8G7PJ6WeNJXoARm4f. The weapons themselves are the flight's own,
+// in src/title-weapons.ts, and src/title-scene.ts draws it all.
 import { arcadeDisplay } from "./arcade-display";
-import { droneBox, droneScale, droneTraces, fighterBox, fighterScale, fighterTraces } from "./fighter-shape";
+import { fighterBox, fighterScale, fighterTraces } from "./fighter-shape";
 import { rowAt, type MenuRow } from "./menu";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import type { TextAlign } from "./vector-font";
@@ -36,10 +37,8 @@ type Ink = {
 };
 /** One line of the picture: x, y pairs, joined in order. */
 export type TitleStroke = Ink & {
-  part: "grid" | "rule" | "bolt" | "missile" | "trail" | "beam" | "drone" | "fighter" | "callout" | "box";
+  part: "grid" | "rule" | "fighter" | "callout" | "box";
   points: number[];
-  /** Which drone it belongs to. */
-  drone?: number;
 };
 export type TitleText = Ink & {
   text: string;
@@ -65,9 +64,6 @@ const color = {
   red: 0xff6f91,
   gold: 0xe9be83,
   purple: 0x8269ce,
-  bolt: 0xfff458,
-  missile: 0xffae50,
-  drone: 0xc499ff,
 };
 const centre = playfieldWidth / 2;
 const margin = 24;
@@ -120,7 +116,8 @@ function menuTexts({ index }: TitleState): TitleText[] {
 
 // The callouts and what they show.
 
-const turnSeconds = 3;
+/** How long each callout has its turn. */
+export const turnSeconds = 3;
 /** A callout is lit and dimmed this often: two and a half blinks a second. */
 const shadesPerSecond = 5;
 const calloutShade = { lit: 1, dimmed: 0.2, waiting: 0.4 };
@@ -130,8 +127,9 @@ const callouts: Record<TitleFeature, { line: number[]; x: number; y: number; ali
   drones: { line: [262, 246, 296, 276, 336, 276], x: 336, y: 265, align: "right" },
 };
 
+export type TitleTurn = { feature: TitleFeature; into: number; lit: boolean };
 /** Whose turn it is at `seconds`, how far into it, and whether its callout is lit. */
-function turnAt(seconds: number) {
+export function titleTurn(seconds: number): TitleTurn {
   const inRound = seconds % (titleFeatures.length * turnSeconds);
   const index = Math.floor(inRound / turnSeconds);
   const into = inRound - index * turnSeconds;
@@ -139,7 +137,7 @@ function turnAt(seconds: number) {
 }
 
 function calloutShadeAt(feature: TitleFeature, seconds: number) {
-  const turn = turnAt(seconds);
+  const turn = titleTurn(seconds);
   const active = turn.feature === feature;
   const opacity = active ? (turn.lit ? calloutShade.lit : calloutShade.dimmed) : calloutShade.waiting;
   return { active, opacity };
@@ -153,7 +151,8 @@ const calloutTexts = (seconds: number): TitleText[] =>
     return { text: strings[feature], x, y, height: 7, align, callout: feature, ...ink };
   });
 
-const calloutLines = (seconds: number): TitleStroke[] =>
+/** The lines from the callouts to what they name, at `seconds`. */
+export const titleCallouts = (seconds: number): TitleStroke[] =>
   titleFeatures.map((feature) => {
     const { active, opacity } = calloutShadeAt(feature, seconds);
     return {
@@ -165,77 +164,8 @@ const calloutLines = (seconds: number): TitleStroke[] =>
     };
   });
 
-/** The fighter's centre. */
-const ship = { x: centre, y: 226 };
-
-const bolts = { rows: 3, apart: 9.5, speed: 110, reach: 28, from: 166, length: 9, side: 2.8 };
-function cannonFire(into: number): TitleStroke[] {
-  return Array.from({ length: bolts.rows }, (_, i) => {
-    const y = bolts.from - ((into * bolts.speed + i * bolts.apart) % bolts.reach);
-    return [-bolts.side, bolts.side].map((side): TitleStroke => {
-      const x = ship.x + side;
-      return { part: "bolt", points: [x, y, x, y - bolts.length], color: color.bolt, width: 1.6, opacity: 1, glow: 4 };
-    });
-  }).flat();
-}
-
-/** Two pairs, each from its own rails: when it leaves, and how far out along the wing. */
-const missilePairs = [
-  { leaves: 0.2, rail: 34 },
-  { leaves: 1.3, rail: 43.2 },
-];
-const missileTop = 134;
-const trailSteps = 6;
-function missileFire(into: number): TitleStroke[] {
-  return missilePairs.flatMap(({ leaves, rail }) => {
-    const age = into - leaves;
-    if (age <= 0) return [];
-    return [-1, 1].flatMap((side): TitleStroke[] => {
-      const points: number[] = [];
-      for (let step = 0; step <= trailSteps; step++) {
-        const at = (age * step) / trailSteps;
-        const y = 236 - at * at * 150 - at * 30;
-        if (y < missileTop) break;
-        points.push(ship.x + side * (rail + at * 34 - at * at * 9), y);
-      }
-      if (points.length < 4) return [];
-      return [
-        { part: "trail", points, color: color.missile, width: 1, opacity: 0.6 },
-        { part: "missile", points: points.slice(-4), color: color.white, width: 2.2, opacity: 1, glow: 5 },
-      ];
-    });
-  });
-}
-
-/** Each drone's place beside the fighter, and the one it moves to for its turn. */
-const dronePlaces = [
-  { rest: [-78, 16], ahead: [-28, -78] },
-  { rest: [78, 16], ahead: [28, -78] },
-  { rest: [-58, 62], ahead: [-64, -44] },
-  { rest: [58, 62], ahead: [64, -44] },
-];
-const titleDroneScale = 1.1;
-/** The drones fire once they are this share of the way ahead. */
-const beamFrom = 0.75;
-const beamTop = 128;
-function drones(out: number): TitleStroke[] {
-  return dronePlaces.flatMap(({ rest, ahead }, drone) => {
-    const x = ship.x + rest[0] + (ahead[0] - rest[0]) * out;
-    const y = ship.y + rest[1] + (ahead[1] - rest[1]) * out;
-    const hull = placed(droneTraces, droneBox, titleDroneScale / droneScale, x, y).map((points): TitleStroke => ({
-      part: "drone",
-      drone,
-      points,
-      color: color.drone,
-      width: 1.1,
-      opacity: 1,
-      glow: 3,
-    }));
-    if (out <= beamFrom) return hull;
-    const beam = { part: "beam", color: color.drone, width: 1.4, opacity: 0.9, glow: 4 } as const;
-    return [{ ...beam, points: [x, y - 16, x, beamTop] }, ...hull];
-  });
-}
+/** The fighter's centre, about which its weapons are shown at `titleZoom` times their size in a flight. */
+export const titleShip = { x: centre, y: 226 };
 
 /** Traces drawn about the middle of `box`, moved to `x`, `y` and enlarged. */
 const placed = (traces: readonly number[][], box: { w: number; h: number }, scale: number, x: number, y: number) =>
@@ -245,7 +175,9 @@ const placed = (traces: readonly number[][], box: { w: number; h: number }, scal
 // its size in play. "On the title only, for now" (Edward, 2026-12-31). Like the hull, these are designed nose
 // up in a 32-unit box. Those of the right half are drawn on both sides.
 const designMiddle = 16;
-const titleFighterScale = 4;
+/** How much larger the title shows the fighter, its drones and its fire than a flight does. */
+export const titleZoom = 2;
+const titleFighterScale = titleZoom * fighterScale;
 const panelLines = {
   bothSides: [
     [16.7, 4.4, 16.7, 2.9],
@@ -268,42 +200,43 @@ const panelLines = {
 };
 const mirrored = (trace: number[]) => trace.map((v, i) => (i % 2 ? v : 2 * designMiddle - v));
 const designBox = { w: 2 * designMiddle, h: 2 * designMiddle };
-const fighterStrokes: TitleStroke[] = [
-  ...placed(fighterTraces, fighterBox, titleFighterScale / fighterScale, ship.x, ship.y),
+/** The fighter, which does not move. */
+export const titleFighter: readonly TitleStroke[] = [
+  ...placed(fighterTraces, fighterBox, titleZoom, titleShip.x, titleShip.y),
   ...placed(
     [...panelLines.bothSides, ...panelLines.bothSides.map(mirrored), ...panelLines.middle],
     designBox,
     titleFighterScale,
-    ship.x,
-    ship.y,
+    titleShip.x,
+    titleShip.y,
   ),
 ].map((points) => ({ part: "fighter", points, color: color.cyan, width: 1.3, opacity: 1, glow: 4 }));
 
-/** Everything that moves, at `seconds` since the title opened. The same time always gives the same picture. */
-export function titleScene(seconds: number): TitleStroke[] {
-  const { feature, into } = turnAt(seconds);
-  const out = feature === "drones" ? Math.sin((Math.PI * into) / turnSeconds) : 0;
-  return [
-    ...(feature === "cannon" ? cannonFire(into) : []),
-    ...(feature === "missiles" ? missileFire(into) : []),
-    ...drones(out),
-    ...fighterStrokes,
-    ...calloutLines(seconds),
-  ];
-}
-
 const horizon = 300;
-/** What never changes: the ground's grid running to the horizon, and the rules round the name. */
+/** The ground's lines across: each is this far down for the square of its place from the horizon. */
+const gridSpread = 2.9;
+const gridLines = 8;
+/** How many lines come over the horizon each second (Edward, 2026-12-31: "scroll towards us"). */
+const gridPace = 1.5;
+const grid = { part: "grid", color: color.purple, width: 0.8, opacity: 0.5 } as const;
+
+/** What never changes behind the title: the ground's lines running to the horizon, and the rules round the name. */
 export function titleBackdrop(): TitleStroke[] {
-  const grid = { part: "grid", color: color.purple, width: 0.8, opacity: 0.5 } as const;
   const rule = { part: "rule", color: color.cyan, width: 1, opacity: 0.6 } as const;
-  const across = Array.from({ length: 9 }, (_, i) => horizon + i * i * 2.9);
   const away = Array.from({ length: 17 }, (_, i) => i - 8);
   return [
-    ...across.map((y) => ({ ...grid, points: [0, y, playfieldWidth, y] })),
+    { ...grid, points: [0, horizon, playfieldWidth, horizon] },
     ...away.map((i) => ({ ...grid, points: [centre + i * 14, horizon, centre + i * 62, playfieldHeight] })),
     ...[42, 106].map((y) => ({ ...rule, points: [margin, y, playfieldWidth - margin, y] })),
   ];
+}
+
+/** The ground's lines across at `seconds`, coming toward the player and faster the nearer they are. */
+export function titleGround(seconds: number): TitleStroke[] {
+  const along = (seconds * gridPace) % 1;
+  return Array.from({ length: gridLines }, (_, i) => horizon + (i + along) ** 2 * gridSpread)
+    .filter((y) => y <= playfieldHeight)
+    .map((y) => ({ ...grid, points: [0, y, playfieldWidth, y] }));
 }
 
 const plain = { width: 1, opacity: 1 };

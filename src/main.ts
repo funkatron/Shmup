@@ -159,15 +159,8 @@ import {
   wreckChips,
   type ChipKind,
 } from "./pickups";
-import {
-  missileBearing,
-  missileExhaustPower,
-  missileRules,
-  missileSpeed,
-  missileStraighten,
-  missileTurn,
-  missileVolley,
-} from "./missile-flight";
+import { flyMissile, missileExhaustPower, missileRules, missileSpeed, missileVolley } from "./missile-flight";
+import { drawBolt, drawMissileTrail, drawMuzzleFlash, extendMissileTrail, muzzleFlashMs } from "./fighter-fire-art";
 import { radarForLevel, radarNose, radarPulseSpan, radarReaches, splitVolley } from "./missile-radar";
 import { drawLockBrackets, drawLockLine, drawRadar } from "./lock-overlay";
 import { defaultTuning, readTuning, startingLoadout, type Loadout } from "./tuning";
@@ -1158,57 +1151,24 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const previousY = shot.y;
       const previousX = shot.x;
       const missile = this.missiles.get(shot);
-      if (missile) {
-        missile.age += seconds;
-        if (missile.age < missileRules.ignitionSeconds) {
-          shot.setPosition(this.ship.x + missile.rail.x, this.ship.y + missile.rail.y).setRotation(0);
-          this.drawMissileExhaust(shot, missile.exhaust, missileExhaustPower(missile.age));
-          continue;
-        }
-        const flightAge = missile.age - missileRules.ignitionSeconds;
-        if (flightAge <= seconds) {
-          shot.setPosition(this.ship.x + missile.rail.x, this.ship.y + missile.rail.y).setRotation(missile.heading);
-        }
-        if (missile.target && !this.isLockable(missile.target)) missile.target = undefined;
-        if (missile.target) {
-          if (flightAge >= missileRules.homingDelaySeconds)
-            shot.rotation = missileTurn(shot.rotation, missileBearing(shot, missile.target), seconds);
-        } else {
-          shot.rotation = missileStraighten(shot.rotation, flightAge, seconds);
-        }
-      }
-      const speed = missile ? missileSpeed(missile.age - missileRules.ignitionSeconds) : cannonRules.speed;
-      const travel = speed * seconds;
-      shot.x += Math.sin(shot.rotation) * travel;
-      shot.y -= Math.cos(shot.rotation) * travel;
-      if (missile) {
-        this.drawMissileExhaust(shot, missile.exhaust, missileExhaustPower(missile.age));
-        missile.points.push({ x: shot.x, y: shot.y, time: missile.age });
-        while (missile.points.length && missile.points[0].time < missile.age - missileRules.trailSeconds)
-          missile.points.shift();
-        missile.trail.clear();
-        for (let j = 1; j < missile.points.length; j++) {
-          const a = missile.points[j - 1],
-            b = missile.points[j];
-          missile.trail.lineStyle(3, 0xff9b46, 0.65 * (1 - (missile.age - a.time) / missileRules.trailSeconds));
-          missile.trail.lineBetween(a.x, a.y, b.x, b.y);
-        }
-      }
       const ink = this.cannonInk.get(shot);
-      if (ink) {
-        ink.clear();
-        for (const [width, color, alpha] of [
-          [8, 0x5cff91, 0.13],
-          [4, 0x38d978, 1],
-          [1.5, 0xe5ffdf, 1],
-        ]) {
-          ink.lineStyle(width, color, alpha);
-          ink.lineBetween(
-            shot.x,
-            shot.y,
-            shot.x - Math.sin(shot.rotation) * cannonRules.boltLength,
-            shot.y + Math.cos(shot.rotation) * cannonRules.boltLength,
-          );
+      if (missile) {
+        const left = flyMissile(shot, missile, this.ship, seconds, () => {
+          if (missile.target && !this.isLockable(missile.target)) missile.target = undefined;
+          return missile.target;
+        });
+        this.drawMissileExhaust(shot, missile.exhaust, missileExhaustPower(missile.age));
+        if (!left) continue;
+        extendMissileTrail(missile.points, shot, missile.age);
+        missile.trail.clear();
+        drawMissileTrail(missile.trail, missile.points, missile.age);
+      } else {
+        const travel = cannonRules.speed * seconds;
+        shot.x += Math.sin(shot.rotation) * travel;
+        shot.y -= Math.cos(shot.rotation) * travel;
+        if (ink) {
+          ink.clear();
+          drawBolt(ink, shot);
         }
       }
       const hit = this.firstHit(previousX, previousY, shot.x - previousX, shot.y - previousY);
@@ -1234,7 +1194,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
           const fraction = (blocked ? wall : hit?.fraction) ?? 1;
           const at = { x: previousX + (shot.x - previousX) * fraction, y: previousY + (shot.y - previousY) * fraction };
           // A wall stops it dead; anything else leaves the explosion its momentum.
-          const carried = blocked ? 0 : speed;
+          const carried = blocked ? 0 : missileSpeed(missile.age - missileRules.ignitionSeconds);
           addShotEnd(
             this.shotEnds,
             "fighterMissile",
@@ -1326,11 +1286,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.shots.push(shot);
         this.cannonInk.set(shot, this.add.graphics().setDepth(-1));
         const flash = this.add.graphics().setDepth(underpassDepth);
-        flash.fillStyle(0x9bffb4, 0.65);
-        flash.fillCircle(x, y, 8 * 1.7);
-        flash.fillStyle(0xe5ffdf, 1);
-        flash.fillCircle(x, y, 3 * 1.7);
-        this.tweens.add({ targets: flash, alpha: 0, duration: 65, onComplete: () => flash.destroy() });
+        drawMuzzleFlash(flash, x, y);
+        this.tweens.add({ targets: flash, alpha: 0, duration: muzzleFlashMs, onComplete: () => flash.destroy() });
       });
       this.combatAudio.projectile("bolt");
     }
