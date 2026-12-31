@@ -27,7 +27,7 @@ These come from the repository, and wait for his word on the wording:
 |---|---|
 | Commands: no smoke test or traces. | `npm run smoke` flies the built game in headless Chromium, and CI runs it after the build. `npm run trace` records and compares flights (README.md, Project notes). |
 | `npm run format:check` checks the format. | It covers `src`, parts of `tools`, `scripts` and the config files, not `agents/` or `README.md` (package.json). |
-| The build runs on Raiden and the iPad connects through Termius. | That still works (README.md), but playtest links go to the public build on GitHub Pages, as Verify and release asks. |
+| The build runs on Raiden and the iPad connects through Termius. | That still works (README.md), but playtest links go to the public build at app.surrendergame.app, as Verify and release asks. |
 | `src/main.ts` owns the encounter and controller input. | `src/actions.ts` maps buttons and keys to actions, and `src/handlers/` holds the enemies. `src/main.ts` still runs the flight. |
 | Read the latest log entry. | The log asks for its top paragraph and its last three entries. |
 
@@ -36,7 +36,7 @@ These come from the repository, and wait for his word on the wording:
 ## Project specifics (fill in per project)
 
 - **Purpose and users:** Surrender, an original vertical arcade shooter. Edward is the only player for now: the public preview is his playtest build, not a release for other players. *(Edward, intake 2026-12-13)* The priority is smooth, sweeping controller movement, with one-finger touch play kept for when no controller is connected. *(found: README.md, previous AGENTS.md)*
-- **Marketing site:** any site for Surrender follows the Meade Street [marketing sites guide](https://github.com/funkatron/meadestreet-handbook/blob/main/marketing-sites.md). Read it before any site work, and link to it rather than copying it. The game is very much alpha, so the site is not started; the plan is under Marketing site in [agents/roadmap.md](roadmap.md). *(Edward, 2026-12-20)*
+- **Marketing site:** any site for Surrender follows the Meade Street [marketing sites guide](https://github.com/meadestreet/meadestreet-handbook/blob/main/marketing-sites.md). Read it before any site work, and link to it rather than copying it. The game is very much alpha, so the site is not started; the plan is under Marketing site in [agents/roadmap.md](roadmap.md). *(Edward, 2026-12-20)*
 - **Stack and runtime targets:** TypeScript, Phaser 3, Vite 7, Vitest. Node 24 in CI and on Raiden. The primary runtime is iPad Safari, followed by desktop browsers. *(found: package.json, .github/workflows/integration-check.yml, README.md)*
 - **Test environments:** iPad Safari with an 8BitDo Lite 2 over Bluetooth is the only hardware test. The SN30 Pro is not a test controller. *(Edward, intake 2026-12-13)* The build runs on Raiden and the iPad connects through a Termius port forward. Simulated checks run in headless Chromium at 834 × 1112 and are always reported separately from hardware playtests. *(found: README.md, previous AGENTS.md, agents/log.md)*
 - **Commands:**
@@ -72,7 +72,7 @@ Read the [README](../README.md) for controls and the Raiden preview workflow. Re
 ### Verify and release
 
 - Run the production build. For TypeScript changes, run the explicit compiler check listed under Commands from the repository root.
-- When asking Edward to playtest, give each test as a clickable link to the live build with the full loadout and the right encounter, such as [Switchyard](https://funkatron.github.io/Shmup/?loadout=max&encounter=yard), never as URL arguments for him to type. *(Edward, 2026-12-18)*
+- When asking Edward to playtest, give each test as a clickable link to the live build with the full loadout and the right encounter, such as [Switchyard](https://app.surrendergame.app/?loadout=max&encounter=yard), never as URL arguments for him to type. *(Edward, 2026-12-18)*
 - Report simulated checks separately from physical iPad and Lite 2 playtests. Record pending hardware checks in the PR checklist. Preserve stable positions for the playfield, controls, and diagnostics.
 - **Review before merging something significant.** Significant means a change to gameplay behaviour, the route, saved values or their keys, the build or CI, or shared code across several modules. Documentation-only changes, wording, and small fixes inside one module skip it. The reviewer is a separate agent that did not write the change. Keep it token friendly: use a smaller model, point it at `git diff origin/main...HEAD` and the files it needs rather than pasting them, ask only the questions that matter for that change, and cap its report at about 250 words of verified findings with file, line and a failure scenario. Fix or answer each finding, note the review in the PR, then merge when CI is green. *(Edward, 2026-12-18)*
 - Before a release, review the changes since the previous milestone, align the version metadata and release notes, and verify the relevant tests, CI, and independent reviews. Obtain authorization to merge, tag, or deploy, and confirm the deployment independently afterward.

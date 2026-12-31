@@ -1,10 +1,12 @@
 # The game on Cloudflare (app.surrendergame.app)
 
-Status: **ready, switched off.** Turn it on with the steps below.
+Status: **live since 2026-12-30.**
 
-Once on, a Cloudflare Worker with static files (`workers/app/`) serves the game at https://app.surrendergame.app. It is the same tested build that GitHub Pages gets. The bare domain, surrendergame.app, is left for the marketing site.
+A Cloudflare Worker with static files (`workers/app/`) serves the game at https://app.surrendergame.app. It is the same tested build that GitHub Pages gets. The bare domain, surrendergame.app, is left for the marketing site.
 
-## Turn it on
+## One-time setup
+
+Done on 2026-12-30. Kept for the next time a token is needed.
 
 1. In Cloudflare, open **My Profile → API Tokens → Create Token** and use the template **Edit Cloudflare Workers**. Limit it to the account and to the zone `surrendergame.app`.
 2. In this repository, open **Settings → Secrets and variables → Actions → Secrets**. Add `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID`.
@@ -18,7 +20,7 @@ The first deploy creates the Worker, its DNS record and its certificate (`custom
 ## What to know first
 
 - **Saved values do not carry over.** Browsers keep the high score, sound setting and Tune values per address (`src/save.ts`), so the new address starts empty.
-- **GitHub Pages keeps publishing** beside it until this repository moves. The move changes its address, and GitHub does not forward the old one.
+- **GitHub Pages keeps publishing** beside it, at https://meadestreet.github.io/surrender/. `dev-preview` playtests go there too, so that address shows whichever was published last. The address from before the repository moved, funkatron.github.io/Shmup, no longer works.
 
 ## How a deploy runs
 

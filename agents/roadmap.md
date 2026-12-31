@@ -111,28 +111,28 @@ Exit: the new route has a playtest entry in the log, the first stage still boots
 
 These come from Edward's playtests and do not wait on the phases above. Each is tracked as an issue and is designed before it is built.
 
-- Missile lock ([#22](https://github.com/funkatron/Shmup/issues/22)): the small crosshair rarely locks a target before the cannon destroys it. Settle how locks are acquired before multi-lock ([#16](https://github.com/funkatron/Shmup/issues/16)).
-- Strikers ([#23](https://github.com/funkatron/Shmup/issues/23)): small, fast interceptor craft, possibly with new art.
-- Destructible buildings ([#26](https://github.com/funkatron/Shmup/issues/26)): valley towers, hangars and pylons take 50 HP and collapse with an animation. Decide which kinds break, what they leave behind, and whether their Bastion guns fall with them.
-- Pacing ([#57](https://github.com/funkatron/Shmup/issues/57)): sometimes too many waves arrive at once, and Surrender should not become a bullet-hell shooter. Space them out. Edward's ideas: other enemies avoid a Warden on screen out of fear, and a somewhat longer route is fine. The fear is designed ([#57 comment](https://github.com/funkatron/Shmup/issues/57#issuecomment-7829752748); Edward, 2026-12-18): while the patrol Warden is on screen, other enemies bend their paths away from it and hold fire when near it, the fixed roof guns hold fire too, and the curtain gates pause ([answers](https://github.com/funkatron/Shmup/issues/57#issuecomment-7843564706)). It is built after the drones and the fighter's weapons are split out of `main.ts`. Also weigh a limit on what can be on screen at once, and keeping heavy types out of the same pass. Measure the busiest moments first.
-- Section transitions ([#58](https://github.com/funkatron/Shmup/issues/58)): the changes between route sections are very abrupt. Building colours already blend over about 11 s at a district border, but landmarks, valley terrain and the enemy roster switch at once. Options to weigh: a mixed crossing zone of both districts' landmarks, a gateway to fly through, a combat breather around each border (with #57), a district title card, a softer light or haze blend, and easing the valley's drop and climb. Edward (2026-12-16): the scenery at district borders is what feels abrupt; design the mixed crossing, combat breather, gateway, and title card or haze.
-- Weightier explosions ([#199](https://github.com/funkatron/Shmup/issues/199)): Edward (2026-12-28) likes M.U.S.H.A.'s "substantial thud noises", in the explosions most of all. Likely cause of ours sounding light: their tone is too low for the iPad's speakers.
-- Cloaked Reapers ([#200](https://github.com/funkatron/Shmup/issues/200)): Edward (2026-12-28) wants them to slide in slowly, nearly invisible, "sort of like in the movie Predator", then fade in fast just before they attack.
-- Music ([#201](https://github.com/funkatron/Shmup/issues/201)): Edward (2026-12-28) would start from his own songs as Dead Agent, played in loops as a tracker would, so the music can change with the action. This reopens the choice of 2026-12-25, songs rendered once into looping buffers.
-- Fewer enemies at once ([#203](https://github.com/funkatron/Shmup/issues/203)): Edward (2026-12-28) finds the later districts crowded, so that a patrol Warden can open beneath him unnoticed. He wants waves spaced out, an entrance for every heavy enemy, and ground enemies at the sides and on the city floor. The issue holds measurements by district and weapon level.
-- Cruise missiles ([#204](https://github.com/funkatron/Shmup/issues/204)): Edward (2026-12-28) wants the missile curtains to be destructible with the cannon and beams, "kind of like Life Force, where you have to shoot through walls".
+- Missile lock ([#22](https://github.com/meadestreet/surrender/issues/22)): the small crosshair rarely locks a target before the cannon destroys it. Settle how locks are acquired before multi-lock ([#16](https://github.com/meadestreet/surrender/issues/16)).
+- Strikers ([#23](https://github.com/meadestreet/surrender/issues/23)): small, fast interceptor craft, possibly with new art.
+- Destructible buildings ([#26](https://github.com/meadestreet/surrender/issues/26)): valley towers, hangars and pylons take 50 HP and collapse with an animation. Decide which kinds break, what they leave behind, and whether their Bastion guns fall with them.
+- Pacing ([#57](https://github.com/meadestreet/surrender/issues/57)): sometimes too many waves arrive at once, and Surrender should not become a bullet-hell shooter. Space them out. Edward's ideas: other enemies avoid a Warden on screen out of fear, and a somewhat longer route is fine. The fear is designed ([#57 comment](https://github.com/meadestreet/surrender/issues/57#issuecomment-7829752748); Edward, 2026-12-18): while the patrol Warden is on screen, other enemies bend their paths away from it and hold fire when near it, the fixed roof guns hold fire too, and the curtain gates pause ([answers](https://github.com/meadestreet/surrender/issues/57#issuecomment-7843564706)). It is built after the drones and the fighter's weapons are split out of `main.ts`. Also weigh a limit on what can be on screen at once, and keeping heavy types out of the same pass. Measure the busiest moments first.
+- Section transitions ([#58](https://github.com/meadestreet/surrender/issues/58)): the changes between route sections are very abrupt. Building colours already blend over about 11 s at a district border, but landmarks, valley terrain and the enemy roster switch at once. Options to weigh: a mixed crossing zone of both districts' landmarks, a gateway to fly through, a combat breather around each border (with #57), a district title card, a softer light or haze blend, and easing the valley's drop and climb. Edward (2026-12-16): the scenery at district borders is what feels abrupt; design the mixed crossing, combat breather, gateway, and title card or haze.
+- Weightier explosions ([#199](https://github.com/meadestreet/surrender/issues/199)): Edward (2026-12-28) likes M.U.S.H.A.'s "substantial thud noises", in the explosions most of all. Likely cause of ours sounding light: their tone is too low for the iPad's speakers.
+- Cloaked Reapers ([#200](https://github.com/meadestreet/surrender/issues/200)): Edward (2026-12-28) wants them to slide in slowly, nearly invisible, "sort of like in the movie Predator", then fade in fast just before they attack.
+- Music ([#201](https://github.com/meadestreet/surrender/issues/201)): Edward (2026-12-28) would start from his own songs as Dead Agent, played in loops as a tracker would, so the music can change with the action. This reopens the choice of 2026-12-25, songs rendered once into looping buffers.
+- Fewer enemies at once ([#203](https://github.com/meadestreet/surrender/issues/203)): Edward (2026-12-28) finds the later districts crowded, so that a patrol Warden can open beneath him unnoticed. He wants waves spaced out, an entrance for every heavy enemy, and ground enemies at the sides and on the city floor. The issue holds measurements by district and weapon level.
+- Cruise missiles ([#204](https://github.com/meadestreet/surrender/issues/204)): Edward (2026-12-28) wants the missile curtains to be destructible with the cannon and beams, "kind of like Life Force, where you have to shoot through walls".
 
 ## Controls and tools
 
-- Keyboard controls ([#49](https://github.com/funkatron/Shmup/issues/49)): a first key map is built (arrows or WASD, Z/X/C or J/K/L, P to pause). Edward has not yet agreed the keys.
-- Pylon redesign ([#47](https://github.com/funkatron/Shmup/issues/47)): make the indestructible pylons read as something other than a building, such as a spear into the sky. Built as Edward's picks (energy gate, cold white, slow pulse); awaiting his playtest.
+- Keyboard controls ([#49](https://github.com/meadestreet/surrender/issues/49)): a first key map is built (arrows or WASD, Z/X/C or J/K/L, P to pause). Edward has not yet agreed the keys.
+- Pylon redesign ([#47](https://github.com/meadestreet/surrender/issues/47)): make the indestructible pylons read as something other than a building, such as a spear into the sky. Built as Edward's picks (energy gate, cold white, slow pulse); awaiting his playtest.
 - Change ship speed while playing (Edward, 2026-12-18): let the player raise or lower the fighter's speed in flight. Today it is fixed at 210 px/s (`flightSpeed` in `src/steering.ts`, shown in the header). Not yet designed. Open questions for Edward:
   - Which control changes it on the Lite 2, on touch and on the keyboard.
   - Whether it steps through set gears or slides smoothly, and over what range.
   - How the current speed shows on screen.
   - Whether the choice persists between runs.
   - Whether the demo flight and the seeded traces stay at 210 px/s.
-- Debug overlay in tune mode ([#48](https://github.com/funkatron/Shmup/issues/48)): a first "Show hit areas" switch is built. Still open: muzzle and rail positions, radar range, and labels.
+- Debug overlay in tune mode ([#48](https://github.com/meadestreet/surrender/issues/48)): a first "Show hit areas" switch is built. Still open: muzzle and rail positions, radar range, and labels.
 
 ## Title screen, menus and attract mode
 
@@ -161,13 +161,13 @@ Exit: M3's check in the review (title, play, lose or clear, tally, title, play a
 
 ## Marketing site
 
-Edward (2026-12-20): Surrender will get a marketing site, built by the Meade Street [marketing sites guide](https://github.com/funkatron/meadestreet-handbook/blob/main/marketing-sites.md). That guide is the single copy of the shared rules, so link to it rather than copying from it. Not started, and not yet listed in the guide's product site plans table.
+Edward (2026-12-20): Surrender will get a marketing site, built by the Meade Street [marketing sites guide](https://github.com/meadestreet/meadestreet-handbook/blob/main/marketing-sites.md). That guide is the single copy of the shared rules, so link to it rather than copying from it. Not started, and not yet listed in the guide's product site plans table.
 
 What the guide fixes for every site:
 
 - **Company:** sold by Meade Street LLC, speaking as the company with no personal name and no street address.
 - **Domain:** each product has its own domain, with the site at the root. Edward buys domains in Cloudflare; Claude cannot.
-- **Hosting:** static HTML and CSS, no build step, on Cloudflare Workers Static Assets with Workers Builds. The site has its own repository, started from `funkatron/project-template`.
+- **Hosting:** static HTML and CSS, no build step, on Cloudflare Workers Static Assets with Workers Builds. The site has its own repository, started from `meadestreet/project-template`.
 - **Mailing list:** one Buttondown list for all products. There is no social media.
 - **Design:** visual first and led by typography. Every page and block is drawn on art boards with options before any code.
 - **AI disclosure:** one plain line naming the real hardware the game was tested on.
