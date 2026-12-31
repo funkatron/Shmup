@@ -4507,3 +4507,13 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 **Checks.** The new test failed first ("`.`: expected false to be true"), then passed. Format, lint, typecheck, unit tests (1,251). Traces: all 17 identical to `main` at `09eceaf`, recorded with pieces 1 and 2 together. **Not run here:** build, smoke and density, which CI's build and smoke cover; no flight code changed. No review: one module's data.
 
 **For later pieces:** the traces must be recorded one at a time in this workspace. Four at once, the tool's own setting, ran out of memory.
+
+## 2026-12-31 · M3 piece 2: a menu as plain functions
+
+**What.** `src/menu.ts`: which of a menu's six buttons are held (`menuHeld`), which count as presses this frame (`stepMenuInput`), what a press does to a list of rows (`stepMenu`), and the row under a tap (`rowAt`). Two controller actions in `src/actions.ts`: `menuConfirm` on the cannon button and Start, `menuBack` on the bomb button (proposal P2). Nothing in the game uses them yet.
+
+**Different from the plan.** The menu's keys (Enter, Space or Z to choose; Escape or Backspace to go back) are in `src/menu.ts`, not in the action map: each key has one action in a flight, and Space, Z and Escape already fire the cannon and pause. A test pins that they still do. The plan says so now.
+
+**Seen by Edward:** the controller test page lists "Choose in a menu" and "Back in a menu" beside the cannon and bomb buttons. One assertion in `src/pad-report.test.ts` changed for that, on purpose.
+
+**Checks.** The tests failed first (no module; three action lists short of the new names), then passed. Format, lint, typecheck, unit tests (1,266). Traces: all 17 identical to `main` at `09eceaf`, recorded with pieces 1 and 2 together. **Not run here:** build, smoke, density. No review: a new module nothing calls, and two map entries.

@@ -133,11 +133,11 @@ Do not reuse `:` `'` `*` `^` `@`: `src/arcade-display.ts` draws them as pips and
 **`src/actions.ts`.** Add to `actionMap` (*P2*):
 
 ```ts
-menuConfirm: { pad: [0, 9], keys: ["Enter", "Space", "KeyZ"] },
-menuBack: { pad: [1], keys: ["Escape", "Backspace"] },
+menuConfirm: { pad: [0, 9], keys: [] },
+menuBack: { pad: [1], keys: [] },
 ```
 
-`padButtons` already maps these by controller. Nothing in the flight reads them.
+`padButtons` already maps these by controller. Nothing in the flight reads them. **As built:** their keys are `menuKeys` in `src/menu.ts`, not here. `keyRole` (`src/keyboard.ts`) gives each key one action, so listing Space, Z and Escape here would have taken them from the cannon and from pause.
 
 **`src/menu.ts`.** No Phaser, page or storage.
 
@@ -162,7 +162,8 @@ export function stepMenu(rows: readonly MenuRow[], index: number, press: MenuPre
 export function rowAt(layout: readonly { y: number; height: number }[], y: number): number | undefined;
 ```
 
-- `menuHeld` uses `padHolds` and `padDirection` (`src/steering.ts`) for the controller, and `actionMap[...].keys` for the keyboard.
+- `menuHeld` uses `padHolds` and `padDirection` (`src/steering.ts`) for the controller, the steering keys of `actionMap` for directions, and `menuKeys` for choosing and going back. Touch is the caller's: a tap on a row chooses it (`rowAt`).
+- **As built:** `MenuInputState` comes from `newMenuInput()`, and `stepMenuInput` changes it in place.
 - A new `MenuInputState` starts with every button counted as held, so the press that opened a menu chooses nothing in it. This is the rule `flyAgainHeld` follows today.
 - Left and right on an `action` row do nothing. Confirm on a `value` row does nothing.
 
