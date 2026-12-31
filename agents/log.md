@@ -4423,3 +4423,24 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 - **Not established:** that the iPad's 141 ms is the same frame. Its export gives only the slowest frame of each second.
 
 **No code changed.** The agent's suggestion, not decided by Edward: leave it, as it comes before there is anything to steer.
+
+## 2026-12-31 · M2 is closed, and Edward's first answers for M3
+
+**M2's exit check.** Edward had already flown (build and device not named). Asked whether a hit now matters and whether the survival numbers stay (three lives, extra lives at 30,000 and then every 50,000), he chose "Yes, and keep the numbers". So piece 11 changes no value, and M2 is closed.
+
+**The touch check of piece 11** (simulated: headless Chromium with touch, no controller, the Crown Gate link at level 1, commit `015a121`): the ship steered by drag, the run was lost after three hits, **Continue** went on from Crown Gate, a second loss and **Start over** reloaded the same link, with no page error. Both buttons are 44 px high. **Not tried by hand on the iPad.**
+
+**Still open from M2, neither blocking:** piece 4b's Select report from the Lite 2, and proposal P13, which he has not been through.
+
+**M3, asked before any plan** (question tool):
+
+| Question | Edward |
+|---|---|
+| What comes next | "close out M2 and start M3" |
+| Settings in the title's Options menu | All four offered: sound levels, continues, lives at the start, and a controls screen |
+| Where the test modes go (controller test, Tune, practice by district) | "All in one Test menu on the title" |
+| What attract mode shows | "The same, with lessons in the demo": title, demo flight and high score in turn, the demo keeping its lessons |
+
+**The agent's assumptions, told to him and not objected to:** a playtest link with an encounter or loadout skips the title; the screens are drawn in the playfield in the vector lettering; the title asks for a tap or key first while sound is locked.
+
+**Next.** Title options on an art board for him to choose from, then [m3-plan.md](m3-plan.md).
