@@ -5,7 +5,7 @@
 //   npm run build && npm run smoke
 //
 // It serves dist/ with Vite's preview server and opens two flights at the iPad's 834 × 1112
-// viewport. The first flies `longFlightFrames` frames of the Switchyard in tune mode at render scale 1,
+// viewport, and then the title. The first flies `longFlightFrames` frames of the Switchyard in tune mode at render scale 1,
 // invulnerable, because nobody steers it and a lost run stops at its debrief. Each
 // frame is at least 1/60 s of game time, so that is the arrival and several seconds of combat,
 // patrol Warden included; scale 1 keeps software rendering near 30 frames a second, where the
@@ -28,6 +28,8 @@ import { preview } from "vite";
 const viewport = { width: 834, height: 1112 };
 const longFlightFrames = 600;
 const shortFlightFrames = 30;
+/** Frames the title is left showing before Enter is pressed. */
+const titleFrames = 20;
 /** Frames between the two pictures that must differ: the scenery scrolls on every frame. */
 const framesBetweenPictures = 10;
 const startTimeoutMs = 60_000;
@@ -47,6 +49,8 @@ const flights = [
     invulnerable: true,
   },
   { name: "flight", query: "loadout=max&encounter=yard", frames: shortFlightFrames, frameMeter: false },
+  // The game's bare address opens the title; Enter starts a flight from it without loading the page again.
+  { name: "flight from the title", query: "", frames: shortFlightFrames, frameMeter: false, fromTitle: true },
 ];
 
 /** Rejects when `work` has not settled after `ms`, as when the page is stuck and cannot answer. */
@@ -81,6 +85,12 @@ async function flyOn(page, baseUrl, flight) {
     await page.addInitScript(() => window.localStorage.setItem("shmup.tuning", JSON.stringify({ invulnerable: true })));
   await page.goto(`${baseUrl}?${flight.query}`);
   await page.waitForSelector(playfield, { timeout: startTimeoutMs });
+  if (flight.fromTitle) {
+    await drawFrames(page, titleFrames);
+    if (await page.evaluate(() => document.getElementById("build")?.textContent?.trim()))
+      throw new Error("the bare address started a flight without the title");
+    await page.keyboard.press("Enter");
+  }
   await page.waitForFunction(() => document.getElementById("build")?.textContent?.trim(), null, {
     timeout: startTimeoutMs,
   });
@@ -94,6 +104,8 @@ async function flyOn(page, baseUrl, flight) {
   await drawFrames(page, framesBetweenPictures);
   const after = await page.locator(playfield).screenshot();
   if (before.equals(after)) throw new Error("the playfield stopped changing");
+  if (flight.fromTitle && (await page.evaluate(() => performance.getEntriesByType("navigation").length)) !== 1)
+    throw new Error("starting from the title loaded the page again");
 }
 
 /** Opens one flight and returns what went wrong; an empty list is a pass. */

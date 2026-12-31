@@ -58,7 +58,10 @@ import { HitFlashes } from "./hit-flash";
 import { hullScale, superWardenStages } from "./hull-art";
 
 import { hitSizeOf, type EnemyHitSize } from "./combat-clips";
-import { CombatAudio, fragments, type Cue, type Hull } from "./impact";
+import { fragments, type Cue, type Hull } from "./impact";
+import { combatAudio } from "./game-audio";
+import { sceneKeys, startMode } from "./start-mode";
+import { TitleScene } from "./title-scene";
 import {
   applyPacingValues,
   heavyMayJoin,
@@ -202,6 +205,8 @@ import { fighterSpeed, gearLevel, gearNotice, middleGear, nextGear } from "./spe
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
+/** The screen this address opens: the title, a flight or the demo. */
+const opened = startMode(location.search);
 const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
 if (tuneMode) applyFighterValues(tuning.fighter);
@@ -295,10 +300,15 @@ const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 type ContinuePoint = { time: number; boss: boolean };
 
 class FlightScene extends Phaser.Scene implements BossContext {
+  constructor() {
+    super(sceneKeys.flight);
+  }
+
   ship!: Phaser.GameObjects.Image;
   /** What outlives the scene: the score, the counters and the fighter's weapons. */
   private run!: RunState;
-  demo = new URLSearchParams(location.search).get("mode") === "demo";
+  /** The flight flies itself, with its lessons. Set as each flight starts. */
+  demo = false;
   private demoTime = 0;
   private pickupGuide?: Phaser.GameObjects.Graphics;
   private pickupCollectedAt?: number;
@@ -524,7 +534,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private wardenFear: WardenFear = noWardenFear;
   private ledges: Phaser.GameObjects.Image[] = [];
   private ledgeScroll = 0;
-  private combatAudio = new CombatAudio();
+  private combatAudio = combatAudio;
   // `missileAge` marks a missile: seconds since launch, for its exhaust and trail.
   private enemyShots: EnemyShot[] = [];
   /** Projectiles just destroyed, still glowing or exploding. */
@@ -555,7 +565,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   /** Phaser calls this before create(). A continue hands over the run to go on with; otherwise a new one starts. */
-  init(data: { run?: RunState; from?: ContinuePoint }) {
+  init(data: { run?: RunState; from?: ContinuePoint; demo?: boolean }) {
+    this.demo = data.demo ?? opened === "demo";
     this.run = data.run ?? newRun();
     this.continueFrom = data.from;
   }
@@ -2656,7 +2667,9 @@ const game = new Phaser.Game({
   height: playfieldHeight * canvasScale,
   backgroundColor: "#000000",
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: FlightScene,
+  // Phaser starts the first scene. The trace, density and smoke tools open playtest links and the demo, and find
+  // the flight as the first scene, so it stays first on those addresses.
+  scene: opened === "title" ? [TitleScene, FlightScene] : [FlightScene, TitleScene],
 });
 // The flight area changes size without the window resizing when the deck is hidden or shown, so the
 // playfield refits as soon as its box changes rather than at Phaser's next periodic check.
