@@ -4401,3 +4401,25 @@ Enemy fire stays at 70%. They are the defaults in `src/sound-levels.ts`, pinned 
 ## 2026-12-31 · Edward on the warning, the ending and the opening
 
 He asked to hear them in the chat, and got three clips cut from the game's own files, music only: Crown Gate into the warning into the Super Warden, the Super Warden into the ending, and the Neon Port's opening into its loop. "These sound great." So the arrangements and the guitar figure stand. **Still to judge in the game** (build `e4cfde9`): how loud the lone guitar is under the cannon, and the warning's drop while Crown Gate is still fighting.
+
+## 2026-12-31 · The music settled, #203 and #204 closed, and the slow opening frame
+
+**Edward** (question tool, no build or device named):
+
+| Question | Edward |
+|---|---|
+| The lone guitar and the warning's drop, under the cannon | "Both work" |
+| Does he notice every patrol Warden opening beneath him, and can [#203](https://github.com/meadestreet/surrender/issues/203) be closed | "Yes, close it" |
+| Can [#204](https://github.com/meadestreet/surrender/issues/204), the cruise missiles, be closed | "Yes, close it" |
+| Where his second song, "Order Disorder" (123 bpm), goes | "Save it for a second stage" |
+
+So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surrender/issues/201) had been closed already, on 2026-12-30, when PR #236 merged. The Zanac idea from #203, difficulty that adjusts to the player, is now [#243](https://github.com/meadestreet/surrender/issues/243).
+
+**The opening fly-in's slow frame, looked into.** Simulated only: headless Chromium with software rendering, the Neon Port link with `tune` and `res=1`, commit `015a121`.
+
+- **Where it is:** the frame meter's slowest frame was the second one it recorded in all four starts, 83 to 150 ms, with the processor at full speed and slowed three times. That is the first picture being drawn, before the fighter appears.
+- **Before it:** `create()` holds the page for about 0.3 s, most of it `prepareTraces` drawing the ships' textures. The meter does not count that, and a continued run does not repeat it, as the textures are kept.
+- **Sound is not the cause:** in three starts, a tap that turned the sound on was followed by no frame of 90 ms or more.
+- **Not established:** that the iPad's 141 ms is the same frame. Its export gives only the slowest frame of each second.
+
+**No code changed.** The agent's suggestion, not decided by Edward: leave it, as it comes before there is anything to steer.
