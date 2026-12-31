@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  flyMissile,
   missileBearing,
   missileExhaustPower,
   missileRules,
@@ -135,5 +136,47 @@ describe("missiles without a lock", () => {
   it("keep fanning out when straightening is turned off", () => {
     const fanOnly: MissileRules = { ...missileRules, straightenDegreesPerSecond: 0 };
     expect(missileStraighten(outer, 2, 0.1, fanOnly)).toBe(outer);
+  });
+});
+
+describe("a missile in flight", () => {
+  const ship = { x: 180, y: 400 };
+  const step = 1 / 60;
+  const launched = () => ({
+    shot: { x: 0, y: 0, rotation: 0 },
+    missile: { age: 0, rail: { x: 20, y: 5 }, heading: degrees(40) },
+  });
+  /** Where a missile is, and points, at `seconds` old. */
+  const fly = (seconds: number, aim?: () => { x: number; y: number } | undefined) => {
+    const { shot, missile } = launched();
+    while (missile.age < seconds) flyMissile(shot, missile, ship, step, aim);
+    return shot;
+  };
+
+  it("rides its rail on a moving fighter, nose up, until its motor is lit", () => {
+    const { shot, missile } = launched();
+    for (const x of [180, 190, 200]) {
+      expect(flyMissile(shot, missile, { x, y: 400 }, step)).toBe(false);
+      expect(shot).toEqual({ x: x + 20, y: 405, rotation: 0 });
+    }
+  });
+
+  it("leaves on its heading, and with nothing to aim at straightens", () => {
+    const early = fly(missileRules.ignitionSeconds + 0.05);
+    expect(early.rotation).toBeCloseTo(degrees(40));
+    expect(early.x).toBeGreaterThan(200);
+    expect(early.y).toBeLessThan(405);
+    expect(fly(missileRules.ignitionSeconds + 1.5).rotation).toBeCloseTo(0);
+  });
+
+  it("turns toward what it aims at, which it asks for only once it has left", () => {
+    let asked = 0;
+    const target = () => {
+      asked++;
+      return { x: 0, y: 300 };
+    };
+    fly(missileRules.ignitionSeconds - 2 * step, target);
+    expect(asked).toBe(0);
+    expect(fly(missileRules.ignitionSeconds + 0.3, target).rotation).toBeLessThan(0);
   });
 });

@@ -4579,3 +4579,12 @@ The chat that built pieces 1 to 3 had grown long, so the work is handed on in [h
 **Checks.** A script listed every line of the old `AGENTS.md` found in neither the template nor project.md: five, all older wordings of the template's own rules. Documentation only, so no game checks and no review.
 
 **Still waiting for Edward's word:** the five corrections in project.md under "These come from the repository".
+
+## 2026-12-31 · The title shows the real weapons, over a moving ground
+
+**Edward,** after seeing the title: "I'd like the callouts on the title screen to use the real game cannons and missiles and drone activity." Then: "Make the perspective grid in the background scroll towards us."
+
+**What.** While CANNON blinks, the fighter fires the flight's cannon at its top level, wing pods and muzzle flashes included. MISSILES launches the full volley of eight each second, unlocked, so they fan out and straighten. DRONES flies the four drones through Ahead, Roll and Spread for a second each, firing their beams, and then they return beside the fighter. The ground's lines come over the horizon and speed up toward the player.
+
+- **They are the flight's own, not copies.** `src/title-weapons.ts` uses the same rates, speeds, headings, formations, beams and sprites. The bolt, muzzle flash, missile smoke and missile flight were written inside `src/main.ts`; they moved to `src/fighter-fire-art.ts` and `flyMissile` in `src/missile-flight.ts`, and the flight now uses them from there. A later change to a weapon shows on the title too.
+- **Decided here (the agent's, for Edward to change):** everything is shown at twice its size, as the fighter already was; the fire passes behind the name and the menu; the title stays silent; Free, Defensive and Trailing are left out, since the first two need enemies and the third needs the fighter to move.

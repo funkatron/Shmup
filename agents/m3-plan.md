@@ -264,6 +264,7 @@ export function applyOptions(options: Options): void;
 - `titleScene(seconds)` holds what moves, `titleBackdrop()` what does not, and `titleTexts(state, seconds)` every word. The drones fire from about 0.8 s into their turn, so the test asks for 7.5 s, not 6.5 s.
 - `textLines` in `src/vector-font.ts` gives whole lines of lettering. `textSegments` is made from it. Single strokes left gaps at the corners of the large letters.
 - **The touch deck on the title:** its dead controls (the D-pad, the four buttons, Pause, Speed, Hide controls and the status hint) are hidden but keep their space, so the playfield does not resize when a flight starts. Sound, Tune, Full screen and Watch demo stay. A controller hides the whole deck, as in a flight.
+- **Changed by Edward, 2026-12-31:** the callouts show the flight's own cannon, missiles and drones, and the ground scrolls toward the player. `src/title-weapons.ts` runs them with the flight's rules, in the flight's own pixels, and `src/title-scene.ts` shows them at twice their size, as it does the fighter. `titleScene` is gone: `titleFighter`, `titleCallouts(seconds)`, `titleGround(seconds)` and `titleBackdrop()` hold what is drawn as strokes. Fire passes behind the words.
 - A tap counts only on the left half of the playfield, over a row. A tap elsewhere unlocks the sound and starts nothing.
 
 ### Piece 6. Options screen and Controls screen

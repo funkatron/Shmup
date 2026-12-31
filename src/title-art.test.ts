@@ -2,22 +2,21 @@ import { describe, expect, it } from "vitest";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import {
   titleFeatures,
+  titleGround,
   titleMenuStrokes,
   titleRowAt,
   titleRows,
-  titleScene,
   titleTexts,
+  titleTurn,
+  turnSeconds,
   type TitleState,
   type TitleText,
 } from "./title-art";
 import { hasGlyph, textWidth } from "./vector-font";
 
 const state: TitleState = { high: 228050, index: 0, soundLocked: false };
-/** How long each callout has the stage. */
-const turn = 3;
 const everyMoment = Array.from({ length: 90 }, (_, i) => i / 10);
 
-const partsAt = (seconds: number) => new Set(titleScene(seconds).map((stroke) => stroke.part));
 /** The labels drawn in a colour none of the others share. */
 const pickedOut = (labels: TitleText[]) =>
   labels.filter((label) => labels.filter(({ color }) => color === label.color).length === 1);
@@ -83,56 +82,59 @@ describe("the title's menu", () => {
   });
 });
 
-describe("the title's picture", () => {
-  it.each([
-    ["cannon", 0.5, "bolt"],
-    ["missiles", turn + 1, "missile"],
-    ["drones", 2 * turn + 1.5, "beam"],
-  ] as const)("shows the %s in action while its callout has its turn", (feature, seconds, part) => {
-    const fire = ["bolt", "missile", "beam"] as const;
-    for (const other of fire) expect(partsAt(seconds).has(other)).toBe(other === part);
-    expect(titleFeatures[Math.floor(seconds / turn)]).toBe(feature);
-    const callouts = titleTexts(state, seconds).filter((text) => text.callout);
-    expect(pickedOut(callouts).map(({ callout }) => callout)).toEqual([feature]);
+describe("the title's callouts", () => {
+  it("give each feature its turn, with only its own callout picked out", () => {
+    titleFeatures.forEach((feature, index) => {
+      for (const into of [0.01, 1.5, 2.99]) {
+        const seconds = index * turnSeconds + into;
+        expect(titleTurn(seconds).feature).toBe(feature);
+        const callouts = titleTexts(state, seconds).filter((text) => text.callout);
+        expect(pickedOut(callouts).map(({ callout }) => callout)).toEqual([feature]);
+      }
+    });
   });
 
-  it("blinks the callout whose turn it is, under three times a second, and holds the others", () => {
+  it("start again after every callout has had its turn", () => {
+    expect(titleTurn(titleFeatures.length * turnSeconds + 0.5).feature).toBe(titleFeatures[0]);
+  });
+
+  it("blink the one whose turn it is, under three times a second, and hold the others", () => {
     for (const [index, feature] of titleFeatures.entries()) {
-      const frames = Array.from({ length: turn * 60 }, (_, i) => index * turn + (i + 0.5) / 60);
+      const frames = Array.from({ length: turnSeconds * 60 }, (_, i) => index * turnSeconds + (i + 0.5) / 60);
       const shades = (name: string) =>
         frames.map((seconds) => titleTexts(state, seconds).find(({ callout }) => callout === name)!.opacity);
       const own = shades(feature);
       const flashes = own.filter((shade, i) => i > 0 && shade > own[i - 1]).length;
       expect(flashes).toBeGreaterThanOrEqual(3);
-      expect(flashes / turn).toBeLessThanOrEqual(3);
+      expect(flashes / turnSeconds).toBeLessThanOrEqual(3);
       for (const other of titleFeatures.filter((name) => name !== feature)) expect(new Set(shades(other)).size).toBe(1);
     }
   });
+});
 
-  it("repeats from the start after every callout has had its turn", () => {
-    const round = titleFeatures.length * turn;
-    expect(titleScene(round + 1.25)).toEqual(titleScene(1.25));
-  });
+describe("the title's ground", () => {
+  const heights = (seconds: number) => titleGround(seconds).map(({ points }) => points[1]);
 
-  it("has the fighter and four drones at every moment, all on the playfield, and no broken numbers", () => {
-    for (const seconds of everyMoment) {
-      const strokes = titleScene(seconds);
-      expect(strokes.some(({ part }) => part === "fighter")).toBe(true);
-      expect(new Set(strokes.filter(({ part }) => part === "drone").map(({ drone }) => drone)).size).toBe(4);
-      for (const { points } of strokes)
-        points.forEach((value, i) => {
-          expect(value).toBeGreaterThanOrEqual(0);
-          expect(value).toBeLessThanOrEqual(i % 2 ? playfieldHeight : playfieldWidth);
-        });
+  it("comes toward the player, faster the nearer it is, and never jumps", () => {
+    for (let i = 0; i < 300; i++) {
+      const before = heights(i / 60);
+      const after = heights((i + 1) / 60);
+      // Each line's nearest one below it a frame later: a small way on, or off the foot of the screen.
+      const moved = before.map((y) => Math.min(...after.filter((next) => next > y)) - y).filter(Number.isFinite);
+      expect(moved.length).toBeGreaterThanOrEqual(before.length - 1);
+      moved.forEach((step, line) => {
+        expect(step).toBeGreaterThan(0);
+        expect(step).toBeLessThan(2);
+        if (line) expect(step).toBeGreaterThan(moved[line - 1]);
+      });
     }
   });
 
-  it("keeps the fire below the words over it", () => {
-    const words = titleTexts(state, 0).filter(({ callout, row }) => !callout && !row);
-    const lowest = Math.max(...words.filter(({ y }) => y < 200).map(({ y, height }) => y + height));
+  it("stays between the horizon and the foot of the playfield", () => {
     for (const seconds of everyMoment)
-      for (const { part, points } of titleScene(seconds))
-        if (part === "bolt" || part === "missile" || part === "beam")
-          for (let i = 1; i < points.length; i += 2) expect(points[i]).toBeGreaterThan(lowest);
+      for (const y of heights(seconds)) {
+        expect(y).toBeGreaterThanOrEqual(300);
+        expect(y).toBeLessThanOrEqual(playfieldHeight);
+      }
   });
 });
