@@ -4456,3 +4456,27 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 **Checks.** The art board was looked at as rendered (simulated); nothing in the game changed.
 
 **Next.** His title pick, and whether the long debrief and the pause statistics stay as page panels.
+
+## 2026-12-31 · Edward on the title, the debrief and pause; a second round of title art
+
+**Edward** (question tool), in his words:
+
+| Question | Edward |
+|---|---|
+| Which title design | "I like A the most. I would integrate B, comma, and add drones, and blink each call out for 3 seconds. When the call out blinks, the corresponding feature is shown in action." |
+| The long debrief | "Keep it behind a Details choice" |
+| The pause statistics | "I would only show tally at the end. When pausing, show paused in text on the game screen and let it fade out after 3 seconds. That way people can see the paused game and maybe take a screenshot. when paused, the user can still change their speed and drone options." |
+| Start building? | "in the technical blueprint image, increase the detail of the fighter. After we see it, consider putting it in the game." |
+
+**He has not said go.** The last answer asks for a drawing first.
+
+**Drawn, on the same [art board](https://claude.ai/artifact/TmGQZ8G7PJ6WeNJXoARm4f), as a second row:**
+
+- **A + B, Marquee with callouts (moving):** option A with three callouts in B's manner, CANNON, MISSILES and DRONES, four drones beside the fighter, and each callout blinking for 3 s while its feature acts: twin bolts, two pairs of missiles from the wing rails, then the drones moving ahead and firing.
+- **B, Blueprint, detailed fighter:** the same outline with 22 more strokes inside it: a nose probe and twin muzzles, a canopy bar, intake lips, a wing spar, an aileron and two missile rails on each wing, a spine, a drone bay hatch and engine marks. Callouts: TWIN CANNON, CANOPY, MISSILE RAILS, DRONE BAY, ENGINES.
+
+**The agent's choices in these, for his eye:** which details the fighter gains and what the callouts are called; the three features and their order; a blink of five times a second. The outline is unchanged, so nothing about what hits the fighter would change if the drawing went into the game.
+
+**The plan** ([m3-plan.md](m3-plan.md)) now has his title and debrief decisions, and piece 10 is rewritten as his pause. Its pause menu (P8) is withdrawn, which leaves one thing open: how a player reaches Options or the title from a flight.
+
+**Checks.** Both boards were looked at as rendered (simulated); the moving one was caught in its cannon phase. Nothing in the game changed.
