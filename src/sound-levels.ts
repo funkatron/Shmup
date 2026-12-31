@@ -7,10 +7,10 @@ import { changedSliders, sliderDefaults, sliderParam, type SliderParam, type Sli
 export const soundLevels = {
   /** Shares of the shipped loudness, set by the sliders. */
   enemyFireShare: 0.7,
-  fighterHitShare: 1.2,
-  enemyHitShare: 1.3,
-  explosionShare: 1,
-  musicShare: 1,
+  fighterHitShare: 1.1,
+  enemyHitShare: 0.7,
+  explosionShare: 1.3,
+  musicShare: 1.3,
 };
 
 /** How many times louder than its recorded level each of these is played. */
@@ -77,12 +77,14 @@ export const explosionSound = {
 };
 
 export const soundGroup = "Sound";
+/** A share as the whole percentage its slider shows; 1.1 * 100 alone is a hair over 110, which Tune would call changed. */
+const percent = (share: number) => Math.round(share * 100);
 export const soundParams: SliderParam[] = [
-  sliderParam("enemyFire", "Enemy fire", soundGroup, soundLevels.enemyFireShare * 100, 0, 200, 10, "%"),
-  sliderParam("fighterHit", "Hits on your fighter", soundGroup, soundLevels.fighterHitShare * 100, 0, 200, 10, "%"),
-  sliderParam("enemyHit", "Your hits on enemies", soundGroup, soundLevels.enemyHitShare * 100, 0, 200, 10, "%"),
-  sliderParam("explosion", "Explosions", soundGroup, soundLevels.explosionShare * 100, 0, 200, 10, "%"),
-  sliderParam("music", "Music", soundGroup, soundLevels.musicShare * 100, 0, 200, 10, "%"),
+  sliderParam("enemyFire", "Enemy fire", soundGroup, percent(soundLevels.enemyFireShare), 0, 200, 10, "%"),
+  sliderParam("fighterHit", "Hits on your fighter", soundGroup, percent(soundLevels.fighterHitShare), 0, 200, 10, "%"),
+  sliderParam("enemyHit", "Your hits on enemies", soundGroup, percent(soundLevels.enemyHitShare), 0, 200, 10, "%"),
+  sliderParam("explosion", "Explosions", soundGroup, percent(soundLevels.explosionShare), 0, 200, 10, "%"),
+  sliderParam("music", "Music", soundGroup, percent(soundLevels.musicShare), 0, 200, 10, "%"),
 ];
 
 /** Every sound level as the game ships it. */
