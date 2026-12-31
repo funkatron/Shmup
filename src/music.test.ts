@@ -161,6 +161,16 @@ describe("the music player", () => {
     expect(source.loopEnd - source.loopStart).toBeCloseTo(loopSeconds);
   });
 
+  it("opens the Neon Port with four bars played once, then loops the eight after them", async () => {
+    const { player, loop } = studio();
+    await player.preload();
+    player.play("port");
+    const source = loop("port");
+    expect(source.offset).toBeCloseTo(loopPadSeconds);
+    expect(source.loopStart - source.offset!).toBeCloseTo(4 * barSeconds);
+    expect(source.loopEnd - source.loopStart).toBeCloseTo(8 * barSeconds);
+  });
+
   it("starts nothing new while the same section is asked for again", async () => {
     const { player, clock, sources } = studio();
     await player.preload();
