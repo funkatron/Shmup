@@ -47,10 +47,9 @@ export type TitleText = Ink & {
   y: number;
   height: number;
   align: TextAlign;
-  /** Set on a menu row's label and on a callout's: whose it is, and whether it is the one picked out. */
+  /** Whose label it is, on a menu row's and on a callout's. */
   row?: TitleRowId;
   callout?: TitleFeature;
-  bright?: boolean;
 };
 export type TitleState = {
   high: number;
@@ -114,9 +113,8 @@ export function titleMenuStrokes({ index }: TitleState): TitleStroke[] {
 
 function menuTexts({ index }: TitleState): TitleText[] {
   return titleRows.map(({ id, y }, i) => {
-    const bright = i === index;
-    const ink = bright ? rowInk.chosen : unbuiltRows.includes(id) ? rowInk.unbuilt : rowInk.ready;
-    return { text: strings[id], x: 38, y: y + labelDrop, height: 12, align: "left", row: id, bright, ...ink };
+    const ink = i === index ? rowInk.chosen : unbuiltRows.includes(id) ? rowInk.unbuilt : rowInk.ready;
+    return { text: strings[id], x: 38, y: y + labelDrop, height: 12, align: "left", row: id, ...ink };
   });
 }
 
@@ -152,7 +150,7 @@ const calloutTexts = (seconds: number): TitleText[] =>
     const { x, y, align } = callouts[feature];
     const { active, opacity } = calloutShadeAt(feature, seconds);
     const ink = { color: active ? color.white : color.gold, width: 1, opacity };
-    return { text: strings[feature], x, y, height: 7, align, callout: feature, bright: active, ...ink };
+    return { text: strings[feature], x, y, height: 7, align, callout: feature, ...ink };
   });
 
 const calloutLines = (seconds: number): TitleStroke[] =>

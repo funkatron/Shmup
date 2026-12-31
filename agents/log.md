@@ -4563,3 +4563,9 @@ The chat that built pieces 1 to 3 had grown long, so the work is handed on in [h
 **Edward, during this work:** "after we finish step 5, we should update from the template." That is the next change, before any M3 piece.
 
 **Simulated** (headless Chromium, 834 × 1112): keys, a tap on START and a simulated controller's Start each begin a flight with one page load and no error. Choosing OPTIONS, and a tap beside the menu, start nothing. The playfield is the same size before and after the start. Screenshots show each row chosen, the sound line on and off, and all three callouts' turns; a row is about 63 CSS px high. Also looked at 390 × 844. **Not played on the iPad.**
+
+**Checks.** Format, lint, typecheck, build, unit tests (1,313). Traces: all 17 identical to `main` at `e741d9a`. Smoke, density and mix pass. After the review's small changes to the title alone, the unit tests, lint, typecheck and the simulated starts were run again, and not the traces.
+
+**Review** (separate agent, smaller model): no must-fix. Taken: a key held from the last screen chooses nothing here, only a finger or the main mouse button counts as a tap, and the menu's tests check the colours drawn. **Left as they are:** the first press of a controller the browser had not yet shown the page starts the flight when that press is B or Start, which saves a press; and the sound line would stay up in a browser with no Web Audio at all.
+
+**Not established:** how smoothly the title draws on the iPad, and a second visit to the title, which nothing leads to until piece 9.

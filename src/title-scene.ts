@@ -99,7 +99,8 @@ export class TitleScene extends Phaser.Scene {
         if (keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen)) return;
         // Space would otherwise scroll the page.
         if (menuCodes.includes(event.code)) event.preventDefault();
-        this.keys.down(event.code);
+        // A key held since the last screen goes on repeating, and must not choose here.
+        if (!event.repeat) this.keys.down(event.code);
       },
       { signal },
     );
@@ -108,7 +109,9 @@ export class TitleScene extends Phaser.Scene {
     const { canvas } = this.game;
     canvas.addEventListener(
       "pointerdown",
-      ({ clientX, clientY }) => {
+      ({ clientX, clientY, button }) => {
+        // A finger or the main mouse button.
+        if (button !== 0) return;
         const box = canvas.getBoundingClientRect();
         this.tap = {
           x: ((clientX - box.left) / box.width) * playfieldWidth,

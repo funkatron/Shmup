@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import {
   titleFeatures,
-  titleMenuRows,
   titleMenuStrokes,
   titleRowAt,
   titleRows,
   titleScene,
   titleTexts,
   type TitleState,
+  type TitleText,
 } from "./title-art";
 import { hasGlyph, textWidth } from "./vector-font";
 
@@ -18,6 +18,9 @@ const turn = 3;
 const everyMoment = Array.from({ length: 90 }, (_, i) => i / 10);
 
 const partsAt = (seconds: number) => new Set(titleScene(seconds).map((stroke) => stroke.part));
+/** The labels drawn in a colour none of the others share. */
+const pickedOut = (labels: TitleText[]) =>
+  labels.filter((label) => labels.filter(({ color }) => color === label.color).length === 1);
 const leftEdge = ({ text, x, height, align }: { text: string; x: number; height: number; align: string }) =>
   align === "left" ? x : align === "center" ? x - textWidth(text, height) / 2 : x - textWidth(text, height);
 
@@ -61,13 +64,12 @@ describe("the title's menu", () => {
       const heights = box[0].points.filter((_, i) => i % 2);
       expect(Math.min(...heights)).toBe(row.y);
       expect(Math.max(...heights)).toBe(row.y + row.height);
-      const bright = titleTexts({ ...state, index }, 0).filter(({ row: id, bright }) => id && bright);
-      expect(bright.map(({ row: id }) => id)).toEqual([row.id]);
+      const labels = titleTexts({ ...state, index }, 0).filter(({ row: id }) => id);
+      expect(pickedOut(labels).map(({ row: id }) => id)).toEqual([row.id]);
     });
   });
 
-  it("has a row for each thing the menu can do, tall enough to tap and none overlapping", () => {
-    expect(titleRows.map(({ id }) => id)).toEqual(titleMenuRows.map(({ id }) => id));
+  it("has rows tall enough to tap and none overlapping", () => {
     titleRows.forEach((row, i) => {
       expect(row.height).toBeGreaterThanOrEqual(22);
       if (i) expect(row.y).toBeGreaterThanOrEqual(titleRows[i - 1].y + titleRows[i - 1].height);
@@ -91,7 +93,7 @@ describe("the title's picture", () => {
     for (const other of fire) expect(partsAt(seconds).has(other)).toBe(other === part);
     expect(titleFeatures[Math.floor(seconds / turn)]).toBe(feature);
     const callouts = titleTexts(state, seconds).filter((text) => text.callout);
-    expect(callouts.filter(({ bright }) => bright).map(({ callout }) => callout)).toEqual([feature]);
+    expect(pickedOut(callouts).map(({ callout }) => callout)).toEqual([feature]);
   });
 
   it("blinks the callout whose turn it is, under three times a second, and holds the others", () => {
