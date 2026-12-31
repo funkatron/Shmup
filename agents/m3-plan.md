@@ -42,9 +42,12 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | The long debrief | "Keep it behind a Details choice" | 2026-12-31 |
 | Pause | "I would only show tally at the end. When pausing, show paused in text on the game screen and let it fade out after 3 seconds. That way people can see the paused game and maybe take a screenshot. when paused, the user can still change their speed and drone options." | 2026-12-31 |
 | The fighter's drawing | "in the technical blueprint image, increase the detail of the fighter. After we see it, consider putting it in the game." | 2026-12-31 |
+| The second-round title | "Yes, build this", and then: "I like the style of the menu from B. Let's use that in A." | 2026-12-31 |
+| The detailed fighter | On the title only, for now | 2026-12-31 |
+| Leaving a flight | "Hold start for 2 seconds and a menu opens." | 2026-12-31 |
 | Told to him, no objection | Links with an encounter or loadout skip the title; screens are drawn in the playfield; the title asks for a tap or key while sound is locked | 2026-12-31 |
 
-**Still his to decide:** whether the second-round title on the [art board](https://claude.ai/artifact/TmGQZ8G7PJ6WeNJXoARm4f) ("A + B, Marquee with callouts") is right; whether the more detailed fighter goes into the game; how a player leaves a flight for the title or Options now that pause shows no menu (*P8* is withdrawn until he answers); and the go-ahead to build. **He has not said go.**
+**Still his to decide:** the go-ahead to build. **He has not said go.** He has approved the title's design; that is not permission to start.
 
 ## Proposals in this plan (the agent's, for Edward to change)
 
@@ -57,7 +60,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | P5 | Test menu items: **Practice** (pick a district or the Super Warden, and the starting or full loadout), **Watch demo**, **Controller test**, **Tune**, **Route timeline**. Practice, Tune and the two tool pages open by address, so they reload the page exactly as today's links do. |
 | P6 | Attract timing: the title waits 20 s, the demo flies 45 s, the high score shows 8 s. Any button, key or tap returns to the title. It is silent until sound is unlocked. |
 | P7 | The stage card reads **STAGE 1** and **GLASS MERIDIAN** during the 2.6 s fly-in. A continued run's card names its district. The demo and practice links show none. |
-| P8 | **Withdrawn 2026-12-31:** his pause shows only the word PAUSED; see piece 10. Was: the pause menu is **Resume**, **Options**, **Quit to title**. Quit asks **Quit - No / Yes**, with No first. The flight also pauses itself when the controller disconnects or the page is hidden. |
+| P8 | **Changed by Edward, 2026-12-31:** a tap of Start pauses with only the word PAUSED; holding Start for 2 s opens the menu. See piece 10. The menu's rows are still the agent's: the pause menu is **Resume**, **Options**, **Quit to title**. Quit asks **Quit - No / Yes**, with No first. The flight also pauses itself when the controller disconnects or the page is hidden. |
 | P9 | After a title-started flight the choices are **Continue** (lost only), **Play again** and **Title**. A flight from a playtest link keeps today's **Fly again**, which reloads the same link. |
 
 ## What the code does today (read at `31cf7c0`)
@@ -100,7 +103,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 7 | Test menu | Yes | S |
 | 8 | Stage card | Yes (draws only) | S |
 | 9 | Tally, and leaving a flight without a reload | Yes | L |
-| 10 | Pause: the word PAUSED, and speed and formation while paused | Yes | S |
+| 10 | Pause: the word PAUSED, speed and formation while paused, and a menu on a 2 s hold | Yes | M |
 | 11 | Attract mode | Yes | M |
 | 12 | Edward's exit check, README, CHANGELOG | No | S |
 
@@ -232,7 +235,7 @@ export function applyOptions(options: Options): void;
 
 ### Piece 5. The title screen and its sound gate
 
-**The design (Edward, 2026-12-31):** option A with B's callouts and drones. Each callout blinks for 3 s in turn, and while it blinks its feature is shown in action. The art board's second-round file, `MarqueeCallouts.dc.html`, holds the layout and the timing as drawn for him: the cannon fires twin bolts, then two pairs of missiles leave the wing rails, then the four drones move ahead and fire their beams. With the reduced-motion setting nothing moves there; the game itself ignores that setting (Edward, 2026-12-16), so the title in the game always moves. **Needs first:** his word that the second round is right.
+**The design (Edward, 2026-12-31):** option A with B's callouts and drones. Each callout blinks for 3 s in turn, and while it blinks its feature is shown in action. The art board's second-round file, `MarqueeCallouts.dc.html`, holds the layout and the timing as drawn for him: the cannon fires twin bolts, then two pairs of missiles leave the wing rails, then the four drones move ahead and fire their beams. With the reduced-motion setting nothing moves there; the game itself ignores that setting (Edward, 2026-12-16), so the title in the game always moves. He approved it ("Yes, build this") and then asked for B's menu in it: a list at the lower left, with a box round the chosen row in place of the `>` mark. The board has that now. The fighter on the title is the detailed drawing; the fighter flown in the game keeps today's (`fighterTraces`), so the title's strokes live in `src/title-art.ts`.
 
 `titleScene(seconds)` in `src/title-art.ts` returns the same picture for a given time, so a test can ask for the frame at 0.5 s, 3.5 s and 6.5 s and check which callout is bright and that bolts, missiles or beams are present.
 
@@ -321,11 +324,11 @@ export function applyOptions(options: Options): void;
 - **Speed and formation while paused.** Today `update()` and `PlayerInput` skip both when `this.paused` (`src/main.ts` 834-838; `src/player-input.ts` 167-168; the deck taps in `bindPointer`). Remove that condition for `formation` and `gear` only. The bomb stays blocked. The display redraws at once, so the new speed chevrons and the formation strip show on the frozen frame; Whether the drones also move on the frozen frame is not known: *inferred*, not read, that they move only when the flight steps. Read `cycleFormation` and `src/drones/` first, and tell Edward which it is in the playtest question.
 - `shouldAutoPause(event: "hidden" | "padLost", state)` as first planned: a live flight pauses itself when the page is hidden or the controller disconnects (*proposal*).
 
-**Open, for Edward:** with no menu, how a player reaches Options or the title from a flight. Until he answers, nothing is added: a run ends at its tally, which offers Title.
+**Hold Start for 2 seconds and a menu opens** (Edward, 2026-12-31). `holdOpensMenu(secondsHeld)` in `src/pause.ts` is true from 2 s. A press of Start pauses at once, as now; if it is still held 2 s later, the menu opens over the paused flight: **RESUME**, **OPTIONS**, **QUIT TO TITLE** (*P8*; Quit asks No or Yes, No first; a link flight has no Quit row). Releasing before 2 s leaves the plain pause. The same hold works on P or Escape and on the deck's Pause button (*proposal*). While the word PAUSED shows, a line under it reads `HOLD START FOR MENU` (*proposal*), and both fade together. Options opens piece 6's screen and returns to the menu; back (A) or Resume returns to the flight.
 
 **Sound.** Pause leaves the music playing, a known limit he has not ruled on. Ask with this piece.
 
-**Tests.** `pausedNotice` at 0, 2.5, 2.75 and 3 s. A formation press while paused changes `wing` formation's index and a bomb press does nothing. `shouldAutoPause` in each state.
+**Tests.** `holdOpensMenu` at 1.9 and 2 s; a release at 1 s and a new press does not add up to 2. `pausedNotice` at 0, 2.5, 2.75 and 3 s. A formation press while paused changes `wing` formation's index and a bomb press does nothing. `shouldAutoPause` in each state.
 
 **Done when.** Traces identical. Screenshots at 1 s and 4 s of a pause show the word, then the bare frozen frame. Playtest link, on the iPad with the Lite 2.
 
@@ -361,7 +364,7 @@ export function applyOptions(options: Options): void;
 
 ## Still to ask Edward
 
-1. The second-round title, the detailed fighter in the game, how to leave a flight without a pause menu, and the go-ahead.
+1. The go-ahead.
 2. P1 to P9, where he would change one.
 3. With piece 10: the music while paused.
 4. Before a release: the version number. M2 and M3 together would be 0.2.0 by the project's rule.
