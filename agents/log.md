@@ -4517,3 +4517,20 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 **Seen by Edward:** the controller test page lists "Choose in a menu" and "Back in a menu" beside the cannon and bomb buttons. One assertion in `src/pad-report.test.ts` changed for that, on purpose.
 
 **Checks.** The tests failed first (no module; three action lists short of the new names), then passed. Format, lint, typecheck, unit tests (1,266). Traces: all 17 identical to `main` at `09eceaf`, recorded with pieces 1 and 2 together. **Not run here:** build, smoke, density. No review: a new module nothing calls, and two map entries.
+
+## 2026-12-31 · M3 piece 3: the title opens on the bare address
+
+**What.** The game now has two scenes. Its bare address opens a first, plain title: the word SURRENDER and PRESS START. Enter, Space or Z, the cannon button or Start, or a tap starts the flight with no page load. A link with `encounter`, `loadout` or `tune` opens its flight at once, as before, and `mode=demo` the demo. The title's real picture and menu are piece 5.
+
+- `src/start-mode.ts` decides which screen an address opens. `src/game-audio.ts` holds the one sound player both scenes use. `src/held-keys.ts` keeps a key that was tapped between two frames until a frame has read it: found when a scripted Enter went down and up before the title looked.
+- The flight is still the first scene on every address the trace, density and smoke tools open.
+
+**Changed for Edward until piece 9:** after a flight started from the title, **Fly again** and **Start over** lead back to the title, so starting again takes one more press. From a playtest link they reload the link as before.
+
+**Checks.** Tests failed first (no module), then passed: 1,281. Format, lint, typecheck, build. Traces: all 17 identical to `main` at `09eceaf`. Density and mix pass. Smoke passes with a third flight, from the title by Enter, which fails if the page loads again.
+
+**Simulated** (headless Chromium, 834 × 1112): Enter, a tap and the Lite 2's B each start the flight from the title with one page load and no error; a button already held as the title opens starts nothing; the Switchyard link and the demo link open as before. **Not played on the iPad.**
+
+**Review** (separate agent, smaller model): no must-fix. Taken: the title now uses the flight's own rule for keys that belong to a focused page button, so Z starts the game after a click on Enable sound. Noted: the Fly again change above.
+
+**Not established:** a second flight in one page load. Nothing leads back to the title without a reload until piece 9, where it is checked.
