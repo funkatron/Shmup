@@ -11,6 +11,9 @@ export const soundLevels = {
   enemyHitShare: 0.7,
   explosionShare: 1.3,
   musicShare: 1.3,
+  /** The player's two levels from Options, over all of the above: the music, and every other sound together. */
+  musicMaster: 1,
+  effectsMaster: 1,
 };
 
 /** How many times louder than its recorded level each of these is played. */
@@ -90,13 +93,18 @@ export const soundParams: SliderParam[] = [
 /** Every sound level as the game ships it. */
 export const defaultSoundValues = (): SliderValues => sliderDefaults(soundParams);
 
-/** Makes the running game use these values, from the next sound on. Only tune mode calls this. */
+/**
+ * Makes the running game use these values, from the next sound on. Only tune mode calls this. The player's own
+ * levels stand aside, so what is heard is what the sliders say.
+ */
 export function applySoundValues(values: SliderValues) {
   soundLevels.enemyFireShare = values.enemyFire / 100;
   soundLevels.fighterHitShare = values.fighterHit / 100;
   soundLevels.enemyHitShare = values.enemyHit / 100;
   soundLevels.explosionShare = values.explosion / 100;
   soundLevels.musicShare = values.music / 100;
+  soundLevels.musicMaster = 1;
+  soundLevels.effectsMaster = 1;
 }
 
 /** The sound levels that differ from the game's own. */

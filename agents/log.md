@@ -4538,3 +4538,13 @@ So stage one stays all "Subsystem". [#201](https://github.com/meadestreet/surren
 ## 2026-12-31 · A new handoff for M3
 
 The chat that built pieces 1 to 3 had grown long, so the work is handed on in [handoff-2026-12-31-m3.md](handoff-2026-12-31-m3.md): pieces 4 and 5 are next and have Edward's go. Piece 3 is live: merge `9be7e80`.
+
+## 2026-12-31 · M3 piece 4: options that apply in normal play
+
+**What.** `src/options.ts` reads, saves, steps and applies four options: the music's level, every other sound's level, the lives a flight starts with, and how many times a lost run can be continued. They are saved in the browser under `surrender.options.v1`. Nothing on screen sets them yet: the Options screen is piece 6. As shipped they change nothing.
+
+- **Sound.** Every sound but the music now passes through one level, Effects. The super bomb has its own node at that same level, so it still plays over the drop it causes.
+- **High score.** A run begun with more than three lives never sets it (proposal P3). This holds in tune mode too, where the Tune panel can also start a flight with more.
+- **Tune mode.** The panel's Survival and Sound values win over the options (proposal P4).
+
+**Different from the plan,** and written there: no new field on the run for extra lives, since `scoreCounted` already does the job.

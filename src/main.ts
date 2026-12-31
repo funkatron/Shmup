@@ -199,7 +199,8 @@ import { lightTint, patrolLight, patrolRise } from "./patrol-warden";
 import { arcadeDisplay, displayKey, displayNotices, drawDisplay, type DisplayState } from "./arcade-display";
 import { addShotEnd, drawShotEnd, stepShotEnds, type ShotEnd } from "./shot-end";
 import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
-import { browserStorage } from "./save";
+import { applyOptions, readOptions } from "./options";
+import { browserStorage, readSaved, saveKeys } from "./save";
 import { addPoints, newRun, winLives, type RunState } from "./run-state";
 import { fighterSpeed, gearLevel, gearNotice, middleGear, nextGear } from "./speed-control";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
@@ -209,6 +210,8 @@ declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: stri
 const opened = startMode(location.search);
 const tuneMode = new URLSearchParams(location.search).has("tune");
 const tuning = tuneMode ? readTuning(savedTuning()) : defaultTuning;
+applyOptions(readOptions(readSaved(browserStorage(), saveKeys.options)));
+// After the options, so that in tune mode the panel's values win.
 if (tuneMode) applyFighterValues(tuning.fighter);
 if (tuneMode) applySurvivalValues(tuning.survival);
 if (tuneMode) applySoundValues(tuning.sound);

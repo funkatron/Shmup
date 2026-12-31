@@ -47,6 +47,7 @@ describe("saved values", () => {
       highScore: "surrender.highScore.v1",
       tuning: "shmup.tuning",
       muted: "shmup.muted",
+      options: "surrender.options.v1",
     });
   });
 });
