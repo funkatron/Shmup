@@ -25,6 +25,12 @@ export const actionMap = {
   controls: { pad: [], keys: ["KeyH"] },
   /** Follows the debrief's "Fly again": the cannon button and Start. Enter follows the focused link itself. */
   flyAgain: { pad: [0, 9], keys: [] },
+  /**
+   * Chooses the menu row in focus, and leaves a menu: the cannon button or Start, and the bomb button. Their keys
+   * are in src/menu.ts, because Space and Escape already fire the cannon and pause the flight.
+   */
+  menuConfirm: { pad: [0, 9], keys: [] },
+  menuBack: { pad: [1], keys: [] },
 } as const satisfies Record<string, { pad: readonly number[]; keys: readonly string[] }>;
 export type Action = keyof typeof actionMap;
 export const actions = Object.keys(actionMap) as Action[];
