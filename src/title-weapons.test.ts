@@ -6,7 +6,10 @@ import { missileRules, missileVolley } from "./missile-flight";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import { maxWeaponLevel } from "./rules";
 import { titleFeatures, titleShip, titleTurn, turnSeconds, type TitleFeature } from "./title-art";
+import { pinRules } from "./test-rules";
 import { TitleWeapons } from "./title-weapons";
+
+pinRules();
 
 const frame = 1 / 60;
 const turnFrames = Math.round(turnSeconds / frame);

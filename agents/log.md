@@ -4588,3 +4588,9 @@ The chat that built pieces 1 to 3 had grown long, so the work is handed on in [h
 
 - **They are the flight's own, not copies.** `src/title-weapons.ts` uses the same rates, speeds, headings, formations, beams and sprites. The bolt, muzzle flash, missile smoke and missile flight were written inside `src/main.ts`; they moved to `src/fighter-fire-art.ts` and `flyMissile` in `src/missile-flight.ts`, and the flight now uses them from there. A later change to a weapon shows on the title too.
 - **Decided here (the agent's, for Edward to change):** everything is shown at twice its size, as the fighter already was; the fire passes behind the name and the menu; the title stays silent; Free, Defensive and Trailing are left out, since the first two need enemies and the third needs the fighter to move.
+
+**Checks.** Format, lint, typecheck, build, unit tests (1,320). Traces: all 17 identical, recorded with the flight's code already moved, against `main` at `e741d9a`. Smoke, density and mix pass. **Simulated** (headless Chromium, 834 × 1112): photographed at 24 exact moments over one round; keys, a tap and a controller still start the flight with one page load and no error. **Not played on the iPad.**
+
+**Review** (separate agent, smaller model): no must-fix. Taken: the weapons' tests pin their rules, so tuning a weapon does not break them.
+
+**Not established:** how smoothly the title runs on the iPad, and whether it opens later now that it prepares the ships' pictures, which the flight did before.
