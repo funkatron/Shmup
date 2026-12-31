@@ -48,6 +48,20 @@ describe("vector font", () => {
     expect(right.right).toBeCloseTo(180);
   });
 
+  it("draws the marks the menus need, each inside its cell", () => {
+    for (const mark of "./%<") {
+      expect(hasGlyph(mark), mark).toBe(true);
+      const box = bounds(textSegments(mark, { x: 0, y: 0, height: 10 }));
+      expect(box.left, mark).toBeGreaterThanOrEqual(0);
+      expect(box.right, mark).toBeLessThanOrEqual(6);
+      expect(box.top, mark).toBeGreaterThanOrEqual(0);
+      expect(box.bottom, mark).toBeLessThanOrEqual(10);
+    }
+    const at = { x: 0, y: 0, height: 10 };
+    expect(textSegments("<", at)).not.toEqual(textSegments(">", at));
+    expect(textSegments("/", at)).not.toEqual(textSegments("%", at));
+  });
+
   it("measures nothing for empty text", () => {
     expect(textWidth("", 10)).toBe(0);
     expect(textSegments("", { x: 0, y: 0, height: 10 })).toEqual([]);

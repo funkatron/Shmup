@@ -1,4 +1,4 @@
-// Vector lettering for the arcade display: capitals, digits and a few marks, each traced as straight
+// Vector lettering for the arcade display and the menus: capitals, digits and a few marks, each traced as straight
 // strokes on a 6 × 10 grid, like the rest of the game's line art. Zero carries a slash so it never
 // reads as O. Shared by the arcade display (src/arcade-display.ts); drawing stays with the caller.
 
@@ -97,6 +97,15 @@ const glyphs: Record<string, Glyph> = {
     [0, 5, 6, 5],
   ],
   "-": [[1, 5, 5, 5]],
+  // The menus' marks: a value's percent sign, a stop, a stroke, and the arrow for a lower value.
+  ".": [[2.5, 9, 3.5, 9, 3.5, 10, 2.5, 10, 2.5, 9]],
+  "/": [[6, 0, 0, 10]],
+  "%": [
+    [6, 0, 0, 10],
+    [0, 0, 2, 0, 2, 2, 0, 2, 0, 0],
+    [4, 8, 6, 8, 6, 10, 4, 10, 4, 8],
+  ],
+  "<": [[5, 0, 1, 5, 5, 10]],
   // A chevron, for the speed level.
   ">": [[1, 0, 5, 5, 1, 10]],
   // A fighter, for each life left.
