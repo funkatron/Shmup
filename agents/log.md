@@ -4548,3 +4548,7 @@ The chat that built pieces 1 to 3 had grown long, so the work is handed on in [h
 - **Tune mode.** The panel's Survival and Sound values win over the options (proposal P4).
 
 **Different from the plan,** and written there: no new field on the run for extra lives, since `scoreCounted` already does the job.
+
+**Checks.** Format, lint, typecheck, build, unit tests (1,297). Traces: all 17 identical to `main` at `e741d9a`. Smoke, density and mix pass. The new tests failed first for want of the module and the key; the check that Effects reaches the voices was also seen to fail with the voices wired the old way. **Simulated:** with five lives saved, a flight from the title starts with five marks and one from `?tune` with the panel's three. **Not checked by ear. Not played on the iPad.**
+
+**Review** (separate agent, smaller model): no must-fix. Taken: the Effects test now covers a hit on the fighter and a voice, and the plan says a screen with no music running must call `combatAudio.levels()` itself.
