@@ -4397,3 +4397,7 @@ Enemy fire stays at 70%. They are the defaults in `src/sound-levels.ts`, pinned 
 **Review** (separate agent, smaller model): no must-fix. Noted, not changed: pausing during the warning stops the route but not the music, so the Super Warden may then arrive part-way through the phrase, without the guitar leading in.
 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. **Not heard by anyone yet.**
+
+## 2026-12-31 · Edward on the warning, the ending and the opening
+
+He asked to hear them in the chat, and got three clips cut from the game's own files, music only: Crown Gate into the warning into the Super Warden, the Super Warden into the ending, and the Neon Port's opening into its loop. "These sound great." So the arrangements and the guitar figure stand. **Still to judge in the game** (build `e4cfde9`): how loud the lone guitar is under the cannon, and the warning's drop while Crown Gate is still fighting.
