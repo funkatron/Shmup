@@ -4569,3 +4569,13 @@ The chat that built pieces 1 to 3 had grown long, so the work is handed on in [h
 **Review** (separate agent, smaller model): no must-fix. Taken: a key held from the last screen chooses nothing here, only a finger or the main mouse button counts as a tap, and the menu's tests check the colours drawn. **Left as they are:** the first press of a controller the browser had not yet shown the page starts the flight when that press is B or Start, which saves a press; and the sound line would stay up in a browser with no Web Audio at all.
 
 **Not established:** how smoothly the title draws on the iPad, and a second visit to the title, which nothing leads to until piece 9.
+
+## 2026-12-31 · The shared rules, updated from the template
+
+**Edward:** "after we finish step 5, we should update from the template." Then, asked about these exact changes (question tool): "Yes, open a PR for me to read".
+
+**What.** `AGENTS.md` is now the template's own file, unchanged, from `meadestreet/project-template` at `a3a01a0`. `agents/engineering-judgment.md` and `docs/MULTILINGUAL.md`, which it links, came with it. Surrender's specifics and rules are now only in [project.md](project.md), which still wins where the two differ. Its new **Overrides** section records two decisions Edward had already made: merging on green CI, and ignoring the reduced-motion setting.
+
+**Checks.** A script listed every line of the old `AGENTS.md` found in neither the template nor project.md: five, all older wordings of the template's own rules. Documentation only, so no game checks and no review.
+
+**Still waiting for Edward's word:** the five corrections in project.md under "These come from the repository".

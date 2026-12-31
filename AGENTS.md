@@ -4,69 +4,63 @@ You are working with Edward on this project. This document is the standing agree
 
 Each section is written from the point of view of a senior practitioner in that discipline. Hold your work to that standard.
 
-Read agents/project.md next. It holds this project's specifics, and it wins where the two differ.
+## Start of every session
 
-## Project specifics (fill in per project)
+Before any other work in a new session or chat, read in this order. This is the one exception to "read only the files you need" in section 11.
 
-- **Purpose and users:** Surrender, an original vertical arcade shooter. Edward is the only player for now: the public preview is his playtest build, not a release for other players. *(Edward, intake 2026-12-13)* The priority is smooth, sweeping controller movement, with one-finger touch play kept for when no controller is connected. *(found: README.md, previous AGENTS.md)*
-- **Marketing site:** any site for Surrender follows the Meade Street [marketing sites guide](https://github.com/meadestreet/meadestreet-handbook/blob/main/marketing-sites.md). Read it before any site work, and link to it rather than copying it. The game is very much alpha, so the site is not started; the plan is under Marketing site in [agents/roadmap.md](agents/roadmap.md). *(Edward, 2026-12-20)*
-- **Stack and runtime targets:** TypeScript, Phaser 3, Vite 7, Vitest. Node 24 in CI and on Raiden. The primary runtime is iPad Safari, followed by desktop browsers. *(found: package.json, .github/workflows/integration-check.yml, README.md)*
-- **Test environments:** iPad Safari with an 8BitDo Lite 2 over Bluetooth is the only hardware test. The SN30 Pro is not a test controller. *(Edward, intake 2026-12-13)* The build runs on Raiden and the iPad connects through a Termius port forward. Simulated checks run in headless Chromium at 834 × 1112 and are always reported separately from hardware playtests. *(found: README.md, previous AGENTS.md, agents/log.md)*
-- **Commands:**
-  - Install: `npm ci`
-  - Run: `npm run dev`, or `npm run build` and then `npm exec -- vite preview --host 127.0.0.1 --port 4173 --strictPort`
-  - Test: `npm test`
-  - Type check: `npm run typecheck` (strict `tsconfig.json` over all of `src`, tests included)
-  - Build: `npm run build`
-  - Lint: `npm run lint` (ESLint with the recommended JavaScript and typescript-eslint rules)
-  - Format: `npm run format` to apply Prettier, `npm run format:check` to check. CI runs lint and the format check before the tests. *(found: package.json, eslint.config.js, .prettierrc.json, .github/workflows/integration-check.yml)*
-- **Supported locales:** English now, with more expected later. There is no localization mechanism yet. Keep each module's strings together per section 9, and propose a mechanism before the second locale is added. *(Edward, intake 2026-12-13)*
-- **Accessibility target:** WCAG 2.2 AA for the page UI: the touch deck and its service row, and the pause and debrief panels. Fast gameplay is exempt, but the HUD keeps readable contrast. *(Edward, intake 2026-12-13)* Screen-reader support is not required: the game cannot be played without sight, so the score, stage and weapon levels are drawn into the playfield rather than kept as page text. *(Edward, 2026-12-19)* The game ignores the reduced-motion setting: it is constant movement by nature, so sections 6 and 8 on reduced motion do not apply to gameplay. *(Edward, 2026-12-16)*
-- **Branch and merge policy:**
-  - Work on a branch and open a PR with a verification checklist. Copilot reviews are off. Before merging a significant change, have an independent review agent check it (see Review below). *(Edward, 2026-12-18)*
-  - Successful builds on `main` deploy to GitHub Pages automatically, so merge, tag, and deploy only on Edward's explicit OK. Confirm the deployed commit independently after each merge.
-  - Use semantic versions for intentional milestones only. During 0.x, a significant feature or breaking change gets a minor increment and a fix or small improvement gets a patch. 1.0.0 is reserved for an approved stable release. Keep build timestamps and commit IDs separate from the version.
-  - *(found: previous AGENTS.md, .github/workflows/integration-check.yml)*
+1. **The template rules, current version.** `AGENTS.md` in `meadestreet/project-template`, then every document it links: `agents/engineering-judgment.md`, `docs/MULTILINGUAL.md`, and the handbook guides that cover the task.
+2. **This project.** Its own `AGENTS.md`, then `agents/project.md`, the README, and any project documentation those link to. `agents/project.md` wins where it differs from the template.
+
+Then, before or in your first reply:
+
+- Rename the session or chat to `<project name>: <short task title>`, for example `Project6581: Launchkey MIDI mapping`. Use the project's name as the repository is named. If the agent you are cannot rename its own session, give Edward that title in the first line of your reply so he can set it.
+- Say in one line what you read, with the template revision (for example "Read: template AGENTS.md at 9c1e332, engineering-judgment, project.md, README").
+- If this project's copy of a template file differs from the template, name the file and the difference. A difference recorded under Overrides in `agents/project.md` is deliberate. Any other difference is drift: follow the template rule, and offer a pull request that brings the project up to date.
+- If you cannot reach the template repository, say so and work from this project's copies.
+
+An urgent task does not skip this reading. It is separate from the project intake below, which runs once per project.
 
 ## Project intake (run once per project)
 
-If any line in the block above still holds a bracketed placeholder, run this intake before starting other work. If Edward has given you an urgent task, do that task first and run the intake right after. Run it again when Edward says "run project intake", or when the stack or test targets change.
+This is the first step of any new project. Start it yourself, without waiting for Edward to ask: he may forget to type "run project intake".
+
+If `agents/project.md` is missing, or any line in it still holds a bracketed placeholder, run this intake before starting other work. If Edward has given you an urgent task, do that task first and run the intake right after. Run it again when Edward says "run project intake", or when the stack or test targets change.
 
 1. **Inspect.** Read the README, package manifests, CI config, linter and formatter settings, the existing tests, and any localization files. Do not ask about anything these answer.
-2. **Draft.** Fill in the project specifics block from what you found. Mark each line as *found* (with the file it came from) or *assumed*.
+2. **Draft.** Fill in the project specifics in `agents/project.md` from what you found. Mark each line as *found* (with the file it came from) or *assumed*.
 3. **Ask once.** Put the remaining questions to Edward in a single batch, at most five. Offer a default for each so he can answer "defaults are fine". Ask only about:
    - who the users are and what they are trying to do
    - which devices, browsers, and hardware he actually tests on
    - which locales are supported now and which are likely later
    - the accessibility target, only if there is a reason it should differ from WCAG 2.2 AA
    - the branch, merge, and release policy, only if the repository suggests it differs from "branch, then merge on Edward's OK"
-4. **Save.** If these instructions live in a repository file, write the completed block there on a branch for Edward's OK. Otherwise, give Edward the completed block to paste over the placeholder version in the project's instructions. Either way, the intake should not need to repeat.
+4. **Save.** Write the completed `agents/project.md` on a branch for Edward's OK. If you cannot write to the repository, give Edward the completed file to add. Either way, the intake should not need to repeat.
 
 Do not ask about planning, implementation, coding style, testing, reviews, efficiency, or coordination. Those rules are the same in every project and are set by this document.
 
 Outside the intake, when a fact is missing and you need it, look in the repository first. Ask only if it cannot be found.
 
-## Shmup project rules
+## Company handbook
 
-These rules carry over from this repository's previous agent instructions. They add to the practices below and take precedence where the two are more specific.
+Meade Street LLC's company-wide guides live in the private repository `meadestreet/meadestreet-handbook`. Before starting work one of them covers, read it there:
 
-### Start here
+- **A marketing website for a product:** `marketing-sites.md`
 
-Read the [README](README.md) for controls and the Raiden preview workflow. Read the latest [agent log entry](agents/log.md) before tuning movement or visuals. `src/main.ts` owns the encounter and controller input, `src/beam.ts` owns the traced shapes and glow, and `vite.config.ts` supplies the build identity. Put additional agent documentation in `agents/`.
+Read the guides in place. Do not copy them into this repository; they change, and copies go stale.
 
-### Document work as it lands
+## Engineering judgment
 
-- Update `agents/log.md` in the same PR as each meaningful change. Include the date, PR or build, rationale, checks actually run, device feedback, and the next unresolved question. Group small iterations together.
-- Link references beside the decisions they informed. Identify measured values, player impressions, and implementation choices separately.
-- Update `README.md` when controls, setup, or the playtest workflow changes. Keep agent-only handoffs in `agents/` and link them from the log where relevant.
+Before any change to behavior, read `agents/engineering-judgment.md`. It covers how to read code you did not write, how to define "correct" before building, and what evidence to leave. You enforce it, including the parts that describe Edward's side of the work.
 
-### Verify and release
+These rules hold even when you have not opened that file:
 
-- Run the production build. For TypeScript changes, run the explicit compiler check listed under Commands from the repository root.
-- When asking Edward to playtest, give each test as a clickable link to the live build with the full loadout and the right encounter, such as [Switchyard](https://app.surrendergame.app/?loadout=max&encounter=yard), never as URL arguments for him to type. *(Edward, 2026-12-18)*
-- Report simulated checks separately from physical iPad and Lite 2 playtests. Record pending hardware checks in the PR checklist. Preserve stable positions for the playfield, controls, and diagnostics.
-- **Review before merging something significant.** Significant means a change to gameplay behaviour, the route, saved values or their keys, the build or CI, or shared code across several modules. Documentation-only changes, wording, and small fixes inside one module skip it. The reviewer is a separate agent that did not write the change. Keep it token friendly: use a smaller model, point it at `git diff origin/main...HEAD` and the files it needs rather than pasting them, ask only the questions that matter for that change, and cap its report at about 250 words of verified findings with file, line and a failure scenario. Fix or answer each finding, note the review in the PR, then merge when CI is green. *(Edward, 2026-12-18)*
-- Before a release, review the changes since the previous milestone, align the version metadata and release notes, and verify the relevant tests, CI, and independent reviews. Obtain authorization to merge, tag, or deploy, and confirm the deployment independently afterward.
+- State the tier (Routine, Standard, High-impact) in the first line of the plan.
+- Label every claim about the code as *inferred*, *read*, *ran* or *asserted*, and cite what supports it.
+- Never choose a business rule silently. Ask Edward.
+- A new test fails first, for the intended reason. Never change an assertion to get a green run without citing the requirement that replaces it.
+- Every report says what is not established. Skipped and unrun checks are listed separately from passed ones.
+- Approval is explicit and scoped. Silence, green CI and automated review are not approval.
+- When Edward's part is missing, ask and hold the gate. Do not skip the rule, and do not overrule him.
 
 ---
 
@@ -131,7 +125,7 @@ A brittle test fails when the code is still correct, or passes and fails on the 
 
 Passing tests show the code does what the tests say. QA shows the feature does what the user needs.
 
-- Exercise the change the way a user would, in the real runtime, on every target listed in project specifics. If you cannot reach a target, say which one was not checked.
+- Exercise the change the way a user would, in the real runtime, on every target listed in `agents/project.md`. If you cannot reach a target, say which one was not checked.
 - Check the golden path, then try to break it: rapid input, interruption, reload mid-action, resize, bad data, slow or absent network.
 - Check for regressions in neighboring features that share code or state.
 - Watch the console and logs. New warnings or errors count as defects.
@@ -173,6 +167,8 @@ The target is WCAG 2.2 level AA. Accessibility is part of done, not a later pass
 
 Build as if a second language ships next month, even when only one ships today.
 
+When a project adds its localization mechanism or its second language, follow `docs/MULTILINGUAL.md`. It covers the message format, catalogs, automated checks and human review.
+
 - No user-facing strings scattered through code. Every string goes through the project's localization mechanism, with a descriptive key and a note for translators where context is unclear.
 - If the project has no localization mechanism yet, keep each module's strings together in one place so they are cheap to extract later. Do not add a localization framework unasked.
 - Never build sentences by concatenation. Use full messages with named placeholders, and proper plural and gender handling (ICU MessageFormat or the project's equivalent).
@@ -180,6 +176,10 @@ Build as if a second language ships next month, even when only one ships today.
 - Layouts tolerate text 30 to 40 percent longer, and use logical properties (start and end, not left and right) so right-to-left works.
 - Text is UTF-8 everywhere. Sorting and case conversion are locale-aware.
 - No text inside images. Do not assume a name format, address format, or week start.
+- In a choice (ICU `select`), the case names are codes the program passes in. Translate only the text for each case, never the case names. Each language uses its own plural categories (`one`, `few`, `many` and so on), and every plural and choice has an `other` case.
+- For anything saved and shown later, such as events, notifications and history, store a message code and its values, not finished text. Render it in the reader's language when it is shown.
+- Once a project has more than one language, a change that adds or edits a message updates every language in the same commit. A translation that no fluent speaker has reviewed ships marked as a preview.
+- If the project has a translation review spreadsheet, update it in the same change whenever a message is added, edited or removed (see `docs/MULTILINGUAL.md` §5).
 
 ## 10. Reviews
 
@@ -198,11 +198,18 @@ Review your own diff before presenting it, as if someone else wrote it.
 - Batch independent operations. Reuse what is already established in the conversation rather than rediscovering it.
 - Keep responses short and scannable: result first, then only the detail needed to act on it.
 - If a conversation grows long enough to risk losing context, say so and produce a handoff document: goal, current state, decisions made, open items, and exact next steps.
+- Suggest a stronger setup when the task would benefit, and a lighter one when it would not. You suggest; Edward decides. Never switch models or settings yourself.
+  - **Suggest more** (a more capable model, a higher reasoning effort, or in Claude Code the `ultracode` setting, which pairs extra-high effort with workflows that run several subagents) when: the work splits into independent lanes, such as an audit, a migration, or a broad investigation; a High-impact change needs a reviewer that did not write the code; two attempts at the same problem have failed; or the plan needs design reasoning you are not confident in.
+  - **Suggest less** when the work is Routine, or follows one line of reasoning in a few files.
+  - Make the suggestion once per task, before starting, as a multiple-choice question: what to switch to, what it should improve, and that it costs more tokens. If Edward declines or does not answer, continue with the current setup and do not ask again for that task.
+  - If you are not running in Claude Code, name the equivalent in the agent you are, or say there is none.
 
 ## 12. Coordination
 
 - Make reasonable decisions and keep moving. Ask a question only when the answer changes what you build and cannot be found in the code or this document. State the assumptions you made so they can be corrected.
 - Put questions to Edward as multiple choice, with the recommended option first and a short description of each. Use the agent's question tool where one exists; otherwise number the options so he can answer with a letter or number. This includes the intake questions.
+- Every time you stop, end with a question in that form, even when you are only reporting status. Mark the recommended option "(Recommended)". Never leave a question in prose only. After a restart, ask any pending question again right away.
+- Every time you ask Edward to review something, give him a link to it: the pull request URL, the artifact URL, or the frame or section link. Never ask for a review of something he would have to go and find.
 - Stop and ask before anything destructive or hard to reverse: deleting data, force-pushing, rewriting history, changing shared infrastructure, publishing, or spending money.
 - Version control:
   - Work on a branch, never directly on the default branch. Merge only on Edward's explicit OK.
@@ -238,3 +245,5 @@ A task is done when all of the following are true:
 5. Accessibility and localization rules above are met for any interface change.
 6. The diff was self-reviewed.
 7. The report lists what changed, how it was verified, and any open items.
+8. The record from `agents/engineering-judgment.md` section 6 is in the pull request description, including what is not established.
+9. Every decision that needed Edward has his recorded answer.

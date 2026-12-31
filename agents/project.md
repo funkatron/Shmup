@@ -8,22 +8,31 @@ This file holds what is specific to Surrender: its users, test hardware, command
 - **Agents update this file** when Edward decides something that changes a rule or a fact here. Date the change and name him, as the notes below do, in the same PR as the work it belongs to.
 - **Decisions, playtest answers and flight results go in [log.md](log.md)**, in his own words where they are short, not in an agent's private memory. An agent's memory holds only where to look. *(Edward, 2026-12-27)*
 
-**Two copies exist for now.** "Project specifics" and "Shmup project rules" below were copied from AGENTS.md on 2026-12-27, word for word apart from relative links. Edward will delete them from AGENTS.md himself. Until he does, follow this copy, and remove this paragraph once he has. References below to numbered sections and to "the practices below" mean AGENTS.md.
+AGENTS.md is the shared template's file, unchanged, from [meadestreet/project-template](https://github.com/meadestreet/project-template) at `a3a01a0` *(Edward, 2026-12-31: "we should update from the template")*. Change it there first, then copy it here. References below to numbered sections and to "the practices below" mean AGENTS.md.
 
-## Where the copied text is out of date
+## Overrides
 
-Found on 2026-12-27 by checking the copied text against the log and the repository. The text itself is unchanged until Edward says to correct it.
+Where Surrender deliberately differs from the template:
+
+| The template says | Surrender | Decided |
+|---|---|---|
+| Merge only on Edward's explicit OK (section 12). | Merge when CI is green, after an independent review for significant changes. Confirm the deployed commit after each merge. Tags and releases still need his OK. | Edward, 2026-12-27 |
+| Motion respects the reduced-motion setting (sections 6 and 8). | The game ignores it: it is constant movement by nature. | Edward, 2026-12-16 |
+
+## Where the text below is out of date
+
+Found on 2026-12-27 by checking that text against the log and the repository. The text itself is unchanged until Edward says to correct it.
 
 Edward has decided these, so follow them now:
 
-| The copied text says | Now |
+| The text below says | Now |
 |---|---|
 | Merge only on his explicit OK (Branch and merge policy), and obtain authorization to merge (Verify and release). AGENTS.md section 12 says the same. | Merge when CI is green, after an independent review for significant changes. Confirm the deployed commit after each merge. *(Edward, 2026-12-27)* Tags and releases still need his OK. |
 | The SN30 Pro is not a test controller, and the iPad with the Lite 2 is the only hardware test. | He also plays with an SN30 Pro, in Chrome on his Mac *(Edward, 2026-12-27)* and on the iPad *(2026-12-28)*. Say which device and controller a playtest was on. |
 
 These come from the repository, and wait for his word on the wording:
 
-| The copied text says | The repository shows |
+| The text below says | The repository shows |
 |---|---|
 | Commands: no smoke test or traces. | `npm run smoke` flies the built game in headless Chromium, and CI runs it after the build. `npm run trace` records and compares flights (README.md, Project notes). |
 | `npm run format:check` checks the format. | It covers `src`, parts of `tools`, `scripts` and the config files, not `agents/` or `README.md` (package.json). |
