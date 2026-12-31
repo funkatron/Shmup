@@ -3,7 +3,6 @@ import { MusicPlayer } from "./music";
 import {
   barSeconds,
   loopPadSeconds,
-  loopSeconds,
   musicMoodOf,
   musicRules,
   musicSections,
@@ -103,15 +102,24 @@ const firstBar = musicRules.lead;
 const after = (bar: number) => bar + musicRules.sectionOut + 0.01;
 
 describe("what the music does for a moment of the flight", () => {
+  const far = 100;
+
   it("plays each district's own section", () => {
     for (const district of ["port", "yard", "valley", "reactor", "crown"] as const) {
-      expect(musicMoodOf({ ended: false, superWarden: false, district })).toBe(district);
+      expect(musicMoodOf({ untilBoss: far, district })).toBe(district);
     }
   });
 
-  it("plays the Super Warden's section once it arrives, and nothing when the run has ended", () => {
-    expect(musicMoodOf({ ended: false, superWarden: true, district: "crown" })).toBe("boss");
-    expect(musicMoodOf({ ended: true, superWarden: true, district: "crown" })).toBe("silent");
+  it("warns of the Super Warden for the last eight bars before it, then plays its section", () => {
+    expect(musicMoodOf({ untilBoss: 8 * barSeconds + 0.1, district: "crown" })).toBe("crown");
+    expect(musicMoodOf({ untilBoss: 8 * barSeconds - 0.1, district: "crown" })).toBe("warning");
+    expect(musicMoodOf({ untilBoss: 0, district: "crown" })).toBe("boss");
+  });
+
+  it("plays the ending when the run is cleared, and nothing when it is lost", () => {
+    expect(musicMoodOf({ ending: "cleared", untilBoss: -30, district: "crown" })).toBe("clear");
+    expect(musicMoodOf({ ending: "lost", untilBoss: -30, district: "crown" })).toBe("silent");
+    expect(musicMoodOf({ ending: "lost", untilBoss: far, district: "port" })).toBe("silent");
   });
 });
 
@@ -158,17 +166,54 @@ describe("the music player", () => {
     expect(source.loop).toBe(true);
     expect(source.offset).toBeCloseTo(loopPadSeconds);
     expect(source.loopStart).toBeCloseTo(loopPadSeconds);
-    expect(source.loopEnd - source.loopStart).toBeCloseTo(loopSeconds);
+    expect(source.loopEnd - source.loopStart).toBeCloseTo(8 * barSeconds);
   });
 
-  it("opens the Neon Port with four bars played once, then loops the eight after them", async () => {
+  it("opens the Neon Port with eight bars played once, then loops the eight after them", async () => {
     const { player, loop } = studio();
     await player.preload();
     player.play("port");
     const source = loop("port");
     expect(source.offset).toBeCloseTo(loopPadSeconds);
-    expect(source.loopStart - source.offset!).toBeCloseTo(4 * barSeconds);
+    expect(source.loopStart - source.offset!).toBeCloseTo(8 * barSeconds);
     expect(source.loopEnd - source.loopStart).toBeCloseTo(8 * barSeconds);
+  });
+
+  it("plays the ending once, from the bar the Super Warden's section stops on", async () => {
+    const { player, clock, loop } = studio();
+    await player.preload();
+    player.play("boss");
+    clock.now = firstBar + 4.5 * barSeconds;
+    player.play("clear");
+    const bar = firstBar + 5 * barSeconds;
+    expect(loop("clear").startedAt).toBeCloseTo(bar);
+    expect(loop("clear").loop).toBe(false);
+    expect(loop("boss").heardAt(after(bar))).toBe(0);
+  });
+
+  it("starts the next flight's music at once when the ending has played out", async () => {
+    const { player, clock, loop } = studio();
+    await player.preload();
+    player.play("boss");
+    clock.now = firstBar + 0.5 * barSeconds;
+    player.play("clear");
+    for (const bars of [1.5, 3, 7.3]) {
+      clock.now = firstBar + bars * barSeconds;
+      player.play("clear");
+    }
+    player.play("port");
+    expect(loop("port").startedAt).toBeCloseTo(clock.now + musicRules.lead);
+  });
+
+  it("moves from the ending to the next flight's music on a bar when it is still ringing", async () => {
+    const { player, clock, loop } = studio();
+    await player.preload();
+    player.play("clear");
+    clock.now = firstBar + 1.5 * barSeconds;
+    player.play("port");
+    const bar = firstBar + 2 * barSeconds;
+    expect(loop("port").startedAt).toBeCloseTo(bar);
+    expect(loop("clear").heardAt(after(bar))).toBe(0);
   });
 
   it("starts nothing new while the same section is asked for again", async () => {

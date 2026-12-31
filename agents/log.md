@@ -4376,3 +4376,24 @@ Enemy fire stays at 70%. They are the defaults in `src/sound-levels.ts`, pinned 
 **Checks.** Format, lint, typecheck, unit tests, build, smoke. No separate review: one small module and its data. **Not heard by anyone yet.**
 
 **Playtest links:** merges to `main` are played at https://app.surrendergame.app/. The `meadestreet.github.io/surrender` address is for `dev-preview` builds.
+
+## 2026-12-31 · Music: a longer opening, a warning and an ending
+
+**Edward** (question tool, after build `523a765`): he hears the music change between districts "Yes, clearly". The Neon Port's start-stop opening: "Make it 8 bars." The Lower Valley's one-bar drum stop: "Keep the stop". Next: "Clear and warning music". Then, in chat: "Consider the last 2 beats of the intro music guitar. That might be good for clearing. For the superwarden, whatever gives the most tension", and "Feel free to use these pieces as something you can rearrange into your own ideas."
+
+**Built.**
+
+- **Opening:** bars 5 to 12 once, then the steady loop. Bar 9 brings in the bass and guitar, and in bar 12 the band stops before the loop kicks in.
+- **Warning:** the last eight bars (17.5 s) before the Super Warden, `warningSeconds`. Two bars with the band gone, two with a kick under what is left, three of build, and one where everything stops but the guitar's pickup. Then the Super Warden's music.
+- **Ending:** clearing the run plays bar 12, a stop and the guitar's pickup alone, and then the song's last hit, ringing out. It starts on the next bar, plays once and is not looped. Losing a run still fades to silence.
+- **The guitar figure** is one beat long, the last of bar 12: G, G, E, E in sixteenths, found by measuring the stem. It leads into the opening's loop, the Super Warden and the last hit, so the three are tied together. Where it is alone, before the Super Warden and the last hit, it is 5 dB louder than in the song, to be heard over the cannon.
+
+**His ear should judge** whether the figure is the one he meant, and whether the drop lands well while Crown Gate's last pass is still fighting: enemies only withdraw in the last three seconds.
+
+**The score's timing:** the ending's last hit comes up to 4.4 s after the kill (a wait of up to a bar, then a bar), and the debrief opens at 5.2 s.
+
+**Simulated** (headless Chromium, flown invulnerable from Crown Gate): the warning starts on a bar and plays its eight bars once, the Super Warden's section starts as it ends, and the ending starts on the bar after the kill and plays once. No page error.
+
+**Review** (separate agent, smaller model): no must-fix. Noted, not changed: pausing during the warning stops the route but not the music, so the Super Warden may then arrive part-way through the phrase, without the guitar leading in.
+
+**Checks.** Format, lint, typecheck, unit tests, build, smoke. **Not heard by anyone yet.**

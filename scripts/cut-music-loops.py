@@ -6,7 +6,7 @@ The trial (issue #201) uses "Subsystem (2020 Remaster)", 110 bpm, from the remix
 Robot V2. The pack is not in this repository: it is 1.1 GB, and Edward has it. The bar numbers below are the
 ones in the pack's screenshot of the arrangement.
 
-Each loop is eight bars of the song with every instrument that plays in them; the Neon Port's is put together
+Each district's loop is eight bars of the song with every instrument that plays in them; the Neon Port's is put together
 from several bars, after an intro that is played once. Each file holds the intro, if any, and the loop, with a little of its own end before it and a little of its own start after it, so the player can loop the
 middle and the join is never at the edge of the file, where MP3 smears (src/music-score.ts has the same
 padding).
@@ -34,6 +34,9 @@ JOIN_SECONDS = 0.02
 # The highest peak a file may have.
 PEAK = 0.97
 BITRATE = "128k"
+# How much louder than in the song (dB) the bar with the guitar's pickup is where a piece leads up to it, so the
+# lone guitar is heard over the cannon.
+PICKUP_LIFT = {12: 5.0}
 
 INSTRUMENTS = [
     "1-Group",
@@ -47,21 +50,24 @@ INSTRUMENTS = [
 RETURNS = ["A-Percussion Hall", "B-Ample Space Delay"]
 DRUMS = ["1-Group"]
 
+
 def bars_from(first, count=BARS):
     return list(range(first, first + count))
 
 
-# One loop for each district of the route and one for the Super Warden, in the order they are flown: its bars of
+# One loop for each district of the route, the warning before the Super Warden, the Super Warden, and the end of a
+# cleared run, in the order they are flown: its bars of
 # the song, its loudness (LUFS), which climbs along the route (Edward, 2026-12-30: "A mix per district"), and
 # whether the effect returns are in it. "drums" takes the drums from other bars than the rest. "intro" is played
-# once before the loop, at the loop's gain; its length is in src/music-score.ts too.
+# once before the loop, at the loop's gain. "ending" is played once and not looped, at the gain of the piece before
+# it. The lengths are in src/music-score.ts too.
 LOOPS = {
     # The song's opening, whose drums play a bar and rest a bar, then its riff with drums that do not stop
-    # (Edward, 2026-12-31: "after the intro music plays 4 bars, it kicks into a version without start-stop
-    # drums"). The song has no such bars: its bass and guitar play the riff only in bars 9 to 11 and stop in 12.
+    # (Edward, 2026-12-31: "it kicks into a version without start-stop drums"; first after four bars, then "Make
+    # it 8 bars"). The song has no such bars: its bass and guitar play the riff only in bars 9 to 11 and stop in 12.
     # The riff is two bars long, so bar 10 stands in for 12, over the steady drums of bars 13 to 20.
     "port": {
-        "intro": bars_from(5, 4),
+        "intro": bars_from(5),
         "bars": [9, 10, 11, 10] * 2,
         "drums": bars_from(13),
         "loudness": -18.0,
@@ -75,8 +81,20 @@ LOOPS = {
     "reactor": {"bars": bars_from(45), "loudness": -16.5, "returns": True},
     # The second full pass, with everything but the strings.
     "crown": {"bars": bars_from(69), "loudness": -16.0, "returns": True},
+    # The Super Warden is coming. An arrangement the song does not have (Edward, 2026-12-31: "whatever gives the most
+    # tension", and free to rearrange): the band drops out, a kick starts under what is left, the band builds, and
+    # in the last bar everything stops but the guitar's pickup, which leads into the Super Warden's music.
+    "warning": {
+        "bars": [85, 86, 87, 88, 97, 98, 99, 12],
+        "drums": [85, 86, 93, 94, 97, 98, 100, 12],
+        "lift": PICKUP_LIFT,
+        "loudness": -17.0,
+        "returns": True,
+    },
     # Everything in the song at once.
     "boss": {"bars": bars_from(101), "loudness": -15.0, "returns": True},
+    # The band stops, the guitar plays its pickup alone (Edward's choice), and the song's last hit rings out.
+    "clear": {"bars": [12, 109, 110, 111], "lift": PICKUP_LIFT, "ending": True, "returns": True},
 }
 
 
@@ -87,8 +105,8 @@ def read_stem(folder, name):
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).astype(np.float64)
 
 
-def cut_bars(mix, bars, after):
-    """The numbered `bars` of `mix` one after another, leading into the bar numbered `after`."""
+def cut_bars(mix, bars, after, lift):
+    """The numbered `bars` of `mix` one after another, leading into the bar `after`, with the bars in `lift` louder."""
 
     def sample_at(bar):
         return round((bar - 1) * BAR_SECONDS * RATE)
@@ -99,7 +117,7 @@ def cut_bars(mix, bars, after):
     for place, (bar, following) in enumerate(zip(bars, bars[1:] + [after])):
         # Lengths follow the bar's place in the loop, so rounding never adds up.
         length = sample_at(place + 2) - sample_at(place + 1)
-        piece = mix[sample_at(bar) : sample_at(bar) + length].copy()
+        piece = mix[sample_at(bar) : sample_at(bar) + length] * 10 ** (lift.get(bar, 0) / 20)
         if following != bar + 1:
             led_in = mix[sample_at(following) - join : sample_at(following)]
             piece[-join:] = piece[-join:] * np.cos(turn) + led_in * np.sin(turn)
@@ -116,9 +134,10 @@ def loudness(samples):
     return float(report.rsplit("I:", 1)[1].split("LUFS")[0])
 
 
-def write_mp3(path, intro, loop):
+def write_mp3(path, intro, loop, ending):
     pad = round(PAD_SECONDS * RATE)
-    padded = np.concatenate([loop[-pad:], intro, loop, loop[:pad]]).astype(np.float32)
+    before, behind = (np.zeros((pad, 2)),) * 2 if ending else (loop[-pad:], loop[:pad])
+    padded = np.concatenate([before, intro, loop, behind]).astype(np.float32)
     command = ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-"]
     command += ["-c:a", "libmp3lame", "-b:a", BITRATE, "-map_metadata", "-1", str(path)]
     subprocess.run(command, input=padded.tobytes(), check=True)
@@ -134,14 +153,18 @@ def main():
         drums = sum(stems[part] for part in parts if part in DRUMS)
         others = sum(stems[part] for part in parts if part not in DRUMS)
         bars, drum_bars = plan["bars"], plan.get("drums", plan["bars"])
-        loop = cut_bars(others, bars, bars[0]) + cut_bars(drums, drum_bars, drum_bars[0])
+        ending = plan.get("ending", False)
+        after, drums_after = (bars[-1] + 1,) * 2 if ending else (bars[0], drum_bars[0])
+        lift = plan.get("lift", {})
+        loop = cut_bars(others, bars, after, lift) + cut_bars(drums, drum_bars, drums_after, lift)
         intro_bars = plan.get("intro", [])
         intro = np.zeros((0, 2))
         if intro_bars:
-            intro = cut_bars(others, intro_bars, bars[0]) + cut_bars(drums, intro_bars, drum_bars[0])
+            intro = cut_bars(others, intro_bars, bars[0], {}) + cut_bars(drums, intro_bars, drum_bars[0], {})
         highest = max(np.abs(loop).max(), np.abs(intro).max(initial=0))
-        gain = min(10 ** ((plan["loudness"] - loudness(loop)) / 20), PEAK / highest)
-        write_mp3(out / f"{name}.mp3", intro * gain, loop * gain)
+        if not ending:
+            gain = min(10 ** ((plan["loudness"] - loudness(loop)) / 20), PEAK / highest)
+        write_mp3(out / f"{name}.mp3", intro * gain, loop * gain, ending)
         size = (out / f"{name}.mp3").stat().st_size // 1024
         print(f"{name}: {loudness(loop * gain):.1f} LUFS, peak {highest * gain:.2f}, {size} KB")
         if intro_bars:

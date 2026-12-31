@@ -801,8 +801,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   update(_time: number, delta: number) {
     this.combatAudio.music(
       musicMoodOf({
-        ended: Boolean(this.ending),
-        superWarden: this.untilBoss <= 0,
+        ending: this.ending?.kind,
+        untilBoss: this.untilBoss,
         district: routeSection(routeSeconds - this.untilBoss).id,
       }),
     );
