@@ -104,7 +104,7 @@ async function flyOn(page, baseUrl, flight) {
   await drawFrames(page, framesBetweenPictures);
   const after = await page.locator(playfield).screenshot();
   if (before.equals(after)) throw new Error("the playfield stopped changing");
-  if (flight.fromTitle && (await page.evaluate(() => performance.getEntriesByType("navigation").length)) !== 1)
+  if (flight.fromTitle && (await page.evaluate(() => window.performance.getEntriesByType("navigation").length)) !== 1)
     throw new Error("starting from the title loaded the page again");
 }
 
