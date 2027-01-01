@@ -1,6 +1,7 @@
 // The Options screen: the music's and the other sounds' levels, sound on or off, the lives a flight starts with,
 // how often a lost run can be continued, and the way to the Controls screen (Edward, 2026-12-31). The values and
 // their limits are src/options.ts's; sound on or off is the page's own switch, in src/impact.ts.
+import { mostLivesForHighScore } from "./high-score";
 import type { MenuRow } from "./menu";
 import { menuPicture, screenRows, type ScreenPicture } from "./menu-screen";
 import { applyOptions, optionLimits, saveOptions, stepOption, type Options } from "./options";
@@ -19,6 +20,7 @@ const strings = {
   controls: "CONTROLS",
   back: "BACK",
   notSaved: "NOT SAVED ON THIS DEVICE",
+  noHighScore: (lives: number) => `MORE THAN ${lives} LIVES SETS NO HI SCORE`,
 };
 
 export type OptionsRow = MenuRow & { id: keyof Options | "sound" | "controls" | "back" };
@@ -84,6 +86,7 @@ export function optionsPicture(state: {
     rows: optionsRows(options, soundOn),
     layout: optionsLayout,
     index,
+    note: options.lives > mostLivesForHighScore ? strings.noHighScore(mostLivesForHighScore) : undefined,
     alert: unsaved ? strings.notSaved : undefined,
     soundLocked,
   });

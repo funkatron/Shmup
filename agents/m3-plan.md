@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 7 are built; he said go for 6 and 7 the same day. Pieces 8 to 12 wait for his word after piece 7's playtest.** The newest handoff is [handoff-2026-12-31-m3-3.md](handoff-2026-12-31-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward played pieces 6 and 7 on 2026-12-31: "They're right". Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 7 are built; he said go for 6 and 7 the same day. Pieces 8 to 12 wait for his word after piece 7's playtest.** The newest handoff is [handoff-2026-12-31-m3-3.md](handoff-2026-12-31-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -285,6 +285,7 @@ export function applyOptions(options: Options): void;
 - **A tap on a value row:** the left half of the value steps it down, the right half up, and the label only takes the focus. A tap on an action row chooses it.
 - The fighter, its weapons and the callouts are put away on these screens; the ground goes on moving.
 - `CombatAudio.setSound` and `soundOn` switch the sound for the row and the page's button alike.
+- While LIVES is over 3, a line says that the flight sets no high score (Edward, 2026-12-31). A failed save takes its place.
 - The `position` layout, which is any controller not measured, shows no letters on its buttons, since they are not known.
 
 ### Piece 7. Test menu

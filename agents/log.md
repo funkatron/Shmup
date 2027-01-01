@@ -4630,3 +4630,16 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Checks and review:** in the pull request.
 
 **Next:** Edward's playtest of pieces 6 and 7, then his go-ahead for pieces 8 to 12, asked alone.
+
+## 2026-12-31 · Edward on pieces 6 and 7, and the high score line
+
+**Edward** (question tool):
+
+| Question | Edward |
+|---|---|
+| After trying the Options, Controls and Test screens on the iPad, how are they? | "They're right" |
+| A flight started with 4 or 5 lives does not set the high score, and the Options screen does not say so. Should it? | "Yes, add a line" |
+
+**What.** While LIVES is over 3, Options shows MORE THAN 3 LIVES SETS NO HI SCORE under the rows. If a change could not be saved, that line is shown in its place. One module and no change to a flight, so no traces and no separate review.
+
+**Simulated** (headless Chromium, 834 × 1112): the line comes at 4 lives and goes at 3. **Not played on the iPad.**
