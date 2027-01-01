@@ -302,7 +302,7 @@ export function applyOptions(options: Options): void;
 **As built.**
 
 - The bomb button ends a demo opened from this menu, by reloading the title's address, as the demo's own end does. A controller hides the touch deck, and with it the demo's only way out. Piece 9 or 11 can replace the reload. A demo opened by its link is unchanged.
-- Every `scene.start` of the flight says `{ demo: true }` or `{ demo: false }`. Phaser hands a scene its last data again when given none, so piece 9's `scene.start` and `scene.restart` must pass their data too, and not `{}` alone where `run` or `from` was given before.
+- Every `scene.start` of the flight says `{ demo: true }` or `{ demo: false }`. Phaser hands a scene its last data again when given none, so piece 9 must pass data too: `{}` is enough for a new run, but nothing at all would bring back a continue's `run` and `from`.
 
 ### Piece 8. Stage card
 
