@@ -80,6 +80,16 @@ describe("the options' picture", () => {
       }
   });
 
+  it("says that a flight sets no high score just when its lives are too many for one", () => {
+    const says = (lives: number, unsaved = false) =>
+      optionsPicture({ options: { ...defaultOptions, lives }, soundOn: true, index: 0, unsaved, soundLocked: false })
+        .texts.map(({ text }) => text)
+        .includes("MORE THAN 3 LIVES SETS NO HI SCORE");
+    expect([1, 2, 3, 4, 5].filter((lives) => says(lives))).toEqual([4, 5]);
+    // A failed save is the more urgent of the two.
+    expect(says(5, true)).toBe(false);
+  });
+
   it("says that nothing is saved only when that is so", () => {
     const lines = (unsaved: boolean) =>
       optionsPicture({ options: defaultOptions, soundOn: true, index: 0, unsaved, soundLocked: false }).texts.length;
