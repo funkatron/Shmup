@@ -65,13 +65,18 @@ function fakeDetailsPage() {
   const output = { textContent: "" };
   const report = { textContent: "" };
   const title = { textContent: "" };
-  const back = { focus: vi.fn() };
+  // The page's focus, as a browser keeps it: on the button once it is given it, and nowhere after a blur.
+  class FakeElement {
+    blur = () => void (page.activeElement = null);
+  }
+  const back = Object.assign(new FakeElement(), { focus: () => void (page.activeElement = back) });
   const parts: Record<string, object> = { output, pre: report, strong: title, "#details-back": back };
   const result = { hidden: true, querySelector: (selector: string) => parts[selector] };
   const elements: Record<string, object> = { result };
-  vi.stubGlobal("HTMLElement", class {});
-  vi.stubGlobal("document", { getElementById: (id: string) => elements[id] ?? null, activeElement: null });
-  return { output, report, result, title, back };
+  vi.stubGlobal("HTMLElement", FakeElement);
+  const page = { getElementById: (id: string) => elements[id] ?? null, activeElement: null as object | null };
+  vi.stubGlobal("document", page);
+  return { output, report, result, title, back, page };
 }
 
 function bossWith(hp: number, texture = "super-warden") {
@@ -172,7 +177,7 @@ describe("the long report", () => {
     expect(page.title.textContent).toBe("GLASS MERIDIAN CLEAR");
     expect(page.output.textContent).toBe("010000");
     expect(page.report.textContent).toBe(debriefReport(stats, 2, 5000));
-    expect(page.back.focus).toHaveBeenCalledOnce();
+    expect(page.page.activeElement).toBe(page.back);
   });
 
   it("goes away again", () => {
@@ -181,6 +186,7 @@ describe("the long report", () => {
     expect(page.title.textContent).toBe("GAME OVER");
     closeDetails();
     expect(page.result.hidden).toBe(true);
+    expect(page.page.activeElement).toBeNull();
   });
 });
 

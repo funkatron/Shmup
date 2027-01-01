@@ -74,7 +74,10 @@ describe("the tally's picture", () => {
     const choices = tallyChoices("lost", true, false);
     const at = (seconds: number) =>
       tallyPicture({ end: "lost", lines, choices, index: 0, seconds }).texts.map(({ text }) => text);
-    expect(at(0)).not.toContain("PLAY AGAIN");
+    expect(at(0)).toContain("SCORE");
+    expect(at(0)).not.toContain("LIFE BONUS");
+    expect(at(tallySeconds(lines) - 0.01)).toContain("NEW HI SCORE");
+    expect(at(tallySeconds(lines) - 0.01)).not.toContain("PLAY AGAIN");
     expect(at(tallySeconds(lines))).toContain("PLAY AGAIN");
     expect(at(tallySeconds(lines))).toContain("25000");
   });

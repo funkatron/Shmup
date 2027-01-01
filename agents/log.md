@@ -4659,3 +4659,5 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 - **Decided here (the agent's, for Edward to change):** a cleared flight is headed STAGE CLEAR; the report no longer types itself out, now that it is asked for.
 
 **Simulated** (headless Chromium, 834 × 1112, at `?res=1` for speed, stepped by hand): lost, DETAILS, PLAY AGAIN; cleared, TITLE, START; the demo from the Test menu and back; a continue; a tap on TITLE: one page load throughout. FLY AGAIN on `?encounter=crown` opens the same address. **A later flight is the same as the page's first:** for 40 s from the fighter's arrival, every enemy, shot, drone and score matched, after a lost run, a cleared run and the demo. Explosion debris is thrown at random and was left out. **Not played on the iPad.**
+
+**A note on checking in a browser.** `tools/trace/trace.mjs` serves on port 5199. A check of your own that uses the same port while traces run can be shown the other worktree's build. That was the unexplained stale page in PR #259. Give your server another port, with `strictPort: true`.

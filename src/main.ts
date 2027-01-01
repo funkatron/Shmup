@@ -2125,7 +2125,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     bindDeckTap(bombButton, () => !this.paused && this.askForBomb(), signal);
     // A click must not leave the button focused, or Space, meant for the cannon, would spend the next bomb.
     bombButton.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
-    document.getElementById("details-back")!.addEventListener("click", () => this.closeReport(), { signal });
+    const reportBack = document.getElementById("details-back")!;
+    reportBack.addEventListener("click", () => this.closeReport(), { signal });
+    // The press that opened the report, still held, goes on repeating into the button as it takes focus.
+    reportBack.addEventListener("keydown", (event) => event.repeat && event.preventDefault(), { signal });
     this.reader.listen(this.game.canvas, signal, () => Boolean(this.tally));
     document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
     bindThreeFingerTap(
