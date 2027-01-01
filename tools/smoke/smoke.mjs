@@ -89,10 +89,11 @@ const drawFrames = (page, frames) =>
 async function flyOn(page, baseUrl, flight) {
   if (flight.invulnerable)
     await page.addInitScript(() => window.localStorage.setItem("shmup.tuning", JSON.stringify({ invulnerable: true })));
-  await page.goto(`${baseUrl}?${flight.query}`);
-  await page.waitForSelector(playfield, { timeout: startTimeoutMs });
+  // Before the page opens: the title reads what is saved as it starts.
   if (flight.fromTitle)
     await page.addInitScript((score) => window.localStorage.setItem("surrender.highScore.v1", score), earlierHighScore);
+  await page.goto(`${baseUrl}?${flight.query}`);
+  await page.waitForSelector(playfield, { timeout: startTimeoutMs });
   if (flight.fromTitle) {
     await drawFrames(page, titleFrames);
     if (await page.evaluate(() => document.getElementById("build")?.textContent?.trim()))

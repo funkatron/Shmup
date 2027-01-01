@@ -494,7 +494,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private ending?: { kind: RunEnd; seconds: number };
   /** What the flight came to, once it has ended and the tally is up. */
   private tally?: FlightTallyUp;
-  /** Whether this flight set the high score. */
   /** This flight's place in the high scores, from 0, once it has ended and made one. */
   private rank?: number;
   /** What the lives left were worth when the run was cleared. */
