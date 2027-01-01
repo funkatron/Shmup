@@ -261,12 +261,6 @@ const nameText: TitleText = {
   glow: 8,
 };
 const highDigits = (high: number) => String(high).padStart(arcadeDisplay.digits, "0");
-/** The high score by itself, large, for attract mode. */
-export const highScoreTexts = (high: number): ArtText[] => [
-  nameText,
-  { ...middle, ...plain, text: strings.high, y: 170, height: 16, color: artColor.red, width: 1.6 },
-  { ...middle, ...plain, text: highDigits(high), y: 204, height: 38, color: artColor.white, width: 2.4, glow: 7 },
-];
 /** Every line of text on the title at `seconds`. */
 export function titleTexts(state: TitleState, seconds: number): TitleText[] {
   const texts: TitleText[] = [

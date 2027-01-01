@@ -9,7 +9,6 @@ const result = (over: Partial<TallyResult> = {}): TallyResult => ({
   stats: newFlightStats(),
   lifeBonus: 0,
   continuesUsed: 0,
-  newHigh: false,
   ...over,
 });
 const read = (over: Partial<TallyResult>) => tallyLines(result(over)).map(({ label, value }) => [label, value]);
@@ -34,9 +33,12 @@ describe("the tally's lines", () => {
     ]);
   });
 
-  it("end with the new high score, when it is one", () => {
-    expect(read({ newHigh: true }).at(-1)).toEqual(["NEW HI SCORE", ""]);
+  it("end with the new high score for first place, and the place for the others", () => {
+    expect(read({ rank: 0 }).at(-1)).toEqual(["NEW HI SCORE", ""]);
+    expect(read({ rank: 6 }).at(-1)).toEqual(["RANK", "7"]);
+    expect(read({ rank: 9 }).at(-1)).toEqual(["RANK", "10"]);
     expect(read({}).flat()).not.toContain("NEW HI SCORE");
+    expect(read({}).flat()).not.toContain("RANK");
   });
 });
 
@@ -62,7 +64,7 @@ describe("the tally's picture", () => {
     score: 999999,
     lifeBonus: 25000,
     continuesUsed: 12,
-    newHigh: true,
+    rank: 0,
     stats: { ...newFlightStats(), kills: 9999, fired: 1, hits: 1 },
   });
 

@@ -199,7 +199,7 @@ import { doorsOpen, drawHangar, hangarAge, hangarBay, hangarTimes, wardenWaits }
 import { lightTint, patrolLight, patrolRise } from "./patrol-warden";
 import { arcadeDisplay, displayKey, displayNotices, drawDisplay, type DisplayState } from "./arcade-display";
 import { addShotEnd, drawShotEnd, stepShotEnds, type ShotEnd } from "./shot-end";
-import { nextHighScore, readHighScore, saveHighScore } from "./high-score";
+import { defaultInitials, enterScore, rankOf, readScores, saveScores } from "./high-score";
 import { applyOptions, readOptions } from "./options";
 import { browserStorage, readSaved, saveKeys } from "./save";
 import { addPoints, newRun, winLives, type RunState } from "./run-state";
@@ -368,7 +368,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** The display as last drawn, so it is redrawn only when something on it changes. */
   private shownDisplay = "";
   private stageTitle = "";
-  private highScore = readHighScore(browserStorage());
+  /** Read once, so that where it cannot be saved the list still goes on for as long as the page is open. */
+  private scores = readScores(browserStorage());
   private strip = new FormationStrip();
   private hitInk!: Phaser.GameObjects.Graphics;
   /** The terrain as of the last simulated step, kept so the overlay can be drawn after every position has settled. */
@@ -493,8 +494,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private ending?: { kind: RunEnd; seconds: number };
   /** What the flight came to, once it has ended and the tally is up. */
   private tally?: FlightTallyUp;
-  /** Whether this flight set the high score. */
-  private newHigh = false;
+  /** This flight's place in the high scores, from 0, once it has ended and made one. */
+  private rank?: number;
   /** What the lives left were worth when the run was cleared. */
   lifeBonus = 0;
   /** Set on a flight that goes on with a lost run, and where that run was lost. */
@@ -813,7 +814,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.lost = false;
     this.ending = undefined;
     this.tally = undefined;
-    this.newHigh = false;
+    this.rank = undefined;
     this.lifeBonus = 0;
     this.lostAt = undefined;
     // The press that continued the run must not pause it.
@@ -1569,11 +1570,25 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.combatAudio.cue("extend");
       this.flightNotice = { text: displayNotices.extend, seconds: extendNoticeSeconds };
     }
-    const high = nextHighScore(this.highScore, this.run.score, this.run.scoreCounted);
-    if (high === this.highScore) return;
-    this.highScore = high;
-    this.newHigh = true;
-    saveHighScore(browserStorage(), high);
+  }
+
+  /** Only a flight begun from the title can enter the high scores (Edward, 2027-01-01: "title flights only"). */
+  private get countsForList() {
+    return opened === "title" && this.run.scoreCounted;
+  }
+
+  /** The score to beat: the list's first, or this flight's own once it is past that. */
+  private get highScore() {
+    return Math.max(this.scores[0]?.score ?? 0, this.countsForList ? this.run.score : 0);
+  }
+
+  /** Puts an ended flight's score in the list and saves it. Returns its place, from 0, if it made one. */
+  private enterList() {
+    const rank = this.countsForList ? rankOf(this.scores, this.score) : undefined;
+    if (rank === undefined) return undefined;
+    this.scores = enterScore(this.scores, { initials: defaultInitials, score: this.score });
+    saveScores(browserStorage(), this.scores);
+    return rank;
   }
 
   /**
@@ -1618,13 +1633,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
       return;
     }
     const { kind } = this.ending;
+    this.rank = this.enterList();
     const lines = tallyLines({
       end: kind,
       score: this.score,
       stats: this.stats,
       lifeBonus: this.lifeBonus,
       continuesUsed: this.continuesUsed,
-      newHigh: this.newHigh,
+      rank: this.rank,
     });
     this.tally = {
       end: kind,
@@ -1683,7 +1699,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** `attract` is what attract mode shows next, when its demo is what ends. */
   private leaveToTitle(attract?: AttractPhase) {
-    this.scene.start(sceneKeys.title, { high: this.highScore, attract });
+    this.scene.start(sceneKeys.title, { scores: this.scores, attract });
   }
 
   /** The demo opened from the title goes back to it; the demo's own link starts over. */

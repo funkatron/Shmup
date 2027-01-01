@@ -40,6 +40,8 @@ const flightDeadlineMs = 300_000;
 const closeDeadlineMs = 10_000;
 const playfield = "#flight canvas";
 const builtPage = "dist/index.html";
+/** A high score as it was saved before the list of ten, for the flight from the title to find. */
+const earlierHighScore = "162100";
 
 /** The flights to open: `frameMeter` waits for the tune panel's frame readout; `invulnerable` saves that switch on. */
 const flights = [
@@ -53,6 +55,7 @@ const flights = [
   { name: "flight", query: "loadout=max&encounter=yard", frames: shortFlightFrames, frameMeter: false },
   // The game's bare address opens the title; Enter starts a flight from it, and the pause menu
   // goes back to it, without loading the page again. Scale 1, because the pause button is held for 130 frames.
+  // It starts with a high score saved before there was a list, which must head the list and outlast the quit flight.
   { name: "flight from the title", query: "res=1", frames: shortFlightFrames, frameMeter: false, fromTitle: true },
 ];
 
@@ -86,6 +89,9 @@ const drawFrames = (page, frames) =>
 async function flyOn(page, baseUrl, flight) {
   if (flight.invulnerable)
     await page.addInitScript(() => window.localStorage.setItem("shmup.tuning", JSON.stringify({ invulnerable: true })));
+  // Before the page opens: the title reads what is saved as it starts.
+  if (flight.fromTitle)
+    await page.addInitScript((score) => window.localStorage.setItem("surrender.highScore.v1", score), earlierHighScore);
   await page.goto(`${baseUrl}?${flight.query}`);
   await page.waitForSelector(playfield, { timeout: startTimeoutMs });
   if (flight.fromTitle) {
@@ -108,6 +114,7 @@ async function flyOn(page, baseUrl, flight) {
   const after = await page.locator(playfield).screenshot();
   if (before.equals(after)) throw new Error("the playfield stopped changing");
   if (flight.fromTitle) await quitToTitle(page);
+  if (flight.fromTitle) await checkScores(page);
   if (flight.fromTitle && (await page.evaluate(() => window.performance.getEntriesByType("navigation").length)) !== 1)
     throw new Error("starting from the title loaded the page again");
 }
@@ -125,6 +132,14 @@ async function quitToTitle(page) {
     await page.keyboard.press(key);
   }
   await page.waitForSelector("#deck.on-title", { timeout: startTimeoutMs });
+}
+
+/** The saved high scores are the ten presets headed by the earlier high score: a flight that is quit enters nothing. */
+async function checkScores(page) {
+  const scores = await page.evaluate(() => JSON.parse(window.localStorage.getItem("surrender.scores.v1") ?? "null"));
+  const first = scores?.[0];
+  if (scores?.length !== 10 || first.initials !== "YOU" || String(first.score) !== earlierHighScore)
+    throw new Error(`the high scores are not the presets under the earlier high score: ${JSON.stringify(scores)}`);
 }
 
 /** Opens one flight and returns what went wrong; an empty list is a pass. */

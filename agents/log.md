@@ -4736,3 +4736,17 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Also:** PR #266, the plan for pieces 13 to 15 with his exit check, is merged at `be7e6ad` and deployed. Nothing is built.
 
 **Next:** his go for pieces 13 to 15.
+
+## 2027-01-01 · M3 piece 14: the top 10 high scores
+
+**Edward** (question tool), asked what next with the plan merged: "A", the choice's wording being "Go: build pieces 13 to 15", one pull request per piece.
+
+**What.** The device keeps ten high scores in place of one, under `surrender.scores.v1`, starting from ten presets. The score saved before is brought in as `YOU`. A flight enters when it ends, and only if it began from the title; a quit flight enters nothing. The tally says NEW HI SCORE for first place and RANK for the others, and attract mode shows the list where it showed the one number. Until piece 15, a new entry is under `AAA`.
+
+**Simulated** (headless Chromium, 834 × 1112, at `?res=1`, stepped by hand, with 1 life): an earlier high score of 162,100 heads the presets; a flight from the title that scored 1,400 took second of three and first of two, was still there after a reload, and loaded the page once; the same flight from `?encounter=yard` left the list and the top bar's HI SCORE as they were. No page or console error. **Not played on the iPad.**
+
+**Checks and review:** in the pull request.
+
+**Not established:** what high score Edward's iPad holds at app.surrendergame.app, and so whether `YOU` will be on his list.
+
+**Next:** his look at the list, then pieces 13 and 15.

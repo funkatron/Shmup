@@ -4,8 +4,10 @@
 
 /** Renaming a key loses what players saved under it. New keys are `surrender.<name>.v1`. */
 export const saveKeys = {
-  /** Text of a whole number above 0. */
+  /** Text of a whole number above 0: the one high score kept before there was a list. Read, never written. */
   highScore: "surrender.highScore.v1",
+  /** JSON of the high scores, ten at most and highest first (`ScoreEntry[]` in src/high-score.ts). */
+  scores: "surrender.scores.v1",
   /** JSON of the Tune panel's values (`Tuning` in src/tuning.ts). */
   tuning: "shmup.tuning",
   /** "true" or "false". */

@@ -119,7 +119,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 10 | Built. Pause: the word PAUSED, speed and formation while paused, and a menu on a 2 s hold | Yes | M |
 | 11 | Built. Attract mode | Yes | M |
 | 13 | The demo plays the game: a self-playing pilot in attract mode | Attract mode only | L |
-| 14 | The top 10 high scores | Yes | M |
+| 14 | Built. The top 10 high scores | Yes | M |
 | 15 | Three initials for a high score | Yes | M |
 | 12 | Last. Edward's exit check, README, CHANGELOG | No | S |
 
@@ -572,6 +572,13 @@ It replaces `highScoreTexts` on the title's `score` screen, which attract mode s
 **Done when.** Smoke, from `/` with 1 life in Options: lose with a score that ranks, reload, and the list still holds it. The same from `?encounter=yard` leaves the list as it was. Traces identical. Screenshots of the list with the presets, and with a new entry highlighted. **Edward's playtest:** is his own score on the list the first time he looks?
 
 **Risk, check first.** The flight's top bar reads `highScore` every frame. On a playtest link it must show the list's first score and never rise with the flight.
+
+**As built.**
+
+- `FlightScene` reads the list once, as it is made, and not in `create()`. A list that cannot be saved then lasts from flight to flight while the page is open, as the one high score did.
+- `initialsSet` is in `src/high-score.ts`, which needs it to check saved entries. Piece 15's `src/initials.ts` imports it from there.
+- `scoreListPicture`'s `highlight` is tested, and first used by piece 15.
+- Smoke checks the part a real browser can settle quickly: the earlier high score heads the saved list, and a quit flight leaves it alone. The flights that must be lost to rank were stepped by hand, with the other checks in the PR.
 
 ### Piece 15. Three initials for a high score
 

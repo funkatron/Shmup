@@ -6,7 +6,7 @@ import Phaser from "phaser";
 import { AnyInput, attractStart, stepAttract, type AttractPhase } from "./attract";
 import { beam, prepareTraces } from "./beam";
 import { combatAudio } from "./game-audio";
-import { readHighScore } from "./high-score";
+import { readScores, type ScoreEntry } from "./high-score";
 import { noPress, stepMenu, type MenuPress, type MenuRow } from "./menu";
 import { MenuReader, type Tap } from "./menu-reader";
 import { drawStrokes } from "./line-art";
@@ -16,9 +16,9 @@ import { playfieldHeight, playfieldWidth } from "./resolution";
 import { controlsVisible } from "./restoration";
 import { fixedSteps, simStepMs } from "./rules";
 import { browserStorage } from "./save";
+import { scoreListPicture } from "./score-list";
 import { sceneKeys } from "./start-mode";
 import {
-  highScoreTexts,
   titleBackdrop,
   titleCallouts,
   titleFighter,
@@ -75,7 +75,7 @@ export class TitleScene extends Phaser.Scene {
   private remainderMs = 0;
   /** Seconds of the title shown so far, which the picture moves by. */
   private seconds = 0;
-  private high = 0;
+  private scores: readonly ScoreEntry[] = [];
   private screen: ScreenId = "title";
   private index = 0;
   private practice = practiceStart;
@@ -90,12 +90,12 @@ export class TitleScene extends Phaser.Scene {
   }
 
   /**
-   * `high` comes back with the player from a flight, where the high score may not have been saved. `attract` is the
+   * `scores` comes back with the player from a flight, where the list may not have been saved. `attract` is the
    * part of attract mode that follows its demo.
    */
-  init(data: { high?: number; attract?: AttractPhase }) {
+  init(data: { scores?: readonly ScoreEntry[]; attract?: AttractPhase }) {
     this.attract = attractStart(data.attract === "score" ? "score" : "title");
-    this.high = Math.max(readHighScore(browserStorage()), data.high ?? 0);
+    this.scores = data.scores ?? readScores(browserStorage());
   }
 
   create() {
@@ -246,14 +246,14 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private picture(): { strokes: ArtStroke[]; texts: ArtText[] } {
-    if (this.screen === "score") return { strokes: [], texts: highScoreTexts(this.high) };
+    if (this.screen === "score") return scoreListPicture(this.scores);
     const soundLocked = combatAudio.locked();
     const { index } = this;
     if (this.screen === "options" || this.screen === "controls")
       return optionsMenu.picture(this.screen, index, this.padId, this.reader.lastHand);
     if (this.screen === "test") return testPicture({ index, soundLocked });
     if (this.screen === "practice") return practicePicture({ practice: this.practice, index, soundLocked });
-    const state = { high: this.high, index, soundLocked };
+    const state = { high: this.scores[0]?.score ?? 0, index, soundLocked };
     return {
       strokes: [...titleCallouts(this.seconds), ...titleMenuStrokes(state)],
       texts: titleTexts(state, this.seconds),
