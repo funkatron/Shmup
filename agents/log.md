@@ -4724,3 +4724,15 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Not established:** which controller he used, and whether the music's level in a pause (35%, the agent's) was judged by ear. He did not mention either.
 
 **Next:** his go for pieces 13 to 15.
+
+## 2027-01-01 · The lessons stay in attract mode, second
+
+**Edward,** while reading the plan: "keep the demo/teaching mode as a secondary part of the attract mode."
+
+**What.** Piece 13 in [m3-plan.md](m3-plan.md) now shows both: the pilot's demo, then the lessons, then the top 10. The lessons are today's teaching flight, unchanged. This takes back part of his answer of the same morning, that the lessons would be under Test, Watch Demo only.
+
+**Decided here (the agent's, for Edward to change):** *P16*, the order and the lessons' 30 s.
+
+**Also:** PR #266, the plan for pieces 13 to 15 with his exit check, is merged at `be7e6ad` and deployed. Nothing is built.
+
+**Next:** his go for pieces 13 to 15.
