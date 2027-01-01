@@ -67,12 +67,12 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | P7 | The stage card reads **STAGE 1** and **GLASS MERIDIAN** during the 2.6 s fly-in. A continued run's card names its district. The demo and practice links show none. |
 | P8 | **Changed by Edward, 2026-12-31:** a tap of Start pauses with only the word PAUSED; holding Start for 2 s opens the menu. See piece 10. The menu's rows are still the agent's: the pause menu is **Resume**, **Options**, **Quit to title**. Quit asks **Quit - No / Yes**, with No first. The flight also pauses itself when the controller disconnects or the page is hidden. |
 | P9 | After a title-started flight the choices are **Continue** (lost only), **Play again** and **Title**. A flight from a playtest link keeps today's **Fly again**, which reloads the same link. |
-| P10 | **The demo's flight:** each showing opens in the next of four districts (Neon Port, Switchyard, Arc Reactor, Crown Gate; the valley's walls are left for later), at cannon 3, missiles 3 and two drones, with three lives and one bomb. It can be hit and can lose ships, as a player can. It ends after 45 s, or when its lives are gone. PRESS START blinks over it. |
+| P10 | **The demo's flight:** each showing opens in the next of four districts (Neon Port, Switchyard, Arc Reactor, Crown Gate; the valley's walls are left for later), at cannon 3, missiles 3 and two drones, with three lives and the two bombs every run starts with. It can be hit and can lose ships, as a player can. It ends after 45 s, or when its lives are gone. PRESS START blinks over it. |
 | P11 | **The preset list** runs from 100,000 down to 10,000 in steps of 10,000, under made-up initials. |
 | P12 | **The score he has already saved** joins the list as `YOU`, since nobody's initials were asked for when it was set. |
 | P13 | **A flight enters the list when it ends**, not as it scores. Quitting to the title, or closing the page in mid-flight, enters nothing. Today the high score is saved as it rises, so a quit flight keeps it: this is a change. |
 | P14 | **A tie** ranks below the score that was there first. **HI SCORE** on the title and in a flight is the list's first score, or the flight's own once it passes that. |
-| P15 | **Initials** are three of A-Z, 0-9, `.`, `-` and a blank, starting from the last ones entered (`AAA` the first time). There is no time limit and no word filter: the list is private to the device. |
+| P15 | **Initials** are three of A-Z, 0-9, `.`, `-` and a blank, starting from the last ones entered (`AAA` the first time). Up steps forward, A to B. There is no time limit and no word filter: the list is private to the device. |
 
 ## What the code does today (read at `31cf7c0`)
 
@@ -121,7 +121,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 15 | Three initials for a high score | Yes | M |
 | 12 | Last. Edward's exit check, README, CHANGELOG | No | S |
 
-Pieces 13 to 15 keep the exit check's number, because the log and the handoffs name it as piece 12. 15 needs 14; 13 stands alone.
+The exit check keeps its number, because the log and the handoffs name it as piece 12. 15 needs 14; 13 stands alone.
 
 ---
 
@@ -410,153 +410,219 @@ export function applyOptions(options: Options): void;
 
 **Tier: Standard.** Independent review before merging.
 
-**What it does today** (read at `3bfd94a`). `demo` in `src/main.ts` stands for two things: a flight that does not count, and a flight that teaches. Teaching is what makes it look unlike the game: the ship follows a sine wave (`steerShip`, 1546), the lessons hold the triggers (1368, 1410, 1417), ground enemies and reinforcements are off (1216, 1354), every pass shows `fullRoster` (1941), hulls and shots cost nothing (1498, 2570), and bombs are off (1436).
+**Today** (read at `3bfd94a`). In `src/main.ts`, `demo` means two things: the flight does not count, and the flight teaches. The teaching is why it does not look like play. The ship follows a sine wave (1546), the lessons hold the triggers (1368, 1410, 1417), ground enemies and reinforcements are off (1216, 1354), every pass shows `fullRoster` (1941), and hulls and shots cost nothing (1498, 2570).
 
-**Correct means.** Attract mode shows the flight a player gets, flown by a pilot that aims, dodges, collects chips and uses missiles, formations and bombs. Nothing it does is saved or counted. Watch demo and `?mode=demo` are unchanged, lessons included.
+**Correct means.** Attract mode shows the flight a player gets, flown by a pilot that aims, dodges and collects chips, with missiles, formations and bombs in use. Nothing it does is saved or counted. Watch demo and `?mode=demo` are unchanged, lessons included.
 
-**Files.** `src/attract-pilot.ts` (new), `src/attract-pilot.test.ts` (new), `src/attract.ts`, `src/attract.test.ts`, `src/main.ts`, `src/title-scene.ts`, `src/title-art.ts` (changed).
+**Files.** `src/attract-pilot.ts` and its test (new); `src/attract.ts`, `src/attract.test.ts`, `src/meridian.ts`, `src/main.ts`, `src/title-scene.ts`, `src/title-art.ts`, `tools/smoke/smoke.mjs` (changed).
 
-**Step 1. Separate teaching from not counting, in `src/main.ts`.** Add `private get lessonsOn() { return this.demo && !this.attract; }`. Use it in place of `this.demo` where the flight teaches: `applyPlaytest`, the pickup guide in `create()`, `setLoadout` on arrival, `updateDemo`, `mayReinforce`, `groundHandler.step`, both triggers, `lockFires`, `askForBomb`'s `flying`, `touchHulls`, `steerShip`, `roster()`, and `demo:` in `strikeFighter`'s `takeHit`. Keep `this.demo` where the flight must not count: `addScore`, `endRun`'s life bonus, `stepEnding`, `stageCard`, `gearsOn`, `shouldAutoPause`, and the arcade display's DEMO label. In `drawArcadeDisplay`, `bombs` and `lives` are left out only when `lessonsOn`, so the demo shows both.
+**Step 1. Separate teaching from not counting.** In `FlightScene`, add `private get lessonsOn() { return this.demo && !this.attract; }`.
 
-*Done when* `npm run trace -- compare` is identical for all recordings, `input-demo` included.
+| Use | Where in `src/main.ts` |
+|---|---|
+| `lessonsOn`, where the flight teaches | the pickup guide in `create()` (852), `updateDemo` (1132), `mayReinforce` (1216), `groundHandler.step` (1354), the cannon and missile triggers (1368, 1410), `lockFires` (1417), `touchHulls` (1498), `steerShip` (1546), `bombs` and `lives` in `drawArcadeDisplay` (1718, 1721), `roster()` (1941), `demo` in `strikeFighter`'s `takeHit` (2570) |
+| `demo`, where the flight must not count | `applyPlaytest` (826), `stageCard` (847), `gearsOn` (1528), `addScore` (1565), `endRun` (1589), `stepEnding` (1616), `demo` in the display (1723), `shouldAutoPause` (2242) |
 
-**Step 2. The pilot, `src/attract-pilot.ts`.** Pure: no Phaser, page, clock or `Math.random`.
+`askForBomb` needs no change: it already returns first in attract mode.
+
+*Done when* `npm run trace -- compare` is identical for every recording, `input-demo` included, and the attract demo shows ground enemies, its lives and its bombs.
+
+**Step 2. The pilot, `src/attract-pilot.ts`.** Pure: no Phaser, page, clock or `Math.random`, so the same view and state always give the same order.
 
 ```ts
 export type PilotView = {
   ship: Point;
   limits: { left: number; right: number; top: number; bottom: number };
-  enemies: readonly (Point & { halfWidth: number })[];
+  /** `solid` when touching its hull costs a hit. */
+  enemies: readonly (Point & { halfWidth: number; solid: boolean })[];
   shots: readonly (Point & { vx: number; vy: number })[];
   chips: readonly Point[];
   bombs: number;
-  missilesReady: boolean;
-  /** The safe time after a lost ship. */
+  /** The safe time after a hit or a lost ship. */
   safe: boolean;
 };
-export type PilotState = { seconds: number; formationAt: number; bombAt: number; aim: Direction };
-export type PilotOrder = { steer: Direction; cannon: boolean; missiles: boolean; formation: boolean; bomb: boolean };
+export type PilotState = { heading: Direction; sinceFormation: number; sinceBomb: number };
+export type PilotOrder = { steer: Direction; cannon: boolean; formation: boolean; bomb: boolean };
 export const newPilot = (): PilotState;
 export function flyPilot(state: PilotState, view: PilotView, seconds: number): PilotOrder;
 ```
 
-Each step it scores nine headings, the eight of `eightWay` in `src/steering.ts` and staying still, and steers by the best:
+Each step it scores nine headings, the eight of `eightWay` in `src/steering.ts` and staying still, and steers by the best. A heading that would leave `limits` is never chosen.
 
 | Term | Rule | Weight at first |
 |---|---|---|
-| Danger | For each shot, and each enemy hull, the closest it comes to where the ship would be over the next 0.6 s. Under 26 px counts, more the nearer it is. | 10 |
+| Danger | For each shot and each solid enemy, how close it comes to where the ship would be over the next 0.6 s. Under 26 px counts, more the nearer it is. Nothing counts while `safe`. | 10 |
 | Aim | Across to the lowest enemy above the ship, by its `x` | 2 |
-| Chip | Distance to the nearest falling chip in the lower two thirds | 3 |
+| Chip | Distance to the nearest chip in the lower two thirds of the playfield | 3 |
 | Station | Distance from `y` 380, and from 40 px inside the side limits | 1 |
 | Steadiness | A heading other than the last one, so the ship does not tremble | 0.5 |
 
-The weights, distances and times sit in one exported `pilotRules` object. Cannon: held while an enemy is above the ship within 60 px across, released otherwise, so its rests show. Missiles: when ready and two or more enemies are in view. Formation: pressed every 9 s. Bomb: when four or more shots are within 90 px and one is held, at most once in 15 s.
+- **Cannon:** held while any enemy is in view, as a player holds it.
+- **Missiles:** no order. They fire by themselves on a lock (*read:* `fireOnLock: true`, `src/missile-flight.ts` 56), so aiming is what fires them.
+- **Formation:** pressed every 9 s.
+- **Bomb:** when one is held and four or more shots are within 90 px, at most once in 15 s.
 
-**Step 3. Fly it.** In `FlightScene`, `private pilot?: PilotState`, set to `newPilot()` in `create()` when `this.attract`, else `undefined`. In `advance()`, before the triggers are read and not during the arrival or while `shipAway`, build a `PilotView` from `this.actors` and `this.stalkerHandler.stalkers` (visible, `inPlayfield`, not `isHidden`), `this.enemyShots`, `this.fallingChips()`, `shipLimits` and `this.run`, and keep the order. Then:
+Every weight, distance and time sits in one exported `pilotRules` object.
 
-- `cannonHeld` and `missileHeld` gain `|| order?.cannon` and `|| order?.missiles`.
-- `steerShip` uses `order.steer` in place of the pad, keys and touch, at `flightSpeed`.
-- `order.formation` calls `cycleFormation()`. `order.bomb` sets `this.bombDue = true`; do not call `askForBomb()`, which attract mode blocks so that a player's press only ends the demo.
-- The player's own controller must not steer: in attract mode `advance` passes no pad to the triggers or to `steerShip`. `update` already ends the demo on any press.
+**Step 3. Fly it.** `FlightScene` gains `private pilot?: PilotState`, set in `create()` to `newPilot()` in attract mode and to `undefined` otherwise, so a later flight on the same page starts clean. In `advance()`, after the arrival and not while `shipAway`:
 
-**Step 4. Where it starts** (*P10*). Export `DistrictId` from `src/meridian.ts`; today `src/encounters.ts` and `src/ground-script.ts` each name it for themselves. `src/attract.ts` exports `demoStops: readonly DistrictId[]` and `demoStop(showing: number): DistrictId`, which wraps round. `TitleScene` keeps the showing in a module variable, so it lasts while the page does, and starts the flight with `{ demo: true, attract: true, stop: demoStop(showing++) }`. `init` keeps `stop`; `create()` takes `startTime` from `districtStarts` for it, where `continueFrom` and then `encounterStart` are used now, and arrival calls `setLoadout({ cannon: 3, missiles: 3, drones: 2 })`. In `init`, an attract run is given three lives, whatever Options says.
+1. Build the `PilotView`. `enemies`: `this.actors` and `this.stalkerHandler.stalkers`, where visible, `inPlayfield` and not `isHidden`; `solid` is whether `this.ownerOf(actor).contactArea?.(actor)` gives an area. `shots`: `this.enemyShots`. `chips`: `this.fallingChips()`. `limits`: `shipLimits`. `bombs`: `this.run.bombs`. `safe`: `isSafe(this.run.fighter)`.
+2. `const order = flyPilot(this.pilot, view, seconds)`.
+3. While a pilot flies, its order is the only input: `cannonHeld` is `order.cannon`, `missileHeld` is false, and `steerShip` moves by `order.steer` at `flightSpeed`.
+4. `order.formation` calls `cycleFormation()`. `order.bomb` sets `this.bombDue = true`.
 
-**Step 5. Say it is a demo.** `PRESS START` in `strings` of `src/title-art.ts`, drawn by `demoTexts(seconds)` at the middle of the playfield, height 14, on for 0.8 s and off for 0.4 s. DEMO stays in the top bar. With sound locked, the demo stays silent, as now.
+The player cannot steer the demo. *Inferred* from `update()` (894-899): any press ends the demo before `advance` runs. Step 3 makes that certain.
 
-**Sound and saving.** Effects and music play as in any flight. `addPoints` already stops a demo's run counting; step 1 keeps that.
+**Step 4. Where it starts** (*P10*).
+
+- `src/meridian.ts`: export `DistrictId`. Today `src/encounters.ts` and `src/ground-script.ts` each define it for themselves; leave those as they are.
+- `src/attract.ts`: `demoStops: readonly DistrictId[] = ["port", "yard", "reactor", "crown"]`, `demoStop(showing: number): DistrictId`, which wraps round, and `demoLoadout = { cannon: 3, missiles: 3, drones: 2 }`.
+- `src/title-scene.ts`: a module variable counts the showings, so it lasts while the page does. The flight starts with `{ demo: true, attract: true, stop: demoStop(showing++) }`.
+- `src/main.ts`: `init` keeps `data.stop`, and gives an attract run three lives whatever Options says (`this.run.lives = 3` after `newRun()`). In `create()`, `startTime` is the `districtStarts` time for `stop`, ahead of `continueFrom` and `encounterStart`. On arrival (1117), a third branch: in attract mode, `this.setLoadout(demoLoadout)`.
+
+**Step 5. Say it is a demo.** `PRESS START` joins `strings` in `src/title-art.ts`. `demoTexts(seconds)` draws it at the middle of the playfield, 14 high, on for 0.8 s and off for 0.4 s. DEMO stays in the top bar. While sound is locked the demo is silent, as now; otherwise it sounds like any flight.
 
 **Tests** (each fails first).
 
-- `flyPilot`: a shot falling on the ship makes it leave that column; two shots with a gap between them, it ends nearer the gap than either shot; no shots and one enemy to the left, it steers left; a chip near and no danger, it steers to the chip; danger on the chip's side, it does not; at the left limit it never steers left; no bomb ordered with `bombs: 0`, nor twice in 15 s; the same view and state give the same order.
+- `flyPilot`: a shot falling on the ship makes it leave that column. Between two shots with a gap, it ends nearer the gap than either shot. With no shots and one enemy to the left, it steers left. With a chip near and no danger, it steers to the chip; with danger on the chip's side, it does not. At the left limit it never steers left. While `safe` it ignores a shot. No bomb with `bombs: 0`, and none twice in 15 s. The same view and state give the same order.
 - `demoStop`: four in turn, then the first again.
-- In a running flight (`tools/smoke/smoke.mjs`): attract mode's demo leaves `surrender.highScore.v1`, or piece 14's key, as it was.
+- Smoke: after attract mode's demo, what is saved under `saveKeys` is as it was.
 
-**Measure, and put in the PR.** A script in headless Chromium flies each of the four stops for 45 s and prints enemies destroyed, hits, lives lost, chips, missiles and bombs. *Done when*, at every stop: at least 15 destroyed, at least one missile volley, no more than two ships lost, and the ship stays inside its limits. If not, change `pilotRules`, never the flight's rules.
+**Measure, and put in the PR.** A script in headless Chromium flies each of the four stops for 45 s and prints enemies destroyed, hits, ships lost, chips, missile volleys and bombs. *Done when*, at every stop: at least 15 destroyed, at least one missile volley, no more than two ships lost, and the ship inside its limits throughout. These numbers are the agent's first guesses; set them from the first run and say so in the PR. To reach them, change `pilotRules`, never the flight's rules.
 
-**Done when.** The above, traces and density identical to `main`, the page left alone for 85 s goes title, demo, scores, title with no error and no page load, and screenshots at 5, 20 and 40 s of each stop look like play. **Edward's playtest:** leave the title alone for five minutes on the iPad. Does it look like someone playing?
+**Done when.** The steps above; traces and density identical to `main`; left alone for 85 s, the page goes title, demo, scores, title with no error and no page load; screenshots at 5, 20 and 40 s of each stop look like play. **Edward's playtest:** leave the title alone for five minutes on the iPad. Does it look like someone playing?
 
-**Risks.** A pilot that looks like a machine: steadiness and the aim's weight are the first things to change. Scoring nine headings against every shot each step: measure the frame time at Crown Gate; if it costs over 1 ms a step, choose a heading every fourth step.
+**Risks.**
+
+| Risk | First check |
+|---|---|
+| The pilot looks like a machine. | Steadiness and the aim's weight. |
+| A Reaper's blade and a Warden's beam are not in the view, so the pilot flies into them. | Ships lost at each stop in the measurement. If they are the cause, add them to the view as solid. |
+| Scoring nine headings against every shot costs frame time. | The frame meter at Crown Gate. Over 1 ms a step, choose a heading every fourth step. |
 
 ### Piece 14. The top 10 high scores
 
 **Tier: Standard.** It changes saved values, so independent review before merging.
 
-**Correct means.** Ten scores, highest first, kept on the device. Only a flight begun from the title, that still counts by today's rules, can enter: three lives or fewer at the start, not continued, not a demo, not invulnerable. The score saved before this piece is not lost.
+**Correct means.** Ten scores, highest first, kept on the device. A flight enters only if it began from the title and still counts by today's rules: three lives or fewer at the start, not continued, not a demo, not invulnerable. The score saved before this piece is not lost.
 
-**Files.** `src/high-score.ts`, `src/high-score.test.ts`, `src/save.ts`, `src/main.ts`, `src/title-scene.ts`, `src/title-art.ts`, `src/title-art.test.ts`, `src/tally.ts`, `src/tally.test.ts`, `tools/smoke/smoke.mjs`, `README.md` (changed); `src/score-list.ts` and its test (new, the picture).
+**Files.** `src/score-list.ts` and its test (new); `src/high-score.ts`, `src/high-score.test.ts`, `src/save.ts`, `src/main.ts`, `src/title-scene.ts`, `src/title-art.ts`, `src/title-art.test.ts`, `src/tally.ts`, `src/tally.test.ts`, `tools/smoke/smoke.mjs`, `README.md` (changed).
 
-**Saved key.** `saveKeys.scores = "surrender.scores.v1"`: JSON of `ScoreEntry[]`, ten at most, highest first. `surrender.highScore.v1` is read once to bring the old score in, then neither written nor removed, so that an older build still finds it.
+**Saved key.** `saveKeys.scores = "surrender.scores.v1"`: JSON of `ScoreEntry[]`, ten at most, highest first. `surrender.highScore.v1` is read to bring the old score in. It is never written again and never removed, so an older build still finds it.
 
 **`src/high-score.ts`.** Pure but for storage:
 
 ```ts
 export type ScoreEntry = { initials: string; score: number };
 export const listLength = 10;
-export const presetScores: readonly ScoreEntry[];          // P11
+export const defaultInitials = "AAA";
+export const presetScores: readonly ScoreEntry[];   // P11
 export function readScores(storage: ScoreStorage | undefined): ScoreEntry[];
-export const saveScores = (storage, scores: readonly ScoreEntry[]): boolean;
-/** Where `score` would stand, from 0, or undefined when it does not make the list. */
+export const saveScores = (storage: ScoreStorage | undefined, scores: readonly ScoreEntry[]): boolean;
+/** Where `score` would stand, counted from 0, or undefined when it does not make the list. */
 export function rankOf(scores: readonly ScoreEntry[], score: number): number | undefined;
+/** A new list with `entry` in its place. */
 export function enterScore(scores: readonly ScoreEntry[], entry: ScoreEntry): ScoreEntry[];
 ```
 
-- Preset initials: `SUR` 100000, `REN` 90000, `DER` 80000, `GLA` 70000, `SSM` 60000, `ERI` 50000, `DIA` 40000, `PRT` 30000, `YRD` 20000, `CRN` 10000.
-- `readScores`: no list saved gives the presets, with the old high score entered as `YOU` if it ranks (*P12*), and saves that. Text that is not JSON, or not an array, gives the presets and the old score again. In a good array, entries that are not a safe whole score above 0 with exactly three allowed characters are dropped, the rest sorted and cut to ten; a list cut short is not filled up with presets.
-- `rankOf`: a score of 0 never ranks; a tie goes below (*P14*).
+- **Presets:** `SUR` 100000, `REN` 90000, `DER` 80000, `GLA` 70000, `SSM` 60000, `ERI` 50000, `DIA` 40000, `PRT` 30000, `YRD` 20000, `CRN` 10000.
+- **`readScores`:**
+  - Nothing saved: the presets, with the old high score entered as `YOU` if it ranks (*P12*). Save that.
+  - Text that is not JSON, or not an array: the same.
+  - A good array: drop any entry whose score is not a safe whole number above 0, or whose initials are not exactly three allowed characters. Sort the rest and cut to ten. A list left short is not filled up with presets.
+- **`rankOf`:** a score of 0 never ranks, and a tie goes below (*P14*).
 - `readHighScore`, `saveHighScore` and `nextHighScore` go, with their callers and tests. `scoreCounts`, `stillCounts` and `mostLivesForHighScore` stay.
 
-**`src/main.ts`.** `scores = readScores(browserStorage())`, read in `create()`. `highScore` becomes `Math.max(scores[0]?.score ?? 0, countsForList ? run.score : 0)`, where `countsForList = opened === "title" && run.scoreCounted`. `addScore` saves nothing. In `stepEnding`, when `countsForList` and `rankOf` gives a rank, enter the score under the last initials, or `AAA`, and save: closing the page from here on loses nothing. Piece 15 then lets the initials be changed. Once entered, `run.scoreCounted = false`, so that one run cannot enter twice.
+**`src/main.ts`.**
 
-**When storage fails.** `saveScores` returns false and the list goes on in memory for as long as the page is open. `leaveToTitle` hands over `scores` in place of `high`, as it does `high` today for the same reason.
+- `private scores: ScoreEntry[]`, read in `create()`. The `highScore` field (371) and `newHigh` (497) go.
+- `private get countsForList() { return opened === "title" && this.run.scoreCounted; }`. A Tune flight is a link's flight, so it never counts (*read:* `flightParams` in `src/start-mode.ts`).
+- `highScore` becomes a getter: the greater of `this.scores[0]?.score ?? 0` and, when `countsForList`, `this.run.score`.
+- `addScore` (1572-1576) saves nothing.
+- `stepEnding`, on a flight that is not a demo: when `countsForList` and `rankOf(this.scores, this.score)` gives a rank, enter `{ initials: defaultInitials, score }`, save, and keep the rank for the tally. Closing the page from here on loses nothing. Piece 15 then lets the initials be changed.
+- `leaveToTitle` (1686) hands over `scores` in place of `high`, and `TitleScene.init` takes it. If saving failed, the list goes on in memory while the page is open, as `high` does today.
 
-**The tally.** `TallyResult.newHigh: boolean` becomes `rank?: number`. `tallyLines` shows `NEW HI SCORE` for the first place and `RANK` with its number, 2 to 10, for the others.
+**The tally.** `TallyResult.newHigh: boolean` becomes `rank?: number`, counted from 0. `tallyLines` shows `NEW HI SCORE` for rank 0, and `RANK` with `rank + 1` for the others.
 
-**The list's picture, `src/score-list.ts`.** `scoreListPicture(scores, highlight?: number): ScreenPicture`: the heading `HI SCORES`; ten rows from `y` 112, 28 px apart, lettering 12 high, each with its rank right-aligned at 92, its initials at 120 and its score right-aligned at 300, in six digits. First place is white, the rest cyan, the highlighted row gold with a glow. Names and numbers are drawn apart, never joined into one string. It replaces `highScoreTexts` on the title's `score` screen, which attract mode shows for 8 s, as now. Any press still returns to the title.
+**The list's picture, `src/score-list.ts`.** `scoreListPicture(scores: readonly ScoreEntry[], highlight?: number): ScreenPicture`.
 
-**Tests** (each fails first). `rankOf` above the first, between two, equal to one, below the tenth, 0, and in a list of three. `enterScore` keeps ten and does not change the array it was given. `readScores`: nothing saved; an old score of 162,100 (first, as `YOU`); an old score of 5,000 (not in the list); bad JSON; an object; an entry with a negative, fractional or text score; four-letter initials; twelve entries; storage blocked. `tallyLines` for first, seventh and no rank. `scoreListPicture`: every character has a glyph (`hasGlyph`), every row is inside the playfield, and one row is gold when highlighted.
+- Heading: `HI SCORES`, by `headingText`.
+- Ten rows from `y` 112, 28 px apart, lettering 12 high. Each has its place, right-aligned at `x` 92; its initials, from 120; and its score in six digits, right-aligned at 300. The three are drawn apart, never joined into one string.
+- First place is white and the rest cyan. The highlighted row is gold with a glow.
 
-**Done when.** Smoke, from `/` with 1 life in Options: lose with a score that ranks, reload, and the list still holds it. The same from `?encounter=yard` leaves the list as it was. Traces identical. Screenshots of the list with the presets, and with a new entry highlighted. **Edward's playtest:** is his own score on the list the first time?
+It replaces `highScoreTexts` on the title's `score` screen, which attract mode shows for 8 s, as now. Any press still returns to the title.
 
-**Risk, check first.** `highScore` is read by the flight's top bar every frame: with a playtest link it must show the list's first score and not rise with the flight.
+**Tests** (each fails first).
+
+- `rankOf`: above the first, between two, equal to one, below the tenth, 0, and in a list of three.
+- `enterScore`: keeps ten, and does not change the array it was given.
+- `readScores`: nothing saved; an old score of 162,100 (first, as `YOU`); an old score of 5,000 (not in the list); bad JSON; an object; an entry with a negative, fractional or text score; four-letter initials; twelve entries; storage blocked.
+- `tallyLines`: rank 0, rank 6 and no rank.
+- `scoreListPicture`: every character has a glyph (`hasGlyph`), every row is inside the playfield, and one row is gold when highlighted.
+
+**Done when.** Smoke, from `/` with 1 life in Options: lose with a score that ranks, reload, and the list still holds it. The same from `?encounter=yard` leaves the list as it was. Traces identical. Screenshots of the list with the presets, and with a new entry highlighted. **Edward's playtest:** is his own score on the list the first time he looks?
+
+**Risk, check first.** The flight's top bar reads `highScore` every frame. On a playtest link it must show the list's first score and never rise with the flight.
 
 ### Piece 15. Three initials for a high score
 
 **Tier: Standard.** Needs piece 14. Independent review before merging.
 
-**Correct means.** A flight that makes the list asks for three characters, on the controller, the keys or by touch, and the list then shows them beside the score. What was entered last is offered first.
+**Correct means.** A flight that makes the list asks for three characters, by controller, keys or touch, and the list then shows them beside the score. The initials entered last are offered first.
 
-**Files.** `src/initials.ts`, `src/initials.test.ts` (new), `src/save.ts`, `src/menu-reader.ts`, `src/main.ts`, `src/score-list.ts`, `README.md`, `tools/smoke/smoke.mjs` (changed).
+**Files.** `src/initials.ts` and its test (new); `src/save.ts`, `src/menu-reader.ts`, `src/main.ts`, `tools/smoke/smoke.mjs`, `README.md` (changed).
 
-**Saved key.** `saveKeys.initials = "surrender.initials.v1"`: three allowed characters. Anything else reads as `AAA`.
+**Saved key.** `saveKeys.initials = "surrender.initials.v1"`: three allowed characters. Anything else reads as `defaultInitials`.
 
 **`src/initials.ts`.** Pure:
 
 ```ts
 export const initialsSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.- ";
 export type InitialsEntry = { letters: [string, string, string]; slot: 0 | 1 | 2; done: boolean };
-export const startEntry = (last: string): InitialsEntry;
+export const startEntry = (last: string | null): InitialsEntry;
 export function stepEntry(entry: InitialsEntry, press: MenuPress): InitialsEntry;
 export function typeLetter(entry: InitialsEntry, key: string): InitialsEntry;
 export function entryTap(tap: Tap): { slot: 0 | 1 | 2; step: -1 | 1 } | "ok" | undefined;
 export function entryPicture(entry: InitialsEntry, score: number, rank: number, seconds: number): ScreenPicture;
 ```
 
-| Hand | Change the letter | Next | Back | Finish |
+| Hand | Change the letter | Next letter | Back | Finish |
 |---|---|---|---|---|
 | Controller | D-pad up and down; holding repeats (`menuRepeat`) | B, Start or right | A or left | B or Start on the third |
-| Keys | Type it, or up and down arrows | Typing moves on; right arrow | Backspace or left arrow | Enter |
-| Touch | Tap above or below a letter | Tap another letter | The same | Tap OK |
+| Keys | Type it, or the up and down arrows | Typing moves on; Enter or the right arrow | Backspace or the left arrow | Enter on the third |
+| Touch | Tap above or below it | Tap another letter | The same | Tap OK |
 
-- Up goes from A to B, and the set wraps round both ways. Back on the first slot does nothing: the score is already in the list, and there is nothing to cancel.
-- **Letter keys type, and do not steer.** Z chooses in every other menu, and W, A, S and D move. So `MenuReader` gains `typing(signal): () => string[]`, the `event.key` values since the last frame, and while the entry is up `read` is given the arrow keys, Enter and Backspace only. A key with Ctrl, Cmd or Alt held is ignored, and so is a repeat.
-- **Touch areas** are 60 px wide and 44 px high above and below each letter, about 120 by 88 CSS px on the iPad.
-- **Picture:** `RANK` and its number, the score, three letters 40 high, the current one white over a blinking line and with marks above and below, and `OK`. A blank shows as its line alone.
+- **Stepping:** up goes forward through `initialsSet`, A to B, and it wraps round both ways.
+- **Back on the first letter does nothing.** The score is already in the list, so there is nothing to cancel.
+- **Typing:** a typed letter fills the current slot and moves on, except from the third, where Enter finishes. Space types a blank. A character outside the set changes nothing.
+- **Touch areas:** 60 px wide and 44 px high, above and below each letter: about 120 by 88 CSS px on the iPad.
+- **Picture:** `RANK` and the place, the score, three letters 40 high at `x` 120, 180 and 240, and `OK`. The current letter is white over a blinking line, with `<`-style marks above and below. A blank shows as its line alone.
 
-**`src/main.ts`.** `FlightScene` gains `entry?: InitialsEntry`. The order when a flight ends: `stepEnding`, then the tally's lines, then, for a flight that ranked, the entry, then the list with its row highlighted until a press or 6 s, then the tally's choices. `this.reader.open()` is called at each change, so a button held from the fight, or from the screen before, does nothing. On `done`: put the letters in that row, `saveScores`, and save them as the last initials. A lost run can still CONTINUE afterwards. Pausing and the auto-pause stay off, as they are over the tally today (`shouldAutoPause`'s `over`); a controller that disconnects leaves the entry waiting, and it can be finished by touch.
+**`src/menu-reader.ts`.** Letter keys must type here, not steer: in every other menu Z chooses and W, A, S and D move. `MenuReader` gains `typing = false`. While it is true:
 
-**Tests** (each fails first). `stepEntry`: up from A, down from A (a blank), a hold that repeats, confirm three times finishes, back on the first slot changes nothing. `typeLetter`: `e` gives `E` and moves on; `é`, `Shift` and `Enter` change nothing; the third letter typed does not finish by itself. `entryTap`: each area, between them, and OK. `startEntry` with `"EDF"`, `"ed"`, `""` and `null` read from storage. The picture of every allowed character has a glyph. A `MenuReader` with typing on: W types and does not move.
+- `keydown` also keeps `event.key` when it is one character long, under the checks that are there now (no Ctrl, Cmd or Alt, no repeat, not a key that belongs to the page).
+- `read()` returns those as `typed: string[]`, and passes `menuHeld` only the arrow keys, Enter, Backspace and Escape.
 
-**Done when.** With a simulated Lite 2, from `/`: lose with a score that ranks, hold B from the fight, which enters nothing, set three letters, finish, and see the row highlighted; then PLAY AGAIN and lose again, and the same letters are offered. The same by keys and by taps. Closing the page during the entry leaves the score in the list. Smoke covers the controller's way. Traces identical. **Edward's playtest**, with the Lite 2 and then by touch: enter his initials, and check that they are there after reloading the page.
+**`src/main.ts`.** `FlightScene` gains `entry?: InitialsEntry`. When a flight ends, in order:
+
+1. `stepEnding`, which enters the score (piece 14).
+2. The tally's lines.
+3. For a flight that ranked: the entry, with `this.reader.typing = true`.
+4. The list, with its row highlighted, until a press or 6 s.
+5. The tally's choices.
+
+`this.reader.open()` is called at each change, so a button held from the fight, or from the screen before, does nothing. On `done`: put the letters in the row at the kept rank, `saveScores`, save them under `saveKeys.initials`, and set `typing` back to false. A lost run can still CONTINUE afterwards. Pausing stays off, as it is over the tally today. If the controller disconnects, the entry waits, and touch or keys can finish it.
+
+**Tests** (each fails first).
+
+- `stepEntry`: up from A gives B; down from A gives a blank; a hold repeats; confirm three times finishes; back on the first slot changes nothing; right on the third changes nothing.
+- `typeLetter`: `e` gives `E` and moves on; `é`, `Shift` and `Enter` change nothing; a letter typed on the third slot does not finish.
+- `entryTap`: each area, between them, and OK.
+- `startEntry`: `"EDF"`, `"ed"`, `""` and `null`.
+- `entryPicture`: every allowed character has a glyph.
+- `MenuReader` with `typing` on: W is typed and moves nothing; with it off, W moves up and nothing is typed.
+
+**Done when.** With a simulated Lite 2, from `/`: lose with a score that ranks while holding B from the fight, which enters nothing; set three letters; finish; and see the row highlighted. Then PLAY AGAIN and lose again: the same letters are offered. The same by keys and by taps. Closing the page during the entry leaves the score in the list. Smoke covers the controller's way. Traces identical. **Edward's playtest**, with the Lite 2 and then by touch: enter his initials, and check that they are still there after reloading the page.
 
 ### Piece 12. Exit check and records
 
