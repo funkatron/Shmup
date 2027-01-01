@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { AnyInput, attractStart, stepAttract, type AttractState } from "./attract";
+
+const idle = (state: AttractState, seconds: number) => stepAttract(state, seconds, false);
+
+describe("attract mode", () => {
+  it("leaves the title after 20 s with nothing pressed, and not before", () => {
+    const waiting = idle(attractStart("title"), 19.9);
+    expect(waiting.phase).toBe("title");
+    expect(idle(waiting, 0.1)).toEqual(attractStart("demo"));
+  });
+
+  it("goes round: the title, 45 s of demo, 8 s of the high score, and the title", () => {
+    const demo = attractStart("demo");
+    expect(idle(demo, 44.9).phase).toBe("demo");
+    const score = idle(demo, 45);
+    expect(score).toEqual(attractStart("score"));
+    expect(idle(score, 7.9).phase).toBe("score");
+    expect(idle(score, 8)).toEqual(attractStart("title"));
+  });
+
+  it("goes back to the title, its wait begun again, at any press", () => {
+    for (const phase of ["title", "demo", "score"] as const)
+      expect(stepAttract({ phase, seconds: 7 }, 1, true)).toEqual(attractStart("title"));
+  });
+});
+
+describe("any input", () => {
+  const rested = { buttons: Array.from({ length: 17 }, () => ({ pressed: false })), axes: [0, 0, 0, 0] };
+  const setup = () => {
+    const window = new EventTarget();
+    const input = new AnyInput();
+    input.listen(window, new AbortController().signal);
+    return { window, input };
+  };
+
+  it("is a button or the stick of a controller, and nothing when it rests", () => {
+    const { input } = setup();
+    expect(input.read(undefined)).toBe(false);
+    expect(input.read(rested)).toBe(false);
+    for (const button of [0, 6, 16])
+      expect(input.read({ ...rested, buttons: rested.buttons.map((_, i) => ({ pressed: i === button })) })).toBe(true);
+    expect(input.read({ ...rested, axes: [-1, 0, 0, 0] })).toBe(true);
+    expect(input.read({ ...rested, axes: [0, 1, 0, 0] })).toBe(true);
+    // A stick that does not quite centre must not keep the title up for good.
+    expect(input.read({ ...rested, axes: [0.1, -0.1, 0, 0] })).toBe(false);
+  });
+
+  it("is a key or a tap since it was last asked, once", () => {
+    const { window, input } = setup();
+    for (const name of ["keydown", "pointerdown"]) {
+      window.dispatchEvent(new Event(name));
+      expect(input.read(undefined), name).toBe(true);
+      expect(input.read(undefined), name).toBe(false);
+    }
+  });
+});

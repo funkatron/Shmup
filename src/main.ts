@@ -47,6 +47,7 @@ import {
 } from "./valley";
 import { valleyCamera } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
+import { AnyInput, attractStart, stepAttract, type AttractPhase, type AttractState } from "./attract";
 import { drawStrokes } from "./line-art";
 import { PauseButton, pausedNotice, pausedTexts, shouldAutoPause } from "./pause";
 import { PauseMenu } from "./pause-menu";
@@ -330,6 +331,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
   demo = false;
   /** The demo opened from the title's Test menu, which the bomb button ends. */
   private demoFromTitle = false;
+  /** Set on attract mode's demo, with how long it has flown. Any press ends it. */
+  private attract?: AttractState;
+  private anyInput = new AnyInput();
   private demoTime = 0;
   private pickupGuide?: Phaser.GameObjects.Graphics;
   private pickupCollectedAt?: number;
@@ -599,9 +603,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   /** Phaser calls this before create(). A continue hands over the run to go on with; otherwise a new one starts. */
-  init(data: { run?: RunState; from?: ContinuePoint; demo?: boolean }) {
+  init(data: { run?: RunState; from?: ContinuePoint; demo?: boolean; attract?: boolean }) {
     this.demo = data.demo ?? opened === "demo";
     this.demoFromTitle = data.demo ?? false;
+    this.attract = data.attract ? attractStart("demo") : undefined;
     this.run = data.run ?? newRun();
     this.continueFrom = data.from;
   }
@@ -847,11 +852,16 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.demo) {
       this.pickupGuide = this.add.graphics().setDepth(2);
       this.pickupCollectedAt = undefined;
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        document.getElementById("lesson")!.hidden = true;
+      });
+    }
+    // Attract mode's demo ends as a finger lands, before its click: a link put back by then would be followed.
+    if (this.demo && !this.attract) {
       const link = document.querySelector<HTMLAnchorElement>("#mode")!;
       const { textContent, target } = link;
       const href = link.getAttribute("href")!;
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-        document.getElementById("lesson")!.hidden = true;
         link.setAttribute("href", href);
         Object.assign(link, { textContent, target });
       });
@@ -880,6 +890,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     );
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
+    if (this.attract) {
+      this.attract = stepAttract(this.attract, delta / 1000, this.anyInput.read(pad));
+      if (this.attract.phase !== "demo") {
+        this.leaveToTitle(this.attract.phase);
+        return;
+      }
+    }
     if (this.tally) {
       this.drawShotEnds(delta / 1000);
       this.drawArcadeDisplay();
@@ -1409,6 +1426,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Asks for a super bomb, wherever the pilot is flying and none is burning. */
   private askForBomb() {
+    // In attract mode this is one press among any, and `update` ends the demo for it.
+    if (this.attract) return;
     if (this.demoFromTitle) {
       this.leaveDemo();
       return;
@@ -1661,13 +1680,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
     closeDetails();
   }
 
-  private leaveToTitle() {
-    this.scene.start(sceneKeys.title, { high: this.highScore });
+  /** `attract` is what attract mode shows next, when its demo is what ends. */
+  private leaveToTitle(attract?: AttractPhase) {
+    this.scene.start(sceneKeys.title, { high: this.highScore, attract });
   }
 
   /** The demo opened from the title goes back to it; the demo's own link starts over. */
   private leaveDemo() {
-    if (this.demoFromTitle) this.leaveToTitle();
+    if (this.demoFromTitle) this.leaveToTitle(this.attract && "score");
     else location.reload();
   }
 
@@ -2166,6 +2186,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     reportBack.addEventListener("click", () => this.closeReport(), { signal });
     // The press that opened the report, still held, goes on repeating into the button as it takes focus.
     reportBack.addEventListener("keydown", (event) => event.repeat && event.preventDefault(), { signal });
+    this.anyInput.listen(window, signal);
     this.reader.listen(this.game.canvas, signal, () => Boolean(this.tally ?? this.pauseMenu));
     const pauseButton = document.getElementById("pause")!;
     const finger = ({ pointerId }: PointerEvent) => `pointer ${pointerId}`;

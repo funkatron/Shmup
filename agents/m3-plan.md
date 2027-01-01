@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward played pieces 6 and 7 on 2026-12-31: "They're right". Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 7 are built; he said go for 6 and 7 the same day. He said go for pieces 8 to 12 after playing them ("Go: pieces 8 to 12").** The newest handoff is [handoff-2026-12-31-m3-3.md](handoff-2026-12-31-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward played pieces 6 and 7 on 2026-12-31: "They're right". Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 11 are built; he said go for 6 and 7 the same day. He said go for pieces 8 to 12 after playing them ("Go: pieces 8 to 12").** The newest handoff is [handoff-2027-01-01-m3.md](handoff-2027-01-01-m3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -104,7 +104,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 8 | Built. Stage card | Yes (draws only) | S |
 | 9 | Built. Tally, and leaving a flight without a reload | Yes | L |
 | 10 | Built. Pause: the word PAUSED, speed and formation while paused, and a menu on a 2 s hold | Yes | M |
-| 11 | Attract mode | Yes | M |
+| 11 | Built. Attract mode | Yes | M |
 | 12 | Edward's exit check, README, CHANGELOG | No | S |
 
 ---
@@ -387,6 +387,8 @@ export function applyOptions(options: Options): void;
 **Tests.** 19.9 s of no input stays on the title, 20 s moves on; any input in any phase returns to the title with the clock at 0; demo to score to title in order.
 
 **Done when.** Left alone in headless Chromium for 80 s of game time, the page shows title, demo, score, title, with no page load and no error. A simulated press during the demo returns to the title.
+
+**As built.** The title scene counts the title and the high score, and the flight counts its own 45 s; each hands the next part over as it starts the other scene (`attract` in their data). `AnyInput` in `src/attract.ts` hears every press, a button held included. The demo keeps its lessons.
 
 ### Piece 12. Exit check and records
 
