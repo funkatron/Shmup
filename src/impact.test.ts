@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { bombSamples, cueSamples } from "./impact";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { bombSamples, CombatAudio, cueSamples } from "./impact";
 import { fighterHitClips } from "./sound-levels";
 
 const rate = 48000;
@@ -55,5 +55,30 @@ describe("the super bomb's sound", () => {
       );
       expect(loudest(bomb, 0.3)).toBeGreaterThanOrEqual(2 * fighterHitClips.playerDown.gain * loud);
     }
+  });
+});
+
+describe("sound switched off", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stays off on the next screen where nothing can be saved", () => {
+    // The browser alone is faked: one that refuses storage, and a page with a sound button.
+    const refuse = () => {
+      throw new Error("storage refused");
+    };
+    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("window", {
+      localStorage: { getItem: refuse, setItem: refuse },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    const button = { setAttribute: () => {} } as unknown as HTMLButtonElement;
+    const audio = new CombatAudio();
+    const leaveTitle = audio.attach(button);
+    expect(audio.soundOn()).toBe(true);
+    expect(audio.setSound(false)).toBe(false);
+    leaveTitle();
+    audio.attach(button);
+    expect(audio.soundOn()).toBe(false);
   });
 });

@@ -144,3 +144,14 @@ describe("rowAt", () => {
     expect(rowAt([], 10)).toBeUndefined();
   });
 });
+
+it("moves without changing the value when a diagonal is pressed", () => {
+  const rows: MenuRow[] = [
+    { id: "lives", label: "LIVES", kind: "value", value: "3", atMin: false, atMax: false },
+    { id: "back", label: "BACK", kind: "action" },
+  ];
+  expect(stepMenu(rows, 0, { ...noPress, down: true, right: true })).toEqual({
+    index: 1,
+    events: [{ kind: "move", index: 1 }],
+  });
+});

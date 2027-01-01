@@ -99,7 +99,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 3 | Built. Two scenes, and which one starts | No | M |
 | 4 | Built. Options: saved values that apply in normal play | Yes | M |
 | 5 | Built. The title screen and its sound gate | Yes | M |
-| 6 | Options screen and Controls screen | Yes | M |
+| 6 | Built. Options screen and Controls screen | Yes | M |
 | 7 | Test menu | Yes | S |
 | 8 | Stage card | Yes (draws only) | S |
 | 9 | Tally, and leaving a flight without a reload | Yes | L |
@@ -278,6 +278,14 @@ export function applyOptions(options: Options): void;
 **Tests.** Each value row shows its limit by dropping the `<` or `>`. Every label has glyphs and fits 8 to 352 px. `controlsArt` puts `CANNON` on the bottom button for all three layouts. A changed option is in storage after one event.
 
 **Done when.** Screenshots of both screens; changing Lives to 5, going back and pressing Start gives five marks. Playtest link to the title.
+
+**As built.**
+
+- `src/menu-screen.ts` draws and taps any menu past the title: `menuPicture`, `menuTap`, `screenRows`. Piece 7 uses it. `src/title-scene.ts` holds which screen is up, and `parents` where each goes back to.
+- **A tap on a value row:** the left half of the value steps it down, the right half up, and the label only takes the focus. A tap on an action row chooses it.
+- The fighter, its weapons and the callouts are put away on these screens; the ground goes on moving.
+- `CombatAudio.setSound` and `soundOn` switch the sound for the row and the page's button alike.
+- The `position` layout, which is any controller not measured, shows no letters on its buttons, since they are not known.
 
 ### Piece 7. Test menu
 

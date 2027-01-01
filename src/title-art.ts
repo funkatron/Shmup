@@ -28,24 +28,19 @@ export const titleFeatures = ["cannon", "missiles", "drones"] as const;
 export type TitleFeature = (typeof titleFeatures)[number];
 export type TitleRowId = "start" | "options" | "test";
 
-type Ink = {
+/** The colour, width and strength a line is drawn with. */
+export type Ink = {
   color: number;
   width: number;
   opacity: number;
   /** The width of the soft line under it, if it glows. */
   glow?: number;
 };
-/** One line of the picture: x, y pairs, joined in order. */
-export type TitleStroke = Ink & {
-  part: "grid" | "rule" | "fighter" | "callout" | "box";
-  points: number[];
-};
-export type TitleText = Ink & {
-  text: string;
-  x: number;
-  y: number;
-  height: number;
-  align: TextAlign;
+/** One line of a picture: x, y pairs, joined in order. The menus' other screens are drawn with these too. */
+export type ArtStroke = Ink & { points: number[] };
+export type ArtText = Ink & { text: string; x: number; y: number; height: number; align: TextAlign };
+export type TitleStroke = ArtStroke & { part: "grid" | "rule" | "fighter" | "callout" | "box" };
+export type TitleText = ArtText & {
   /** Whose label it is, on a menu row's and on a callout's. */
   row?: TitleRowId;
   callout?: TitleFeature;
@@ -58,7 +53,7 @@ export type TitleState = {
   soundLocked: boolean;
 };
 
-const color = {
+export const artColor = {
   cyan: 0x79fff3,
   white: 0xeafffd,
   red: 0xff6f91,
@@ -66,12 +61,16 @@ const color = {
   purple: 0x8269ce,
 };
 const centre = playfieldWidth / 2;
-const margin = 24;
+export const margin = 24;
 
 // The menu.
 
-const rowHeight = 30;
-const labelDrop = 9;
+/** Tall enough for a thumb: about 60 CSS pixels on the iPad. */
+export const rowHeight = 30;
+/** How far a row's label stands below its top, how far in it starts, and how large it is. */
+export const labelDrop = 9;
+export const labelLeft = 38;
+export const labelHeight = 12;
 const menuBox = { left: margin, right: 150 };
 /** A tap this far across still counts as on the menu: the box and some room for a thumb. */
 const menuReach = 180;
@@ -86,31 +85,34 @@ export const titleMenuRows: readonly (MenuRow & { id: TitleRowId })[] = titleRow
   label: strings[id],
   kind: "action",
 }));
-/** Rows whose screens are not built yet (M3 pieces 6 and 7): drawn dim, and choosing one does nothing. */
-const unbuiltRows: readonly TitleRowId[] = ["options", "test"];
+/** Rows whose screens are not built yet (M3 piece 7): drawn dim, and choosing one does nothing. */
+const unbuiltRows: readonly TitleRowId[] = ["test"];
 
 /** The row under a point, or none. */
 export const titleRowAt = (x: number, y: number) => (x < menuReach ? rowAt(titleRows, y) : undefined);
 
-const rowInk = {
-  chosen: { color: color.white, width: 1.5, opacity: 1, glow: 4 },
-  ready: { color: color.cyan, width: 1.2, opacity: 0.8 },
-  unbuilt: { color: color.cyan, width: 1.2, opacity: 0.45 },
+export const rowInk = {
+  chosen: { color: artColor.white, width: 1.5, opacity: 1, glow: 4 },
+  ready: { color: artColor.cyan, width: 1.2, opacity: 0.8 },
+  unbuilt: { color: artColor.cyan, width: 1.2, opacity: 0.45 },
 };
 
-/** The box round the chosen row. */
-export function titleMenuStrokes({ index }: TitleState): TitleStroke[] {
-  const { y, height } = titleRows[index];
-  const { left, right } = menuBox;
+/** The box round a chosen row. */
+export function rowBox({ y, height }: { y: number; height: number }, left: number, right: number): ArtStroke {
   const foot = y + height;
   const points = [left, y, right, y, right, foot, left, foot, left, y];
-  return [{ part: "box", points, color: color.white, width: 1.2, opacity: 1 }];
+  return { points, color: artColor.white, width: 1.2, opacity: 1 };
 }
+
+/** The box round the title's chosen row. */
+export const titleMenuStrokes = ({ index }: TitleState): TitleStroke[] => [
+  { part: "box", ...rowBox(titleRows[index], menuBox.left, menuBox.right) },
+];
 
 function menuTexts({ index }: TitleState): TitleText[] {
   return titleRows.map(({ id, y }, i) => {
     const ink = i === index ? rowInk.chosen : unbuiltRows.includes(id) ? rowInk.unbuilt : rowInk.ready;
-    return { text: strings[id], x: 38, y: y + labelDrop, height: 12, align: "left", row: id, ...ink };
+    return { text: strings[id], x: labelLeft, y: y + labelDrop, height: labelHeight, align: "left", row: id, ...ink };
   });
 }
 
@@ -147,7 +149,7 @@ const calloutTexts = (seconds: number): TitleText[] =>
   titleFeatures.map((feature) => {
     const { x, y, align } = callouts[feature];
     const { active, opacity } = calloutShadeAt(feature, seconds);
-    const ink = { color: active ? color.white : color.gold, width: 1, opacity };
+    const ink = { color: active ? artColor.white : artColor.gold, width: 1, opacity };
     return { text: strings[feature], x, y, height: 7, align, callout: feature, ...ink };
   });
 
@@ -158,7 +160,7 @@ export const titleCallouts = (seconds: number): TitleStroke[] =>
     return {
       part: "callout",
       points: callouts[feature].line,
-      color: color.gold,
+      color: artColor.gold,
       width: active ? 1.2 : 0.8,
       opacity,
     };
@@ -210,7 +212,7 @@ export const titleFighter: readonly TitleStroke[] = [
     titleShip.x,
     titleShip.y,
   ),
-].map((points) => ({ part: "fighter", points, color: color.cyan, width: 1.3, opacity: 1, glow: 4 }));
+].map((points) => ({ part: "fighter", points, color: artColor.cyan, width: 1.3, opacity: 1, glow: 4 }));
 
 const horizon = 300;
 /** The ground's lines across: each is this far down for the square of its place from the horizon. */
@@ -218,11 +220,11 @@ const gridSpread = 2.9;
 const gridLines = 8;
 /** How many lines come over the horizon each second (Edward, 2026-12-31: "scroll towards us"). */
 const gridPace = 1.5;
-const grid = { part: "grid", color: color.purple, width: 0.8, opacity: 0.5 } as const;
+const grid = { part: "grid", color: artColor.purple, width: 0.8, opacity: 0.5 } as const;
 
 /** What never changes behind the title: the ground's lines running to the horizon, and the rules round the name. */
 export function titleBackdrop(): TitleStroke[] {
-  const rule = { part: "rule", color: color.cyan, width: 1, opacity: 0.6 } as const;
+  const rule = { part: "rule", color: artColor.cyan, width: 1, opacity: 0.6 } as const;
   const away = Array.from({ length: 17 }, (_, i) => i - 8);
   return [
     { ...grid, points: [0, horizon, playfieldWidth, horizon] },
@@ -240,20 +242,29 @@ export function titleGround(seconds: number): TitleStroke[] {
 }
 
 const plain = { width: 1, opacity: 1 };
+/** What the title and every other menu say while the browser holds the sound back. */
+export const soundLine: ArtText = {
+  ...plain,
+  text: strings.sound,
+  x: margin,
+  y: 438,
+  height: 7,
+  align: "left",
+  color: artColor.gold,
+};
 const middle = { x: centre, align: "center" } as const;
 /** Every line of text on the title at `seconds`. */
 export function titleTexts(state: TitleState, seconds: number): TitleText[] {
   const high = String(state.high).padStart(arcadeDisplay.digits, "0");
   const texts: TitleText[] = [
-    { ...middle, ...plain, text: strings.high, y: 6, height: 6, color: color.red },
-    { ...middle, ...plain, text: high, y: 17, height: 10, color: color.white, width: 1.1 },
-    { ...middle, ...plain, text: strings.name, y: 54, height: 40, color: color.cyan, width: 3, glow: 8 },
-    { ...middle, ...plain, text: strings.stage, y: 114, height: 7, color: color.gold },
-    { ...middle, ...plain, text: strings.maker, y: 462, height: 6, color: color.red },
+    { ...middle, ...plain, text: strings.high, y: 6, height: 6, color: artColor.red },
+    { ...middle, ...plain, text: high, y: 17, height: 10, color: artColor.white, width: 1.1 },
+    { ...middle, ...plain, text: strings.name, y: 54, height: 40, color: artColor.cyan, width: 3, glow: 8 },
+    { ...middle, ...plain, text: strings.stage, y: 114, height: 7, color: artColor.gold },
+    { ...middle, ...plain, text: strings.maker, y: 462, height: 6, color: artColor.red },
     ...calloutTexts(seconds),
     ...menuTexts(state),
   ];
-  if (state.soundLocked)
-    texts.push({ ...plain, text: strings.sound, x: margin, y: 438, height: 7, align: "left", color: color.gold });
+  if (state.soundLocked) texts.push(soundLine);
   return texts;
 }

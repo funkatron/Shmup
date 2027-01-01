@@ -350,6 +350,8 @@ export class CombatAudio {
   private context?: AudioContext;
   private buffers = new Map<Hull, AudioBuffer>();
   private enabled = true;
+  /** What the player last chose on this page, which holds even where it could not be saved. */
+  private chosen?: boolean;
   private output?: GainNode;
   /** Every sound but the super bomb passes through here, so they all drop under it. */
   private mix?: GainNode;
@@ -368,9 +370,11 @@ export class CombatAudio {
   /** The music drops here under a hit on the fighter. It feeds the mix, so the super bomb drops it too. */
   private musicDip?: GainNode;
   private musicPlayer?: MusicPlayer;
+  /** Brings the page's sound button and the player into line after sound is switched on or off. */
+  private switched?: () => void;
 
   attach(button: HTMLButtonElement) {
-    this.enabled = readSaved(browserStorage(), saveKeys.muted) !== "true";
+    this.enabled = this.chosen ?? readSaved(browserStorage(), saveKeys.muted) !== "true";
 
     const sync = () => {
       const playing = this.enabled && this.context?.state === "running";
@@ -436,8 +440,9 @@ export class CombatAudio {
         unlock(true);
         return;
       }
-      this.enabled = !this.enabled;
-      writeSaved(browserStorage(), saveKeys.muted, String(!this.enabled));
+      this.setSound(!this.enabled);
+    };
+    this.switched = () => {
       sync();
       unlock(true);
     };
@@ -447,9 +452,23 @@ export class CombatAudio {
     for (const input of inputs) window.addEventListener(input, gesture, true);
     return () => {
       button.onclick = null;
+      this.switched = undefined;
       if (this.context) this.context.onstatechange = null;
       for (const input of inputs) window.removeEventListener(input, gesture, true);
     };
+  }
+
+  /** Whether the player has sound switched on, heard yet or not. */
+  soundOn() {
+    return this.enabled;
+  }
+
+  /** Switches sound on or off and remembers it; reports whether it could be saved. */
+  setSound(on: boolean) {
+    this.enabled = this.chosen = on;
+    const saved = writeSaved(browserStorage(), saveKeys.muted, String(!on));
+    this.switched?.();
+    return saved;
   }
 
   /** Whether sound is switched on but the browser is still waiting for a tap or a key before it plays any. */
