@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { playfieldHeight, playfieldWidth } from "./resolution";
+import { expectApart, expectDrawable } from "./line-art.test-help";
 import {
+  highScoreTexts,
   titleFeatures,
   titleGround,
   titleMenuStrokes,
@@ -51,6 +53,17 @@ describe("the title's lettering", () => {
   it("asks for a tap or a key only while the sound is locked", () => {
     const asks = (soundLocked: boolean) => titleTexts({ ...state, soundLocked }, 0).length;
     expect(asks(true)).toBe(asks(false) + 1);
+  });
+});
+
+describe("the high score by itself", () => {
+  it("fits, and has the leading zeros", () => {
+    for (const high of [0, 228050, 9999999]) {
+      const texts = highScoreTexts(high);
+      expectDrawable(texts);
+      expectApart(texts);
+    }
+    expect(highScoreTexts(400).map(({ text }) => text)).toContain("000400");
   });
 });
 

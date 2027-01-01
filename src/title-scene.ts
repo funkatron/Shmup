@@ -3,6 +3,7 @@
 // The Options, Controls, Test and Practice screens open over it, with the fighter put away and the ground still
 // moving.
 import Phaser from "phaser";
+import { AnyInput, attractStart, stepAttract, type AttractPhase } from "./attract";
 import { beam, prepareTraces } from "./beam";
 import { combatAudio } from "./game-audio";
 import { readHighScore } from "./high-score";
@@ -17,6 +18,7 @@ import { fixedSteps, simStepMs } from "./rules";
 import { browserStorage } from "./save";
 import { sceneKeys } from "./start-mode";
 import {
+  highScoreTexts,
   titleBackdrop,
   titleCallouts,
   titleFighter,
@@ -49,7 +51,8 @@ import { tuneOpenUrl } from "./tune-panel";
 
 const deckClasses = { onTitle: "on-title", hidden: "controls-hidden" };
 
-type ScreenId = "title" | "options" | "controls" | "test" | "practice";
+/** `score` is attract mode's high score, which has no menu. */
+type ScreenId = "title" | "score" | "options" | "controls" | "test" | "practice";
 /** Where going back leads, with that screen's row for this one in focus. */
 const parents: Partial<Record<ScreenId, ScreenId>> = {
   options: "title",
@@ -76,6 +79,9 @@ export class TitleScene extends Phaser.Scene {
   private screen: ScreenId = "title";
   private index = 0;
   private practice = practiceStart;
+  /** How long the title, or the high score, has been left alone. */
+  private attract = attractStart("title");
+  private anyInput = new AnyInput();
   /** The controller's name while one is connected. */
   private padId?: string;
 
@@ -83,8 +89,12 @@ export class TitleScene extends Phaser.Scene {
     super(sceneKeys.title);
   }
 
-  /** `high` comes back with the player from a flight, where the high score may not have been saved. */
-  init(data: { high?: number }) {
+  /**
+   * `high` comes back with the player from a flight, where the high score may not have been saved. `attract` is the
+   * part of attract mode that follows its demo.
+   */
+  init(data: { high?: number; attract?: AttractPhase }) {
+    this.attract = attractStart(data.attract === "score" ? "score" : "title");
     this.high = Math.max(readHighScore(browserStorage()), data.high ?? 0);
   }
 
@@ -94,10 +104,10 @@ export class TitleScene extends Phaser.Scene {
     this.reader.open();
     this.seconds = 0;
     this.remainderMs = 0;
-    this.screen = "title";
     this.index = 0;
     this.listen();
     this.buildPicture();
+    this.open(this.attract.phase === "score" ? "score" : "title", 0);
   }
 
   /** The layers, back to front. The weapons fly in the flight's own pixels, shown larger about the fighter. */
@@ -149,8 +159,22 @@ export class TitleScene extends Phaser.Scene {
     // What the flight left playing fades out.
     combatAudio.music("silent");
     this.padId = pad?.id;
-    this.takePress(this.reader.read(pad, delta / 1000));
+    this.stepAttract(pad, delta / 1000);
+    const presses = this.reader.read(pad, delta / 1000);
+    if (this.screen !== "score") this.takePress(presses);
     this.draw();
+  }
+
+  /** Counts the time nothing is pressed, and moves on when there has been enough of it. */
+  private stepAttract(pad: Gamepad | null | undefined, seconds: number) {
+    const any = this.anyInput.read(pad);
+    // Only the title itself gives way: a menu that is open is being used.
+    const { phase } = this.attract;
+    this.attract = stepAttract(this.attract, seconds, any || (this.screen !== "title" && this.screen !== "score"));
+    if (this.attract.phase === phase) return;
+    if (this.attract.phase === "demo") this.scene.start(sceneKeys.flight, { demo: true, attract: true });
+    // The press that puts the high score away chooses nothing on the title.
+    else this.open("title", 0);
   }
 
   private rows(): readonly MenuRow[] {
@@ -161,7 +185,7 @@ export class TitleScene extends Phaser.Scene {
 
   /** The row a tap landed on, and the press it stands for. */
   private tapped(tap: Tap): { index: number; press: MenuPress } | undefined {
-    if (this.screen !== "title") return menuTap(this.rows(), layouts[this.screen], tap);
+    if (this.screen !== "title" && this.screen !== "score") return menuTap(this.rows(), layouts[this.screen], tap);
     const index = titleRowAt(tap.x, tap.y);
     return index === undefined ? undefined : { index, press: { ...noPress, confirm: true } };
   }
@@ -221,6 +245,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private picture(): { strokes: ArtStroke[]; texts: ArtText[] } {
+    if (this.screen === "score") return { strokes: [], texts: highScoreTexts(this.high) };
     const soundLocked = combatAudio.locked();
     const { index } = this;
     if (this.screen === "options" || this.screen === "controls")
@@ -239,6 +264,7 @@ export class TitleScene extends Phaser.Scene {
     const detachAudio = combatAudio.attach(document.querySelector<HTMLButtonElement>("#sound")!);
     const listeners = new AbortController();
     this.reader.listen(this.game.canvas, listeners.signal);
+    this.anyInput.listen(window, listeners.signal);
     deck().classList.add(deckClasses.onTitle);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       listeners.abort();

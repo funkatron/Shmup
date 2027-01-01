@@ -4672,3 +4672,11 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Simulated** (headless Chromium, 834 × 1112): with a simulated Lite 2, the word at 1 s and the bare flight at 4 s; speed and formation changed while paused, and the bomb kept; the menu at 2 s and not at 1 s; Options and back; Quit, and a new flight from the title; a pause as the controller goes. The deck's button taps and holds. Smoke now starts from the title, quits by the menu and checks that the page was loaded once. **Not played on the iPad.**
 
 **Still open for Edward:** the music goes on playing while paused.
+
+## 2027-01-01 · M3 piece 11: attract mode
+
+**What.** Left alone for 20 s, the title gives way to the demo for 45 s, then to the high score for 8 s, and comes back, with no page load. Any button, key or tap returns to the title and chooses nothing there. An open menu never gives way.
+
+**Simulated** (headless Chromium, 834 × 1112, 82 s of game time): title, demo at 20 s, high score at 65 s, title at 73 s, and the demo again after another 20; B in the demo returns to the title and, still held, starts nothing; Start then begins an ordinary flight. **Not played on the iPad.**
+
+**Next:** piece 12, Edward's exit check.
