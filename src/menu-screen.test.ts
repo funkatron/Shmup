@@ -34,6 +34,7 @@ describe("a menu screen's picture", () => {
   it("adds a line for a note, and one while the sound is locked", () => {
     const plain = picture(0).texts.length;
     expect(picture(0, { note: "TAKE CARE" }).texts.map(({ text }) => text)).toContain("TAKE CARE");
+    expect(picture(0, { note: "TAKE CARE", alert: "FAILED" }).texts).toHaveLength(plain + 1);
     expect(picture(0, { soundLocked: true }).texts).toHaveLength(plain + 1);
   });
 });

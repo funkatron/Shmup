@@ -26,7 +26,7 @@ const firstRow = 126;
 const rowPitch = 34;
 const box = { left: margin, right: playfieldWidth - margin };
 /** A value's middle and its two marks; a tap left of the middle steps it down, and right of it, up. */
-const value = { left: 182, less: 192, middle: 256, more: 320, height: 11 };
+const value = { left: 182, less: 192, middle: 256, more: 320, height: 10 };
 
 /** Where `count` rows stand, the first at `top`. */
 export const screenRows = (count: number, top = firstRow): RowPlace[] =>
@@ -45,18 +45,21 @@ export const headingText = (text: string): ArtText => ({
   glow: 6,
 });
 
-/** A menu's whole picture. `note` is one line to the player under the rows. */
+/** A menu's whole picture. `note` is one line to the player under the rows, and `alert` one that something failed. */
 export function menuPicture(menu: {
   heading: string;
   rows: readonly MenuRow[];
   layout: readonly RowPlace[];
   index: number;
   note?: string;
+  alert?: string;
   soundLocked: boolean;
 }): ScreenPicture {
-  const { heading, rows, layout, index, note, soundLocked } = menu;
+  const { heading, rows, layout, index, note, alert, soundLocked } = menu;
   const texts = [headingText(heading), ...rows.flatMap((row, i) => rowTexts(row, layout[i], i === index))];
-  if (note) texts.push({ ...soundLine, text: note, y: soundLine.y - 20, color: artColor.red });
+  const lineAbove = { ...soundLine, y: soundLine.y - 20 };
+  if (alert) texts.push({ ...lineAbove, text: alert, color: artColor.red });
+  else if (note) texts.push({ ...lineAbove, text: note });
   if (soundLocked) texts.push(soundLine);
   return { strokes: [rowBox(layout[index], box.left, box.right)], texts };
 }

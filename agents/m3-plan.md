@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 5 are built, and he said go for 6 and 7 the same day. Pieces 8 to 12 wait for his word after piece 7's playtest.** The newest handoff is [handoff-2026-12-31-m3-2.md](handoff-2026-12-31-m3-2.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 7 are built; he said go for 6 and 7 the same day. Pieces 8 to 12 wait for his word after piece 7's playtest.** The newest handoff is [handoff-2026-12-31-m3-3.md](handoff-2026-12-31-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -100,7 +100,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 4 | Built. Options: saved values that apply in normal play | Yes | M |
 | 5 | Built. The title screen and its sound gate | Yes | M |
 | 6 | Built. Options screen and Controls screen | Yes | M |
-| 7 | Test menu | Yes | S |
+| 7 | Built. Test menu | Yes | S |
 | 8 | Stage card | Yes (draws only) | S |
 | 9 | Tally, and leaving a flight without a reload | Yes | L |
 | 10 | Pause: the word PAUSED, speed and formation while paused, and a menu on a 2 s hold | Yes | M |
@@ -298,6 +298,11 @@ export function applyOptions(options: Options): void;
 **Tests.** `practiceHref` for the first district, the Super Warden (`encounter=boss`) and full weapons. The district list has six entries in route order.
 
 **Done when.** From the title with a simulated controller: Test, Practice, Switchyard, Full, Fly lands on `/?encounter=yard&loadout=max` in the Switchyard.
+
+**As built.**
+
+- The bomb button ends a demo opened from this menu, by reloading the title's address, as the demo's own end does. A controller hides the touch deck, and with it the demo's only way out. Piece 9 or 11 can replace the reload. A demo opened by its link is unchanged.
+- Every `scene.start` of the flight says `{ demo: true }` or `{ demo: false }`. Phaser hands a scene its last data again when given none, so piece 9 must pass data too: `{}` is enough for a new run, but nothing at all would bring back a continue's `run` and `from`.
 
 ### Piece 8. Stage card
 

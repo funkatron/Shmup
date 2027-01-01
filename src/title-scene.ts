@@ -1,6 +1,7 @@
 // The title: what the game's bare address opens. It draws the picture and menu of src/title-art.ts and the
 // weapons of src/title-weapons.ts, moves through the menu by controller, keys or taps, and starts the flight.
-// The Options and Controls screens open over it, with the fighter put away and the ground still moving.
+// The Options, Controls, Test and Practice screens open over it, with the fighter put away and the ground still
+// moving.
 import Phaser from "phaser";
 import { beam, prepareTraces } from "./beam";
 import { controlsLayout, controlsPicture, controlsRows, type ControlsKind } from "./controls-art";
@@ -41,15 +42,35 @@ import {
   type ArtStroke,
   type ArtText,
 } from "./title-art";
+import {
+  isToolPage,
+  practiceHref,
+  practiceLayout,
+  practicePicture,
+  practiceRows,
+  practiceStart,
+  stepPractice,
+  testLayout,
+  testPicture,
+  testRows,
+  toolPages,
+} from "./test-menu";
 import { TitleWeapons } from "./title-weapons";
+import { tuneOpenUrl } from "./tune-panel";
 import { textLines } from "./vector-font";
 
 const glowAlpha = 0.22;
 const deckClasses = { onTitle: "on-title", hidden: "controls-hidden" };
 
-type ScreenId = "title" | "options" | "controls";
+type ScreenId = "title" | "options" | "controls" | "test" | "practice";
 /** Where going back leads, with that screen's row for this one in focus. */
-const parents: Partial<Record<ScreenId, ScreenId>> = { options: "title", controls: "options" };
+const parents: Partial<Record<ScreenId, ScreenId>> = {
+  options: "title",
+  controls: "options",
+  test: "title",
+  practice: "test",
+};
+const layouts = { options: optionsLayout, controls: controlsLayout, test: testLayout, practice: practiceLayout };
 
 export class TitleScene extends Phaser.Scene {
   private keys = new HeldKeys();
@@ -71,6 +92,7 @@ export class TitleScene extends Phaser.Scene {
   /** The options now in use, kept here as well as saved, since saving can fail. */
   private options = readOptions(readSaved(browserStorage(), saveKeys.options));
   private unsaved = false;
+  private practice = practiceStart;
   /** The controller's name while one is connected, and what was last used without one. */
   private padId?: string;
   private lastHand: Exclude<ControlsKind, "pad"> = window.matchMedia("(pointer: coarse)").matches ? "touch" : "keys";
@@ -152,7 +174,8 @@ export class TitleScene extends Phaser.Scene {
 
   private rows(): readonly MenuRow[] {
     if (this.screen === "options") return optionsRows(this.options, combatAudio.soundOn());
-    return this.screen === "controls" ? controlsRows : titleMenuRows;
+    if (this.screen === "practice") return practiceRows(this.practice);
+    return { title: titleMenuRows, controls: controlsRows, test: testRows }[this.screen];
   }
 
   /** The row a tap since the last frame landed on, and the press it stands for. */
@@ -160,8 +183,7 @@ export class TitleScene extends Phaser.Scene {
     const { tap } = this;
     this.tap = undefined;
     if (!tap) return undefined;
-    if (this.screen !== "title")
-      return menuTap(this.rows(), this.screen === "options" ? optionsLayout : controlsLayout, tap);
+    if (this.screen !== "title") return menuTap(this.rows(), layouts[this.screen], tap);
     const index = titleRowAt(tap.x, tap.y);
     return index === undefined ? undefined : { index, press: { ...noPress, confirm: true } };
   }
@@ -183,9 +205,13 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private choose(id: string) {
-    if (id === "start") this.scene.start(sceneKeys.flight);
-    // Test has no screen yet (M3 piece 7), so choosing it does nothing.
-    if (id === "options" || id === "controls") this.open(id, 0);
+    // Phaser hands a scene its last data again when given none, so both say which flight is meant.
+    if (id === "start") this.scene.start(sceneKeys.flight, { demo: false });
+    if (id === "demo") this.scene.start(sceneKeys.flight, { demo: true });
+    if (id === "options" || id === "controls" || id === "test" || id === "practice") this.open(id, 0);
+    if (id === "fly") location.assign(practiceHref(this.practice));
+    if (id === "tune") location.assign(tuneOpenUrl(location.href));
+    if (isToolPage(id)) location.assign(toolPages[id]);
   }
 
   private goBack() {
@@ -205,6 +231,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private change(id: string, step: -1 | 1) {
+    this.practice = stepPractice(this.practice, id, step);
     if (id === "sound") this.unsaved = !combatAudio.setSound(step > 0);
     if (!isOption(id)) return;
     const { options, saved } = changeOption(browserStorage(), this.options, id, step);
@@ -232,6 +259,8 @@ export class TitleScene extends Phaser.Scene {
       const kind = this.padId === undefined ? this.lastHand : "pad";
       return controlsPicture({ id: this.padId, kind, soundLocked });
     }
+    if (this.screen === "test") return testPicture({ index, soundLocked });
+    if (this.screen === "practice") return practicePicture({ practice: this.practice, index, soundLocked });
     const state = { high: this.high, index, soundLocked };
     return {
       strokes: [...titleCallouts(this.seconds), ...titleMenuStrokes(state)],

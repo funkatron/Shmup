@@ -4618,3 +4618,15 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Checks and review:** in the pull request.
 
 **Not established:** how the levels sound on the iPad's speakers, and how large the lettering reads there.
+
+## 2026-12-31 · M3 piece 7: the Test menu
+
+**What.** **Test** on the title opens PRACTICE, WATCH DEMO, CONTROLLER TEST, TUNE, ROUTE TIMELINE and BACK. PRACTICE picks one of the five districts or the Super Warden, and the starting or full weapons, then FLY opens the same address as the playtest link. No row on the title is dim any more.
+
+- **Decided here (the agent's, for Edward to change):** the bomb button ends a demo opened from this menu and returns to the title, and a line beside WATCH DEMO says so. Without it, a player with only a controller had no way out of the demo, because a controller hides the deck that holds the link.
+
+**Simulated** (headless Chromium, 834 × 1112): with a simulated Lite 2, Test, Practice, Switchyard, Full, Fly opens `?encounter=yard&loadout=max` in the Switchyard; the demo starts with no page load, and A returns to the title. Taps open the controller test, Tune and the route timeline. No page or console error. **Not played on the iPad.**
+
+**Checks and review:** in the pull request.
+
+**Next:** Edward's playtest of pieces 6 and 7, then his go-ahead for pieces 8 to 12, asked alone.

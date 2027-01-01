@@ -84,7 +84,7 @@ export function optionsPicture(state: {
     rows: optionsRows(options, soundOn),
     layout: optionsLayout,
     index,
-    note: unsaved ? strings.notSaved : undefined,
+    alert: unsaved ? strings.notSaved : undefined,
     soundLocked,
   });
 }
