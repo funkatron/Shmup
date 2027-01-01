@@ -4,19 +4,17 @@
 // moving.
 import Phaser from "phaser";
 import { beam, prepareTraces } from "./beam";
-import { controlsLayout, controlsPicture, controlsRows } from "./controls-art";
 import { combatAudio } from "./game-audio";
 import { readHighScore } from "./high-score";
 import { noPress, stepMenu, type MenuPress, type MenuRow } from "./menu";
 import { MenuReader, type Tap } from "./menu-reader";
 import { drawStrokes } from "./line-art";
 import { menuTap } from "./menu-screen";
-import { readOptions } from "./options";
-import { changeOption, isOption, optionsLayout, optionsPicture, optionsRows } from "./options-screen";
+import { optionsMenu } from "./options-menu";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import { controlsVisible } from "./restoration";
 import { fixedSteps, simStepMs } from "./rules";
-import { browserStorage, readSaved, saveKeys } from "./save";
+import { browserStorage } from "./save";
 import { sceneKeys } from "./start-mode";
 import {
   titleBackdrop,
@@ -59,7 +57,7 @@ const parents: Partial<Record<ScreenId, ScreenId>> = {
   test: "title",
   practice: "test",
 };
-const layouts = { options: optionsLayout, controls: controlsLayout, test: testLayout, practice: practiceLayout };
+const layouts = { ...optionsMenu.layouts, test: testLayout, practice: practiceLayout };
 
 export class TitleScene extends Phaser.Scene {
   private reader = new MenuReader();
@@ -77,9 +75,6 @@ export class TitleScene extends Phaser.Scene {
   private high = 0;
   private screen: ScreenId = "title";
   private index = 0;
-  /** The options now in use, kept here as well as saved, since saving can fail. */
-  private options = readOptions(readSaved(browserStorage(), saveKeys.options));
-  private unsaved = false;
   private practice = practiceStart;
   /** The controller's name while one is connected. */
   private padId?: string;
@@ -101,7 +96,6 @@ export class TitleScene extends Phaser.Scene {
     this.remainderMs = 0;
     this.screen = "title";
     this.index = 0;
-    this.unsaved = false;
     this.listen();
     this.buildPicture();
   }
@@ -160,9 +154,9 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private rows(): readonly MenuRow[] {
-    if (this.screen === "options") return optionsRows(this.options, combatAudio.soundOn());
+    if (this.screen === "options" || this.screen === "controls") return optionsMenu.rows(this.screen);
     if (this.screen === "practice") return practiceRows(this.practice);
-    return { title: titleMenuRows, controls: controlsRows, test: testRows }[this.screen];
+    return this.screen === "test" ? testRows : titleMenuRows;
   }
 
   /** The row a tap landed on, and the press it stands for. */
@@ -215,14 +209,7 @@ export class TitleScene extends Phaser.Scene {
 
   private change(id: string, step: -1 | 1) {
     this.practice = stepPractice(this.practice, id, step);
-    if (id === "sound") this.unsaved = !combatAudio.setSound(step > 0);
-    if (!isOption(id)) return;
-    const { options, saved } = changeOption(browserStorage(), this.options, id, step);
-    this.options = options;
-    this.unsaved = !saved;
-    // No flight is running to take the new levels up.
-    combatAudio.levels();
-    if (id === "effects") combatAudio.cue("pickup");
+    optionsMenu.change(id, step);
   }
 
   private draw() {
@@ -235,13 +222,9 @@ export class TitleScene extends Phaser.Scene {
 
   private picture(): { strokes: ArtStroke[]; texts: ArtText[] } {
     const soundLocked = combatAudio.locked();
-    const { index, options, unsaved } = this;
-    if (this.screen === "options")
-      return optionsPicture({ options, soundOn: combatAudio.soundOn(), index, unsaved, soundLocked });
-    if (this.screen === "controls") {
-      const kind = this.padId === undefined ? this.reader.lastHand : "pad";
-      return controlsPicture({ id: this.padId, kind, soundLocked });
-    }
+    const { index } = this;
+    if (this.screen === "options" || this.screen === "controls")
+      return optionsMenu.picture(this.screen, index, this.padId, this.reader.lastHand);
     if (this.screen === "test") return testPicture({ index, soundLocked });
     if (this.screen === "practice") return practicePicture({ practice: this.practice, index, soundLocked });
     const state = { high: this.high, index, soundLocked };

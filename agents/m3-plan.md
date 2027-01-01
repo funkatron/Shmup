@@ -103,7 +103,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 7 | Built. Test menu | Yes | S |
 | 8 | Built. Stage card | Yes (draws only) | S |
 | 9 | Built. Tally, and leaving a flight without a reload | Yes | L |
-| 10 | Pause: the word PAUSED, speed and formation while paused, and a menu on a 2 s hold | Yes | M |
+| 10 | Built. Pause: the word PAUSED, speed and formation while paused, and a menu on a 2 s hold | Yes | M |
 | 11 | Attract mode | Yes | M |
 | 12 | Edward's exit check, README, CHANGELOG | No | S |
 
@@ -369,6 +369,14 @@ export function applyOptions(options: Options): void;
 **Tests.** `holdOpensMenu` at 1.9 and 2 s; a release at 1 s and a new press does not add up to 2. `pausedNotice` at 0, 2.5, 2.75 and 3 s. A formation press while paused changes `wing` formation's index and a bomb press does nothing. `shouldAutoPause` in each state.
 
 **Done when.** Traces identical. Screenshots at 1 s and 4 s of a pause show the word, then the bare frozen frame. Playtest link, on the iPad with the Lite 2.
+
+**As built.**
+
+- On a paused flight the button resumes as it is **let go**, not as it goes down, because it may be held for the menu. `PauseButton` in `src/pause.ts` holds that rule for the controller, the keys and the deck alike.
+- `src/pause-menu.ts` (`PauseMenu`) is the menu; `src/options-menu.ts` (`optionsMenu`) is the Options and Controls screens, shared with the title.
+- **Tune mode's pause menu has no OPTIONS** (*P4*: the panel's values win).
+- Read and seen: the drones move only as the flight steps, so a formation chosen while paused shows on the strip, and the drones take it up on resuming.
+- The build line under PAUSED is the version, commit and date; the lettering has no colon or middle dot for the rest.
 
 ### Piece 11. Attract mode
 

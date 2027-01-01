@@ -28,7 +28,10 @@ export type InputHooks = {
   cleared(): boolean;
   /** True when the focused page control or an open dialog should keep this key. */
   pageOwnsKey(event: KeyboardEvent): boolean;
-  togglePause(): void;
+  /** A pause key, by its code, went down or was let go; or none will be heard let go. */
+  pausePress(code: string): void;
+  pauseRelease(code: string): void;
+  pauseCancel(): void;
   cycleFormation(): void;
   /** Steps to the next gear, unless gears are switched off. */
   cycleGear(): void;
@@ -162,18 +165,29 @@ export class PlayerInput {
         key.preventDefault();
         this.keyboardUsed = true;
         if (key.repeat) return;
-        if (role === "pause") this.hooks.togglePause();
+        if (role === "pause") this.hooks.pausePress(key.code);
         else if (role === "controls") this.hooks.toggleControls();
-        else if (role === "formation" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.cycleFormation();
-        else if (role === "gear" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.cycleGear();
+        else if (role === "formation" && !this.hooks.cleared()) this.hooks.cycleFormation();
+        else if (role === "gear" && !this.hooks.cleared()) this.hooks.cycleGear();
         else if (role === "bomb" && !this.hooks.paused() && !this.hooks.cleared()) this.hooks.fireBomb();
         else this.keysHeld.add(key.code);
       },
       options,
     );
-    window.addEventListener("keyup", (event) => this.keysHeld.delete((event as KeyboardEvent).code), options);
+    window.addEventListener(
+      "keyup",
+      (event) => {
+        const { code } = event as KeyboardEvent;
+        this.keysHeld.delete(code);
+        if (keyRole(code) === "pause") this.hooks.pauseRelease(code);
+      },
+      options,
+    );
     // A key released while the window is elsewhere never sends keyup, so nothing stays held.
-    const releaseKeys = () => this.keysHeld.clear();
+    const releaseKeys = () => {
+      this.keysHeld.clear();
+      this.hooks.pauseCancel();
+    };
     window.addEventListener("blur", releaseKeys, options);
     page.addEventListener("visibilitychange", releaseKeys, options);
     window.addEventListener(
