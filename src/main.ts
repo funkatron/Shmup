@@ -305,6 +305,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private run!: RunState;
   /** The flight flies itself, with its lessons. Set as each flight starts. */
   demo = false;
+  /** The demo opened from the title's Test menu, which the bomb button ends. */
+  private demoFromTitle = false;
   private demoTime = 0;
   private pickupGuide?: Phaser.GameObjects.Graphics;
   private pickupCollectedAt?: number;
@@ -563,6 +565,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** Phaser calls this before create(). A continue hands over the run to go on with; otherwise a new one starts. */
   init(data: { run?: RunState; from?: ContinuePoint; demo?: boolean }) {
     this.demo = data.demo ?? opened === "demo";
+    this.demoFromTitle = data.demo ?? false;
     this.run = data.run ?? newRun();
     this.continueFrom = data.from;
   }
@@ -1312,6 +1315,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Asks for a super bomb, wherever the pilot is flying and none is burning. */
   private askForBomb() {
+    if (this.demoFromTitle) {
+      // The address is still the title's, so this leads back to it, as the demo's own end does.
+      location.reload();
+      return;
+    }
     const flying = !this.arrival && !this.shipAway && !this.demo && !this.cleared;
     if (flying && !blastBurning(this.bombBlast)) this.bombDue = true;
   }

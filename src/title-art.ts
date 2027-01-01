@@ -85,8 +85,6 @@ export const titleMenuRows: readonly (MenuRow & { id: TitleRowId })[] = titleRow
   label: strings[id],
   kind: "action",
 }));
-/** Rows whose screens are not built yet (M3 piece 7): drawn dim, and choosing one does nothing. */
-const unbuiltRows: readonly TitleRowId[] = ["test"];
 
 /** The row under a point, or none. */
 export const titleRowAt = (x: number, y: number) => (x < menuReach ? rowAt(titleRows, y) : undefined);
@@ -94,7 +92,6 @@ export const titleRowAt = (x: number, y: number) => (x < menuReach ? rowAt(title
 export const rowInk = {
   chosen: { color: artColor.white, width: 1.5, opacity: 1, glow: 4 },
   ready: { color: artColor.cyan, width: 1.2, opacity: 0.8 },
-  unbuilt: { color: artColor.cyan, width: 1.2, opacity: 0.45 },
 };
 
 /** The box round a chosen row. */
@@ -111,7 +108,7 @@ export const titleMenuStrokes = ({ index }: TitleState): TitleStroke[] => [
 
 function menuTexts({ index }: TitleState): TitleText[] {
   return titleRows.map(({ id, y }, i) => {
-    const ink = i === index ? rowInk.chosen : unbuiltRows.includes(id) ? rowInk.unbuilt : rowInk.ready;
+    const ink = i === index ? rowInk.chosen : rowInk.ready;
     return { text: strings[id], x: labelLeft, y: y + labelDrop, height: labelHeight, align: "left", row: id, ...ink };
   });
 }
