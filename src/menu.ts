@@ -105,7 +105,8 @@ export function stepMenu(
   if (!row) return { index, events };
   if (press.back) events.push({ kind: "back" });
   if (row.kind === "action" && press.confirm) events.push({ kind: "choose", id: row.id });
-  if (row.kind === "value") {
+  // A thumb rolling down the D-pad often presses a diagonal, which must not change the value it is leaving.
+  if (row.kind === "value" && !press.up && !press.down) {
     if (press.left && !row.atMin) events.push({ kind: "change", id: row.id, step: -1 });
     if (press.right && !row.atMax) events.push({ kind: "change", id: row.id, step: 1 });
   }

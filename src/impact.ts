@@ -350,6 +350,8 @@ export class CombatAudio {
   private context?: AudioContext;
   private buffers = new Map<Hull, AudioBuffer>();
   private enabled = true;
+  /** What the player last chose on this page, which holds even where it could not be saved. */
+  private chosen?: boolean;
   private output?: GainNode;
   /** Every sound but the super bomb passes through here, so they all drop under it. */
   private mix?: GainNode;
@@ -372,7 +374,7 @@ export class CombatAudio {
   private switched?: () => void;
 
   attach(button: HTMLButtonElement) {
-    this.enabled = readSaved(browserStorage(), saveKeys.muted) !== "true";
+    this.enabled = this.chosen ?? readSaved(browserStorage(), saveKeys.muted) !== "true";
 
     const sync = () => {
       const playing = this.enabled && this.context?.state === "running";
@@ -463,7 +465,7 @@ export class CombatAudio {
 
   /** Switches sound on or off and remembers it; reports whether it could be saved. */
   setSound(on: boolean) {
-    this.enabled = on;
+    this.enabled = this.chosen = on;
     const saved = writeSaved(browserStorage(), saveKeys.muted, String(!on));
     this.switched?.();
     return saved;

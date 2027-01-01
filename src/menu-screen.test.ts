@@ -18,6 +18,7 @@ describe("a menu screen's picture", () => {
     const marks = (index: number) =>
       picture(0)
         .texts.filter(({ text, y }) => "<>".includes(text) && y > layout[index].y && y < middleOf(index))
+        .sort((a, b) => a.x - b.x)
         .map(({ text }) => text);
     expect(rows.map((_, index) => marks(index))).toEqual([["<", ">"], [">"], ["<"], []]);
   });

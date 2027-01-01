@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { padLayout } from "./actions";
 import { controlsArt, controlsPicture, type ControlsKind } from "./controls-art";
 import { expectApart, expectDrawable } from "./line-art.test-help";
+import { textWidth } from "./vector-font";
 
 const lite2 = "Pro Controller Extended Gamepad";
 const sn30Mac = "8Bitdo SN30 Pro (Vendor: 2dc8 Product: 6101)";
@@ -33,6 +34,29 @@ describe("the controller's drawing", () => {
     }
   });
 
+  it("draws each name at the end of its button's line, and each letter on its button", () => {
+    const { texts, strokes, buttons } = controlsArt(lite2, "pad");
+    for (const { label, letter, x, y } of buttons) {
+      const name = texts.find(({ text }) => text === label)!;
+      const width = textWidth(label, name.height);
+      const left = name.align === "left" ? name.x : name.align === "center" ? name.x - width / 2 : name.x - width;
+      const touches = (px: number, py: number) =>
+        px >= left && px <= left + width && py >= name.y - 8 && py <= name.y + name.height + 8;
+      const near = (px: number, py: number) => Math.hypot(px - x, py - y) <= 12;
+      const joined = strokes.some(
+        ({ points }) => near(points[0], points[1]) && touches(points.at(-2)!, points.at(-1)!),
+      );
+      expect(joined, label).toBe(true);
+      if (letter)
+        expect(
+          texts.some((text) => text.text === letter && near(text.x, text.y)),
+          letter,
+        ).toBe(true);
+    }
+    const middle = buttons.filter(({ face }) => !face).sort((a, b) => a.x - b.x);
+    expect(middle.map(({ label }) => label)).toEqual(["SELECT - SPEED", "START - PAUSE"]);
+  });
+
   it("shows the letters printed on Edward's controllers, and none on one it does not know", () => {
     for (const id of [lite2, sn30Mac]) {
       expect(buttonOf(id, "CANNON").letter).toBe("B");
@@ -54,9 +78,24 @@ describe("the controls screen", () => {
       }
   });
 
-  it("lists every key that plays, by the name on it", () => {
-    const words = controlsArt(undefined, "keys").texts.flatMap(({ text }) => text.split(" "));
-    for (const key of ["ARROWS", "W", "A", "S", "D", "SPACE", "Z", "J", "X", "K", "C", "L", "B", "E", "P", "ESC"])
-      expect(words).toContain(key);
+  it("lists every key that plays beside what it does", () => {
+    const { texts } = controlsArt(undefined, "keys");
+    const lines = [...new Set(texts.map(({ y }) => y))].map((y) =>
+      texts
+        .filter((text) => text.y === y)
+        .sort((a, b) => a.x - b.x)
+        .map(({ text }) => text),
+    );
+    expect(lines).toEqual([
+      ["ARROWS", "STEER"],
+      ["W A S D", "STEER"],
+      ["Z J SPACE", "CANNON"],
+      ["X K", "MISSILES"],
+      ["C L", "FORMATION"],
+      ["B", "BOMB"],
+      ["E", "SPEED"],
+      ["P ESC", "PAUSE"],
+      ["H", "SHOW OR HIDE PAD"],
+    ]);
   });
 });

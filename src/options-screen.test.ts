@@ -21,7 +21,8 @@ describe("the options' rows", () => {
     expect(rows.lives.value).toBe("3");
     expect(rows.continues.value).toBe("UNLIMITED");
     expect(shown({ ...defaultOptions, continues: 9 }).continues.value).toBe("9");
-    expect(shown(defaultOptions, true).sound.value).not.toBe(shown(defaultOptions, false).sound.value);
+    expect(shown(defaultOptions, true).sound.value).toBe("ON");
+    expect(shown(defaultOptions, false).sound.value).toBe("OFF");
   });
 
   it("stop at each option's own limits", () => {
