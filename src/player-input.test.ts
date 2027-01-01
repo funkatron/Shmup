@@ -23,14 +23,16 @@ function deckButton(id: string, rect = { left: 0, top: 0, width: 100, height: 10
 }
 
 function setup(overrides: Partial<InputHooks> = {}) {
-  const calls = { pause: 0, formation: 0, gear: 0, bomb: 0, controls: 0 };
+  const calls = { pause: 0, pauseUp: 0, pauseOff: 0, formation: 0, gear: 0, bomb: 0, controls: 0 };
   const state = { paused: false, demo: false, cleared: false };
   const input = new PlayerInput({
     paused: () => state.paused,
     demo: () => state.demo,
     cleared: () => state.cleared,
     pageOwnsKey: () => false,
-    togglePause: () => calls.pause++,
+    pausePress: () => calls.pause++,
+    pauseRelease: () => calls.pauseUp++,
+    pauseCancel: () => calls.pauseOff++,
     cycleFormation: () => calls.formation++,
     cycleGear: () => calls.gear++,
     fireBomb: () => calls.bomb++,
@@ -185,7 +187,20 @@ describe("keyboard", () => {
     expect(input.keyboardUsed).toBe(false);
   });
 
-  it("pauses and changes formation once per press, and not formation while paused or cleared", () => {
+  it("tells of the pause key going down once and being let go, and calls it off when the page is left", () => {
+    const { calls, window } = setup();
+    send(window, "keydown", { code: "Escape" });
+    send(window, "keydown", { code: "Escape", repeat: true });
+    send(window, "keyup", { code: "Escape" });
+    send(window, "keyup", { code: "KeyC" });
+    expect(calls).toMatchObject({ pause: 1, pauseUp: 1, pauseOff: 0 });
+    send(window, "keydown", { code: "KeyP" });
+    send(window, "blur");
+    expect(calls).toMatchObject({ pause: 2, pauseUp: 1, pauseOff: 1 });
+  });
+
+  // "when paused, the user can still change their speed and drone options" (Edward, 2026-12-31).
+  it("changes formation once per press, while paused too, and not once cleared", () => {
     const { calls, state, window } = setup();
     send(window, "keydown", { code: "KeyP" });
     send(window, "keydown", { code: "KeyP", repeat: true });
@@ -195,7 +210,7 @@ describe("keyboard", () => {
     state.paused = false;
     state.cleared = true;
     send(window, "keydown", { code: "KeyC" });
-    expect(calls).toEqual({ pause: 1, formation: 1, gear: 0, bomb: 0, controls: 0 });
+    expect(calls).toMatchObject({ formation: 2, gear: 0, bomb: 0, controls: 0 });
   });
 
   it("fires a bomb once per press, and not while paused or cleared", () => {
@@ -212,7 +227,7 @@ describe("keyboard", () => {
     expect(calls.bomb).toBe(1);
   });
 
-  it("changes gear once per press, and not while paused or cleared", () => {
+  it("changes gear once per press, while paused too, and not once cleared", () => {
     const { calls, state, window } = setup();
     send(window, "keydown", { code: "KeyE" });
     send(window, "keydown", { code: "KeyE", repeat: true });
@@ -221,7 +236,7 @@ describe("keyboard", () => {
     state.paused = false;
     state.cleared = true;
     send(window, "keydown", { code: "KeyE" });
-    expect(calls.gear).toBe(1);
+    expect(calls.gear).toBe(2);
   });
 
   it("shows or hides the touch controls with H, once per press, even while paused", () => {

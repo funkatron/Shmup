@@ -13,7 +13,6 @@ import {
   BossHandler,
   bossStageTitle,
   clearedStageTitle,
-  districtHitLines,
   closeDetails,
   openDetails,
   type BossContext,
@@ -49,6 +48,8 @@ import {
 import { valleyCamera } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
 import { drawStrokes } from "./line-art";
+import { PauseButton, pausedNotice, pausedTexts, shouldAutoPause } from "./pause";
+import { PauseMenu } from "./pause-menu";
 import { stepMenu } from "./menu";
 import { MenuReader } from "./menu-reader";
 import { menuTap } from "./menu-screen";
@@ -300,7 +301,9 @@ const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 
 /** The hue of the first enemy locked; each one after takes its own. */
 const firstHue = 0.44;
-/** The tally over the flight's last moments: dark enough to read on, and under the arcade display. */
+/** The build as the lettering can draw it, which has no lower case, middle dot or colon. */
+const buildName = `V${__FLIGHT_BUILD__.version} - ${__FLIGHT_BUILD__.commit} - ${__FLIGHT_BUILD__.builtAt.slice(0, 10)}`;
+/** The tally and the pause menu over a flight: dark enough to read on, and under the arcade display. */
 const tallyInk = { depth: 14, shade: 0x02060a, shadeAlpha: 0.72 };
 type FlightTallyUp = Parameters<typeof tallyPicture>[0] & {
   choices: ReturnType<typeof tallyChoices>;
@@ -381,9 +384,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const dialogOpen = Boolean(document.querySelector("dialog[open]"));
       return keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen);
     },
-    togglePause: () => this.togglePause(),
-    cycleFormation: () => this.cycleFormation(),
-    cycleGear: () => this.cycleGear(),
+    pausePress: () => this.pausePress(),
+    pauseRelease: () => this.pauseRelease(),
+    pauseCancel: () => this.pauseButton.cancel(),
+    cycleFormation: () => !this.pauseMenu && this.cycleFormation(),
+    cycleGear: () => !this.pauseMenu && this.cycleGear(),
     fireBomb: () => this.askForBomb(),
     toggleControls: () => this.toggleControls(),
   });
@@ -548,6 +553,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** How each chip moves besides falling, in the order of `chips`. */
   private chipMotions: ChipMotion[] = [];
   private paused = false;
+  /** Seconds the flight has been paused, for the word that says so. */
+  private pausedSeconds = 0;
+  private pauseButton = new PauseButton();
+  /** The menu a long press opens over a paused flight. */
+  private pauseMenu?: PauseMenu;
+  /** What a pause draws, made as it starts. */
+  private pauseInk?: Phaser.GameObjects.Graphics;
   // True until Start is seen up, so a press held across a new flight's start does not pause the new flight.
   private startWasHeld = true;
   mirrored = false;
@@ -664,7 +676,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const detachAudio = this.combatAudio.attach(document.querySelector<HTMLButtonElement>("#sound")!);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, detachAudio);
     this.paused = false;
-    this.showStats();
+    this.pauseMenu = undefined;
+    this.pauseInk = undefined;
+    this.pauseButton.cancel();
+    this.labelPauseButton();
     this.frigateHandler.sprite = beam(this, -20, 94, "frigate").setVisible(false);
     this.frigateHandler.sprite.setScale(hullScale(this.frigateHandler.sprite.width, "frigate", enemyWidths.frigate));
     this.patrolHandler.sprite = beam(this, 180, -40, "warden").setVisible(false);
@@ -868,13 +883,20 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     const connected = Boolean(pad);
     if (this.lastPadConnected !== connected) {
+      if (this.lastPadConnected) this.autoPause();
       this.lastPadConnected = connected;
       this.controlsOverride = undefined;
       this.syncControls();
     }
     const startHeld = padHolds(pad, "pause");
-    if (freshPress(startHeld, this.startWasHeld)) this.togglePause();
+    if (freshPress(startHeld, this.startWasHeld)) this.pausePress();
+    if (!startHeld && this.startWasHeld) this.pauseRelease();
     this.startWasHeld = startHeld;
+    this.stepPause(pad, delta / 1000);
+    if (this.pauseMenu) {
+      this.drawArcadeDisplay();
+      return;
+    }
     if (!this.paused) this.stepEnding(delta / 1000);
     if (this.cleared) {
       // Nothing flies any more, but the last explosions finish.
@@ -883,10 +905,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
       return;
     }
     const formationHeld = padHolds(pad, "formation");
-    if (freshPress(formationHeld, this.formationHeld) && !this.paused) this.cycleFormation();
+    if (freshPress(formationHeld, this.formationHeld)) this.cycleFormation();
     this.formationHeld = formationHeld;
     const gearHeld = padHolds(pad, "gear");
-    if (freshPress(gearHeld, this.gearHeld) && !this.paused) this.cycleGear();
+    if (freshPress(gearHeld, this.gearHeld)) this.cycleGear();
     this.gearHeld = gearHeld;
     const bombHeld = padHolds(pad, "bomb");
     if (freshPress(bombHeld, this.bombHeld) && !this.paused) this.askForBomb();
@@ -902,8 +924,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
           ? keyboardHint
           : "Hold to fire · Drag to steer";
     if (message !== this.status.textContent) this.status.textContent = message;
-    if (this.paused) return;
+    // Real time, so the speed chosen while paused is named for a moment and no longer.
     this.flightNotice.seconds = Math.max(0, this.flightNotice.seconds - delta / 1000);
+    if (this.paused) {
+      // The flight's own steps draw this; the formation can be changed without them.
+      this.drawFormationHud(delta / 1000);
+      return;
+    }
     this.hitNotice.seconds = Math.max(0, this.hitNotice.seconds - delta / 1000);
     // Paused frames are not flight time, so they stay out of the meter.
     this.measureFrame();
@@ -1599,8 +1626,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     const { ink } = tally;
     ink.clear();
-    ink.fillStyle(tallyInk.shade, tallyInk.shadeAlpha);
-    ink.fillRect(0, arcadeDisplay.band.height, playfieldWidth, playfieldHeight);
+    this.shadePlayfield(ink);
     const { strokes, texts } = tallyPicture(tally);
     drawStrokes(ink, strokes, texts);
   }
@@ -2119,8 +2145,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       input.bindDeckButton(document.getElementById(id)!, signal);
     document.getElementById("controls-toggle")!.addEventListener("click", () => this.toggleControls(), { signal });
     document.getElementById("formation-name")!.textContent = formationNames[0];
-    bindDeckTap(document.getElementById("formation")!, () => !this.paused && this.cycleFormation(), signal);
-    bindDeckTap(document.getElementById("speed")!, () => !this.paused && this.cycleGear(), signal);
+    bindDeckTap(document.getElementById("formation")!, () => !this.pauseMenu && this.cycleFormation(), signal);
+    bindDeckTap(document.getElementById("speed")!, () => !this.pauseMenu && this.cycleGear(), signal);
     const bombButton = document.getElementById("bomb")!;
     bindDeckTap(bombButton, () => !this.paused && this.askForBomb(), signal);
     // A click must not leave the button focused, or Space, meant for the cannon, would spend the next bomb.
@@ -2129,8 +2155,22 @@ class FlightScene extends Phaser.Scene implements BossContext {
     reportBack.addEventListener("click", () => this.closeReport(), { signal });
     // The press that opened the report, still held, goes on repeating into the button as it takes focus.
     reportBack.addEventListener("keydown", (event) => event.repeat && event.preventDefault(), { signal });
-    this.reader.listen(this.game.canvas, signal, () => Boolean(this.tally));
-    document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
+    this.reader.listen(this.game.canvas, signal, () => Boolean(this.tally ?? this.pauseMenu));
+    const pauseButton = document.getElementById("pause")!;
+    pauseButton.addEventListener("pointerdown", (event) => event.button === 0 && this.pausePress(), { signal });
+    for (const name of ["pointerup", "pointercancel"])
+      window.addEventListener(name, () => this.pauseRelease(), { signal });
+    // A click with no pointer behind it is Enter or Space on the focused button.
+    pauseButton.addEventListener(
+      "click",
+      (event) => {
+        if (event.detail !== 0) return;
+        this.pausePress();
+        this.pauseRelease();
+      },
+      { signal },
+    );
+    document.addEventListener("visibilitychange", () => document.hidden && this.autoPause(), { signal });
     bindThreeFingerTap(
       window,
       () => {
@@ -2149,42 +2189,72 @@ class FlightScene extends Phaser.Scene implements BossContext {
     });
   }
 
-  private togglePause() {
-    this.playerInput.clearTouch();
-    if (this.tally) return;
-    this.paused = !this.paused;
-    this.playerInput.drag = undefined;
-    this.showStats();
-    if (this.paused) this.tweens.pauseAll();
-    else this.tweens.resumeAll();
+  private pausePress() {
+    if (this.tally || this.pauseMenu) return;
+    if (this.pauseButton.press(this.paused)) this.setPaused(true);
   }
 
-  private showStats() {
-    const panel = document.getElementById("stats")!;
+  private pauseRelease() {
+    if (this.pauseButton.release() && !this.tally) this.setPaused(false);
+  }
+
+  private autoPause() {
+    if (shouldAutoPause({ paused: this.paused, over: Boolean(this.tally), demo: this.demo })) this.setPaused(true);
+  }
+
+  private setPaused(paused: boolean) {
+    this.playerInput.clearTouch();
+    this.playerInput.drag = undefined;
+    this.paused = paused;
+    this.pausedSeconds = 0;
+    this.labelPauseButton();
+    this.pauseInk?.destroy();
+    this.pauseInk = paused ? this.add.graphics().setDepth(tallyInk.depth) : undefined;
+    if (paused) {
+      this.tweens.pauseAll();
+      return;
+    }
+    this.pauseMenu = undefined;
+    // A button that was down in the menu must be let go before it does anything in the flight.
+    this.formationHeld = this.gearHeld = this.bombHeld = true;
+    this.tweens.resumeAll();
+  }
+
+  private labelPauseButton() {
     document.getElementById("pause")!.textContent = this.paused ? "Resume" : "Pause";
-    panel.hidden = !this.paused;
-    if (!this.paused) return;
-    const { fired, hits, kills, wardens, chips, hitsTaken, terrainHits } = this.stats;
-    const accuracy = fired ? Math.round((100 * hits) / fired) + "%" : "—";
-    panel.textContent = [
-      "FLIGHT STATS",
-      "",
-      `Score        ${this.score}`,
-      `Accuracy     ${accuracy} (${hits}/${fired})`,
-      `Destroyed    ${kills}`,
-      `Wardens      ${wardens}`,
-      `Chips        ${chips}`,
-      `Cannon ${this.run.fighter.cannonLevel}/4  Missiles ${this.run.fighter.missileLevel}/4  Drones ${this.wing.drones.length}/4`,
-      `Reserve drones  ${this.wing.reserves}`,
-      `Bombs        ${this.run.bombs}/${bombRules.most}`,
-      `Lives        ${this.run.lives}`,
-      `Hits taken   ${hitsTaken}`,
-      `Terrain hits ${terrainHits}`,
-      ...districtHitLines(this.stats.hitsByDistrict),
-      "",
-      // The deck shows the build too, but a controller hides the deck.
-      this.buildLine,
-    ].join("\n");
+  }
+
+  /** The word PAUSED, then a clear view of the frozen flight; or the menu, once the button has been held for it. */
+  private stepPause(pad: Gamepad | null | undefined, seconds: number) {
+    if (this.pauseButton.step(seconds) && this.paused) {
+      // In tune mode the panel's values are in use, and the options would overrule them.
+      this.pauseMenu = new PauseMenu({ options: !tuneMode, quit: opened === "title" });
+      this.reader.open();
+    }
+    const { pauseInk: ink, pauseMenu: menu } = this;
+    if (!ink) return;
+    ink.clear();
+    if (!menu) {
+      this.pausedSeconds += seconds;
+      const opacity = pausedNotice(this.pausedSeconds);
+      const hand = pad ? "pad" : this.playerInput.keyboardUsed ? "keys" : "touch";
+      if (opacity) drawStrokes(ink, [], pausedTexts(opacity, hand, buildName));
+      return;
+    }
+    const step = menu.step(this.reader.read(pad, seconds));
+    if (step === "moved") this.reader.open();
+    if (step === "resume") this.setPaused(false);
+    if (step === "quit") this.leaveToTitle();
+    if (step === "resume" || step === "quit") return;
+    this.shadePlayfield(ink);
+    const { strokes, texts } = menu.picture(pad?.id, this.reader.lastHand);
+    drawStrokes(ink, strokes, texts);
+  }
+
+  /** Darkens the flight under a menu, below the arcade display's band. */
+  private shadePlayfield(ink: Phaser.GameObjects.Graphics) {
+    ink.fillStyle(tallyInk.shade, tallyInk.shadeAlpha);
+    ink.fillRect(0, arcadeDisplay.band.height, playfieldWidth, playfieldHeight);
   }
 
   private updateMissileLock(seconds: number) {

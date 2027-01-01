@@ -30,6 +30,8 @@ const longFlightFrames = 600;
 const shortFlightFrames = 30;
 /** Frames the title is left showing before Enter is pressed. */
 const titleFrames = 20;
+/** Frames that are at least the two seconds the pause button is held for its menu. */
+const menuHoldFrames = 130;
 /** Frames between the two pictures that must differ: the scenery scrolls on every frame. */
 const framesBetweenPictures = 10;
 const startTimeoutMs = 60_000;
@@ -49,8 +51,9 @@ const flights = [
     invulnerable: true,
   },
   { name: "flight", query: "loadout=max&encounter=yard", frames: shortFlightFrames, frameMeter: false },
-  // The game's bare address opens the title; Enter starts a flight from it without loading the page again.
-  { name: "flight from the title", query: "", frames: shortFlightFrames, frameMeter: false, fromTitle: true },
+  // The game's bare address opens the title; Enter starts a flight from it, and the pause menu
+  // goes back to it, without loading the page again. Scale 1, because the pause button is held for 130 frames.
+  { name: "flight from the title", query: "res=1", frames: shortFlightFrames, frameMeter: false, fromTitle: true },
 ];
 
 /** Rejects when `work` has not settled after `ms`, as when the page is stuck and cannot answer. */
@@ -104,8 +107,24 @@ async function flyOn(page, baseUrl, flight) {
   await drawFrames(page, framesBetweenPictures);
   const after = await page.locator(playfield).screenshot();
   if (before.equals(after)) throw new Error("the playfield stopped changing");
+  if (flight.fromTitle) await quitToTitle(page);
   if (flight.fromTitle && (await page.evaluate(() => window.performance.getEntriesByType("navigation").length)) !== 1)
     throw new Error("starting from the title loaded the page again");
+}
+
+/**
+ * Leaves the flight by its pause menu: P held for two seconds of game time, which every frame is at least 1/60 s of,
+ * then the last row and Yes.
+ */
+async function quitToTitle(page) {
+  await page.keyboard.down("KeyP");
+  await drawFrames(page, menuHoldFrames);
+  await page.keyboard.up("KeyP");
+  for (const key of ["ArrowDown", "ArrowDown", "Enter", "ArrowDown", "Enter"]) {
+    await drawFrames(page, 2);
+    await page.keyboard.press(key);
+  }
+  await page.waitForSelector("#deck.on-title", { timeout: startTimeoutMs });
 }
 
 /** Opens one flight and returns what went wrong; an empty list is a pass. */

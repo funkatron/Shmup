@@ -4661,3 +4661,14 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Simulated** (headless Chromium, 834 × 1112, at `?res=1` for speed, stepped by hand): lost, DETAILS, PLAY AGAIN; cleared, TITLE, START; the demo from the Test menu and back; a continue; a tap on TITLE: one page load throughout. FLY AGAIN on `?encounter=crown` opens the same address. **A later flight is the same as the page's first:** for 40 s from the fighter's arrival, every enemy, shot, drone and score matched, after a lost run, a cleared run and the demo. Explosion debris is thrown at random and was left out. **Not played on the iPad.**
 
 **A note on checking in a browser.** `tools/trace/trace.mjs` serves on port 5199. A check of your own that uses the same port while traces run can be shown the other worktree's build. That was the unexplained stale page in PR #259. Give your server another port, with `strictPort: true`.
+
+## 2027-01-01 · M3 piece 10: pausing
+
+**What.** Start pauses and PAUSED shows for three seconds over the frozen flight, with no panel. Speed and formation can be changed while paused. Holding Start for two seconds opens RESUME, OPTIONS and QUIT TO TITLE; Quit asks NO or YES, with NO first. P, Escape and the deck's Pause button do the same. A flight pauses by itself when the page is hidden or the controller disconnects. The statistics panel is gone; the tally's DETAILS has its numbers.
+
+- **Decided here (the agent's, for Edward to change):** a paused flight resumes as Start is let go, so that Start can be held for the menu instead; tune mode's menu has no OPTIONS, and a link's flight no QUIT TO TITLE.
+- **A formation chosen while paused** shows on the strip at once; the drones move to it when the flight goes on.
+
+**Simulated** (headless Chromium, 834 × 1112): with a simulated Lite 2, the word at 1 s and the bare flight at 4 s; speed and formation changed while paused, and the bomb kept; the menu at 2 s and not at 1 s; Options and back; Quit, and a new flight from the title; a pause as the controller goes. The deck's button taps and holds. Smoke now starts from the title, quits by the menu and checks that the page was loaded once. **Not played on the iPad.**
+
+**Still open for Edward:** the music goes on playing while paused.
