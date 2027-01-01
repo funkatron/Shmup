@@ -216,6 +216,7 @@ Review your own diff before presenting it, as if someone else wrote it.
   - Commits are small and focused, with a message that states what changed and why.
   - Commit as Edward, using his own git author identity (coj@funkatron.com), whenever possible.
   - Do not add any agent attribution to commits or pull request descriptions, whichever agent you are: no `Co-Authored-By` line, no "Generated with" line, and no session link.
+  - In Claude's cloud sessions, make and edit pull requests with the GitHub connector, not the `gh` command: there `gh` adds a Claude footer to the description by itself, also when it edits one, and the settings below do not stop it. After you make or edit a pull request, read its description back and check that it has no footer.
   - Claude Code also needs this turned off in settings. The repository's `.claude/settings.json` must contain the block below. If the file is missing, create it; if it exists without the block, add the block and keep the other keys. Commit it on a branch like any other change.
 
     ```json
