@@ -11,7 +11,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 ```
           idle 20 s                     Start
  TITLE ─────────────▶ ATTRACT ◀──┐   ┌────────▶ STAGE CARD ─▶ FLIGHT ◀─▶ PAUSE MENU
-   ▲  ◀── any press ── (demo,    │   │                          │
+   ▲  ◀── any press ── (2 demos, │   │                          │
    │                    top 10) ─┘   │                  lost or cleared
    ├── OPTIONS ── CONTROLS           │                          ▼
    ├── TEST (practice, tools)        └──── play again ──────  TALLY
@@ -45,14 +45,15 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | The second-round title | "Yes, build this", and then: "I like the style of the menu from B. Let's use that in A." | 2026-12-31 |
 | The detailed fighter | On the title only, for now | 2026-12-31 |
 | Leaving a flight | "Hold start for 2 seconds and a menu opens." | 2026-12-31 |
-| A real demo | "add one more task to M3 to make it a proper attract mode showing gameplay demo." Of four kinds he chose "Self-playing pilot": it "aims, dodges and uses missiles, drones and bombs in the real game". The lessons stay under Test, Watch Demo. Replaces "the demo keeps its lessons" above, for attract mode only | 2027-01-01 |
+| A real demo | "add one more task to M3 to make it a proper attract mode showing gameplay demo." Of four kinds he chose "Self-playing pilot": it "aims, dodges and uses missiles, drones and bombs in the real game". The lessons stay under Test, Watch Demo | 2027-01-01 |
+| Lessons in attract mode | "keep the demo/teaching mode as a secondary part of the attract mode." So attract mode shows both: the pilot's demo, then the lessons | 2027-01-01 |
 | High score list | "add a proper high score list of the top 10 scores" | 2027-01-01 |
 | Initials | "allow entering 3 characters for high scores. As attribution." | 2027-01-01 |
 | The list before anyone has played | "Ten preset scores", with his current high score added | 2027-01-01 |
 | Playtest links and the list | "No, title flights only" | 2027-01-01 |
 | Told to him, no objection | Links with an encounter or loadout skip the title; screens are drawn in the playfield; the title asks for a tap or key while sound is locked | 2026-12-31 |
 
-**Still his to decide:** the go for pieces 13 to 15, *P10* to *P15*, then the exit check (piece 12). The music while paused, asked with piece 10: "Play on, quieter" (2027-01-01).
+**Still his to decide:** the go for pieces 13 to 15, *P10* to *P16*, then the exit check (piece 12). The music while paused, asked with piece 10: "Play on, quieter" (2027-01-01).
 
 ## Proposals in this plan (the agent's, for Edward to change)
 
@@ -72,6 +73,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | P12 | **The score he has already saved** joins the list as `YOU`, since nobody's initials were asked for when it was set. |
 | P13 | **A flight enters the list when it ends**, not as it scores. Quitting to the title, or closing the page in mid-flight, enters nothing. Today the high score is saved as it rises, so a quit flight keeps it: this is a change. |
 | P14 | **A tie** ranks below the score that was there first. **HI SCORE** on the title and in a flight is the list's first score, or the flight's own once it passes that. |
+| P16 | **Attract mode's order:** title 20 s, the pilot's demo 45 s, the lessons 30 s, the top 10 for 8 s, and round again. The lessons are today's teaching flight, unchanged. PRESS START blinks over both. |
 | P15 | **Initials** are three of A-Z, 0-9, `.`, `-` and a blank, starting from the last ones entered (`AAA` the first time). Up steps forward, A to B. There is no time limit and no word filter: the list is private to the device. |
 
 ## What the code does today (read at `31cf7c0`)
@@ -412,11 +414,11 @@ export function applyOptions(options: Options): void;
 
 **Today** (read at `3bfd94a`). In `src/main.ts`, `demo` means two things: the flight does not count, and the flight teaches. The teaching is why it does not look like play. The ship follows a sine wave (1546), the lessons hold the triggers (1368, 1410, 1417), ground enemies and reinforcements are off (1216, 1354), every pass shows `fullRoster` (1941), and hulls and shots cost nothing (1498, 2570).
 
-**Correct means.** Attract mode shows the flight a player gets, flown by a pilot that aims, dodges and collects chips, with missiles, formations and bombs in use. Nothing it does is saved or counted. Watch demo and `?mode=demo` are unchanged, lessons included.
+**Correct means.** Attract mode shows the flight a player gets, flown by a pilot that aims, dodges and collects chips, with missiles, formations and bombs in use. Nothing it does is saved or counted. Watch demo and `?mode=demo` are unchanged, lessons included. In attract mode the lessons follow the pilot's demo, as a shorter second part (Edward, 2027-01-01).
 
 **Files.** `src/attract-pilot.ts` and its test (new); `src/attract.ts`, `src/attract.test.ts`, `src/meridian.ts`, `src/main.ts`, `src/title-scene.ts`, `src/title-art.ts`, `tools/smoke/smoke.mjs` (changed).
 
-**Step 1. Separate teaching from not counting.** In `FlightScene`, add `private get lessonsOn() { return this.demo && !this.attract; }`.
+**Step 1. Separate teaching from not counting.** In `FlightScene`, add `private get lessonsOn() { return this.demo && this.attract?.phase !== "demo"; }`. It is true for Watch demo, for `?mode=demo` and for attract mode's lessons, and false only while the pilot flies.
 
 | Use | Where in `src/main.ts` |
 |---|---|
@@ -464,7 +466,7 @@ Each step it scores nine headings, the eight of `eightWay` in `src/steering.ts` 
 
 Every weight, distance and time sits in one exported `pilotRules` object.
 
-**Step 3. Fly it.** `FlightScene` gains `private pilot?: PilotState`, set in `create()` to `newPilot()` in attract mode and to `undefined` otherwise, so a later flight on the same page starts clean. In `advance()`, after the arrival and not while `shipAway`:
+**Step 3. Fly it.** `FlightScene` gains `private pilot?: PilotState`, set in `create()` to `newPilot()` while attract mode's phase is `demo` and to `undefined` otherwise, so a later flight on the same page starts clean. In `advance()`, after the arrival and not while `shipAway`:
 
 1. Build the `PilotView`. `enemies`: `this.actors` and `this.stalkerHandler.stalkers`, where visible, `inPlayfield` and not `isHidden`; `solid` is whether `this.ownerOf(actor).contactArea?.(actor)` gives an area. `shots`: `this.enemyShots`. `chips`: `this.fallingChips()`. `limits`: `shipLimits`. `bombs`: `this.run.bombs`. `safe`: `isSafe(this.run.fighter)`.
 2. `const order = flyPilot(this.pilot, view, seconds)`.
@@ -477,20 +479,27 @@ The player cannot steer the demo. *Inferred* from `update()` (894-899): any pres
 
 - `src/meridian.ts`: export `DistrictId`. Today `src/encounters.ts` and `src/ground-script.ts` each define it for themselves; leave those as they are.
 - `src/attract.ts`: `demoStops: readonly DistrictId[] = ["port", "yard", "reactor", "crown"]`, `demoStop(showing: number): DistrictId`, which wraps round, and `demoLoadout = { cannon: 3, missiles: 3, drones: 2 }`.
-- `src/title-scene.ts`: a module variable counts the showings, so it lasts while the page does. The flight starts with `{ demo: true, attract: true, stop: demoStop(showing++) }`.
+- `src/title-scene.ts`: a module variable counts the showings, so it lasts while the page does. The flight starts with `{ demo: true, attract: "demo", stop: demoStop(showing++) }`.
 - `src/main.ts`: `init` keeps `data.stop`, and gives an attract run three lives whatever Options says (`this.run.lives = 3` after `newRun()`). In `create()`, `startTime` is the `districtStarts` time for `stop`, ahead of `continueFrom` and `encounterStart`. On arrival (1117), a third branch: in attract mode, `this.setLoadout(demoLoadout)`.
 
-**Step 5. Say it is a demo.** `PRESS START` joins `strings` in `src/title-art.ts`. `demoTexts(seconds)` draws it at the middle of the playfield, 14 high, on for 0.8 s and off for 0.4 s. DEMO stays in the top bar. While sound is locked the demo is silent, as now; otherwise it sounds like any flight.
+**Step 5. Say it is a demo.** `PRESS START` joins `strings` in `src/title-art.ts`. `demoTexts(seconds)` draws it at the middle of the playfield, 14 high, on for 0.8 s and off for 0.4 s. It shows over the pilot's demo and over the lessons. DEMO stays in the top bar. While sound is locked the demo is silent, as now; otherwise it sounds like any flight.
+
+**Step 6. The lessons follow** (Edward, 2027-01-01; *P16*).
+
+- `src/attract.ts`: `AttractPhase` gains `lessons`. `phaseSeconds` is `{ title: 20, demo: 45, lessons: 30, score: 8 }`, and `following` runs title, demo, lessons, score, title.
+- `src/main.ts`: `init`'s `attract` becomes `"demo" | "lessons"`, and `this.attract = data.attract ? attractStart(data.attract) : undefined`. In `update()` (894-899), when the phase moves from `demo` to `lessons`, `this.scene.restart({ demo: true, attract: "lessons" })`; when it moves to `score`, `leaveToTitle("score")`, as now. `leaveDemo` (1690) goes on by phase in the same way, so a pilot that loses its last ship early is followed by the lessons.
+- The lessons part starts at the route's start with no `stop`, exactly as Watch demo does. Any press ends it, as it ends the pilot's demo.
 
 **Tests** (each fails first).
 
+- `stepAttract`: title, demo, lessons, score, title in order; 29.9 s of lessons stays, 30 s moves on; a press in the lessons returns to the title.
 - `flyPilot`: a shot falling on the ship makes it leave that column. Between two shots with a gap, it ends nearer the gap than either shot. With no shots and one enemy to the left, it steers left. With a chip near and no danger, it steers to the chip; with danger on the chip's side, it does not. At the left limit it never steers left. While `safe` it ignores a shot. No bomb with `bombs: 0`, and none twice in 15 s. The same view and state give the same order.
 - `demoStop`: four in turn, then the first again.
 - Smoke: after attract mode's demo, what is saved under `saveKeys` is as it was.
 
 **Measure, and put in the PR.** A script in headless Chromium flies each of the four stops for 45 s and prints enemies destroyed, hits, ships lost, chips, missile volleys and bombs. *Done when*, at every stop: at least 15 destroyed, at least one missile volley, no more than two ships lost, and the ship inside its limits throughout. These numbers are the agent's first guesses; set them from the first run and say so in the PR. To reach them, change `pilotRules`, never the flight's rules.
 
-**Done when.** The steps above; traces and density identical to `main`; left alone for 85 s, the page goes title, demo, scores, title with no error and no page load; screenshots at 5, 20 and 40 s of each stop look like play. **Edward's playtest:** leave the title alone for five minutes on the iPad. Does it look like someone playing?
+**Done when.** The steps above; traces and density identical to `main`; left alone for 115 s, the page goes title, demo, lessons, scores, title with no error and no page load; screenshots at 5, 20 and 40 s of each stop look like play. **Edward's playtest:** leave the title alone for five minutes on the iPad. Does it look like someone playing?
 
 **Risks.**
 
@@ -650,7 +659,7 @@ export function entryPicture(entry: InitialsEntry, score: number, rank: number, 
 ## Still to ask Edward
 
 1. The go-ahead for pieces 13 to 15.
-2. P1 to P15, where he would change one.
+2. P1 to P16, where he would change one.
 3. With piece 10: the music while paused.
 4. Before a release: the version number. M2 and M3 together would be 0.2.0 by the project's rule.
 5. Defects 6 and 9 of the review, which M3's row lists "if Edward agrees": the patrol Warden's exit, and the boss meter inside the HUD band. Check each against today's code first; several were fixed in M2.
