@@ -47,6 +47,8 @@ const tallyFrames = 150;
 const padButtons = { cannon: 0, start: 9, up: 12 };
 /** One high score, so that any score at all makes the list of ten. */
 const shortList = [{ initials: "SUR", score: 100000 }];
+/** The initials given before that flight, which must be offered again. */
+const earlierInitials = "EDF";
 /** A high score as it was saved before the list of ten, for the flight from the title to find. */
 const earlierHighScore = "162100";
 
@@ -104,18 +106,22 @@ const readList = (page) => page.evaluate(() => JSON.parse(window.localStorage.ge
 
 /** Loses a flight that makes the high scores, and gives its initials, all with a controller. */
 async function rankOn(page, baseUrl, flight) {
-  await page.addInitScript((scores) => {
-    window.localStorage.setItem("surrender.scores.v1", JSON.stringify(scores));
-    window.localStorage.setItem("surrender.options.v1", JSON.stringify({ lives: 1 }));
-    window.smokeButtons = [];
-    const buttons = () =>
-      Array.from({ length: 17 }, (_, i) => {
-        const pressed = window.smokeButtons.includes(i);
-        return { pressed, touched: pressed, value: Number(pressed) };
-      });
-    const pad = { id: "smoke test", mapping: "standard", connected: true, axes: [0, 0, 0, 0] };
-    navigator.getGamepads = () => [{ ...pad, buttons: buttons() }];
-  }, shortList);
+  await page.addInitScript(
+    ([scores, initials]) => {
+      window.localStorage.setItem("surrender.initials.v1", initials);
+      window.localStorage.setItem("surrender.scores.v1", JSON.stringify(scores));
+      window.localStorage.setItem("surrender.options.v1", JSON.stringify({ lives: 1 }));
+      window.smokeButtons = [];
+      const buttons = () =>
+        Array.from({ length: 17 }, (_, i) => {
+          const pressed = window.smokeButtons.includes(i);
+          return { pressed, touched: pressed, value: Number(pressed) };
+        });
+      const pad = { id: "smoke test", mapping: "standard", connected: true, axes: [0, 0, 0, 0] };
+      navigator.getGamepads = () => [{ ...pad, buttons: buttons() }];
+    },
+    [shortList, earlierInitials],
+  );
   await page.goto(`${baseUrl}?${flight.query}`);
   await page.waitForSelector(playfield, { timeout: startTimeoutMs });
   const { cannon, start, up } = padButtons;
@@ -135,7 +141,7 @@ async function rankOn(page, baseUrl, flight) {
     await holdPad(page, [button], 2);
   }
   const named = (await readList(page))[1];
-  if (offered.initials !== "AAA" || named.initials !== "BAB" || named.score !== offered.score)
+  if (offered.initials !== earlierInitials || named.initials !== "FDG" || named.score !== offered.score)
     throw new Error(`the initials went wrong: ${JSON.stringify({ offered, named })}`);
   const last = await page.evaluate(() => window.localStorage.getItem("surrender.initials.v1"));
   if (last !== named.initials) throw new Error(`the initials given last were saved as ${last}`);
