@@ -3,7 +3,6 @@ import { beamDelta, beamOutline, beamWidthAt, wardenCoreShare, wardenNoseDepth }
 import { arcadeDisplay } from "../arcade-display";
 import { coreArea, type EnemyHandler } from "../enemy-handler";
 import type { FlightContext } from "../flight-context";
-import { debriefTyped, flyAgainHref } from "../fly-again";
 import { hullHit, hullScale, superWardenStages } from "../hull-art";
 import { districtStarts } from "../meridian";
 import {
@@ -79,10 +78,6 @@ const beamHitMargin = 8;
 const volleyGuide = { colour: 0xff528c, alpha: 0.55 };
 /** How far either side of the Super Warden's centre its two extra bursts go off. */
 const defeatBurstOffset = 31;
-/** The debrief types out this many characters per step, one step every `debriefTypeMs`. */
-const debriefTypeChars = 6;
-const debriefTypeMs = 20;
-
 /** The Super Warden's hull at each quarter of its hit points lost, and the cue it sounds on reaching it. */
 const wardenStages = [
   { texture: superWardenStages[0], cue: null },
@@ -94,8 +89,6 @@ const wardenStages = [
 /** The debrief's text, kept together for later localization. */
 const debriefText = {
   title: { cleared: "GLASS MERIDIAN CLEAR", lost: "GAME OVER" } satisfies Record<RunEnd, string>,
-  flyAgain: "Fly again",
-  startOver: "Start over",
   stage: "MERIDIAN CLEAR",
   kills: "ENEMIES DESTROYED",
   weapons: "WEAPON HITS / FIRED",
@@ -150,15 +143,13 @@ export type BossContext = FlightContext & {
   clearSky(): void;
 };
 
-/** What the debrief needs from the scene. */
-export type DebriefContext = {
+/** What the long report needs from the scene. */
+export type DetailsContext = {
   readonly score: number;
   readonly stats: FlightTally;
   readonly continuesUsed: number;
   /** Points paid for the lives left, on a clear. */
   readonly lifeBonus: number;
-  /** Runs `then` after `ms` milliseconds of scene time. */
-  after(ms: number, then: () => void): void;
 };
 
 /** The debrief's report: kills by class, then each weapon's hits and shots, then the other tallies. */
@@ -418,35 +409,20 @@ export class BossHandler implements EnemyHandler<BossContext> {
 /** The stage title on the arcade display once the Super Warden falls. */
 export const clearedStageTitle = debriefText.stage;
 
-/** Opens the debrief panel and types out its report. A lost run offers to continue first, while `mayContinue`. */
-export function showDebrief(context: DebriefContext, kind: RunEnd, mayContinue: boolean) {
+/** Opens the long report of a flight that has ended, over its tally. */
+export function openDetails(context: DetailsContext, kind: RunEnd) {
   const result = document.getElementById("result")!;
   result.hidden = false;
   result.querySelector("output")!.textContent = String(context.score).padStart(6, "0");
   result.querySelector("strong")!.textContent = debriefText.title[kind];
-  const again = result.querySelector<HTMLAnchorElement>("#again")!;
-  again.href = flyAgainHref(location.search);
-  again.textContent = kind === "lost" ? debriefText.startOver : debriefText.flyAgain;
-  const resume = result.querySelector<HTMLElement>("#continue")!;
-  const offered = kind === "lost" && mayContinue;
-  resume.hidden = !offered;
-  // The first choice takes focus, so Enter follows it.
-  (offered ? resume : again).focus();
-  const report = result.querySelector("pre")!;
-  const text = debriefReport(context.stats, context.continuesUsed, context.lifeBonus);
-  let shown = 0;
-  const type = () => {
-    report.textContent = text.slice(0, (shown += debriefTypeChars));
-    if (shown < text.length) context.after(debriefTypeMs, type);
-    else result.dataset[debriefTyped] = "true";
-  };
-  type();
+  result.querySelector("pre")!.textContent = debriefReport(context.stats, context.continuesUsed, context.lifeBonus);
+  // The one button takes focus, so Enter and Space press it.
+  result.querySelector<HTMLElement>("#details-back")!.focus();
 }
 
-/** Puts the debrief away for a run that goes on. */
-export function hideDebrief() {
-  const result = document.getElementById("result")!;
-  result.hidden = true;
-  delete result.dataset[debriefTyped];
-  result.querySelector("pre")!.textContent = "";
+/** Puts the report away. */
+export function closeDetails() {
+  document.getElementById("result")!.hidden = true;
+  // Left in focus, the hidden button would keep Space and Enter from the game.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }

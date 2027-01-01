@@ -14,8 +14,8 @@ import {
   bossStageTitle,
   clearedStageTitle,
   districtHitLines,
-  hideDebrief,
-  showDebrief,
+  closeDetails,
+  openDetails,
   type BossContext,
 } from "./handlers/boss-handler";
 import { CarrierHandler } from "./handlers/carrier-handler";
@@ -49,6 +49,10 @@ import {
 import { valleyCamera } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
 import { drawStrokes } from "./line-art";
+import { stepMenu } from "./menu";
+import { MenuReader } from "./menu-reader";
+import { menuTap } from "./menu-screen";
+import { tallyChoices, tallyLayout, tallyLines, tallyPicture, tallySeconds, type TallyChoice } from "./tally";
 import { stageCard, stageCardOpacity, stageCardTexts, type StageCard } from "./stage-card";
 import { arrivalSeconds, drawArrival, drawFighterModel } from "./arrival";
 import { City, overheadDepth } from "./city";
@@ -110,7 +114,7 @@ import {
   type HitSource,
   type RunEnd,
 } from "./survival";
-import { debriefTyped, flyAgainPressed, moveChoice } from "./fly-again";
+import { flyAgainHref } from "./fly-again";
 import { formationNames } from "./formation-hud";
 import { FormationStrip } from "./drones/formation-strip";
 import { DroneWing, type DroneContext } from "./drones/drone-wing-state";
@@ -294,6 +298,16 @@ const lessons = [
 // 2026-12-15; the old distances were 30, 32 and 27).
 const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 
+/** The hue of the first enemy locked; each one after takes its own. */
+const firstHue = 0.44;
+/** The tally over the flight's last moments: dark enough to read on, and under the arcade display. */
+const tallyInk = { depth: 14, shade: 0x02060a, shadeAlpha: 0.72 };
+type FlightTallyUp = Parameters<typeof tallyPicture>[0] & {
+  choices: ReturnType<typeof tallyChoices>;
+  ink: Phaser.GameObjects.Graphics;
+  /** Whether the long report is open over it. */
+  details: boolean;
+};
 /** Over the arriving fighter, and under the arcade display. */
 const stageCardDepth = 11;
 /** Where a continued run takes up again: the start of a district, or the Super Warden. */
@@ -352,7 +366,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private hitAreaTerrain?: { obstacles: readonly Obstacle[]; elapsed: number; shift: number };
   private missileSide: 1 | -1 = -1;
   private lockColors = new Map<Phaser.GameObjects.Image, number>();
-  private nextHue = 0.44;
+  private nextHue = firstHue;
   private actors: Phaser.GameObjects.Image[] = [];
   private pickupInk!: Phaser.GameObjects.Graphics;
   // Every enemy the radar has swept, oldest first. A volley is shared among them.
@@ -460,11 +474,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private overheadHidden = 0;
   // Hits still flash and count, but cost the fighter nothing (a tune panel switch).
   private invulnerable = false;
-  /** The last life is gone. The ship does not come back, and the world flies on until the debrief. */
+  /** The last life is gone. The ship does not come back, and the world flies on until the tally. */
   private lost = false;
-  /** Set once the run is over, with the seconds left until its debrief. */
+  /** Set once the run is over, with the seconds left until its tally. */
   private ending?: { kind: RunEnd; seconds: number };
-  private debriefUp = false;
+  /** What the flight came to, once it has ended and the tally is up. */
+  private tally?: FlightTallyUp;
+  /** Whether this flight set the high score. */
+  private newHigh = false;
   /** What the lives left were worth when the run was cleared. */
   lifeBonus = 0;
   /** Set on a flight that goes on with a lost run, and where that run was lost. */
@@ -531,7 +548,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** How each chip moves besides falling, in the order of `chips`. */
   private chipMotions: ChipMotion[] = [];
   private paused = false;
-  // True until Start is seen up, so a press held across "Fly again" does not pause the new flight.
+  // True until Start is seen up, so a press held across a new flight's start does not pause the new flight.
   private startWasHeld = true;
   mirrored = false;
   /** How strongly the other enemies fear the patrol Warden, and where it is (issue #57). */
@@ -546,10 +563,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private shotEndInk!: Phaser.GameObjects.Graphics;
   private enemyMissileInk!: Phaser.GameObjects.Graphics;
   private cannonTrigger = restedCannon;
-  /** Whether a fly-again button was down on the last cleared frame. */
-  private flyAgainHeld = true;
-  /** The way steered on the last debrief frame; undefined until the stick is first seen centred. */
-  private debriefSteer?: number;
+  private reader = new MenuReader();
   private cannonInk = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Graphics>();
 
   /** The score and the flight's counters, read from the run. */
@@ -773,7 +787,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.invulnerable = playtest.invulnerable;
     this.lost = false;
     this.ending = undefined;
-    this.debriefUp = false;
+    this.tally = undefined;
+    this.newHigh = false;
     this.lifeBonus = 0;
     this.lostAt = undefined;
     // The press that continued the run must not pause it.
@@ -786,6 +801,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
       if (!this.arrival && !this.demo) this.setLoadout(playtest.loadout);
     };
     this.cannonTrigger = restedCannon;
+    // A new flight on the same page starts as the page's first one does.
+    this.missileSide = -1;
+    this.nextHue = firstHue;
+    this.lockCuePlayed = false;
+    this.shotCueDue = false;
+    this.pickupGuide = undefined;
+    // The title shows the deck by its own rule; put back what was chosen in the flight.
+    if (this.lastPadConnected !== undefined) this.syncControls();
 
     this.pods = [1, -1].map(() => beam(this, 0, 0, "wing-pod"));
     this.positionPods();
@@ -805,6 +828,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.pickupGuide = this.add.graphics().setDepth(2);
       this.pickupCollectedAt = undefined;
       const link = document.querySelector<HTMLAnchorElement>("#mode")!;
+      const { textContent, target } = link;
+      const href = link.getAttribute("href")!;
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        document.getElementById("lesson")!.hidden = true;
+        link.setAttribute("href", href);
+        Object.assign(link, { textContent, target });
+      });
       link.textContent = "Play Surrender";
       link.href = location.pathname;
       link.target = "_self";
@@ -830,10 +860,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     );
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
-    if (this.debriefUp) {
+    if (this.tally) {
       this.drawShotEnds(delta / 1000);
       this.drawArcadeDisplay();
-      this.followDebrief(pad);
+      this.stepTally(this.tally, pad, delta / 1000);
       return;
     }
     const connected = Boolean(pad);
@@ -1342,8 +1372,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   /** Asks for a super bomb, wherever the pilot is flying and none is burning. */
   private askForBomb() {
     if (this.demoFromTitle) {
-      // The address is still the title's, so this leads back to it, as the demo's own end does.
-      location.reload();
+      this.leaveDemo();
       return;
     }
     const flying = !this.arrival && !this.shipAway && !this.demo && !this.cleared;
@@ -1485,11 +1514,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const high = nextHighScore(this.highScore, this.run.score, this.run.scoreCounted);
     if (high === this.highScore) return;
     this.highScore = high;
+    this.newHigh = true;
     saveHighScore(browserStorage(), high);
   }
 
   /**
-   * Ends the run: the debrief follows after a moment. When the Super Warden falls everything stops; when
+   * Ends the run: the tally follows after a moment. When the Super Warden falls everything stops; when
    * the last life goes, the world flies on without the fighter.
    */
   endRun(kind: RunEnd) {
@@ -1520,20 +1550,88 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.takeShipAway();
   }
 
-  /** Counts down to the debrief once the run is over. */
+  /** Counts down to the tally once the run is over. */
   private stepEnding(seconds: number) {
     if (!this.ending) return;
     this.ending.seconds -= seconds;
     if (this.ending.seconds > 0) return;
     if (this.demo) {
-      location.reload();
+      this.leaveDemo();
       return;
     }
-    this.debriefUp = true;
-    // A button or direction still held from the fight must be let go before it chooses anything.
-    this.flyAgainHeld = true;
-    this.debriefSteer = undefined;
-    showDebrief(this, this.ending.kind, canContinue(this.run));
+    const { kind } = this.ending;
+    const lines = tallyLines({
+      end: kind,
+      score: this.score,
+      stats: this.stats,
+      lifeBonus: this.lifeBonus,
+      continuesUsed: this.continuesUsed,
+      newHigh: this.newHigh,
+    });
+    this.tally = {
+      end: kind,
+      lines,
+      choices: tallyChoices(kind, canContinue(this.run), opened !== "title"),
+      index: 0,
+      seconds: 0,
+      ink: this.add.graphics().setDepth(tallyInk.depth),
+      details: false,
+    };
+    this.playerInput.clearTouch();
+  }
+
+  /** Brings in the tally's lines, then follows its choices. The long report, while open, has every press. */
+  private stepTally(tally: FlightTallyUp, pad: Gamepad | null | undefined, seconds: number) {
+    const ready = tallySeconds(tally.lines);
+    const arriving = tally.seconds < ready;
+    tally.seconds += seconds;
+    // A button still held from the fight, or pressed before the choices are up, chooses nothing.
+    if (arriving) this.reader.open();
+    const { press, tap } = this.reader.read(pad, seconds);
+    if (tally.details) {
+      if (press.confirm || press.back) this.closeReport();
+    } else if (!arriving) {
+      const tapped = tap && menuTap(tally.choices, tallyLayout(tally.choices), tap);
+      const step = stepMenu(tally.choices, tapped?.index ?? tally.index, tapped?.press ?? press);
+      tally.index = step.index;
+      const chosen = step.events.find((event) => event.kind === "choose");
+      if (chosen) this.takeTallyChoice(chosen.id as TallyChoice);
+    }
+    const { ink } = tally;
+    ink.clear();
+    ink.fillStyle(tallyInk.shade, tallyInk.shadeAlpha);
+    ink.fillRect(0, arcadeDisplay.band.height, playfieldWidth, playfieldHeight);
+    const { strokes, texts } = tallyPicture(tally);
+    drawStrokes(ink, strokes, texts);
+  }
+
+  private takeTallyChoice(choice: TallyChoice) {
+    if (choice === "continue") this.continueFlight();
+    if (choice === "again") this.scene.restart({ demo: false });
+    if (choice === "title") this.leaveToTitle();
+    if (choice === "link") location.assign(flyAgainHref(location.search));
+    if (choice === "details" && this.tally) {
+      this.tally.details = true;
+      this.reader.open();
+      openDetails(this, this.tally.end);
+    }
+  }
+
+  private closeReport() {
+    if (!this.tally?.details) return;
+    this.tally.details = false;
+    this.reader.open();
+    closeDetails();
+  }
+
+  private leaveToTitle() {
+    this.scene.start(sceneKeys.title, { high: this.highScore });
+  }
+
+  /** The demo opened from the title goes back to it; the demo's own link starts over. */
+  private leaveDemo() {
+    if (this.demoFromTitle) this.leaveToTitle();
+    else location.reload();
   }
 
   /** The weapons and drones a continued run takes up again. */
@@ -1544,31 +1642,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Goes on with a lost run from the start of the district it was lost in. */
   private continueFlight() {
-    if (!this.debriefUp || !this.lostAt) return;
-    this.debriefUp = false;
-    // Left in focus, the hidden button would keep Space and Enter from the game.
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    hideDebrief();
+    if (!this.tally || !this.lostAt) return;
     continueRun(this.run);
     this.scene.restart({ run: this.run, from: this.lostAt });
-  }
-
-  /**
-   * The controller's way out of the debrief: left and right move between its choices, and a fresh press of
-   * the cannon button or Start takes the one in focus.
-   */
-  private followDebrief(pad: Gamepad | null | undefined) {
-    const held = padHolds(pad, "flyAgain");
-    const result = document.getElementById("result")!;
-    const choices = Array.from(result.querySelectorAll<HTMLElement>(".choices > :not([hidden])"));
-    const focused = Math.max(0, choices.indexOf(document.activeElement as HTMLElement));
-    const steer = Math.sign(padDirection(pad).x || keyboardInput(this.playerInput.keysHeld).x);
-    if (steer && this.debriefSteer !== undefined && steer !== this.debriefSteer)
-      choices[moveChoice(focused, steer, choices.length)].focus();
-    if (!steer || this.debriefSteer !== undefined) this.debriefSteer = steer;
-    const chosen = flyAgainPressed({ held, wasHeld: this.flyAgainHeld, debriefRead: debriefTyped in result.dataset });
-    this.flyAgainHeld = held;
-    if (chosen) choices[focused].click();
   }
 
   /** Redraws the arcade display in the playfield when anything on it has changed. */
@@ -2049,10 +2125,11 @@ class FlightScene extends Phaser.Scene implements BossContext {
     bindDeckTap(bombButton, () => !this.paused && this.askForBomb(), signal);
     // A click must not leave the button focused, or Space, meant for the cannon, would spend the next bomb.
     bombButton.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
-    const resume = document.getElementById("continue")!;
-    resume.addEventListener("click", () => this.continueFlight(), { signal });
-    // Space held for the cannon goes on repeating into the button as it takes focus, and would press it.
-    resume.addEventListener("keydown", (event) => event.repeat && event.preventDefault(), { signal });
+    const reportBack = document.getElementById("details-back")!;
+    reportBack.addEventListener("click", () => this.closeReport(), { signal });
+    // The press that opened the report, still held, goes on repeating into the button as it takes focus.
+    reportBack.addEventListener("keydown", (event) => event.repeat && event.preventDefault(), { signal });
+    this.reader.listen(this.game.canvas, signal, () => Boolean(this.tally));
     document.getElementById("pause")!.addEventListener("click", () => this.togglePause(), { signal });
     bindThreeFingerTap(
       window,
@@ -2067,12 +2144,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
       listeners.abort();
       input.clearTouch();
       input.drag = undefined;
+      // Nothing hears a key let go on the next screen, so none may stay held.
+      input.keysHeld.clear();
     });
   }
 
   private togglePause() {
     this.playerInput.clearTouch();
-    if (this.debriefUp) return;
+    if (this.tally) return;
     this.paused = !this.paused;
     this.playerInput.drag = undefined;
     this.showStats();

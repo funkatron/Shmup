@@ -4651,3 +4651,13 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **What.** A flight begun from the title opens with STAGE 1 and GLASS MERIDIAN over the fly-in, fading over its last 0.4 s. A continued run's card names the place it goes on from. The demo and playtest links show none.
 
 **Simulated** (headless Chromium, 834 × 1112, stepped by hand): the card stands clear of the fighter's close-up at 1 s, is fading at 2.4 s and is gone on arrival; a continue in the Switchyard reads SWITCHYARD; a playtest link shows none. **Not played on the iPad.**
+
+## 2027-01-01 · M3 piece 9: the tally, and leaving a flight without a page load
+
+**What.** When a flight ends, its score, life bonus, enemies destroyed, accuracy, continues and NEW HI SCORE come up over the playfield one line at a time, and then the choices: CONTINUE on a lost run, PLAY AGAIN, TITLE and DETAILS. A playtest link's flight has FLY AGAIN in place of the middle two. DETAILS opens the old long report with one button, Back. Nothing but FLY AGAIN loads the page again.
+
+- **Decided here (the agent's, for Edward to change):** a cleared flight is headed STAGE CLEAR; the report no longer types itself out, now that it is asked for.
+
+**Simulated** (headless Chromium, 834 × 1112, at `?res=1` for speed, stepped by hand): lost, DETAILS, PLAY AGAIN; cleared, TITLE, START; the demo from the Test menu and back; a continue; a tap on TITLE: one page load throughout. FLY AGAIN on `?encounter=crown` opens the same address. **A later flight is the same as the page's first:** for 40 s from the fighter's arrival, every enemy, shot, drone and score matched, after a lost run, a cleared run and the demo. Explosion debris is thrown at random and was left out. **Not played on the iPad.**
+
+**A note on checking in a browser.** `tools/trace/trace.mjs` serves on port 5199. A check of your own that uses the same port while traces run can be shown the other worktree's build. That was the unexplained stale page in PR #259. Give your server another port, with `strictPort: true`.

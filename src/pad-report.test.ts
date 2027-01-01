@@ -49,9 +49,9 @@ describe("padReport", () => {
 describe("gameActionNames", () => {
   it("follows the layout the game uses for that controller", () => {
     // The menus' two actions (M3, 2026-12-31) share the cannon button and the bomb button.
-    expect(gameActionNames("Some Pad", 0)).toEqual(["Cannon", "Fly again", "Choose in a menu"]);
+    expect(gameActionNames("Some Pad", 0)).toEqual(["Cannon", "Choose in a menu"]);
     expect(gameActionNames("Some Pad", 4)).toEqual([]);
-    expect(gameActionNames("Pro Controller Extended Gamepad", 1)).toEqual(["Cannon", "Fly again", "Choose in a menu"]);
+    expect(gameActionNames("Pro Controller Extended Gamepad", 1)).toEqual(["Cannon", "Choose in a menu"]);
     expect(gameActionNames("Some Pad", 1)).toEqual(["Super bomb", "Back in a menu"]);
     expect(gameActionNames("Some Pad", 8)).toEqual(["Change speed"]);
     expect(gameActionNames("Pro Controller Extended Gamepad", 0)).toEqual(["Super bomb", "Back in a menu"]);

@@ -27,7 +27,6 @@ const actionNames: Readonly<Record<Action, string>> = {
   bomb: "Super bomb",
   pause: "Pause",
   controls: "Show or hide the touch deck",
-  flyAgain: "Fly again",
   menuConfirm: "Choose in a menu",
   menuBack: "Back in a menu",
 };
