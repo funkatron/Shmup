@@ -4643,3 +4643,11 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **What.** While LIVES is over 3, Options shows MORE THAN 3 LIVES SETS NO HI SCORE under the rows. If a change could not be saved, that line is shown in its place. One module and no change to a flight, so no traces and no separate review.
 
 **Simulated** (headless Chromium, 834 × 1112): the line comes at 4 lives and goes at 3. **Not played on the iPad.**
+
+## 2027-01-01 · Edward's go for the rest of M3, and piece 8: the stage card
+
+**Edward** (question tool), asked whether to build pieces 8 and 9: "Go: pieces 8 to 12", the choice's wording being "I build through to your exit check, with a playtest link after each piece."
+
+**What.** A flight begun from the title opens with STAGE 1 and GLASS MERIDIAN over the fly-in, fading over its last 0.4 s. A continued run's card names the place it goes on from. The demo and playtest links show none.
+
+**Simulated** (headless Chromium, 834 × 1112, stepped by hand): the card stands clear of the fighter's close-up at 1 s, is fading at 2.4 s and is gone on arrival; a continue in the Switchyard reads SWITCHYARD; a playtest link shows none. **Not played on the iPad.**

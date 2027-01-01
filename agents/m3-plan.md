@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward played pieces 6 and 7 on 2026-12-31: "They're right". Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 7 are built; he said go for 6 and 7 the same day. Pieces 8 to 12 wait for his word after piece 7's playtest.** The newest handoff is [handoff-2026-12-31-m3-3.md](handoff-2026-12-31-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward played pieces 6 and 7 on 2026-12-31: "They're right". Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 7 are built; he said go for 6 and 7 the same day. He said go for pieces 8 to 12 after playing them ("Go: pieces 8 to 12").** The newest handoff is [handoff-2026-12-31-m3-3.md](handoff-2026-12-31-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -47,7 +47,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | Leaving a flight | "Hold start for 2 seconds and a menu opens." | 2026-12-31 |
 | Told to him, no objection | Links with an encounter or loadout skip the title; screens are drawn in the playfield; the title asks for a tap or key while sound is locked | 2026-12-31 |
 
-**Still his to decide:** the go-ahead for pieces 8 to 12.
+**Still his to decide:** the music while paused (piece 10).
 
 ## Proposals in this plan (the agent's, for Edward to change)
 
@@ -101,7 +101,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 5 | Built. The title screen and its sound gate | Yes | M |
 | 6 | Built. Options screen and Controls screen | Yes | M |
 | 7 | Built. Test menu | Yes | S |
-| 8 | Stage card | Yes (draws only) | S |
+| 8 | Built. Stage card | Yes (draws only) | S |
 | 9 | Tally, and leaving a flight without a reload | Yes | L |
 | 10 | Pause: the word PAUSED, speed and formation while paused, and a menu on a 2 s hold | Yes | M |
 | 11 | Attract mode | Yes | M |
@@ -314,6 +314,8 @@ export function applyOptions(options: Options): void;
 **Tests.** Title-started: `STAGE 1`, `GLASS MERIDIAN`. Continued in the Switchyard: `SWITCHYARD`. Demo and link flights: undefined.
 
 **Done when.** Traces identical. Screenshot at 1 s into a title-started flight shows the card clear of the fighter's close-up.
+
+**As built.** `src/line-art.ts` holds `drawStrokes`, moved from `src/title-scene.ts`; it draws words over a flight too, so `drawTexts` in `src/arcade-display.ts` was not needed. A continued run's card reads STAGE 1 over the district's name.
 
 ### Piece 9. Tally, and leaving a flight without a reload
 
