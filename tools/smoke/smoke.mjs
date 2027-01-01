@@ -6,7 +6,7 @@
 //
 // It serves dist/ with Vite's preview server and opens two flights at the iPad's 834 × 1112
 // viewport, and then the title. The first flies `longFlightFrames` frames of the Switchyard in tune mode at render scale 1,
-// invulnerable, because nobody steers it and a lost run stops at its debrief. Each
+// invulnerable, because nobody steers it and a lost run stops at its tally. Each
 // frame is at least 1/60 s of game time, so that is the arrival and several seconds of combat,
 // patrol Warden included; scale 1 keeps software rendering near 30 frames a second, where the
 // default scale manages about 7. It also waits for tune mode's frame meter, which only reports once

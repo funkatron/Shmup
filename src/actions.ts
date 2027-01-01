@@ -23,8 +23,6 @@ export const actionMap = {
   pause: { pad: [9], keys: ["KeyP", "Escape"] },
   /** Shows or hides the touch deck, so a desktop without touch can bring it back (Edward, 2026-12-19). */
   controls: { pad: [], keys: ["KeyH"] },
-  /** Follows the debrief's "Fly again": the cannon button and Start. Enter follows the focused link itself. */
-  flyAgain: { pad: [0, 9], keys: [] },
   /**
    * Chooses the menu row in focus, and leaves a menu: the cannon button or Start, and the bomb button. Their keys
    * are in src/menu.ts, because Space and Escape already fire the cannon and pause the flight.

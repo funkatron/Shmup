@@ -102,7 +102,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 6 | Built. Options screen and Controls screen | Yes | M |
 | 7 | Built. Test menu | Yes | S |
 | 8 | Built. Stage card | Yes (draws only) | S |
-| 9 | Tally, and leaving a flight without a reload | Yes | L |
+| 9 | Built. Tally, and leaving a flight without a reload | Yes | L |
 | 10 | Pause: the word PAUSED, speed and formation while paused, and a menu on a 2 s hold | Yes | M |
 | 11 | Attract mode | Yes | M |
 | 12 | Edward's exit check, README, CHANGELOG | No | S |
@@ -340,6 +340,16 @@ export function applyOptions(options: Options): void;
 **Tests.** `tallyLines` for a cleared run with two lives (10,000 bonus), a lost run with one continue, and a new high score. `tallyChoices` for each of the five cases.
 
 **Done when.** With a simulated controller, from `/`: start, lose (lives set to 1 in Options), tally, Title, start, and the navigation count is still 1. From `/?encounter=crown`: lose, Fly again reloads the same address. Smoke gains: title, start, quit path. Playtest: M3's exit check, first attempt.
+
+**As built.**
+
+- `src/menu-reader.ts` (`MenuReader`) reads the controller, the keys and taps for the title, its screens and the tally. Piece 10's pause menu uses it too.
+- The heading of a cleared flight is STAGE CLEAR, which fits; the top bar still reads MERIDIAN CLEAR.
+- **What `create()` did not reset** and now does: the missile rail's side, the lock hue, the two cue flags, the demo's pickup guide and the deck's shown or hidden state. Held keys are let go as a flight closes, since the next screen cannot hear them released. The demo puts its caption and its deck link back.
+- Every way out passes data: `restart({ demo: false })`, `start(title, { high })`. The title fades out whatever music the flight left playing.
+- A demo opened from the title goes back to it with no page load; the demo's own link still reloads.
+- The `flyAgain` action is gone: the menus' own buttons choose now.
+- Smoke's quit path comes with piece 10, which adds quitting.
 
 ### Piece 10. Pause
 

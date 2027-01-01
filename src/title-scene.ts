@@ -4,21 +4,11 @@
 // moving.
 import Phaser from "phaser";
 import { beam, prepareTraces } from "./beam";
-import { controlsLayout, controlsPicture, controlsRows, type ControlsKind } from "./controls-art";
+import { controlsLayout, controlsPicture, controlsRows } from "./controls-art";
 import { combatAudio } from "./game-audio";
-import { HeldKeys } from "./held-keys";
 import { readHighScore } from "./high-score";
-import { keyBelongsToPage } from "./keyboard";
-import {
-  menuHeld,
-  menuKeys,
-  newMenuInput,
-  noPress,
-  stepMenu,
-  stepMenuInput,
-  type MenuPress,
-  type MenuRow,
-} from "./menu";
+import { noPress, stepMenu, type MenuPress, type MenuRow } from "./menu";
+import { MenuReader, type Tap } from "./menu-reader";
 import { drawStrokes } from "./line-art";
 import { menuTap } from "./menu-screen";
 import { readOptions } from "./options";
@@ -72,8 +62,7 @@ const parents: Partial<Record<ScreenId, ScreenId>> = {
 const layouts = { options: optionsLayout, controls: controlsLayout, test: testLayout, practice: practiceLayout };
 
 export class TitleScene extends Phaser.Scene {
-  private keys = new HeldKeys();
-  private menuInput = newMenuInput();
+  private reader = new MenuReader();
   /** The ground's moving lines, the fire behind the fighter, the flashes over it, and the words over everything. */
   private ground!: Phaser.GameObjects.Graphics;
   private fire!: Phaser.GameObjects.Graphics;
@@ -92,28 +81,27 @@ export class TitleScene extends Phaser.Scene {
   private options = readOptions(readSaved(browserStorage(), saveKeys.options));
   private unsaved = false;
   private practice = practiceStart;
-  /** The controller's name while one is connected, and what was last used without one. */
+  /** The controller's name while one is connected. */
   private padId?: string;
-  private lastHand: Exclude<ControlsKind, "pad"> = window.matchMedia("(pointer: coarse)").matches ? "touch" : "keys";
-  /** Where a finger or the mouse went down since the last frame, in playfield pixels. */
-  private tap?: { x: number; y: number };
 
   constructor() {
     super(sceneKeys.title);
   }
 
+  /** `high` comes back with the player from a flight, where the high score may not have been saved. */
+  init(data: { high?: number }) {
+    this.high = Math.max(readHighScore(browserStorage()), data.high ?? 0);
+  }
+
   create() {
     // The canvas is a whole multiple of the playfield; zoom so title coordinates stay 360 × 480.
     this.cameras.main.setZoom(this.scale.width / playfieldWidth).centerOn(playfieldWidth / 2, playfieldHeight / 2);
-    this.menuInput = newMenuInput();
+    this.reader.open();
     this.seconds = 0;
     this.remainderMs = 0;
     this.screen = "title";
     this.index = 0;
     this.unsaved = false;
-    this.tap = undefined;
-    this.keys.clear();
-    this.high = readHighScore(browserStorage());
     this.listen();
     this.buildPicture();
   }
@@ -164,10 +152,10 @@ export class TitleScene extends Phaser.Scene {
       this.weapons.step(simStepMs / 1000, titleTurn(this.seconds));
       this.seconds += simStepMs / 1000;
     }
-    const press = stepMenuInput(this.menuInput, menuHeld(pad, this.keys.codes()), delta / 1000);
-    this.keys.endFrame();
+    // What the flight left playing fades out.
+    combatAudio.music("silent");
     this.padId = pad?.id;
-    this.takePress(press);
+    this.takePress(this.reader.read(pad, delta / 1000));
     this.draw();
   }
 
@@ -177,19 +165,16 @@ export class TitleScene extends Phaser.Scene {
     return { title: titleMenuRows, controls: controlsRows, test: testRows }[this.screen];
   }
 
-  /** The row a tap since the last frame landed on, and the press it stands for. */
-  private takeTap(): { index: number; press: MenuPress } | undefined {
-    const { tap } = this;
-    this.tap = undefined;
-    if (!tap) return undefined;
+  /** The row a tap landed on, and the press it stands for. */
+  private tapped(tap: Tap): { index: number; press: MenuPress } | undefined {
     if (this.screen !== "title") return menuTap(this.rows(), layouts[this.screen], tap);
     const index = titleRowAt(tap.x, tap.y);
     return index === undefined ? undefined : { index, press: { ...noPress, confirm: true } };
   }
 
   /** Applies this frame's buttons, or a tap in their place, to the menu that is up. */
-  private takePress(press: MenuPress) {
-    const tapped = this.takeTap();
+  private takePress({ press, tap }: { press: MenuPress; tap?: Tap }) {
+    const tapped = tap && this.tapped(tap);
     const step = stepMenu(this.rows(), tapped?.index ?? this.index, tapped?.press ?? press);
     this.index = step.index;
     for (const event of step.events) {
@@ -224,8 +209,7 @@ export class TitleScene extends Phaser.Scene {
   private open(screen: ScreenId, index: number) {
     this.screen = screen;
     this.index = index;
-    // The press that opened this screen chooses nothing in it.
-    this.menuInput = newMenuInput();
+    this.reader.open();
     for (const part of this.fighter) part.setVisible(screen === "title");
   }
 
@@ -255,7 +239,7 @@ export class TitleScene extends Phaser.Scene {
     if (this.screen === "options")
       return optionsPicture({ options, soundOn: combatAudio.soundOn(), index, unsaved, soundLocked });
     if (this.screen === "controls") {
-      const kind = this.padId === undefined ? this.lastHand : "pad";
+      const kind = this.padId === undefined ? this.reader.lastHand : "pad";
       return controlsPicture({ id: this.padId, kind, soundLocked });
     }
     if (this.screen === "test") return testPicture({ index, soundLocked });
@@ -271,41 +255,7 @@ export class TitleScene extends Phaser.Scene {
   private listen() {
     const detachAudio = combatAudio.attach(document.querySelector<HTMLButtonElement>("#sound")!);
     const listeners = new AbortController();
-    const { signal } = listeners;
-    const menuCodes: readonly string[] = [...menuKeys.confirm, ...menuKeys.back];
-    window.addEventListener(
-      "keydown",
-      (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-        // The same rule as in a flight: a focused page button keeps Space and Enter, and an open dialog every key.
-        const focused = event.target instanceof HTMLElement ? event.target : undefined;
-        const dialogOpen = Boolean(document.querySelector("dialog[open]"));
-        if (keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen)) return;
-        // Space would otherwise scroll the page.
-        if (menuCodes.includes(event.code)) event.preventDefault();
-        // A key held since the last screen goes on repeating, and must not choose here.
-        if (!event.repeat) this.keys.down(event.code);
-        this.lastHand = "keys";
-      },
-      { signal },
-    );
-    window.addEventListener("keyup", (event) => this.keys.up(event.code), { signal });
-    window.addEventListener("blur", () => this.keys.clear(), { signal });
-    const { canvas } = this.game;
-    canvas.addEventListener(
-      "pointerdown",
-      ({ clientX, clientY, button, pointerType }) => {
-        // A finger or the main mouse button.
-        if (button !== 0) return;
-        this.lastHand = pointerType === "mouse" ? "keys" : "touch";
-        const box = canvas.getBoundingClientRect();
-        this.tap = {
-          x: ((clientX - box.left) / box.width) * playfieldWidth,
-          y: ((clientY - box.top) / box.height) * playfieldHeight,
-        };
-      },
-      { signal },
-    );
+    this.reader.listen(this.game.canvas, listeners.signal);
     deck().classList.add(deckClasses.onTitle);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       listeners.abort();

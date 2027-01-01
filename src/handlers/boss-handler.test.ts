@@ -6,10 +6,9 @@ import {
   BossHandler,
   bossKillScore,
   debriefReport,
-  hideDebrief,
-  showDebrief,
+  closeDetails,
+  openDetails,
   type BossContext,
-  type DebriefContext,
   type FlightTally,
   bossMeter,
 } from "./boss-handler";
@@ -61,28 +60,18 @@ function emptyTally(): FlightTally {
   };
 }
 
-/** A stand-in for the page's debrief panel, the only element the debrief writes. */
-function fakeDebriefPage() {
+/** A stand-in for the page's report panel, the only element the report writes. */
+function fakeDetailsPage() {
   const output = { textContent: "" };
   const report = { textContent: "" };
   const title = { textContent: "" };
-  const again = { href: "./", textContent: "", focus: vi.fn() };
-  const resume = { hidden: true, focus: vi.fn() };
-  const parts: Record<string, object> = {
-    output,
-    pre: report,
-    strong: title,
-    "#again": again,
-    "#continue": resume,
-  };
-  const result = {
-    hidden: true,
-    dataset: {} as Record<string, string>,
-    querySelector: (selector: string) => parts[selector],
-  };
+  const back = { focus: vi.fn() };
+  const parts: Record<string, object> = { output, pre: report, strong: title, "#details-back": back };
+  const result = { hidden: true, querySelector: (selector: string) => parts[selector] };
   const elements: Record<string, object> = { result };
-  vi.stubGlobal("document", { getElementById: (id: string) => elements[id] ?? null });
-  return { output, report, result, title, again, resume };
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("document", { getElementById: (id: string) => elements[id] ?? null, activeElement: null });
+  return { output, report, result, title, back };
 }
 
 function bossWith(hp: number, texture = "super-warden") {
@@ -172,71 +161,26 @@ describe("boss handler", () => {
   });
 });
 
-describe("the debrief", () => {
+describe("the long report", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  /** Opens the debrief on a stand-in page; `finish` types the report out. */
-  function open(kind: "cleared" | "lost", mayContinue: boolean, over: Partial<DebriefContext> = {}) {
-    vi.stubGlobal("location", { search: "?loadout=max&encounter=boss" });
-    const page = fakeDebriefPage();
-    const pending: { ms: number; then: () => void }[] = [];
-    const context: DebriefContext = {
-      score: 0,
-      stats: emptyTally(),
-      continuesUsed: 0,
-      lifeBonus: 0,
-      after: (ms, then) => pending.push({ ms, then }),
-      ...over,
-    };
-    showDebrief(context, kind, mayContinue);
-    const finish = () => {
-      while (pending.length) pending.shift()!.then();
-    };
-    return { ...page, pending, finish };
-  }
-
-  it("shows the score and types out the report before the controller may leave it", () => {
+  it("opens over the tally with the score and the whole report, and its button ready to press", () => {
+    const page = fakeDetailsPage();
     const stats = { ...emptyTally(), killsByClass: { boss: 1 } };
-    const page = open("cleared", true, { score: 10000, stats });
+    openDetails({ score: 10000, stats, continuesUsed: 2, lifeBonus: 5000 }, "cleared");
     expect(page.result.hidden).toBe(false);
+    expect(page.title.textContent).toBe("GLASS MERIDIAN CLEAR");
     expect(page.output.textContent).toBe("010000");
-    const report = debriefReport(stats);
-    expect(page.report.textContent).toBe(report.slice(0, 6));
-    expect(page.result.dataset.typed).toBeUndefined();
-    page.finish();
-    expect(page.report.textContent).toBe(report);
-    expect(page.result.dataset.typed).toBe("true");
+    expect(page.report.textContent).toBe(debriefReport(stats, 2, 5000));
+    expect(page.back.focus).toHaveBeenCalledOnce();
   });
 
-  it("on a clear offers only to fly again, with the settings the flight was opened with", () => {
-    const { title, again, resume } = open("cleared", true);
-    expect(title.textContent).toBe("GLASS MERIDIAN CLEAR");
-    expect(again).toMatchObject({ href: "./?loadout=max&encounter=boss", textContent: "Fly again" });
-    expect(again.focus).toHaveBeenCalledOnce();
-    expect(resume.hidden).toBe(true);
-  });
-
-  it("on a loss offers to continue first, then to start over", () => {
-    const { title, again, resume } = open("lost", true);
-    expect(title.textContent).toBe("GAME OVER");
-    expect(resume.hidden).toBe(false);
-    expect(resume.focus).toHaveBeenCalledOnce();
-    expect(again).toMatchObject({ href: "./?loadout=max&encounter=boss", textContent: "Start over" });
-  });
-
-  it("on a loss with no continues left offers only to start over", () => {
-    const { again, resume } = open("lost", false);
-    expect(resume.hidden).toBe(true);
-    expect(again.focus).toHaveBeenCalledOnce();
-  });
-
-  it("can be put away and opened again as new", () => {
-    const { result, report, finish } = open("lost", true);
-    finish();
-    hideDebrief();
-    expect(result.hidden).toBe(true);
-    expect(result.dataset.typed).toBeUndefined();
-    expect(report.textContent).toBe("");
+  it("goes away again", () => {
+    const page = fakeDetailsPage();
+    openDetails({ score: 0, stats: emptyTally(), continuesUsed: 0, lifeBonus: 0 }, "lost");
+    expect(page.title.textContent).toBe("GAME OVER");
+    closeDetails();
+    expect(page.result.hidden).toBe(true);
   });
 });
 

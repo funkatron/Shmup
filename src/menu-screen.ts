@@ -56,13 +56,20 @@ export function menuPicture(menu: {
   soundLocked: boolean;
 }): ScreenPicture {
   const { heading, rows, layout, index, note, alert, soundLocked } = menu;
-  const texts = [headingText(heading), ...rows.flatMap((row, i) => rowTexts(row, layout[i], i === index))];
+  const drawn = menuRows(rows, layout, index);
+  const texts = [headingText(heading), ...drawn.texts];
   const lineAbove = { ...soundLine, y: soundLine.y - 20 };
   if (alert) texts.push({ ...lineAbove, text: alert, color: artColor.red });
   else if (note) texts.push({ ...lineAbove, text: note });
   if (soundLocked) texts.push(soundLine);
-  return { strokes: [rowBox(layout[index], box.left, box.right)], texts };
+  return { strokes: drawn.strokes, texts };
 }
+
+/** The rows alone, with the box round the one at `index`. */
+export const menuRows = (rows: readonly MenuRow[], layout: readonly RowPlace[], index: number): ScreenPicture => ({
+  strokes: [rowBox(layout[index], box.left, box.right)],
+  texts: rows.flatMap((row, i) => rowTexts(row, layout[i], i === index)),
+});
 
 function rowTexts(row: MenuRow, { y }: RowPlace, chosen: boolean): ArtText[] {
   const ink = chosen ? rowInk.chosen : rowInk.ready;
