@@ -41,6 +41,9 @@ describe("any input", () => {
     for (const button of [0, 6, 16])
       expect(input.read({ ...rested, buttons: rested.buttons.map((_, i) => ({ pressed: i === button })) })).toBe(true);
     expect(input.read({ ...rested, axes: [-1, 0, 0, 0] })).toBe(true);
+    expect(input.read({ ...rested, axes: [0, 1, 0, 0] })).toBe(true);
+    // A stick that does not quite centre must not keep the title up for good.
+    expect(input.read({ ...rested, axes: [0.1, -0.1, 0, 0] })).toBe(false);
   });
 
   it("is a key or a tap since it was last asked, once", () => {

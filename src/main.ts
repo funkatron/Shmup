@@ -852,11 +852,16 @@ class FlightScene extends Phaser.Scene implements BossContext {
     if (this.demo) {
       this.pickupGuide = this.add.graphics().setDepth(2);
       this.pickupCollectedAt = undefined;
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        document.getElementById("lesson")!.hidden = true;
+      });
+    }
+    // Attract mode's demo ends as a finger lands, before its click: a link put back by then would be followed.
+    if (this.demo && !this.attract) {
       const link = document.querySelector<HTMLAnchorElement>("#mode")!;
       const { textContent, target } = link;
       const href = link.getAttribute("href")!;
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-        document.getElementById("lesson")!.hidden = true;
         link.setAttribute("href", href);
         Object.assign(link, { textContent, target });
       });
@@ -1421,6 +1426,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Asks for a super bomb, wherever the pilot is flying and none is burning. */
   private askForBomb() {
+    // In attract mode this is one press among any, and `update` ends the demo for it.
+    if (this.attract) return;
     if (this.demoFromTitle) {
       this.leaveDemo();
       return;
