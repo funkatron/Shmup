@@ -4750,3 +4750,19 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Not established:** what high score Edward's iPad holds at app.surrendergame.app, and so whether `YOU` will be on his list.
 
 **Next:** his look at the list, then pieces 13 and 15.
+
+## 2027-01-01 · M3 piece 15: three initials for a high score
+
+**Edward** asked for it that morning ("allow entering 3 characters for high scores. As attribution.") and gave the go for pieces 13 to 15.
+
+**What.** A flight that makes the top 10 asks for three initials between the tally's lines and its choices, by controller, keys or touch. The list follows with that flight's row in gold, for 6 seconds or until a press, and then the choices. The initials given last are saved under `surrender.initials.v1` and offered first the next time. The score is in the list before the initials are asked for, so closing the page loses nothing.
+
+**Decided here (the agent's, for Edward to change):** the heading `YOUR INITIALS`; the 6 seconds; a score whose initials are never finished stands under the ones that were offered; a tap on a letter itself picks it. *P15* as planned: no time limit and no word filter.
+
+**Simulated** (headless Chromium, 834 × 1112, at `?res=1`, stepped by hand, with 1 life and points given to reach the list): a real loss with B held, which entered nothing; the initials by a simulated Lite 2, by keys and by taps, each saved and each offered the next time; the controller dropping out during the entry; H and W typed without hiding the controls; a page closed during the entry, whose score was kept; a continued flight and a link's flight, which were asked for nothing; and storage blocked. No page or console error. The smoke test now loses a flight and gives its initials by controller on every build. **Not played on the iPad.**
+
+**Checks and review:** in the pull request.
+
+**Not established:** how the letters feel under the Lite 2's D-pad, and whether a player still pressing B as the tally ends skips past the letters. B held does nothing, but B pressed again and again does count.
+
+**Next:** his initials on the iPad, then piece 13.

@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward played pieces 6 and 7 on 2026-12-31: "They're right". Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 11 are built; he said go for 6 and 7 the same day. He said go for pieces 8 to 12 after playing them ("Go: pieces 8 to 12"). Pieces 13 to 15, a self-playing demo and a top 10 with initials, were added on 2027-01-01 and wait for his go. The exit check, piece 12, now comes after them. He played it for pieces 1 to 11 on 2027-01-01: "It's good".** The newest handoff is [handoff-2027-01-01-m3.md](handoff-2027-01-01-m3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward played pieces 6 and 7 on 2026-12-31: "They're right". Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 11 are built; he said go for 6 and 7 the same day. He said go for pieces 8 to 12 after playing them ("Go: pieces 8 to 12"). Pieces 13 to 15, a self-playing demo and a top 10 with initials, were added on 2027-01-01 and wait for his go. The exit check, piece 12, now comes after them. He played it for pieces 1 to 11 on 2027-01-01: "It's good".** Piece 15 followed 14 on the same day. The newest handoff is [handoff-2027-01-01-m3-3.md](handoff-2027-01-01-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
@@ -120,7 +120,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | 11 | Built. Attract mode | Yes | M |
 | 13 | The demo plays the game: a self-playing pilot in attract mode | Attract mode only | L |
 | 14 | Built. The top 10 high scores | Yes | M |
-| 15 | Three initials for a high score | Yes | M |
+| 15 | Built. Three initials for a high score | Yes | M |
 | 12 | Last. Edward's exit check, README, CHANGELOG | No | S |
 
 The exit check keeps its number, because the log and the handoffs name it as piece 12. 15 needs 14; 13 stands alone.
@@ -639,6 +639,15 @@ export function entryPicture(entry: InitialsEntry, score: number, rank: number, 
 - `MenuReader` with `typing` on: W is typed and moves nothing; with it off, W moves up and nothing is typed.
 
 **Done when.** With a simulated Lite 2, from `/`: lose with a score that ranks while holding B from the fight, which enters nothing; set three letters; finish; and see the row highlighted. Then PLAY AGAIN and lose again: the same letters are offered. The same by keys and by taps. Closing the page during the entry leaves the score in the list. Smoke covers the controller's way. Traces identical. **Edward's playtest**, with the Lite 2 and then by touch: enter his initials, and check that they are still there after reloading the page.
+
+**As built.**
+
+- `InitialsScreens`, in `src/initials.ts`, holds the two screens in order, as `PauseMenu` does its own, so that their order is tested without a browser.
+- The score goes in the list under the initials that will be offered, not always under `AAA`, so a page closed during the entry keeps the likeliest name.
+- `entryTap` also gives a `step` of 0: a tap on a letter picks it without changing it.
+- The heading is `YOUR INITIALS`, with the rank and the score as lines under it.
+- While the initials are up, the flight's own keys are off: H would otherwise hide the touch controls as it is typed.
+- The initials given last are also kept in memory, for a browser that saves nothing.
 
 ### Piece 12. Exit check and records
 
