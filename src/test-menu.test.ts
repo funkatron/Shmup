@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { expectApart, expectDrawable } from "./line-art.test-help";
 import { startMode } from "./start-mode";
 import {
+  isToolPage,
   practiceHref,
   practicePicture,
   practiceRows,
@@ -9,6 +10,7 @@ import {
   stepPractice,
   testPicture,
   testRows,
+  toolPages,
   type Practice,
 } from "./test-menu";
 
@@ -55,6 +57,12 @@ describe("practice", () => {
     for (const place of everyPlace()) expect(startMode(practiceHref(place))).toBe("flight");
   });
 
+  it("goes back through the districts as it came", () => {
+    const places = everyPlace();
+    const back = places.slice(1).map((place) => stepPractice(place, "district", -1));
+    expect(back).toEqual(places.slice(0, -1));
+  });
+
   it("stops at both ends of each list", () => {
     expect(row(practiceStart, "district")).toMatchObject({ atMin: true, atMax: false });
     expect(row(practiceStart, "weapons")).toMatchObject({ atMin: true, atMax: false });
@@ -63,6 +71,16 @@ describe("practice", () => {
     expect(row(last, "weapons")).toMatchObject({ atMin: false, atMax: true });
     expect(stepPractice(last, "district", 1)).toEqual(last);
     expect(stepPractice(practiceStart, "district", -1)).toEqual(practiceStart);
+  });
+});
+
+describe("the test menu", () => {
+  it("leads each tool's row to that tool's page", () => {
+    const pages = testRows.flatMap(({ id, label }) => (isToolPage(id) ? [[label, toolPages[id]]] : []));
+    expect(pages).toEqual([
+      ["CONTROLLER TEST", "./controller.html"],
+      ["ROUTE TIMELINE", "./timeline.html"],
+    ]);
   });
 });
 

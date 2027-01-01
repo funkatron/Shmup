@@ -1,6 +1,6 @@
 # M3: shell and session flow
 
-**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 7 are built; he said go for 6 and 7 the same day. Pieces 8 to 12 wait for his word after piece 7's playtest.** The newest handoff is [handoff-2026-12-31-m3-2.md](handoff-2026-12-31-m3-2.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
+**Tier: Standard.** Written 2026-12-31 for `main` at `31cf7c0`. **Status: Edward said go for pieces 1 to 5 on 2026-12-31. Pieces 1 to 7 are built; he said go for 6 and 7 the same day. Pieces 8 to 12 wait for his word after piece 7's playtest.** The newest handoff is [handoff-2026-12-31-m3-3.md](handoff-2026-12-31-m3-3.md). Where a choice is the agent's own, it is marked *proposal* and listed in the table below for him to change.
 
 M3 is the milestone in section 6 of [game-review-2026-12-25.md](game-review-2026-12-25.md), widened by the roadmap's "Title screen, menus and attract mode" (Edward, 2026-12-25). M2 ([m2-plan.md](m2-plan.md)) is closed.
 
