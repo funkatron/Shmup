@@ -37,18 +37,19 @@ export function pausedTexts(opacity: number, hand: ControlsKind, build: string):
  * as it goes down. On a paused flight it resumes as it is let go, because it may be held for the menu instead.
  */
 export class PauseButton {
-  private held?: { seconds: number; resumes: boolean };
+  private held?: { by: string; seconds: number; resumes: boolean };
 
-  /** It went down; true if the flight is to pause now. */
-  press(paused: boolean) {
+  /** It went down, `by` naming what holds it; true if the flight is to pause now. Only that can let it go. */
+  press(by: string, paused: boolean) {
     if (this.held) return false;
-    this.held = { seconds: 0, resumes: paused };
+    this.held = { by, seconds: 0, resumes: paused };
     return !paused;
   }
 
   /** It was let go; true if the flight is to resume now. */
-  release() {
-    const resumes = Boolean(this.held?.resumes);
+  release(by: string) {
+    if (this.held?.by !== by) return false;
+    const { resumes } = this.held;
     this.held = undefined;
     return resumes;
   }
@@ -62,9 +63,9 @@ export class PauseButton {
     return true;
   }
 
-  /** The press is called off, as when the page is left and no release will be heard. */
-  cancel() {
-    this.held = undefined;
+  /** The press is called off, as when the page is left and no release will be heard; any press, when `by` is left out. */
+  cancel(by = this.held?.by) {
+    if (this.held?.by === by) this.held = undefined;
   }
 }
 

@@ -301,6 +301,8 @@ const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 
 /** The hue of the first enemy locked; each one after takes its own. */
 const firstHue = 0.44;
+/** What the controller's Start is called among the things that can pause. */
+const startButton = "start";
 /** The build as the lettering can draw it, which has no lower case, middle dot or colon. */
 const buildName = `V${__FLIGHT_BUILD__.version} - ${__FLIGHT_BUILD__.commit} - ${__FLIGHT_BUILD__.builtAt.slice(0, 10)}`;
 /** The tally and the pause menu over a flight: dark enough to read on, and under the arcade display. */
@@ -384,8 +386,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const dialogOpen = Boolean(document.querySelector("dialog[open]"));
       return keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen);
     },
-    pausePress: () => this.pausePress(),
-    pauseRelease: () => this.pauseRelease(),
+    pausePress: (code) => this.pausePress(code),
+    pauseRelease: (code) => this.pauseRelease(code),
     pauseCancel: () => this.pauseButton.cancel(),
     cycleFormation: () => !this.pauseMenu && this.cycleFormation(),
     cycleGear: () => !this.pauseMenu && this.cycleGear(),
@@ -394,6 +396,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   });
   private controlsOverride?: boolean;
   private lastPadConnected?: boolean;
+  /** Whether this flight had a controller on the frame before, so that losing it can pause. */
+  private padFlew = false;
   private lockCuePlayed = false;
   /** A shot hit the fighter in this step and its cue has not played yet. */
   private shotCueDue = false;
@@ -679,6 +683,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.pauseMenu = undefined;
     this.pauseInk = undefined;
     this.pauseButton.cancel();
+    this.padFlew = false;
     this.labelPauseButton();
     this.frigateHandler.sprite = beam(this, -20, 94, "frigate").setVisible(false);
     this.frigateHandler.sprite.setScale(hullScale(this.frigateHandler.sprite.width, "frigate", enemyWidths.frigate));
@@ -883,14 +888,20 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     const connected = Boolean(pad);
     if (this.lastPadConnected !== connected) {
-      if (this.lastPadConnected) this.autoPause();
       this.lastPadConnected = connected;
       this.controlsOverride = undefined;
       this.syncControls();
     }
+    if (this.padFlew && !connected) {
+      // Start is not let go by a controller that has gone; the press is off.
+      this.pauseButton.cancel(startButton);
+      this.startWasHeld = false;
+      this.autoPause();
+    }
+    this.padFlew = connected;
     const startHeld = padHolds(pad, "pause");
-    if (freshPress(startHeld, this.startWasHeld)) this.pausePress();
-    if (!startHeld && this.startWasHeld) this.pauseRelease();
+    if (freshPress(startHeld, this.startWasHeld)) this.pausePress(startButton);
+    if (!startHeld && this.startWasHeld) this.pauseRelease(startButton);
     this.startWasHeld = startHeld;
     this.stepPause(pad, delta / 1000);
     if (this.pauseMenu) {
@@ -2157,16 +2168,22 @@ class FlightScene extends Phaser.Scene implements BossContext {
     reportBack.addEventListener("keydown", (event) => event.repeat && event.preventDefault(), { signal });
     this.reader.listen(this.game.canvas, signal, () => Boolean(this.tally ?? this.pauseMenu));
     const pauseButton = document.getElementById("pause")!;
-    pauseButton.addEventListener("pointerdown", (event) => event.button === 0 && this.pausePress(), { signal });
-    for (const name of ["pointerup", "pointercancel"])
-      window.addEventListener(name, () => this.pauseRelease(), { signal });
+    const finger = ({ pointerId }: PointerEvent) => `pointer ${pointerId}`;
+    pauseButton.addEventListener("pointerdown", (event) => event.button === 0 && this.pausePress(finger(event)), {
+      signal,
+    });
+    // Heard on the window, since the finger may slide off the button before it lifts.
+    window.addEventListener("pointerup", (event) => this.pauseRelease(finger(event)), { signal });
+    window.addEventListener("pointercancel", (event) => this.pauseButton.cancel(finger(event)), { signal });
+    // A click must not leave the button focused, or Enter and Space would press it and not the menu's rows.
+    pauseButton.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
     // A click with no pointer behind it is Enter or Space on the focused button.
     pauseButton.addEventListener(
       "click",
-      (event) => {
-        if (event.detail !== 0) return;
-        this.pausePress();
-        this.pauseRelease();
+      ({ detail }) => {
+        if (detail !== 0) return;
+        this.pausePress("click");
+        this.pauseRelease("click");
       },
       { signal },
     );
@@ -2189,13 +2206,14 @@ class FlightScene extends Phaser.Scene implements BossContext {
     });
   }
 
-  private pausePress() {
+  /** `by` names the button, key or finger, since only the one that pressed can let go. */
+  private pausePress(by: string) {
     if (this.tally || this.pauseMenu) return;
-    if (this.pauseButton.press(this.paused)) this.setPaused(true);
+    if (this.pauseButton.press(by, this.paused)) this.setPaused(true);
   }
 
-  private pauseRelease() {
-    if (this.pauseButton.release() && !this.tally) this.setPaused(false);
+  private pauseRelease(by: string) {
+    if (this.pauseButton.release(by) && !this.tally) this.setPaused(false);
   }
 
   private autoPause() {

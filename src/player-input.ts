@@ -28,9 +28,9 @@ export type InputHooks = {
   cleared(): boolean;
   /** True when the focused page control or an open dialog should keep this key. */
   pageOwnsKey(event: KeyboardEvent): boolean;
-  /** The pause key went down, was let go, or will not be heard let go. */
-  pausePress(): void;
-  pauseRelease(): void;
+  /** A pause key, by its code, went down or was let go; or none will be heard let go. */
+  pausePress(code: string): void;
+  pauseRelease(code: string): void;
   pauseCancel(): void;
   cycleFormation(): void;
   /** Steps to the next gear, unless gears are switched off. */
@@ -165,7 +165,7 @@ export class PlayerInput {
         key.preventDefault();
         this.keyboardUsed = true;
         if (key.repeat) return;
-        if (role === "pause") this.hooks.pausePress();
+        if (role === "pause") this.hooks.pausePress(key.code);
         else if (role === "controls") this.hooks.toggleControls();
         else if (role === "formation" && !this.hooks.cleared()) this.hooks.cycleFormation();
         else if (role === "gear" && !this.hooks.cleared()) this.hooks.cycleGear();
@@ -179,7 +179,7 @@ export class PlayerInput {
       (event) => {
         const { code } = event as KeyboardEvent;
         this.keysHeld.delete(code);
-        if (keyRole(code) === "pause") this.hooks.pauseRelease();
+        if (keyRole(code) === "pause") this.hooks.pauseRelease(code);
       },
       options,
     );

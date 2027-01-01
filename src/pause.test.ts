@@ -25,44 +25,56 @@ describe("the word PAUSED", () => {
 describe("the pause button", () => {
   it("pauses as it goes down, and leaves the flight paused when let go", () => {
     const button = new PauseButton();
-    expect(button.press(false)).toBe(true);
+    expect(button.press("start", false)).toBe(true);
     expect(button.step(0.5)).toBe(false);
-    expect(button.release()).toBe(false);
+    expect(button.release("start")).toBe(false);
   });
 
   it("resumes a paused flight when let go, so that it can be held for the menu instead", () => {
     const button = new PauseButton();
-    expect(button.press(true)).toBe(false);
+    expect(button.press("start", true)).toBe(false);
     expect(button.step(0.5)).toBe(false);
-    expect(button.release()).toBe(true);
+    expect(button.release("start")).toBe(true);
   });
 
   it.each([false, true])("opens the menu once after 2 s held, when paused before is %s", (paused) => {
     const button = new PauseButton();
-    button.press(paused);
+    button.press("start", paused);
     expect(button.step(1.9)).toBe(false);
     expect(button.step(0.1)).toBe(true);
     expect(button.step(1)).toBe(false);
     // The menu is up; letting go of the button that opened it does nothing more.
-    expect(button.release()).toBe(false);
+    expect(button.release("start")).toBe(false);
   });
 
   it("does not add up two presses", () => {
     const button = new PauseButton();
-    button.press(false);
+    button.press("start", false);
     button.step(1);
-    button.release();
-    button.press(true);
+    button.release("start");
+    button.press("start", true);
     expect(button.step(1.5)).toBe(false);
+  });
+
+  it("answers only to what pressed it, until that lets go", () => {
+    const button = new PauseButton();
+    button.press("start", true);
+    // Another finger lifts from the deck, and then the deck's own button is tapped.
+    expect(button.release("finger")).toBe(false);
+    expect(button.press("finger", true)).toBe(false);
+    expect(button.release("finger")).toBe(false);
+    button.cancel("finger");
+    expect(button.step(1)).toBe(false);
+    expect(button.release("start")).toBe(true);
   });
 
   it("does nothing when let go without having been pressed, or after the press was called off", () => {
     const button = new PauseButton();
-    expect(button.release()).toBe(false);
-    button.press(true);
+    expect(button.release("start")).toBe(false);
+    button.press("start", true);
     button.cancel();
     expect(button.step(5)).toBe(false);
-    expect(button.release()).toBe(false);
+    expect(button.release("start")).toBe(false);
   });
 });
 
