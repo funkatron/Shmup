@@ -596,7 +596,7 @@ export function entryPicture(entry: InitialsEntry, score: number, rank: number, 
 - **Back on the first letter does nothing.** The score is already in the list, so there is nothing to cancel.
 - **Typing:** a typed letter fills the current slot and moves on, except from the third, where Enter finishes. Space types a blank. A character outside the set changes nothing.
 - **Touch areas:** 60 px wide and 44 px high, above and below each letter: about 120 by 88 CSS px on the iPad.
-- **Picture:** `RANK` and the place, the score, three letters 40 high at `x` 120, 180 and 240, and `OK`. The current letter is white over a blinking line, with `<`-style marks above and below. A blank shows as its line alone.
+- **Picture:** `RANK` and the place, the score, three letters 40 high at `x` 120, 180 and 240, and `OK`. The current letter is white over a blinking line, with a chevron above and below it, drawn as strokes, since the lettering has no up or down mark. A blank shows as its line alone.
 
 **`src/menu-reader.ts`.** Letter keys must type here, not steer: in every other menu Z chooses and W, A, S and D move. `MenuReader` gains `typing = false`. While it is true:
 
