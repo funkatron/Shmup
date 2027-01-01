@@ -16,7 +16,7 @@ export const listLength = 10;
 /** Every character initials can hold. */
 export const initialsSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.- ";
 const initialsLength = 3;
-/** What a score is entered under until its own initials are given. */
+/** The initials offered, and entered under until others are given, when none have been given before. */
 export const defaultInitials = "AAA";
 /** Whose the score is that was saved before initials were asked for. */
 const earlierInitials = "YOU";
@@ -36,7 +36,8 @@ export const presetScores: readonly ScoreEntry[] = [
 ];
 
 const isScore = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
-const areInitials = (value: unknown): value is string =>
+/** Whether `value` is three characters that initials can hold. */
+export const areInitials = (value: unknown): value is string =>
   typeof value === "string" &&
   value.length === initialsLength &&
   [...value].every((char) => initialsSet.includes(char));
@@ -59,6 +60,10 @@ export function enterScore(scores: readonly ScoreEntry[], entry: ScoreEntry): Sc
   if (rank === undefined) return [...scores];
   return [...scores.slice(0, rank), entry, ...scores.slice(rank)].slice(0, listLength);
 }
+
+/** The same list with the entry at `rank` under `initials`. */
+export const nameScore = (scores: readonly ScoreEntry[], rank: number, initials: string): ScoreEntry[] =>
+  scores.map((entry, place) => (place === rank ? { ...entry, initials } : entry));
 
 /** The saved list as it was written, or undefined when there is none or it is not a list. */
 function savedList(storage: ScoreStorage | undefined): unknown[] | undefined {

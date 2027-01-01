@@ -5,12 +5,13 @@
 //   npm run build && npm run smoke
 //
 // It serves dist/ with Vite's preview server and opens two flights at the iPad's 834 × 1112
-// viewport, and then the title. The first flies `longFlightFrames` frames of the Switchyard in tune mode at render scale 1,
+// viewport, and then the title twice. The first flies `longFlightFrames` frames of the Switchyard in tune mode at render scale 1,
 // invulnerable, because nobody steers it and a lost run stops at its tally. Each
 // frame is at least 1/60 s of game time, so that is the arrival and several seconds of combat,
 // patrol Warden included; scale 1 keeps software rendering near 30 frames a second, where the
 // default scale manages about 7. It also waits for tune mode's frame meter, which only reports once
-// the frame loop has flown a full second. The second is a plain flight at the default scale.
+// the frame loop has flown a full second. The second is a plain flight at the default scale. The last one
+// is lost on purpose, and its initials are given with a simulated controller.
 //
 // A flight passes when the playfield canvas exists, the build line is written (the scene's
 // create() ran), the page drew its frames, the playfield was still changing at the end (the game's
@@ -40,6 +41,14 @@ const flightDeadlineMs = 300_000;
 const closeDeadlineMs = 10_000;
 const playfield = "#flight canvas";
 const builtPage = "dist/index.html";
+/** Frames that are at least the tally's lines coming in, which take nothing that is pressed. */
+const tallyFrames = 150;
+/** The controller's buttons by their standard numbers: the cannon also chooses in a menu. */
+const padButtons = { cannon: 0, start: 9, up: 12 };
+/** One high score, so that any score at all makes the list of ten. */
+const shortList = [{ initials: "SUR", score: 100000 }];
+/** The initials given before that flight, which must be offered again. */
+const earlierInitials = "EDF";
 /** A high score as it was saved before the list of ten, for the flight from the title to find. */
 const earlierHighScore = "162100";
 
@@ -57,6 +66,8 @@ const flights = [
   // goes back to it, without loading the page again. Scale 1, because the pause button is held for 130 frames.
   // It starts with a high score saved before there was a list, which must head the list and outlast the quit flight.
   { name: "flight from the title", query: "res=1", frames: shortFlightFrames, frameMeter: false, fromTitle: true },
+  // One life, flown straight up with the cannon held until something ends it.
+  { name: "high score's initials", query: "res=1", ranked: true },
 ];
 
 /** Rejects when `work` has not settled after `ms`, as when the page is stuck and cannot answer. */
@@ -84,6 +95,57 @@ const drawFrames = (page, frames) =>
       }),
     [frames, flyTimeoutMs],
   );
+
+/** Holds `buttons` on the simulated controller, and no others, for `frames` frames. */
+async function holdPad(page, buttons, frames) {
+  await page.evaluate((held) => (window.smokeButtons = held), buttons);
+  await drawFrames(page, frames);
+}
+
+const readList = (page) => page.evaluate(() => JSON.parse(window.localStorage.getItem("surrender.scores.v1")));
+
+/** Loses a flight that makes the high scores, and gives its initials, all with a controller. */
+async function rankOn(page, baseUrl, flight) {
+  await page.addInitScript(
+    ([scores, initials]) => {
+      window.localStorage.setItem("surrender.initials.v1", initials);
+      window.localStorage.setItem("surrender.scores.v1", JSON.stringify(scores));
+      window.localStorage.setItem("surrender.options.v1", JSON.stringify({ lives: 1 }));
+      window.smokeButtons = [];
+      const buttons = () =>
+        Array.from({ length: 17 }, (_, i) => {
+          const pressed = window.smokeButtons.includes(i);
+          return { pressed, touched: pressed, value: Number(pressed) };
+        });
+      const pad = { id: "smoke test", mapping: "standard", connected: true, axes: [0, 0, 0, 0] };
+      navigator.getGamepads = () => [{ ...pad, buttons: buttons() }];
+    },
+    [shortList, earlierInitials],
+  );
+  await page.goto(`${baseUrl}?${flight.query}`);
+  await page.waitForSelector(playfield, { timeout: startTimeoutMs });
+  const { cannon, start, up } = padButtons;
+  await holdPad(page, [], titleFrames);
+  await holdPad(page, [start], 2);
+  await holdPad(page, [cannon, up], 1);
+  await page.waitForFunction(
+    (length) => JSON.parse(window.localStorage.getItem("surrender.scores.v1")).length > length,
+    shortList.length,
+    { timeout: flyTimeoutMs },
+  );
+  const offered = (await readList(page))[1];
+  // The cannon is still held as the initials come up, and must give none of them.
+  await drawFrames(page, tallyFrames);
+  for (const button of [up, cannon, cannon, up, cannon]) {
+    await holdPad(page, [], 2);
+    await holdPad(page, [button], 2);
+  }
+  const named = (await readList(page))[1];
+  if (offered.initials !== earlierInitials || named.initials !== "FDG" || named.score !== offered.score)
+    throw new Error(`the initials went wrong: ${JSON.stringify({ offered, named })}`);
+  const last = await page.evaluate(() => window.localStorage.getItem("surrender.initials.v1"));
+  if (last !== named.initials) throw new Error(`the initials given last were saved as ${last}`);
+}
 
 /** Flies one flight on `page`; throws at the first step that does not happen. */
 async function flyOn(page, baseUrl, flight) {
@@ -151,7 +213,7 @@ async function fly(browser, baseUrl, flight) {
     if (message.type() === "error") problems.push(`console error: ${message.text()}`);
   });
   try {
-    await within(flightDeadlineMs, flight.name, flyOn(page, baseUrl, flight));
+    await within(flightDeadlineMs, flight.name, (flight.ranked ? rankOn : flyOn)(page, baseUrl, flight));
   } catch (error) {
     problems.push(String(error));
   }
