@@ -17,6 +17,7 @@ const strings = {
   accuracy: "ACCURACY",
   continues: "CONTINUES",
   newHigh: "NEW HI SCORE",
+  rank: "RANK",
   noShots: "-",
   continue: "CONTINUE",
   again: "PLAY AGAIN",
@@ -32,12 +33,12 @@ export type TallyResult = {
   /** What the lives left were worth, on a clear. */
   lifeBonus: number;
   continuesUsed: number;
-  /** Whether this flight set the high score. */
-  newHigh: boolean;
+  /** The flight's place in the high scores, from 0, if it made one. */
+  rank?: number;
 };
 export type TallyLine = { label: string; value: string };
 
-export function tallyLines({ score, stats, lifeBonus, continuesUsed, newHigh }: TallyResult): TallyLine[] {
+export function tallyLines({ score, stats, lifeBonus, continuesUsed, rank }: TallyResult): TallyLine[] {
   const accuracy = stats.fired ? `${Math.round((100 * stats.hits) / stats.fired)}%` : strings.noShots;
   return [
     { label: strings.score, value: String(score).padStart(arcadeDisplay.digits, "0") },
@@ -45,7 +46,8 @@ export function tallyLines({ score, stats, lifeBonus, continuesUsed, newHigh }: 
     { label: strings.destroyed, value: String(stats.kills) },
     { label: strings.accuracy, value: accuracy },
     ...(continuesUsed ? [{ label: strings.continues, value: String(continuesUsed) }] : []),
-    ...(newHigh ? [{ label: strings.newHigh, value: "" }] : []),
+    ...(rank === 0 ? [{ label: strings.newHigh, value: "" }] : []),
+    ...(rank ? [{ label: strings.rank, value: String(rank + 1) }] : []),
   ];
 }
 
