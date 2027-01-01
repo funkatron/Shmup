@@ -4695,3 +4695,32 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Checked** by a test on a stand-in for the browser's audio. **Not heard** on any device.
 
 **Next:** Edward's exit check (piece 12), and with it the level of the music in a pause.
+
+## 2027-01-01 · Three more pieces for M3: a real demo, a top 10 and initials
+
+**Edward:** "add one more task to M3 to make it a proper attract mode showing gameplay demo. Also, add a proper high score list of the top 10 scores. Add a task to also allow entering 3 characters for high scores. As attribution." Then (question tool):
+
+| Question | Edward |
+|---|---|
+| What should the new attract-mode demo show? | "Self-playing pilot": it aims, dodges and uses missiles, drones and bombs in the real game. The lessons stay under Test, Watch Demo |
+| What should the top 10 list hold before anyone has played? | "Ten preset scores", with his current high score added |
+| Should playtest links enter the top 10? | "No, title flights only" |
+| How far should I go? | "Plan only" |
+
+**What.** Pieces 13 (the demo), 14 (the top 10) and 15 (the initials) are in [m3-plan.md](m3-plan.md), before the exit check, which keeps its number, 12. The plan had put a table of scores out of scope; that line is gone. This changes two of his earlier answers, on his word: attract mode's demo no longer teaches, and a playtest link no longer sets the high score.
+
+**Decided here (the agent's, for Edward to change):** *P10* to *P15* in the plan. The one that takes something away is *P13*: a flight that is quit enters nothing, where today its high score is kept.
+
+**Not established:** whether the pilot will look like a person playing. Nothing is built.
+
+**Next:** his go for pieces 13 to 15.
+
+## 2027-01-01 · Edward's exit check of pieces 1 to 11
+
+**Edward**, after playing on the iPad, answering the question that offered the exit check: "D. It's good." He then chose to merge the plan for pieces 13 to 15 and hold the build (his "Ç", read as C; for him to correct).
+
+**What this settles.** Pieces 8 to 11 (stage card, tally, pause, attract mode) are played and good. M3 stays open for pieces 13 to 15, and its exit check is played again after them.
+
+**Not established:** which controller he used, and whether the music's level in a pause (35%, the agent's) was judged by ear. He did not mention either.
+
+**Next:** his go for pieces 13 to 15.
