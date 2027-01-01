@@ -8,6 +8,8 @@ export const saveKeys = {
   highScore: "surrender.highScore.v1",
   /** JSON of the high scores, ten at most and highest first (`ScoreEntry[]` in src/high-score.ts). */
   scores: "surrender.scores.v1",
+  /** The three initials given last, offered first for the next high score. */
+  initials: "surrender.initials.v1",
   /** JSON of the Tune panel's values (`Tuning` in src/tuning.ts). */
   tuning: "shmup.tuning",
   /** "true" or "false". */

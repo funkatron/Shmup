@@ -52,8 +52,8 @@ import { drawStrokes } from "./line-art";
 import { PauseButton, pausedNotice, pausedTexts, shouldAutoPause } from "./pause";
 import { PauseMenu } from "./pause-menu";
 import { stepMenu } from "./menu";
-import { MenuReader } from "./menu-reader";
-import { menuTap } from "./menu-screen";
+import { MenuReader, type MenuInput } from "./menu-reader";
+import { menuTap, type ScreenPicture } from "./menu-screen";
 import { tallyChoices, tallyLayout, tallyLines, tallyPicture, tallySeconds, type TallyChoice } from "./tally";
 import { stageCard, stageCardOpacity, stageCardTexts, type StageCard } from "./stage-card";
 import { arrivalSeconds, drawArrival, drawFighterModel } from "./arrival";
@@ -199,9 +199,10 @@ import { doorsOpen, drawHangar, hangarAge, hangarBay, hangarTimes, wardenWaits }
 import { lightTint, patrolLight, patrolRise } from "./patrol-warden";
 import { arcadeDisplay, displayKey, displayNotices, drawDisplay, type DisplayState } from "./arcade-display";
 import { addShotEnd, drawShotEnd, stepShotEnds, type ShotEnd } from "./shot-end";
-import { defaultInitials, enterScore, rankOf, readScores, saveScores } from "./high-score";
+import { enterScore, nameScore, rankOf, readScores, saveScores } from "./high-score";
+import { InitialsScreens, startEntry } from "./initials";
 import { applyOptions, readOptions } from "./options";
-import { browserStorage, readSaved, saveKeys } from "./save";
+import { browserStorage, readSaved, saveKeys, writeSaved } from "./save";
 import { addPoints, newRun, winLives, type RunState } from "./run-state";
 import { fighterSpeed, gearLevel, gearNotice, middleGear, nextGear } from "./speed-control";
 import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
@@ -370,6 +371,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private stageTitle = "";
   /** Read once, so that where it cannot be saved the list still goes on for as long as the page is open. */
   private scores = readScores(browserStorage());
+  /** The initials given last, kept here too in case they cannot be saved. */
+  private lastInitials = readSaved(browserStorage(), saveKeys.initials);
   private strip = new FormationStrip();
   private hitInk!: Phaser.GameObjects.Graphics;
   /** The terrain as of the last simulated step, kept so the overlay can be drawn after every position has settled. */
@@ -387,6 +390,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     demo: () => this.demo,
     cleared: () => this.cleared || this.lost,
     pageOwnsKey: (event) => {
+      // A letter of someone's initials must not also hide the controls or spend a bomb.
+      if (this.reader.typing) return true;
       const focused = event.target instanceof HTMLElement ? event.target : undefined;
       const dialogOpen = Boolean(document.querySelector("dialog[open]"));
       return keyBelongsToPage(focused?.tagName, Boolean(focused?.isContentEditable), event.code, dialogOpen);
@@ -496,6 +501,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private tally?: FlightTallyUp;
   /** This flight's place in the high scores, from 0, once it has ended and made one. */
   private rank?: number;
+  /** The screens that ask for that place's initials, between the tally's lines and its choices. */
+  private initials?: InitialsScreens;
   /** What the lives left were worth when the run was cleared. */
   lifeBonus = 0;
   /** Set on a flight that goes on with a lost run, and where that run was lost. */
@@ -815,6 +822,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.ending = undefined;
     this.tally = undefined;
     this.rank = undefined;
+    this.initials = undefined;
+    this.reader.typing = false;
     this.lifeBonus = 0;
     this.lostAt = undefined;
     // The press that continued the run must not pause it.
@@ -1582,11 +1591,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
     return Math.max(this.scores[0]?.score ?? 0, this.countsForList ? this.run.score : 0);
   }
 
-  /** Puts an ended flight's score in the list and saves it. Returns its place, from 0, if it made one. */
+  /**
+   * Puts an ended flight's score in the list and saves it, under the initials it will first be offered, so that
+   * closing the page before others are given loses nothing. Returns its place, from 0, if it made one.
+   */
   private enterList() {
     const rank = this.countsForList ? rankOf(this.scores, this.score) : undefined;
     if (rank === undefined) return undefined;
-    this.scores = enterScore(this.scores, { initials: defaultInitials, score: this.score });
+    const initials = startEntry(this.lastInitials).letters.join("");
+    this.scores = enterScore(this.scores, { initials, score: this.score });
     saveScores(browserStorage(), this.scores);
     return rank;
   }
@@ -1634,6 +1647,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
     }
     const { kind } = this.ending;
     this.rank = this.enterList();
+    if (this.rank !== undefined) {
+      this.initials = new InitialsScreens(startEntry(this.lastInitials), this.score, this.rank);
+      this.reader.typing = true;
+    }
     const lines = tallyLines({
       end: kind,
       score: this.score,
@@ -1654,14 +1671,24 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.playerInput.clearTouch();
   }
 
-  /** Brings in the tally's lines, then follows its choices. The long report, while open, has every press. */
+  /**
+   * Brings in the tally's lines, then a ranked flight's initials, then follows the choices. The long report, while
+   * open, has every press.
+   */
   private stepTally(tally: FlightTallyUp, pad: Gamepad | null | undefined, seconds: number) {
     const ready = tallySeconds(tally.lines);
     const arriving = tally.seconds < ready;
     tally.seconds += seconds;
     // A button still held from the fight, or pressed before the choices are up, chooses nothing.
     if (arriving) this.reader.open();
-    const { press, tap } = this.reader.read(pad, seconds);
+    const input = this.reader.read(pad, seconds);
+    if (!arriving && this.initials) {
+      const screens = this.initials;
+      this.stepInitials(screens, input, seconds);
+      this.drawOverFlight(tally.ink, screens.picture(this.scores));
+      return;
+    }
+    const { press, tap } = input;
     if (tally.details) {
       if (press.confirm || press.back) this.closeReport();
     } else if (!arriving) {
@@ -1671,11 +1698,29 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const chosen = step.events.find((event) => event.kind === "choose");
       if (chosen) this.takeTallyChoice(chosen.id as TallyChoice);
     }
-    const { ink } = tally;
+    this.drawOverFlight(tally.ink, tallyPicture(tally));
+  }
+
+  private drawOverFlight(ink: Phaser.GameObjects.Graphics, { strokes, texts }: ScreenPicture) {
     ink.clear();
     this.shadePlayfield(ink);
-    const { strokes, texts } = tallyPicture(tally);
     drawStrokes(ink, strokes, texts);
+  }
+
+  /** Follows the initials screens. What opened a screen, still held, does nothing in the one that follows. */
+  private stepInitials(screens: InitialsScreens, input: MenuInput, seconds: number) {
+    const step = screens.step(input, seconds);
+    if (!step) return;
+    this.reader.open();
+    if (step === "closed") {
+      this.initials = undefined;
+      return;
+    }
+    this.reader.typing = false;
+    this.lastInitials = screens.initials;
+    this.scores = nameScore(this.scores, screens.rank, screens.initials);
+    saveScores(browserStorage(), this.scores);
+    writeSaved(browserStorage(), saveKeys.initials, screens.initials);
   }
 
   private takeTallyChoice(choice: TallyChoice) {

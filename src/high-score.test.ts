@@ -5,6 +5,7 @@ import {
   highScoreKey,
   initialsSet,
   listLength,
+  nameScore,
   presetScores,
   rankOf,
   readScores,
@@ -156,6 +157,14 @@ describe("readScores", () => {
     const list = [entry("EDF", 12500), entry("A-.", 300)];
     expect(saveScores(storage, list)).toBe(true);
     expect(readScores(storage)).toEqual(list);
+  });
+});
+
+describe("giving a score its initials", () => {
+  it("changes that entry's alone, among others with the same score, and not the list it was given", () => {
+    const list = [entry("SUR", 500), entry("AAA", 500), entry("REN", 500)];
+    expect(nameScore(list, 1, "EDF")).toEqual([entry("SUR", 500), entry("EDF", 500), entry("REN", 500)]);
+    expect(list[1].initials).toBe("AAA");
   });
 });
 
