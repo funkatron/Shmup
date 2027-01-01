@@ -19,6 +19,7 @@ import {
   type MenuPress,
   type MenuRow,
 } from "./menu";
+import { drawStrokes } from "./line-art";
 import { menuTap } from "./menu-screen";
 import { readOptions } from "./options";
 import { changeOption, isOption, optionsLayout, optionsPicture, optionsRows } from "./options-screen";
@@ -57,9 +58,7 @@ import {
 } from "./test-menu";
 import { TitleWeapons } from "./title-weapons";
 import { tuneOpenUrl } from "./tune-panel";
-import { textLines } from "./vector-font";
 
-const glowAlpha = 0.22;
 const deckClasses = { onTitle: "on-title", hidden: "controls-hidden" };
 
 type ScreenId = "title" | "options" | "controls" | "test" | "practice";
@@ -317,21 +316,3 @@ export class TitleScene extends Phaser.Scene {
 }
 
 const deck = () => document.getElementById("deck")!;
-
-/** Draws every line's glow and then every line, so no glow dims a line beside it. */
-function drawStrokes(graphics: Phaser.GameObjects.Graphics, strokes: readonly ArtStroke[], texts: ArtText[] = []) {
-  const lines = [
-    ...strokes.map((stroke) => ({ ink: stroke, points: stroke.points })),
-    // Whole lines, not single strokes, or the corners of the large letters show gaps.
-    ...texts.flatMap((text) => textLines(text.text, text).map((points) => ({ ink: text, points }))),
-  ];
-  const trace = (points: number[], width: number, color: number, alpha: number) => {
-    graphics.lineStyle(width, color, alpha);
-    graphics.beginPath();
-    graphics.moveTo(points[0], points[1]);
-    for (let i = 2; i < points.length; i += 2) graphics.lineTo(points[i], points[i + 1]);
-    graphics.strokePath();
-  };
-  for (const { ink, points } of lines) if (ink.glow) trace(points, ink.glow, ink.color, glowAlpha);
-  for (const { ink, points } of lines) trace(points, ink.width, ink.color, ink.opacity);
-}

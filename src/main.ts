@@ -48,7 +48,9 @@ import {
 } from "./valley";
 import { valleyCamera } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
-import { drawArrival, drawFighterModel } from "./arrival";
+import { drawStrokes } from "./line-art";
+import { stageCard, stageCardOpacity, stageCardTexts, type StageCard } from "./stage-card";
+import { arrivalSeconds, drawArrival, drawFighterModel } from "./arrival";
 import { City, overheadDepth } from "./city";
 import { cityStyle, overheadFade } from "./scenery";
 import Phaser from "phaser";
@@ -292,6 +294,8 @@ const lessons = [
 // 2026-12-15; the old distances were 30, 32 and 27).
 const shipLimits = fighterLimits(playfieldWidth, playfieldHeight);
 
+/** Over the arriving fighter, and under the arcade display. */
+const stageCardDepth = 11;
 /** Where a continued run takes up again: the start of a district, or the Super Warden. */
 type ContinuePoint = { time: number; boss: boolean };
 
@@ -313,6 +317,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private lesson = -1;
   private introTime = 0;
   private arrival?: Phaser.GameObjects.Graphics;
+  /** The stage's name over the arrival, on flights that show one. */
+  private stageCard?: { card: StageCard; ink: Phaser.GameObjects.Graphics };
   private pods: Phaser.GameObjects.Image[] = [];
   /**
    * Set while the ship is destroyed and the new fighter has not arrived (src/respawn.ts). The hidden
@@ -789,6 +795,12 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.ship.setVisible(false);
     this.arrival = this.add.graphics().setDepth(10);
     drawArrival(this.arrival, 0);
+    const card = stageCard({
+      demo: this.demo,
+      fromLink: opened !== "title",
+      continued: this.continueFrom && this.stageTitle,
+    });
+    this.stageCard = card && { card, ink: this.add.graphics().setDepth(stageCardDepth) };
     if (this.demo) {
       this.pickupGuide = this.add.graphics().setDepth(2);
       this.pickupCollectedAt = undefined;
@@ -881,6 +893,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.advance(simStepMs);
       simulatedMs += simStepMs;
     }
+    this.drawStageCard();
     this.drawShotEnds(simulatedMs / 1000);
     this.drawBomb();
     this.drawHitAreas();
@@ -916,6 +929,19 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.ship.setAlpha(blink);
     for (const pod of this.pods) pod.setAlpha(blink);
     this.drawRespawn();
+  }
+
+  /** The stage's name, until the fighter has arrived. */
+  private drawStageCard() {
+    if (!this.stageCard) return;
+    const { card, ink } = this.stageCard;
+    ink.clear();
+    if (this.arrival) {
+      drawStrokes(ink, [], stageCardTexts(card, stageCardOpacity(arrivalSeconds - this.introTime)));
+      return;
+    }
+    ink.destroy();
+    this.stageCard = undefined;
   }
 
   /** The new fighter on its way up, drawn as the model the arrival hands over to the sprite. */
@@ -996,7 +1022,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.bridge.y = this.marks[1].y;
     if (this.arrival) {
       this.introTime += seconds;
-      const fraction = Math.min(1, this.introTime / 2.6);
+      const fraction = Math.min(1, this.introTime / arrivalSeconds);
       drawArrival(this.arrival, fraction);
       if (fraction === 1) {
         this.arrival.destroy();

@@ -49,6 +49,9 @@ const engine = { across: 3.5, outlet: -9.5, halfWidth: 0.9 };
 // The close-up at the start of the arrival, in pixels per unit on top of the sprite's own scale.
 const arrivalCloseUp = 8.2;
 
+/** How long the fighter takes to come down and arrive. */
+export const arrivalSeconds = 2.6;
+
 export function drawArrival(g: Phaser.GameObjects.Graphics, fraction: number) {
   const t = fraction * fraction * (3 - 2 * fraction);
   const yaw = ((1 - t) * Math.PI) / 2,
