@@ -368,6 +368,8 @@ export class CombatAudio {
   /** The music drops here under a hit on the fighter. It feeds the mix, so the super bomb drops it too. */
   private musicDip?: GainNode;
   private musicPlayer?: MusicPlayer;
+  /** Brings the page's sound button and the player into line after sound is switched on or off. */
+  private switched?: () => void;
 
   attach(button: HTMLButtonElement) {
     this.enabled = readSaved(browserStorage(), saveKeys.muted) !== "true";
@@ -436,8 +438,9 @@ export class CombatAudio {
         unlock(true);
         return;
       }
-      this.enabled = !this.enabled;
-      writeSaved(browserStorage(), saveKeys.muted, String(!this.enabled));
+      this.setSound(!this.enabled);
+    };
+    this.switched = () => {
       sync();
       unlock(true);
     };
@@ -447,9 +450,23 @@ export class CombatAudio {
     for (const input of inputs) window.addEventListener(input, gesture, true);
     return () => {
       button.onclick = null;
+      this.switched = undefined;
       if (this.context) this.context.onstatechange = null;
       for (const input of inputs) window.removeEventListener(input, gesture, true);
     };
+  }
+
+  /** Whether the player has sound switched on, heard yet or not. */
+  soundOn() {
+    return this.enabled;
+  }
+
+  /** Switches sound on or off and remembers it; reports whether it could be saved. */
+  setSound(on: boolean) {
+    this.enabled = on;
+    const saved = writeSaved(browserStorage(), saveKeys.muted, String(!on));
+    this.switched?.();
+    return saved;
   }
 
   /** Whether sound is switched on but the browser is still waiting for a tap or a key before it plays any. */

@@ -4605,3 +4605,16 @@ The chat that built pieces 1 to 3 had grown long, so the work is handed on in [h
 | May I build the next M3 pieces? | "Go: pieces 6 and 7" |
 
 The title with the real weapons is live: merge `d35cc9d`. The chat had grown long, so the work is handed on in [handoff-2026-12-31-m3-2.md](handoff-2026-12-31-m3-2.md).
+
+## 2026-12-31 · M3 piece 6: the Options and Controls screens
+
+**What.** **Options** on the title opens: MUSIC, EFFECTS, SOUND, LIVES, CONTINUES, CONTROLS and BACK. A change applies at once and is saved on the device; if it cannot be saved, a red line says so. Changing EFFECTS plays the pickup chime at the new level. **Controls** draws the connected controller with what each button does, or lists the keys or the touch controls when there is none, and follows a controller as it connects or disconnects.
+
+- **Decided here (the agent's, for Edward to change):** the fighter, its weapons and the callouts are put away on these screens, and the ground goes on moving. A tap on the left half of a value lowers it and on the right half raises it. A controller that has not been measured shows its buttons without letters.
+- **MUSIC makes no sound on this screen**, because no music plays on the title yet. It is heard in the next flight.
+
+**Simulated** (headless Chromium, 834 × 1112): both screens by keys, by taps and with a simulated Lite 2; LIVES set to 5 gives five marks in the next flight with one page load; a refused save shows the line and still applies. No page or console error. **Not played on the iPad.**
+
+**Checks and review:** in the pull request.
+
+**Not established:** how the levels sound on the iPad's speakers, and how large the lettering reads there.
