@@ -47,7 +47,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | Leaving a flight | "Hold start for 2 seconds and a menu opens." | 2026-12-31 |
 | Told to him, no objection | Links with an encounter or loadout skip the title; screens are drawn in the playfield; the title asks for a tap or key while sound is locked | 2026-12-31 |
 
-**Still his to decide:** the music while paused (piece 10).
+**Still his to decide:** the exit check (piece 12). The music while paused, asked with piece 10: "Play on, quieter" (2027-01-01).
 
 ## Proposals in this plan (the agent's, for Edward to change)
 
@@ -364,7 +364,7 @@ export function applyOptions(options: Options): void;
 
 **Hold Start for 2 seconds and a menu opens** (Edward, 2026-12-31). `holdOpensMenu(secondsHeld)` in `src/pause.ts` is true from 2 s. A press of Start pauses at once, as now; if it is still held 2 s later, the menu opens over the paused flight: **RESUME**, **OPTIONS**, **QUIT TO TITLE** (*P8*; Quit asks No or Yes, No first; a link flight has no Quit row). Releasing before 2 s leaves the plain pause. The same hold works on P or Escape and on the deck's Pause button (*proposal*). While the word PAUSED shows, a line under it reads `HOLD START FOR MENU` (*proposal*), and both fade together. Options opens piece 6's screen and returns to the menu; back (A) or Resume returns to the flight.
 
-**Sound.** Pause leaves the music playing, a known limit he has not ruled on. Ask with this piece.
+**Sound.** The music plays on quieter while paused, `musicRules.paused` (Edward, 2027-01-01: "Play on, quieter").
 
 **Tests.** `holdOpensMenu` at 1.9 and 2 s; a release at 1 s and a new press does not add up to 2. `pausedNotice` at 0, 2.5, 2.75 and 3 s. A formation press while paused changes `wing` formation's index and a bomb press does nothing. `shouldAutoPause` in each state.
 

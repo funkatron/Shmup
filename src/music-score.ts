@@ -70,6 +70,8 @@ export const musicRules = {
   warningSeconds: 8 * barSeconds,
   /** Seconds the music takes to fade away when the run is lost. */
   endFade: 1.5,
+  /** How loud it plays on while a flight is paused (Edward, 2027-01-01: "Play on, quieter"), and the seconds it takes to get there. */
+  paused: { level: 0.35, seconds: 0.2 },
   /** What the music does under a hit on the fighter. The super bomb drops it with everything else. */
   hitDuck: { level: 0.5, attack: 0.01, hold: 0.15, release: 0.3 },
 };

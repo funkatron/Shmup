@@ -429,6 +429,23 @@ describe("the music among the other sounds", () => {
     expect(base.levelAt(2)).toBeCloseTo(musicRules.gain);
   });
 
+  it("goes quieter while the flight is paused, and comes back, however often it is told", async () => {
+    const { audio, base } = await withMusic();
+    audio.quietMusic(false);
+    audio.quietMusic(true);
+    now = 1;
+    audio.quietMusic(true);
+    const paused = base.levelAt(now);
+    expect(paused).toBeGreaterThan(0);
+    expect(paused).toBeLessThan(musicRules.gain / 2);
+    // Over a moment and not at once, which would click.
+    audio.quietMusic(false);
+    expect(base.levelAt(now)).toBeCloseTo(paused);
+    now = 1.01;
+    audio.quietMusic(false);
+    expect(base.levelAt(2)).toBeCloseTo(musicRules.gain);
+  });
+
   it("drops under the super bomb with everything else", async () => {
     const { audio, base } = await withMusic();
     audio.bomb();
