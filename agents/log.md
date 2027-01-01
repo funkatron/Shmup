@@ -4714,3 +4714,13 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Not established:** whether the pilot will look like a person playing. Nothing is built.
 
 **Next:** his go for pieces 13 to 15.
+
+## 2027-01-01 · Edward's exit check of pieces 1 to 11
+
+**Edward**, after playing on the iPad, answering the question that offered the exit check: "D. It's good." He then chose to merge the plan for pieces 13 to 15 and hold the build (his "Ç", read as C; for him to correct).
+
+**What this settles.** Pieces 8 to 11 (stage card, tally, pause, attract mode) are played and good. M3 stays open for pieces 13 to 15, and its exit check is played again after them.
+
+**Not established:** which controller he used, and whether the music's level in a pause (35%, the agent's) was judged by ear. He did not mention either.
+
+**Next:** his go for pieces 13 to 15.
