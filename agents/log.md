@@ -4680,3 +4680,18 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Simulated** (headless Chromium, 834 × 1112, 82 s of game time): title, demo at 20 s, high score at 65 s, title at 73 s, and the demo again after another 20; B in the demo returns to the title and, still held, starts nothing; Start then begins an ordinary flight. **Not played on the iPad.**
 
 **Next:** piece 12, Edward's exit check.
+
+## 2027-01-01 · The music plays on quieter while paused
+
+**Edward** (question tool):
+
+| Question | Edward |
+|---|---|
+| After the exit check on the iPad with the Lite 2, how is it? | "Not played yet" |
+| The music goes on playing while the flight is paused. What should it do? | "Play on, quieter" |
+
+**What.** The music drops to 35% of its level over 0.2 s as a flight pauses, and comes back as it resumes or as the title opens. The 35% is the agent's, in `musicRules.paused`, for Edward to change by ear.
+
+**Checked** by a test on a stand-in for the browser's audio. **Not heard** on any device.
+
+**Next:** Edward's exit check (piece 12), and with it the level of the music in a pause.

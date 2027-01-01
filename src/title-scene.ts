@@ -158,6 +158,7 @@ export class TitleScene extends Phaser.Scene {
     }
     // What the flight left playing fades out.
     combatAudio.music("silent");
+    combatAudio.quietMusic(false);
     this.padId = pad?.id;
     this.stepAttract(pad, delta / 1000);
     const presses = this.reader.read(pad, delta / 1000);

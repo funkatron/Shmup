@@ -881,6 +881,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   }
 
   update(_time: number, delta: number) {
+    this.combatAudio.quietMusic(this.paused);
     this.combatAudio.music(
       musicMoodOf({
         ending: this.ending?.kind,
@@ -2245,6 +2246,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.playerInput.clearTouch();
     this.playerInput.drag = undefined;
     this.paused = paused;
+    // At once, since a hidden page draws no more frames.
+    this.combatAudio.quietMusic(paused);
     this.pausedSeconds = 0;
     this.labelPauseButton();
     this.pauseInk?.destroy();

@@ -365,10 +365,13 @@ export class CombatAudio {
   private clips?: CombatClips;
   private lastEnemyHit: Record<EnemyHitSize, number> = { small: -Infinity, large: -Infinity };
   private voices?: VoicePlayer;
-  /** The music's level, which the Sound slider sets. It feeds `musicDip`. */
+  /** The music's level, which the Sound slider sets. It feeds `musicPause`. */
   private musicLevel?: GainNode;
   /** The music drops here under a hit on the fighter. It feeds the mix, so the super bomb drops it too. */
   private musicDip?: GainNode;
+  /** The music drops here while the flight is paused. It feeds `musicDip`. */
+  private musicPause?: GainNode;
+  private musicQuiet = false;
   private musicPlayer?: MusicPlayer;
   /** Brings the page's sound button and the player into line after sound is switched on or off. */
   private switched?: () => void;
@@ -406,7 +409,9 @@ export class CombatAudio {
           this.musicDip = this.context.createGain();
           this.musicDip.connect(this.mix);
           this.musicLevel = this.context.createGain();
-          this.musicLevel.connect(this.musicDip);
+          this.musicPause = this.context.createGain();
+          this.musicPause.connect(this.musicDip);
+          this.musicLevel.connect(this.musicPause);
           this.levels();
         }
         const context = this.context;
@@ -576,6 +581,19 @@ export class CombatAudio {
     if (this.context?.state !== "running" || !this.musicPlayer) return;
     this.levels();
     this.musicPlayer.play(mood);
+  }
+
+  /** Lets the music play on quieter while a flight is paused. Call it as often as wanted: only a change does anything. */
+  quietMusic(quiet: boolean) {
+    if (!this.context || quiet === this.musicQuiet) return;
+    this.musicQuiet = quiet;
+    const { level, seconds } = musicRules.paused;
+    const { gain } = this.musicPause!;
+    const now = this.context.currentTime;
+    const from = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(from, now);
+    gain.linearRampToValueAtTime(quiet ? level : 1, now + seconds);
   }
 
   /** The super bomb. It goes past the mix while everything else ducks under it. */
