@@ -4594,3 +4594,14 @@ The chat that built pieces 1 to 3 had grown long, so the work is handed on in [h
 **Review** (separate agent, smaller model): no must-fix. Taken: the weapons' tests pin their rules, so tuning a weapon does not break them.
 
 **Not established:** how smoothly the title runs on the iPad, and whether it opens later now that it prepares the ships' pictures, which the flight did before.
+
+## 2026-12-31 · Edward on the title, his go for pieces 6 and 7, and a new handoff
+
+**Edward** (question tool):
+
+| Question | Edward |
+|---|---|
+| After one full round on the iPad, how is the title? | "It's right" (the choice's wording: "Looks good and runs smoothly.") |
+| May I build the next M3 pieces? | "Go: pieces 6 and 7" |
+
+The title with the real weapons is live: merge `d35cc9d`. The chat had grown long, so the work is handed on in [handoff-2026-12-31-m3-2.md](handoff-2026-12-31-m3-2.md).
