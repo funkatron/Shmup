@@ -3,7 +3,7 @@
 // The Options, Controls, Test and Practice screens open over it, with the fighter put away and the ground still
 // moving.
 import Phaser from "phaser";
-import { AnyInput, attractStart, stepAttract, type AttractPhase } from "./attract";
+import { AnyInput, attractStart, demoStop, stepAttract, type AttractPhase } from "./attract";
 import { beam, prepareTraces } from "./beam";
 import { combatAudio } from "./game-audio";
 import { readScores, type ScoreEntry } from "./high-score";
@@ -49,6 +49,9 @@ import {
 import { TitleWeapons } from "./title-weapons";
 import { tuneOpenUrl } from "./tune-panel";
 
+/** How often attract mode has shown its demo since the page was opened. */
+let demosShown = 0;
+
 const deckClasses = { onTitle: "on-title", hidden: "controls-hidden" };
 
 /** `score` is attract mode's high score, which has no menu. */
@@ -91,7 +94,7 @@ export class TitleScene extends Phaser.Scene {
 
   /**
    * `scores` comes back with the player from a flight, where the list may not have been saved. `attract` is the
-   * part of attract mode that follows its demo.
+   * part of attract mode that follows its flights.
    */
   init(data: { scores?: readonly ScoreEntry[]; attract?: AttractPhase }) {
     this.attract = attractStart(data.attract === "score" ? "score" : "title");
@@ -173,7 +176,8 @@ export class TitleScene extends Phaser.Scene {
     const { phase } = this.attract;
     this.attract = stepAttract(this.attract, seconds, any || (this.screen !== "title" && this.screen !== "score"));
     if (this.attract.phase === phase) return;
-    if (this.attract.phase === "demo") this.scene.start(sceneKeys.flight, { demo: true, attract: true });
+    if (this.attract.phase === "demo")
+      this.scene.start(sceneKeys.flight, { demo: true, attract: "demo", stop: demoStop(demosShown++) });
     // The press that puts the high score away chooses nothing on the title.
     else this.open("title", 0);
   }

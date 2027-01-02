@@ -1,12 +1,23 @@
-// Attract mode: left alone, the title gives way to the demo, then to the high score, and comes back (M3, piece 11;
-// Edward, 2026-12-31: "Title, demo flight and high score in turn"). Any button, key or tap goes back to the title.
+// Attract mode: left alone, the title gives way to the demo, then to the lessons, then to the high scores, and comes
+// back (M3, pieces 11 and 13; Edward, 2026-12-31: "Title, demo flight and high score in turn", and 2027-01-01: "keep
+// the demo/teaching mode as a secondary part"). Any button, key or tap goes back to the title.
 import type { PadInput } from "./actions";
+import type { DistrictId } from "./meridian";
 import { padDirection } from "./steering";
+import type { Loadout } from "./tuning";
 
 /** How long each part has the screen. */
-const phaseSeconds = { title: 20, demo: 45, score: 8 };
+const phaseSeconds = { title: 20, demo: 45, lessons: 30, score: 8 };
 export type AttractPhase = keyof typeof phaseSeconds;
-const following: Record<AttractPhase, AttractPhase> = { title: "demo", demo: "score", score: "title" };
+/** The parts that are flights: the pilot's own, and the one that teaches. */
+export type AttractFlight = "demo" | "lessons";
+/** The part that comes after each. */
+export const following: Record<AttractPhase, AttractPhase> = {
+  title: "demo",
+  demo: "lessons",
+  lessons: "score",
+  score: "title",
+};
 /** Kept under any sum of frame times that should have come to exactly a phase's length. */
 const rounding = 1e-6;
 
@@ -20,6 +31,14 @@ export function stepAttract(state: AttractState, seconds: number, anyInput: bool
   const over = shown >= phaseSeconds[state.phase] - rounding;
   return over ? attractStart(following[state.phase]) : { phase: state.phase, seconds: shown };
 }
+
+/** The districts the pilot's demo opens in, in turn. The valley's walls are left out: the pilot does not see them. */
+export const demoStops: readonly DistrictId[] = ["port", "yard", "reactor", "crown"];
+/** Where the demo opens the time after `showing` others. */
+export const demoStop = (showing: number): DistrictId => demoStops[showing % demoStops.length];
+/** What the pilot flies with, whatever Options says of lives. */
+export const demoLoadout: Loadout = { cannon: 3, missiles: 3, drones: 2 };
+export const demoLives = 3;
 
 /** Whether anything at all has been pressed: a controller's buttons or stick, any key, or a tap anywhere. */
 export class AnyInput {

@@ -11,7 +11,8 @@
 // patrol Warden included; scale 1 keeps software rendering near 30 frames a second, where the
 // default scale manages about 7. It also waits for tune mode's frame meter, which only reports once
 // the frame loop has flown a full second. The second is a plain flight at the default scale. The last one
-// is lost on purpose, and its initials are given with a simulated controller.
+// is lost on purpose, and its initials are given with a simulated controller. After them the title is left alone
+// until attract mode's demo has been flown, which must save nothing.
 //
 // A flight passes when the playfield canvas exists, the build line is written (the scene's
 // create() ran), the page drew its frames, the playfield was still changing at the end (the game's
@@ -52,6 +53,9 @@ const earlierInitials = "EDF";
 /** A high score as it was saved before the list of ten, for the flight from the title to find. */
 const earlierHighScore = "162100";
 
+/** The title's wait and the whole of attract mode's demo are 65 s of game time. */
+const attractTimeoutMs = 240_000;
+
 /** The flights to open: `frameMeter` waits for the tune panel's frame readout; `invulnerable` saves that switch on. */
 const flights = [
   {
@@ -68,6 +72,7 @@ const flights = [
   { name: "flight from the title", query: "res=1", frames: shortFlightFrames, frameMeter: false, fromTitle: true },
   // One life, flown straight up with the cannon held until something ends it.
   { name: "high score's initials", query: "res=1", ranked: true },
+  { name: "attract mode", query: "res=1", leftAlone: true },
 ];
 
 /** Rejects when `work` has not settled after `ms`, as when the page is stuck and cannot answer. */
@@ -147,6 +152,24 @@ async function rankOn(page, baseUrl, flight) {
   if (last !== named.initials) throw new Error(`the initials given last were saved as ${last}`);
 }
 
+const readSaved = (page) => page.evaluate(() => JSON.stringify(Object.entries(window.localStorage).sort()));
+
+/** Leaves the title alone through its demo, which must save nothing, and comes back from the lessons at a press. */
+async function watchAttract(page, baseUrl, flight) {
+  await page.goto(`${baseUrl}?${flight.query}`);
+  await page.waitForSelector("#deck.on-title", { timeout: startTimeoutMs });
+  const before = await readSaved(page);
+  await page.waitForSelector("#deck:not(.on-title)", { timeout: attractTimeoutMs, state: "attached" });
+  // The pilot's demo teaches nothing; the lessons that follow it do.
+  await page.waitForSelector("#lesson", { timeout: attractTimeoutMs, state: "visible" });
+  const after = await readSaved(page);
+  if (after !== before) throw new Error(`the demo changed what is saved, from ${before} to ${after}`);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#deck.on-title", { timeout: startTimeoutMs, state: "attached" });
+  if ((await page.evaluate(() => window.performance.getEntriesByType("navigation").length)) !== 1)
+    throw new Error("attract mode loaded the page again");
+}
+
 /** Flies one flight on `page`; throws at the first step that does not happen. */
 async function flyOn(page, baseUrl, flight) {
   if (flight.invulnerable)
@@ -213,7 +236,8 @@ async function fly(browser, baseUrl, flight) {
     if (message.type() === "error") problems.push(`console error: ${message.text()}`);
   });
   try {
-    await within(flightDeadlineMs, flight.name, (flight.ranked ? rankOn : flyOn)(page, baseUrl, flight));
+    const open = flight.ranked ? rankOn : flight.leftAlone ? watchAttract : flyOn;
+    await within(flightDeadlineMs, flight.name, open(page, baseUrl, flight));
   } catch (error) {
     problems.push(String(error));
   }

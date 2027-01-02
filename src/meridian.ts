@@ -125,7 +125,7 @@ export const districts = {
   },
 } satisfies Record<string, District>;
 
-type DistrictId = keyof typeof districts;
+export type DistrictId = keyof typeof districts;
 const districtOrder = Object.keys(districts) as DistrictId[];
 
 export const districtStarts = districtOrder.map((id, index) => ({
