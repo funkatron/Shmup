@@ -412,6 +412,8 @@ export function applyOptions(options: Options): void;
 
 **Tier: Standard.** Independent review before merging.
 
+**Built, 2027-01-01.** Two of the numbers below were set from the first measurement, as the piece allows: steadiness is 1.5, not 0.5, because the ship trembled; a bomb is for three shots within 130 px, not four within 90, because that never happened. Danger is added up over the 0.6 s, not taken at its nearest, so that the ship leaves something it is already beside. The distances in the other terms are judged 0.15 s ahead and weighed for every 40 px.
+
 **Today** (read at `3bfd94a`). In `src/main.ts`, `demo` means two things: the flight does not count, and the flight teaches. The teaching is why it does not look like play. The ship follows a sine wave (1546), the lessons hold the triggers (1368, 1410, 1417), ground enemies and reinforcements are off (1216, 1354), every pass shows `fullRoster` (1941), and hulls and shots cost nothing (1498, 2570).
 
 **Correct means.** Attract mode shows the flight a player gets, flown by a pilot that aims, dodges and collects chips, with missiles, formations and bombs in use. Nothing it does is saved or counted. Watch demo and `?mode=demo` are unchanged, lessons included. In attract mode the lessons follow the pilot's demo, as a shorter second part (Edward, 2027-01-01).

@@ -4776,3 +4776,30 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Not established:** which device and controller he used, and the initials by touch or after a reload. He did not mention them.
 
 **Next:** piece 13.
+
+## 2027-01-01 · M3 piece 13: the demo plays the game
+
+**Edward** was waiting for it: "I never saw a proper flight in attract mode." He asked for it that morning ("make it a proper attract mode showing gameplay demo", flown by a "self-playing pilot", and "keep the demo/teaching mode as a secondary part of the attract mode") and gave the go for pieces 13 to 15.
+
+**What.** Attract mode's demo is now the real game, flown by a pilot that aims, dodges, collects chips, changes formation and uses bombs. It opens in the next of four districts each time, with three lives that it can lose. The lessons follow for 30 s, then the top 10. PRESS START blinks over both. Watch demo and `?mode=demo` are as they were.
+
+**Decided here (the agent's, for Edward to change):** *P10* and *P16* as planned. From the first measurement, in `pilotRules` (`src/attract-pilot.ts`): steadiness 1.5 in place of 0.5, which more than halved the changes of heading in Neon Port; and a bomb for three shots within 130 px in place of four within 90, which never came.
+
+**Measured** (headless Chromium, stepped by hand, each stop's 45 s with the fly-in):
+
+| Stop | Destroyed | Hits | Ships lost | Chips | Missile volleys | Bombs |
+|---|---|---|---|---|---|---|
+| Neon Port | 81 | 0 | 0 | 1 | 19 | 0 |
+| Switchyard | 83 | 0 | 0 | 2 | 32 | 0 |
+| Arc Reactor | 84 | 0 | 0 | 2 | 32 | 1 |
+| Crown Gate | 95 | 1 | 1 | 5 | 31 | 1 |
+
+The ship stayed inside its limits throughout, and the pilot takes about 0.03 ms a step on this machine. The ship lost at Crown Gate is to a Reaper's blade, which the pilot does not see; one loss is within the plan's two, so it was left.
+
+**Simulated** (headless Chromium, 834 × 1112, at `?res=1`, stepped by hand): five rounds of title, demo, lessons, high scores and title, with the four districts in turn and then the first again, one page load, and nothing saved changed; a pilot that loses its last ship early is followed by the lessons, with no tally; a press in the lessons returns to the title, and the flight begun next is an ordinary one from the start. No page or console error. The smoke test now waits through the demo on every build and checks that it saves nothing. **Not played on the iPad.**
+
+**Checks and review:** in the pull request.
+
+**Not established:** whether it looks like someone playing, which is Edward's to judge; and its frame rate on the iPad.
+
+**Next:** his look at the demo and the top 10, then the exit check (piece 12).
