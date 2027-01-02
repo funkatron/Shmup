@@ -53,6 +53,8 @@ const earlierInitials = "EDF";
 /** A high score as it was saved before the list of ten, for the flight from the title to find. */
 const earlierHighScore = "162100";
 
+/** Frames that are at least ten seconds, well past the fly-in, after which a flight that teaches shows its panel. */
+const pilotFrames = 600;
 /** The title's wait and the whole of attract mode's demo are 65 s of game time. */
 const attractTimeoutMs = 240_000;
 
@@ -160,7 +162,9 @@ async function watchAttract(page, baseUrl, flight) {
   await page.waitForSelector("#deck.on-title", { timeout: startTimeoutMs });
   const before = await readSaved(page);
   await page.waitForSelector("#deck:not(.on-title)", { timeout: attractTimeoutMs, state: "attached" });
-  // The pilot's demo teaches nothing; the lessons that follow it do.
+  // The pilot's demo teaches nothing; the lessons that follow it do, and show their panel as they begin.
+  await drawFrames(page, pilotFrames);
+  if (await page.locator("#lesson").isVisible()) throw new Error("attract mode's demo opened with the lessons");
   await page.waitForSelector("#lesson", { timeout: attractTimeoutMs, state: "visible" });
   const after = await readSaved(page);
   if (after !== before) throw new Error(`the demo changed what is saved, from ${before} to ${after}`);

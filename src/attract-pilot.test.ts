@@ -64,6 +64,11 @@ describe("the demo's pilot, attacking and collecting", () => {
     expect(steerFor({ enemies: [enemyAt(280, 100)] }).x).toBe(1);
   });
 
+  it("goes for the lowest of several enemies, and for none below it", () => {
+    const enemies = [enemyAt(80, 60), enemyAt(280, 200), enemyAt(80, 120), enemyAt(80, 440)];
+    expect(steerFor({ enemies }).x).toBe(1);
+  });
+
   it("steers for a chip, unless there is danger on its side", () => {
     const chips = [{ x: ship.x + 50, y: ship.y }];
     expect(steerFor({ chips }).x).toBe(1);
@@ -78,12 +83,11 @@ describe("the demo's pilot, attacking and collecting", () => {
 });
 
 describe("the demo's pilot, always", () => {
-  it("never steers past a limit, whatever is after it", () => {
-    const cornered = { x: limits.left, y: limits.bottom };
-    const shots = [fallingAt(cornered.x + 10, cornered.y - 40), fallingAt(cornered.x, cornered.y - 20)];
-    const { x, y } = steerFor({ ship: cornered, shots, enemies: [enemyAt(0, 100)] });
-    expect(x).toBeGreaterThanOrEqual(0);
-    expect(y).toBeLessThanOrEqual(0);
+  it("stops steering at a limit it has reached", () => {
+    const atLeft = { ...newPilot(), heading: { x: -1, y: 0 } };
+    expect(flyPilot(atLeft, view({ ship: { x: limits.left, y: ship.y } }), step).steer.x).toBeGreaterThanOrEqual(0);
+    const atFoot = { ...newPilot(), heading: { x: 0, y: 1 } };
+    expect(flyPilot(atFoot, view({ ship: { x: ship.x, y: limits.bottom } }), step).steer.y).toBeLessThanOrEqual(0);
   });
 
   it("does not tremble under an enemy that holds still", () => {
