@@ -4803,3 +4803,32 @@ The ship stayed inside its limits throughout, and the pilot takes about 0.03 ms 
 **Not established:** whether it looks like someone playing, which is Edward's to judge; and its frame rate on the iPad.
 
 **Next:** his look at the demo and the top 10, then the exit check (piece 12).
+
+## 2027-01-02 · Edward on the demo: keep it moving, and the title between the two
+
+**Edward**, after watching piece 13 (question tool): "I do think that the steering isn't quite human-like. I know that when I play, I'm constantly moving. I notice that the fighter tends to sit still often." He also asked for:
+
+| His words | What becomes of it |
+|---|---|
+| The teaching demo should not "come right after gameplay in the attract mode. I think there should be a separation, probably the title screen" | Done here |
+| "make a task to try to make the demo mode a little more realistic. Right now, the ship just sits there while it has tons of locks on enemies": the teaching demo. "For now, keep it as is" | [#272](https://github.com/meadestreet/surrender/issues/272); the lessons are unchanged |
+| "come up with some title screen music from what I've given you so far. I'd like to have sound enabled in attract mode and music playing over the title screen and menus" | Three arrangements of Subsystem go to him in the chat first, as he prefers; then it is built |
+
+**What.** The pilot flies in strokes, to one side and then the other of the enemy it is after, one after another without a rest. The round is now title 20 s, demo 45 s, top 10 8 s, title 20 s, lessons 30 s, and the title again.
+
+**Measured** (headless Chromium, stepped by hand, 45 s at each stop). He was right about the sitting still:
+
+| Stop | Time still, before | Longest rest, before | Time still, now | Longest rest, now | Destroyed | Ships lost |
+|---|---|---|---|---|---|---|
+| Neon Port | 66% | 8.7 s | 0% | none | 81 | 0 |
+| Switchyard | 32% | 2.5 s | 0% | none | 97 | 0 |
+| Arc Reactor | 32% | 2.0 s | 0% | 0.02 s | 99 | 0 |
+| Crown Gate | 18% | 0.9 s | 0% | none | 83 | 1, to a Reaper's blade |
+
+**Decided here (the agent's, for Edward to change):** where the top 10 goes, after the demo and not after the lessons; strokes of 38 to 76 px to each side; and any press starts the round again from the demo, not the lessons.
+
+**Simulated** (headless Chromium, 834 × 1112, stepped by hand): five rounds in the new order with one page load and nothing saved changed; an early last loss goes on to the top 10; a press in the lessons returns to the title and chooses nothing, and the next presses move its menu. No page or console error. The `input-demo` trace, the lessons' flight, is identical to before. **Not played on the iPad.**
+
+**Checks and review:** in the pull request.
+
+**Next:** his pick of the title music.

@@ -55,7 +55,7 @@ const earlierHighScore = "162100";
 
 /** Frames that are at least ten seconds, well past the fly-in, after which a flight that teaches shows its panel. */
 const pilotFrames = 600;
-/** The title's wait and the whole of attract mode's demo are 65 s of game time. */
+/** The title's wait and the whole of attract mode's demo are 65 s of game time, and the lessons come 28 s later. */
 const attractTimeoutMs = 240_000;
 
 /** The flights to open: `frameMeter` waits for the tune panel's frame readout; `invulnerable` saves that switch on. */
@@ -156,18 +156,22 @@ async function rankOn(page, baseUrl, flight) {
 
 const readSaved = (page) => page.evaluate(() => JSON.stringify(Object.entries(window.localStorage).sort()));
 
-/** Leaves the title alone through its demo, which must save nothing, and comes back from the lessons at a press. */
+/**
+ * Leaves the title alone through its demo, which must save nothing, and back at the title until the lessons, which a
+ * press must end.
+ */
 async function watchAttract(page, baseUrl, flight) {
   await page.goto(`${baseUrl}?${flight.query}`);
   await page.waitForSelector("#deck.on-title", { timeout: startTimeoutMs });
   const before = await readSaved(page);
   await page.waitForSelector("#deck:not(.on-title)", { timeout: attractTimeoutMs, state: "attached" });
-  // The pilot's demo teaches nothing; the lessons that follow it do, and show their panel as they begin.
+  // The pilot's demo teaches nothing. A flight that teaches shows its panel as it begins.
   await drawFrames(page, pilotFrames);
   if (await page.locator("#lesson").isVisible()) throw new Error("attract mode's demo opened with the lessons");
-  await page.waitForSelector("#lesson", { timeout: attractTimeoutMs, state: "visible" });
+  await page.waitForSelector("#deck.on-title", { timeout: attractTimeoutMs, state: "attached" });
   const after = await readSaved(page);
   if (after !== before) throw new Error(`the demo changed what is saved, from ${before} to ${after}`);
+  await page.waitForSelector("#lesson", { timeout: attractTimeoutMs, state: "visible" });
   await page.keyboard.press("Enter");
   await page.waitForSelector("#deck.on-title", { timeout: startTimeoutMs, state: "attached" });
   if ((await page.evaluate(() => window.performance.getEntriesByType("navigation").length)) !== 1)

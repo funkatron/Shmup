@@ -176,10 +176,12 @@ export class TitleScene extends Phaser.Scene {
     const { phase } = this.attract;
     this.attract = stepAttract(this.attract, seconds, any || (this.screen !== "title" && this.screen !== "score"));
     if (this.attract.phase === phase) return;
-    if (this.attract.phase === "demo")
+    if (this.attract.phase === "lessons") this.scene.start(sceneKeys.flight, { demo: true, attract: "lessons" });
+    else if (this.attract.phase === "demo")
       this.scene.start(sceneKeys.flight, { demo: true, attract: "demo", stop: demoStop(demosShown++) });
-    // The press that puts the high score away chooses nothing on the title.
-    else this.open("title", 0);
+    // The press that puts the high score away chooses nothing on the title. One on the title itself, in either of its
+    // turns, is the player using its menu.
+    else if (this.screen === "score") this.open("title", 0);
   }
 
   private rows(): readonly MenuRow[] {

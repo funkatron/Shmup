@@ -4,7 +4,7 @@ import { moveShip, type Direction } from "./steering";
 
 const step = 1 / 60;
 const limits = { left: 26, right: 334, top: 28, bottom: 454 };
-const ship = { x: 180, y: pilotRules.station.y };
+const ship = { x: 180, y: pilotRules.stroke.y };
 const empty: PilotView = { ship, limits, enemies: [], shots: [], chips: [], bombs: 0, safe: false };
 const view = (seen: Partial<PilotView>): PilotView => ({ ...empty, ...seen });
 const enemyAt = (x: number, y: number) => ({ x, y, halfWidth: 12, solid: true });
@@ -47,19 +47,21 @@ describe("the demo's pilot, dodging", () => {
 
   it("ignores a shot in the safe time", () => {
     const shots = [fallingAt(ship.x, ship.y - 40)];
-    expect(steerFor({ shots })).not.toEqual({ x: 0, y: 0 });
-    expect(steerFor({ shots, safe: true })).toEqual({ x: 0, y: 0 });
+    // In the way of the stroke it would fly.
+    const inTheWay = [fallingAt(ship.x + 20, ship.y - 15), fallingAt(ship.x + 45, ship.y - 15), ...shots];
+    expect(steerFor({ shots: inTheWay })).not.toEqual(steerFor({}));
+    expect(steerFor({ shots: inTheWay, safe: true })).toEqual(steerFor({}));
   });
 
   it("keeps clear of a hull that costs a hit, and not of one that does not", () => {
     const beside = enemyAt(ship.x + 14, ship.y + 4);
     expect(steerFor({ enemies: [beside] }).x).toBeLessThan(0);
-    expect(steerFor({ enemies: [{ ...beside, solid: false }] })).toEqual({ x: 0, y: 0 });
+    expect(steerFor({ enemies: [{ ...beside, solid: false }] })).toEqual(steerFor({}));
   });
 });
 
 describe("the demo's pilot, attacking and collecting", () => {
-  it("steers under an enemy to one side", () => {
+  it("steers toward an enemy to one side", () => {
     expect(steerFor({ enemies: [enemyAt(80, 100)] }).x).toBe(-1);
     expect(steerFor({ enemies: [enemyAt(280, 100)] }).x).toBe(1);
   });
@@ -67,6 +69,16 @@ describe("the demo's pilot, attacking and collecting", () => {
   it("goes for the lowest of several enemies, and for none below it", () => {
     const enemies = [enemyAt(80, 60), enemyAt(280, 200), enemyAt(80, 120), enemyAt(80, 440)];
     expect(steerFor({ enemies }).x).toBe(1);
+  });
+
+  it("stays with one of two enemies that change places as the lowest", () => {
+    const pilot = newPilot();
+    const aims = Array.from({ length: 60 }, (_, i) => {
+      const bob = i % 2 ? 1 : -1;
+      flyPilot(pilot, view({ enemies: [enemyAt(60, 100 + bob), enemyAt(300, 100 - bob)] }), step);
+      return pilot.target?.x;
+    });
+    expect(new Set(aims).size).toBe(1);
   });
 
   it("steers for a chip, unless there is danger on its side", () => {
@@ -90,11 +102,33 @@ describe("the demo's pilot, always", () => {
     expect(flyPilot(atFoot, view({ ship: { x: ship.x, y: limits.bottom } }), step).steer.y).toBeLessThanOrEqual(0);
   });
 
-  it("does not tremble under an enemy that holds still", () => {
-    const headings = fly(view({ enemies: [enemyAt(120, 100)] }), 3).map(({ x }, i, path) =>
-      Math.sign(x - (path[i - 1]?.x ?? x)),
-    );
-    expect(headings.filter((heading, i) => i && heading !== headings[i - 1]).length).toBeLessThanOrEqual(2);
+  // Edward, 2027-01-02: "when I play, I'm constantly moving. I notice that the fighter tends to sit still often."
+  const quiet = [
+    ["with nothing in view", []],
+    ["under an enemy that holds still", [enemyAt(120, 100)]],
+    ["under an enemy by the side", [enemyAt(30, 100)]],
+  ] as const;
+  it.each(quiet)("keeps moving %s", (_, enemies) => {
+    const path = fly(view({ enemies }), 12);
+    const moved = path.slice(1).map(({ x, y }, i) => Math.hypot(x - path[i].x, y - path[i].y));
+    const rests = moved.filter((distance) => distance < 1).length;
+    expect(rests / moved.length).toBeLessThan(0.03);
+  });
+
+  it.each(quiet)("flies strokes and does not tremble %s", (_, enemies) => {
+    const path = fly(view({ enemies }), 12);
+    const across = path.slice(1).map(({ x }, i) => Math.sign(x - path[i].x));
+    const ways = across.filter((way) => way !== 0);
+    const turns = ways.filter((way, i) => i > 0 && way !== ways[i - 1]).length;
+    expect(turns / 12).toBeGreaterThan(0.5);
+    expect(turns / 12).toBeLessThan(3);
+  });
+
+  it("stays about the enemy it is under", () => {
+    const target = enemyAt(250, 100);
+    const settled = fly(view({ enemies: [target] }), 12).slice(60);
+    const mean = settled.reduce((sum, { x }) => sum + x, 0) / settled.length;
+    expect(Math.abs(mean - target.x)).toBeLessThan(25);
   });
 
   it("gives the same order for the same state and view", () => {
