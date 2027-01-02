@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { playfieldHeight, playfieldWidth } from "./resolution";
 import {
+  demoTexts,
   titleFeatures,
   titleGround,
   titleMenuStrokes,
@@ -22,6 +23,21 @@ const pickedOut = (labels: TitleText[]) =>
   labels.filter((label) => labels.filter(({ color }) => color === label.color).length === 1);
 const leftEdge = ({ text, x, height, align }: { text: string; x: number; height: number; align: string }) =>
   align === "left" ? x : align === "center" ? x - textWidth(text, height) / 2 : x - textWidth(text, height);
+
+describe("the demo's lettering", () => {
+  const blink = Array.from({ length: 24 }, (_, i) => demoTexts(i / 10 + 0.05));
+
+  it("blinks: 0.8 s on and 0.4 s off", () => {
+    const shown = blink.map((texts) => texts.length > 0);
+    const turn = [...Array<boolean>(8).fill(true), ...Array<boolean>(4).fill(false)];
+    expect(shown).toEqual([...turn, ...turn]);
+  });
+
+  it("can be drawn by the font", () => {
+    for (const { text } of blink.flat())
+      for (const char of text.replaceAll(" ", "")) expect(hasGlyph(char), char).toBe(true);
+  });
+});
 
 describe("the title's lettering", () => {
   const texts = everyMoment.flatMap((seconds) =>

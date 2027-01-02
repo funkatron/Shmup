@@ -21,6 +21,7 @@ const strings = {
   test: "TEST",
   sound: "TAP OR PRESS A KEY FOR SOUND",
   maker: "MEADE STREET 2026",
+  pressStart: "PRESS START",
 };
 
 /** The features the callouts name, in the order they take their turns. */
@@ -274,4 +275,14 @@ export function titleTexts(state: TitleState, seconds: number): TitleText[] {
   ];
   if (state.soundLocked) texts.push(soundLine);
   return texts;
+}
+
+const demoBlink = { on: 0.8, off: 0.4 };
+const demoHeight = 14;
+/** The line that blinks over attract mode's flights, `seconds` into one. */
+export function demoTexts(seconds: number): ArtText[] {
+  if (seconds % (demoBlink.on + demoBlink.off) >= demoBlink.on) return [];
+  const y = (playfieldHeight - demoHeight) / 2;
+  const ink = { color: artColor.white, width: 1.5, opacity: 1, glow: 4 };
+  return [{ ...middle, ...ink, text: strings.pressStart, y, height: demoHeight }];
 }

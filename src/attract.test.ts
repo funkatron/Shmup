@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AnyInput, attractStart, stepAttract, type AttractState } from "./attract";
+import { AnyInput, attractStart, demoStop, demoStops, stepAttract, type AttractState } from "./attract";
 
 const idle = (state: AttractState, seconds: number) => stepAttract(state, seconds, false);
 
@@ -10,18 +10,30 @@ describe("attract mode", () => {
     expect(idle(waiting, 0.1)).toEqual(attractStart("demo"));
   });
 
-  it("goes round: the title, 45 s of demo, 8 s of the high score, and the title", () => {
+  it("goes round: the title, 45 s of demo, 30 s of lessons, 8 s of the high scores, and the title", () => {
     const demo = attractStart("demo");
     expect(idle(demo, 44.9).phase).toBe("demo");
-    const score = idle(demo, 45);
+    const lessons = idle(demo, 45);
+    expect(lessons).toEqual(attractStart("lessons"));
+    expect(idle(lessons, 29.9).phase).toBe("lessons");
+    const score = idle(lessons, 30);
     expect(score).toEqual(attractStart("score"));
     expect(idle(score, 7.9).phase).toBe("score");
     expect(idle(score, 8)).toEqual(attractStart("title"));
   });
 
   it("goes back to the title, its wait begun again, at any press", () => {
-    for (const phase of ["title", "demo", "score"] as const)
+    for (const phase of ["title", "demo", "lessons", "score"] as const)
       expect(stepAttract({ phase, seconds: 7 }, 1, true)).toEqual(attractStart("title"));
+  });
+});
+
+describe("where the demo opens", () => {
+  it("takes its four districts in turn, and then the first again", () => {
+    const shown = [0, 1, 2, 3].map(demoStop);
+    expect(new Set(shown).size).toBe(4);
+    expect(shown).toEqual(demoStops);
+    expect(demoStop(4)).toBe(shown[0]);
   });
 });
 

@@ -30,7 +30,15 @@ import { ScoutHandler, type Scout } from "./handlers/scout-handler";
 import { StalkerHandler } from "./handlers/stalker-handler";
 import { StrikerHandler } from "./handlers/striker-handler";
 import { drawAirframe } from "./enemy-art";
-import { districtStarts, encounterStart, passSeconds, routeSeconds, routeSection, valleyStart } from "./meridian";
+import {
+  districtStarts,
+  encounterStart,
+  passSeconds,
+  routeSeconds,
+  routeSection,
+  valleyStart,
+  type DistrictId,
+} from "./meridian";
 import {
   activeObstacles,
   obstacleY,
@@ -47,7 +55,18 @@ import {
 } from "./valley";
 import { valleyCamera } from "./valley-camera";
 import { drawValleyObstacles } from "./valley-view";
-import { AnyInput, attractStart, stepAttract, type AttractPhase, type AttractState } from "./attract";
+import {
+  AnyInput,
+  attractStart,
+  demoLives,
+  demoLoadout,
+  following,
+  stepAttract,
+  type AttractFlight,
+  type AttractPhase,
+  type AttractState,
+} from "./attract";
+import { flyPilot, newPilot, type PilotState } from "./attract-pilot";
 import { drawStrokes } from "./line-art";
 import { PauseButton, pausedNotice, pausedTexts, shouldAutoPause } from "./pause";
 import { PauseMenu } from "./pause-menu";
@@ -56,6 +75,7 @@ import { MenuReader, type MenuInput } from "./menu-reader";
 import { menuTap, type ScreenPicture } from "./menu-screen";
 import { tallyChoices, tallyLayout, tallyLines, tallyPicture, tallySeconds, type TallyChoice } from "./tally";
 import { stageCard, stageCardOpacity, stageCardTexts, type StageCard } from "./stage-card";
+import { demoTexts } from "./title-art";
 import { arrivalSeconds, drawArrival, drawFighterModel } from "./arrival";
 import { City, overheadDepth } from "./city";
 import { cityStyle, overheadFade } from "./scenery";
@@ -205,7 +225,7 @@ import { applyOptions, readOptions } from "./options";
 import { browserStorage, readSaved, saveKeys, writeSaved } from "./save";
 import { addPoints, newRun, winLives, type RunState } from "./run-state";
 import { fighterSpeed, gearLevel, gearNotice, middleGear, nextGear } from "./speed-control";
-import { flightSpeed, moveShip, padDirection, steerDirection } from "./steering";
+import { flightSpeed, moveShip, padDirection, steerDirection, type Direction } from "./steering";
 
 declare const __FLIGHT_BUILD__: { version: string; commit: string; builtAt: string };
 /** The screen this address opens: the title, a flight or the demo. */
@@ -328,12 +348,17 @@ class FlightScene extends Phaser.Scene implements BossContext {
   ship!: Phaser.GameObjects.Image;
   /** What outlives the scene: the score, the counters and the fighter's weapons. */
   private run!: RunState;
-  /** The flight flies itself, with its lessons. Set as each flight starts. */
+  /** The flight flies itself and does not count. Set as each flight starts. */
   demo = false;
   /** The demo opened from the title's Test menu, which the bomb button ends. */
   private demoFromTitle = false;
-  /** Set on attract mode's demo, with how long it has flown. Any press ends it. */
+  /** Set on attract mode's flights, with how long this one has flown. Any press ends it. */
   private attract?: AttractState;
+  private attractInk?: Phaser.GameObjects.Graphics;
+  /** Flies attract mode's demo in the player's place. */
+  private pilot?: PilotState;
+  /** The district attract mode's demo opens in. */
+  private stop?: DistrictId;
   private anyInput = new AnyInput();
   private demoTime = 0;
   private pickupGuide?: Phaser.GameObjects.Graphics;
@@ -605,17 +630,24 @@ class FlightScene extends Phaser.Scene implements BossContext {
   get continuesUsed() {
     return this.run.continuesUsed;
   }
+  /** Whether the demo teaches: its lessons hold the triggers, and nothing it meets costs it anything. */
+  private get lessonsOn() {
+    return this.demo && this.attract?.phase !== "demo";
+  }
+
   /** Whether there is no ship to fly, hit or fire from: a new one is on its way, or the run is lost. */
   private get shipAway() {
     return Boolean(this.respawn) || this.lost;
   }
 
   /** Phaser calls this before create(). A continue hands over the run to go on with; otherwise a new one starts. */
-  init(data: { run?: RunState; from?: ContinuePoint; demo?: boolean; attract?: boolean }) {
+  init(data: { run?: RunState; from?: ContinuePoint; demo?: boolean; attract?: AttractFlight; stop?: DistrictId }) {
     this.demo = data.demo ?? opened === "demo";
     this.demoFromTitle = data.demo ?? false;
-    this.attract = data.attract ? attractStart("demo") : undefined;
+    this.attract = data.attract && attractStart(data.attract);
+    this.stop = data.stop;
     this.run = data.run ?? newRun();
+    if (this.attract) this.run.lives = demoLives;
     this.continueFrom = data.from;
   }
 
@@ -719,7 +751,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.bossHandler.beam = this.add.graphics().setDepth(-0.05);
     const encounter = new URLSearchParams(location.search).get("encounter");
     this.bossPractice = this.continueFrom?.boss ?? encounter === "boss";
-    this.startTime = this.continueFrom?.time ?? encounterStart(encounter);
+    this.startTime = this.continueFrom?.time ?? encounterStart(this.stop ?? encounter);
     this.untilBoss = routeSeconds - this.startTime;
     // A flight's first pass flies its script: nothing of this flight is in the sky yet.
     const firstPass = Math.floor(this.startTime / passSeconds);
@@ -859,14 +891,16 @@ class FlightScene extends Phaser.Scene implements BossContext {
       continued: this.continueFrom && this.stageTitle,
     });
     this.stageCard = card && { card, ink: this.add.graphics().setDepth(stageCardDepth) };
-    if (this.demo) {
+    this.pilot = this.attract?.phase === "demo" ? newPilot() : undefined;
+    this.attractInk = this.attract && this.add.graphics().setDepth(tallyInk.depth);
+    if (this.lessonsOn) {
       this.pickupGuide = this.add.graphics().setDepth(2);
       this.pickupCollectedAt = undefined;
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         document.getElementById("lesson")!.hidden = true;
       });
     }
-    // Attract mode's demo ends as a finger lands, before its click: a link put back by then would be followed.
+    // Attract mode's flights end as a finger lands, before its click: a link put back by then would be followed.
     if (this.demo && !this.attract) {
       const link = document.querySelector<HTMLAnchorElement>("#mode")!;
       const { textContent, target } = link;
@@ -902,11 +936,13 @@ class FlightScene extends Phaser.Scene implements BossContext {
     const pads = navigator.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((controller) => controller?.connected);
     if (this.attract) {
+      const { phase } = this.attract;
       this.attract = stepAttract(this.attract, delta / 1000, this.anyInput.read(pad));
-      if (this.attract.phase !== "demo") {
-        this.leaveToTitle(this.attract.phase);
+      if (this.attract.phase !== phase) {
+        this.showAttract(this.attract.phase);
         return;
       }
+      if (this.attractInk) drawStrokes(this.attractInk.clear(), [], demoTexts(this.attract.seconds));
     }
     if (this.tally) {
       this.drawShotEnds(delta / 1000);
@@ -1125,6 +1161,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         this.arrival = undefined;
         this.ship.setVisible(true);
         if (this.continueFrom) this.setLoadout(this.carriedLoadout());
+        else if (this.pilot) this.setLoadout(demoLoadout);
         else if (!this.demo) this.setLoadout(playtest.loadout);
       }
       return;
@@ -1139,7 +1176,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.valleyShift = shift;
     this.stageTitle = this.untilBoss <= 0 ? bossStageTitle : section.sector;
     this.stageInk.clear();
-    if (this.demo) this.updateDemo(seconds);
+    if (this.lessonsOn) this.updateDemo(seconds);
     const patrol = this.patrolHandler;
     // The Switchyard's last Warden does not follow the pilot down into the valley.
     if (previousElapsed < valleyStart && elapsed >= valleyStart) patrol.leave();
@@ -1223,7 +1260,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
         },
         this,
       );
-      const allowed = !this.demo && mayReinforce(elapsed, section.patrol);
+      const allowed = !this.lessonsOn && mayReinforce(elapsed, section.patrol);
       const { sent, clocks } = this.reinforcements.step(
         seconds,
         this.crowdSample().ships,
@@ -1361,7 +1398,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this,
     );
     // The demo's lessons are about the air.
-    if (!this.demo) this.groundHandler.step(seconds, { elapsed, previousElapsed, active: this.untilBoss > 3 }, this);
+    if (!this.lessonsOn)
+      this.groundHandler.step(seconds, { elapsed, previousElapsed, active: this.untilBoss > 3 }, this);
     this.drawExpansionAirframes();
     if (!this.shipAway) this.updateMissileLock(seconds);
     this.drawFormationHud(seconds);
@@ -1374,19 +1412,22 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.raiderHandler.fire(seconds, this.untilBoss > 3, this);
     this.raiderWing.fire(seconds, this.untilBoss > 3, this);
     this.missileCooldown = Math.max(0, this.missileCooldown - seconds);
+    const order = this.pilotOrder(seconds);
     const cannonHeld = Boolean(
-      (this.demo && (this.lesson === 1 || (!!this.pickupGuide && !this.lowestChip()))) ||
-      this.playerInput.drag ||
-      this.playerInput.touchFiring("cannon-trigger") ||
-      keyboardInput(this.playerInput.keysHeld).cannon ||
-      padHolds(pad, "cannon"),
+      this.pilot
+        ? order?.cannon
+        : (this.lessonsOn && (this.lesson === 1 || (!!this.pickupGuide && !this.lowestChip()))) ||
+            this.playerInput.drag ||
+            this.playerInput.touchFiring("cannon-trigger") ||
+            keyboardInput(this.playerInput.keysHeld).cannon ||
+            padHolds(pad, "cannon"),
     );
     const trigger = cannonTrigger(this.cannonTrigger, cannonHeld, seconds);
     this.cannonTrigger = trigger;
     this.beams.update(seconds, terrain.firstObstacle, elapsed, this.actors, this.enemyShots, this.beamContext);
     this.beams.volley(seconds, cannonHeld, this.strip.name, this.wing.drones, this.wing.locks, this.beamContext);
     const previousShip = { x: this.ship.x, y: this.ship.y };
-    if (!this.shipAway) this.steerShip(pad, seconds);
+    if (!this.shipAway) this.steerShip(pad, seconds, order?.steer);
 
     for (const obstacle of terrain.obstacles) {
       if (
@@ -1417,14 +1458,15 @@ class FlightScene extends Phaser.Scene implements BossContext {
       this.combatAudio.projectile("bolt");
     }
     const missileHeld =
-      (this.demo && this.lesson === 2) ||
-      this.playerInput.drag ||
-      this.playerInput.touchFiring("missile-trigger") ||
-      keyboardInput(this.playerInput.keysHeld).missiles ||
-      padHolds(pad, "missiles");
+      !this.pilot &&
+      ((this.lessonsOn && this.lesson === 2) ||
+        this.playerInput.drag ||
+        this.playerInput.touchFiring("missile-trigger") ||
+        keyboardInput(this.playerInput.keysHeld).missiles ||
+        padHolds(pad, "missiles"));
     // With fireOnLock, volleys fire by themselves while the radar holds a lock (Edward's trial, 2026-12-15).
-    // The demo keeps them for the missile lesson.
-    const lockFires = missileRules.fireOnLock && (!this.demo || this.lesson === 2);
+    // The lessons keep them for the missile lesson.
+    const lockFires = missileRules.fireOnLock && (!this.lessonsOn || this.lesson === 2);
     const lockHeld = lockFires && this.missileLocks.some((lock) => this.isLockable(lock));
     if (!this.shipAway && (missileHeld || lockHeld) && this.run.fighter.missileLevel && this.missileCooldown <= 0) {
       this.launchMissiles(this.run.fighter.missileLevel);
@@ -1435,9 +1477,39 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.drawLocks();
   }
 
+  /**
+   * What attract mode's pilot does this step, from what it sees: nothing on a player's flight, or with no ship to
+   * fly. Its formation and bomb are carried out here.
+   */
+  private pilotOrder(seconds: number) {
+    if (!this.pilot || this.shipAway) return undefined;
+    const seen = new Set([...this.actors, ...this.stalkerHandler.stalkers.map(({ sprite }) => sprite)]);
+    const enemies = [...seen]
+      .filter((actor) => actor.visible && inPlayfield(actor) && !this.isHidden(actor))
+      .map((actor) => ({
+        x: actor.x,
+        y: actor.y,
+        halfWidth: this.halfWidth(actor),
+        solid: Boolean(this.ownerOf(actor).contactArea?.(actor)),
+      }));
+    const view = {
+      ship: this.ship,
+      limits: shipLimits,
+      enemies,
+      shots: this.enemyShots.map(({ sprite, vx, vy }) => ({ x: sprite.x, y: sprite.y, vx, vy })),
+      chips: this.fallingChips(),
+      bombs: this.run.bombs,
+      safe: isSafe(this.run.fighter),
+    };
+    const order = flyPilot(this.pilot, view, seconds);
+    if (order.formation) this.cycleFormation();
+    if (order.bomb) this.bombDue = true;
+    return order;
+  }
+
   /** Asks for a super bomb, wherever the pilot is flying and none is burning. */
   private askForBomb() {
-    // In attract mode this is one press among any, and `update` ends the demo for it.
+    // In attract mode this is one press among any, and `update` ends the flight for it.
     if (this.attract) return;
     if (this.demoFromTitle) {
       this.leaveDemo();
@@ -1505,7 +1577,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
    * fighter takes a hit. One contact a step is enough, because the hit starts the safe time.
    */
   private touchHulls() {
-    if (this.arrival || this.demo || this.shipAway || this.invulnerable) return;
+    if (this.arrival || this.lessonsOn || this.shipAway || this.invulnerable) return;
     if (this.cleared || isSafe(this.run.fighter)) return;
     for (const actor of this.actors) {
       if (!actor.visible) continue;
@@ -1544,7 +1616,8 @@ class FlightScene extends Phaser.Scene implements BossContext {
     this.flightNotice = { text: gearNotice(this.gear), seconds: flightNoticeSeconds };
   }
 
-  private steerShip(pad: Gamepad | null | undefined, seconds: number) {
+  /** `ordered` is the way attract mode's pilot steers, and then nothing else does. */
+  private steerShip(pad: Gamepad | null | undefined, seconds: number, ordered?: Direction) {
     const keys = keyboardInput(this.playerInput.keysHeld);
     let speed = fighterSpeed(this.gear);
     let { x, y } = steerDirection({
@@ -1553,7 +1626,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
       touch: this.playerInput.touch,
       drag: this.playerInput.drag,
     });
-    if (this.demo) {
+    if (ordered) {
+      speed = flightSpeed;
+      ({ x, y } = ordered);
+    } else if (this.lessonsOn) {
       speed = flightSpeed;
       x = (180 + 105 * Math.sin(this.demoTime * 0.9) - this.ship.x) / 70;
       y = (345 + 36 * Math.cos(this.demoTime) - this.ship.y) / 70;
@@ -1742,14 +1818,21 @@ class FlightScene extends Phaser.Scene implements BossContext {
     closeDetails();
   }
 
-  /** `attract` is what attract mode shows next, when its demo is what ends. */
+  /** Goes on to the next part of attract mode from one of its flights. */
+  private showAttract(phase: AttractPhase) {
+    if (phase === "lessons") this.scene.restart({ demo: true, attract: phase });
+    else this.leaveToTitle(phase);
+  }
+
+  /** `attract` is what attract mode shows next, when a flight of its is what ends. */
   private leaveToTitle(attract?: AttractPhase) {
     this.scene.start(sceneKeys.title, { scores: this.scores, attract });
   }
 
-  /** The demo opened from the title goes back to it; the demo's own link starts over. */
+  /** Attract mode goes on; the demo opened from the title goes back to it; the demo's own link starts over. */
   private leaveDemo() {
-    if (this.demoFromTitle) this.leaveToTitle(this.attract && "score");
+    if (this.attract) this.showAttract(following[this.attract.phase]);
+    else if (this.demoFromTitle) this.leaveToTitle();
     else location.reload();
   }
 
@@ -1776,10 +1859,10 @@ class FlightScene extends Phaser.Scene implements BossContext {
       missiles: this.run.fighter.missileLevel,
       drones: this.wing.drones.length,
       reserves: this.wing.reserves,
-      bombs: this.demo ? undefined : this.run.bombs,
+      bombs: this.lessonsOn ? undefined : this.run.bombs,
       hits: this.stats.hitsTaken,
       // Where hits cost nothing there are no lives to show, and the hits are counted as before.
-      lives: this.invulnerable || this.demo ? undefined : this.run.lives,
+      lives: this.invulnerable || this.lessonsOn ? undefined : this.run.lives,
       droneHealth: this.wing.drones.map((drone) => drone.hp),
       demo: this.demo,
       speed: this.gearsOn() ? gearLevel(this.gear) : undefined,
@@ -1997,9 +2080,9 @@ class FlightScene extends Phaser.Scene implements BossContext {
     wing.step(seconds, { roster: follows, mirrored: !this.mirrored, contact }, this);
   }
 
-  /** Which enemies the current pass may show. The demo keeps the full script for its lessons. */
+  /** Which enemies the current pass may show. The lessons keep the full script. */
   private roster(): Roster {
-    if (this.demo) return fullRoster;
+    if (this.lessonsOn) return fullRoster;
     const pass = Math.floor((routeSeconds - this.untilBoss) / passSeconds);
     // Decided once as the pass begins and kept for all of it: the scouts fly only while their set is rostered.
     if (this.sent?.pass !== pass) {
@@ -2628,7 +2711,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
   private strikeFighter(source: HitSource) {
     const result = takeHit(this.run, this.wing, {
       invulnerable: this.invulnerable,
-      demo: this.demo,
+      demo: this.lessonsOn,
       scripted: Boolean(this.arrival),
       // Nothing more can happen to a fighter whose run is over, either way.
       lost: this.lost || this.cleared,
