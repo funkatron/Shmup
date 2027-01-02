@@ -4766,3 +4766,13 @@ The title with the real weapons is live: merge `d35cc9d`. The chat had grown lon
 **Not established:** how the letters feel under the Lite 2's D-pad, and whether a player still pressing B as the tally ends skips past the letters. B held does nothing, but B pressed again and again does count.
 
 **Next:** his initials on the iPad, then piece 13.
+
+## 2027-01-01 · Edward plays the initials
+
+**Edward** (question tool), asked whether the game asked for his three initials after a flight of 191,850 that cleared the stage: "Yes, and it worked well". Piece 15 is played.
+
+**Edward,** of attract mode: "I never saw a proper flight in attract mode." He had not missed one: attract mode still shows the old teaching flight, and piece 13 is what puts a real flight there. He chose to have it built in a new chat.
+
+**Not established:** which device and controller he used, and the initials by touch or after a reload. He did not mention them.
+
+**Next:** piece 13.
