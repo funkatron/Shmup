@@ -73,7 +73,7 @@ With only the Lite 2: title, play, lose or clear, tally, title, play again, with
 | P12 | **The score he has already saved** joins the list as `YOU`, since nobody's initials were asked for when it was set. |
 | P13 | **A flight enters the list when it ends**, not as it scores. Quitting to the title, or closing the page in mid-flight, enters nothing. Today the high score is saved as it rises, so a quit flight keeps it: this is a change. |
 | P14 | **A tie** ranks below the score that was there first. **HI SCORE** on the title and in a flight is the list's first score, or the flight's own once it passes that. |
-| P16 | **Attract mode's order:** title 20 s, the pilot's demo 45 s, the lessons 30 s, the top 10 for 8 s, and round again. The lessons are today's teaching flight, unchanged. PRESS START blinks over both. |
+| P16 | **Changed by Edward, 2027-01-02:** title 20 s, demo 45 s, top 10 8 s, title 20 s, lessons 30 s. It was: title 20 s, the pilot's demo 45 s, the lessons 30 s, the top 10 for 8 s, and round again. The lessons are today's teaching flight, unchanged. PRESS START blinks over both. |
 | P15 | **Initials** are three of A-Z, 0-9, `.`, `-` and a blank, starting from the last ones entered (`AAA` the first time). Up steps forward, A to B. There is no time limit and no word filter: the list is private to the device. |
 
 ## What the code does today (read at `31cf7c0`)
@@ -411,6 +411,8 @@ export function applyOptions(options: Options): void;
 ### Piece 13. The demo plays the game
 
 **Tier: Standard.** Independent review before merging.
+
+**Changed by Edward, 2027-01-02,** after watching it: the pilot flies in strokes and does not rest, so the aim and station terms below are gone (`pilotRules.stroke`); and the round is title, demo, high scores, title, lessons, title.
 
 **Built, 2027-01-01.** Two of the numbers below were set from the first measurement, as the piece allows: steadiness is 1.5, not 0.5, because the ship trembled; a bomb is for three shots within 130 px, not four within 90, because that never happened. Danger is added up over the 0.6 s, not taken at its nearest, so that the ship leaves something it is already beside. The distances in the other terms are judged 0.15 s ahead and weighed for every 40 px.
 

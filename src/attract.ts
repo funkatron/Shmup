@@ -1,22 +1,24 @@
-// Attract mode: left alone, the title gives way to the demo, then to the lessons, then to the high scores, and comes
-// back (M3, pieces 11 and 13; Edward, 2026-12-31: "Title, demo flight and high score in turn", and 2027-01-01: "keep
-// the demo/teaching mode as a secondary part"). Any button, key or tap goes back to the title.
+// Attract mode: left alone, the title gives way to the demo and then the high scores, comes back, gives way to the
+// lessons, and comes back again (M3, pieces 11 and 13; Edward, 2026-12-31: "Title, demo flight and high score in
+// turn"; 2027-01-01: "keep the demo/teaching mode as a secondary part"; and 2027-01-02, of the lessons: "separate it
+// from the gameplay ... with going back to the title screen"). Any button, key or tap goes back to the title.
 import type { PadInput } from "./actions";
 import type { DistrictId } from "./meridian";
 import { padDirection } from "./steering";
 import type { Loadout } from "./tuning";
 
-/** How long each part has the screen. */
-const phaseSeconds = { title: 20, demo: 45, lessons: 30, score: 8 };
+/** How long each part has the screen. `titleAgain` is the title between the demo and the lessons. */
+const phaseSeconds = { title: 20, demo: 45, score: 8, titleAgain: 20, lessons: 30 };
 export type AttractPhase = keyof typeof phaseSeconds;
 /** The parts that are flights: the pilot's own, and the one that teaches. */
 export type AttractFlight = "demo" | "lessons";
 /** The part that comes after each. */
 export const following: Record<AttractPhase, AttractPhase> = {
   title: "demo",
-  demo: "lessons",
-  lessons: "score",
-  score: "title",
+  demo: "score",
+  score: "titleAgain",
+  titleAgain: "lessons",
+  lessons: "title",
 };
 /** Kept under any sum of frame times that should have come to exactly a phase's length. */
 const rounding = 1e-6;

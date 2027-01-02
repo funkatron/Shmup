@@ -10,20 +10,25 @@ describe("attract mode", () => {
     expect(idle(waiting, 0.1)).toEqual(attractStart("demo"));
   });
 
-  it("goes round: the title, 45 s of demo, 30 s of lessons, 8 s of the high scores, and the title", () => {
+  // Edward, 2027-01-02: the lessons should not "come right after gameplay"; "separate it ... with going back to the
+  // title screen".
+  it("goes round: the title, the demo, the high scores, the title again, the lessons, and the title", () => {
     const demo = attractStart("demo");
     expect(idle(demo, 44.9).phase).toBe("demo");
-    const lessons = idle(demo, 45);
-    expect(lessons).toEqual(attractStart("lessons"));
-    expect(idle(lessons, 29.9).phase).toBe("lessons");
-    const score = idle(lessons, 30);
+    const score = idle(demo, 45);
     expect(score).toEqual(attractStart("score"));
     expect(idle(score, 7.9).phase).toBe("score");
-    expect(idle(score, 8)).toEqual(attractStart("title"));
+    const titleAgain = idle(score, 8);
+    expect(titleAgain).toEqual(attractStart("titleAgain"));
+    expect(idle(titleAgain, 19.9).phase).toBe("titleAgain");
+    const lessons = idle(titleAgain, 20);
+    expect(lessons).toEqual(attractStart("lessons"));
+    expect(idle(lessons, 29.9).phase).toBe("lessons");
+    expect(idle(lessons, 30)).toEqual(attractStart("title"));
   });
 
   it("goes back to the title, its wait begun again, at any press", () => {
-    for (const phase of ["title", "demo", "lessons", "score"] as const)
+    for (const phase of ["title", "demo", "score", "titleAgain", "lessons"] as const)
       expect(stepAttract({ phase, seconds: 7 }, 1, true)).toEqual(attractStart("title"));
   });
 });

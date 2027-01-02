@@ -939,7 +939,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
       const { phase } = this.attract;
       this.attract = stepAttract(this.attract, delta / 1000, this.anyInput.read(pad));
       if (this.attract.phase !== phase) {
-        this.showAttract(this.attract.phase);
+        this.leaveToTitle(this.attract.phase);
         return;
       }
       if (this.attractInk) drawStrokes(this.attractInk.clear(), [], demoTexts(this.attract.seconds));
@@ -1818,12 +1818,6 @@ class FlightScene extends Phaser.Scene implements BossContext {
     closeDetails();
   }
 
-  /** Goes on to the next part of attract mode from one of its flights. */
-  private showAttract(phase: AttractPhase) {
-    if (phase === "lessons") this.scene.restart({ demo: true, attract: phase });
-    else this.leaveToTitle(phase);
-  }
-
   /** `attract` is what attract mode shows next, when a flight of its is what ends. */
   private leaveToTitle(attract?: AttractPhase) {
     this.scene.start(sceneKeys.title, { scores: this.scores, attract });
@@ -1831,7 +1825,7 @@ class FlightScene extends Phaser.Scene implements BossContext {
 
   /** Attract mode goes on; the demo opened from the title goes back to it; the demo's own link starts over. */
   private leaveDemo() {
-    if (this.attract) this.showAttract(following[this.attract.phase]);
+    if (this.attract) this.leaveToTitle(following[this.attract.phase]);
     else if (this.demoFromTitle) this.leaveToTitle();
     else location.reload();
   }
